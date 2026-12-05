@@ -1,0 +1,13 @@
+round_id,date,type,mission_version,environment,vlm_type,instruction,expected,result,autonomous_success,manual_intervention,failure_reason,cycle_time_s,placement_error_mm,bag_path,video_path,notes
+R20261208-01,2026-12-08,full,v1,real,normal,"빨간 캔을 수거함에 넣어",success,success,1,0,,42.5,12.0,bags/R20261208-01,results/R20261208-01.mp4,example
+R20261208-02,2026-12-08,full,v1,real,normal,"빨간 캔을 수거함에 넣어",success,failure,0,0,grasp_failed,55.1,,bags/R20261208-02,results/R20261208-02.mp4,example
+R20261208-03,2026-12-08,full,v1,real,normal,"빨간 캔을 수거함에 넣어",success,unconfirmed,0,0,placement_not_observed,61.0,,bags/R20261208-03,results/R20261208-03.mp4,example
+R20261208-04,2026-12-08,full,v1,real,normal,"빨간 캔을 수거함에 넣어",success,success,0,1,manual_target_selection,50.0,15.0,bags/R20261208-04,results/R20261208-04.mp4,example manual intervention
+VLM-N-01,2026-12-08,unit,v1,real,normal,"빨간 캔을 골라",,correct,1,0,,,,
+VLM-N-02,2026-12-08,unit,v1,real,normal,"빨간 캔을 골라",,correct,1,0,,,,
+VLM-N-03,2026-12-08,unit,v1,real,normal,"빨간 캔을 골라",,wrong,0,0,,,,
+VLM-A-01,2026-12-08,unit,v1,real,ambiguous,"빨간 캔을 골라",,correct,1,0,,,,
+VLM-A-02,2026-12-08,unit,v1,real,ambiguous,"빨간 캔을 골라",,correct,1,0,,,,
+VLM-A-03,2026-12-08,unit,v1,real,ambiguous,"빨간 캔을 골라",,correct,1,0,,,,
+VLM-M-01,2026-12-08,unit,v1,real,absent,"빨간 캔을 골라",,correct,1,0,,,,
+VLM-M-02,2026-12-08,unit,v1,real,absent,"빨간 캔을 골라",,correct,1,0,,,,

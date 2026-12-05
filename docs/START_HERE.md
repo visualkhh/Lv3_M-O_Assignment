@@ -1,0 +1,20 @@
+# 개발 시작 전 확인
+
+이 저장소는 노션 발제문 기준 골격이다. 아래를 먼저 확정한다.
+
+1. `docs/decisions.md`의 미확정 항목 채우기
+2. `docs/mission.md`를 v1로 고정
+3. `config/mission.yaml`, `config/vla_limits.yaml`의 TODO 값 채우기
+4. 공통 맵·Nav2 파라미터를 `navigation/`에 복사
+5. 첫 평가 전 튜터 검토
+
+## 안전 기본값
+
+현재 스텁은 모델·장비가 없을 때 다음처럼 동작한다.
+
+- VLM: `DEFERRED` → 상태머신 `ABORTED`
+- 3D: `location_failed` → `ABORTED`
+- VLA: 범위/프레임/단위 위반 시 `accepted=false`
+- 조작: `manipulation_done=false`
+
+일부러 실패하게 만든 것이다. 실제 모델을 붙이면서 하나씩 교체한다.

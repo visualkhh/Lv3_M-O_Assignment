@@ -1,0 +1,76 @@
+# 미션·임계값 설정 — v0 DRAFT
+# TODO(팀 확정): 이 파일의 모든 TODO 값을 첫 평가 전에 고정한다.
+# 값이 바뀌면 docs/mission.md 변경 이력과 적용 회차를 남긴다.
+
+mission:
+  name: "recycling_pick_and_place"   # TODO: 팀 미션명
+  version: "v0-draft"
+  round_id_prefix: "R"
+  instruction_language: "ko"
+
+  source_area: "TODO"        # 예: 바닥 A구역
+  destination_bins:
+    - id: "BIN-A"
+      label: "TODO"          # 예: 캔 수거함
+      pose: [0.0, 0.0, 0.0]  # TODO: map 기준 x,y,yaw (m, rad)
+  targets:
+    - label: "TODO"          # 예: 빨간 캔
+      color: "TODO"
+      expected_shape: "TODO"
+      max_weight_kg: 0.0     # TODO
+      size_m: [0.0, 0.0, 0.0] # TODO
+
+vlm:
+  model: "TODO"              # 모델명·버전
+  prompt_template: "TODO"    # 지시 + 후보 목록 형식
+  defer_on_ambiguity: true
+  defer_on_absence: true
+  min_confidence: 0.0        # TODO
+  # 모호: 지시 조건을 만족하는 후보가 2개 이상
+  # 부재: 지시 조건을 만족하는 후보가 0개
+
+vision_3d:
+  color_topic: "/camera/color/image_raw"
+  depth_topic: "/camera/depth/image_rect_raw"
+  camera_info_topic: "/camera/color/camera_info"
+  target_frame: "base_link"
+  # 촬영 시각 기준 TF를 사용한다.
+  max_depth_m: 3.0           # TODO: 실제 카메라 측정 거리
+
+navigation:
+  map_id: "TODO"             # 공통 맵 버전
+  map_yaml: "TODO"           # 예: maps/common_map_v1.yaml
+  goal_timeout_s: 120.0      # TODO
+  obstacle_stop_distance_m: 0.35  # TODO
+  # 장애물 시험은 전체 공정 평가와 분리한다.
+
+manipulation:
+  arm_model: "TODO"
+  gripper_model: "TODO"
+  grasp_timeout_s: 30.0      # TODO
+  place_timeout_s: 30.0      # TODO
+  placement_tolerance_mm: 20.0  # TODO: 팀 확정 전 예시
+  placement_reference: "TODO"   # 수거함 중앙 등
+  placement_measure_point: "TODO"
+
+vla:
+  model: "TODO"
+  task: "TODO"               # approach | pick | place 중 최소 1개
+  config_file: "config/vla_limits.yaml"
+
+retry:
+  auto_reobserve_limit: 1    # TODO
+  auto_grasp_retry_limit: 1  # TODO
+  # 같은 회차 ID에 시도 건수로 기록한다.
+
+metrics:
+  full_process_rounds_planned: 0  # TODO: 평가 전에 확정
+  cycle_time_unit: "s"
+  placement_error_unit: "mm"
+
+logging:
+  round_id_format: "RYYYYMMDD-NN"
+  bag_root: "bags"
+  video_root: "results"
+  require_commit_hash: true
+  require_model_version: true

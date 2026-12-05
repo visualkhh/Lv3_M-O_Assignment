@@ -1,0 +1,34 @@
+# VLA 출력 허용 범위 — v0 DRAFT
+# TODO(팀 확정): 실제 로봇 작업 공간과 모델 출력 형식 확인 후 고정한다.
+# 이 파일은 ros2_ws/src/vla_bridge/vla_bridge/validator.py 의 VlaLimits와 대응한다.
+
+vla:
+  model: "TODO"              # 모델명·버전
+  prompt: "TODO"             # 실제 프롬프트 원문 또는 파일 경로
+  output_format: "TODO"      # 예: {frame_id, unit, position:[x,y,z], gripper}
+
+  frame_id: "base_link"      # 기대 좌표계
+  unit: "m"                  # 기대 단위
+  allowed_units: ["m", "mm"] # mm 입력을 허용하고 m로 변환
+  allow_mm_conversion: true
+
+  # 로봇 기준 작업 공간 (m) — TODO 실제 값으로 교체
+  position_bounds:
+    x: [-0.10, 0.80]
+    y: [-0.50, 0.50]
+    z: [0.00, 1.20]
+
+  max_step_m: 0.15           # 현재 위치 대비 한 명령의 최대 이동량
+  require_finite: true
+  reject_on_missing_frame: true
+  reject_on_missing_unit: true
+
+  # 거부 사유 코드 (로그에 그대로 남긴다)
+  reject_reasons:
+    - missing_field
+    - non_finite_value
+    - invalid_length
+    - unsupported_unit
+    - frame_mismatch
+    - out_of_bounds
+    - step_too_large

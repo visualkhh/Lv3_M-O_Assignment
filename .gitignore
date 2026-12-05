@@ -1,0 +1,43 @@
+# ROS 2
+build/
+install/
+log/
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+colcon.meta
+
+# Bag / media (대용량은 외부 링크 또는 Git LFS 사용)
+/bags/*
+!/bags/README.md
+*.bag
+*.db3
+*.mcap
+*.mp4
+*.mov
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Playwright MCP artifacts
+.playwright-mcp/
+
+# Secrets
+.env
+.env.*
+*.pem

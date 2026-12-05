@@ -61,8 +61,11 @@ def generate_launch_description() -> LaunchDescription:
     item = LaunchConfiguration("item")
     auto_start = LaunchConfiguration("auto_start")
     publish_vla = LaunchConfiguration("publish_vla")
+    items = LaunchConfiguration("items")
+    place_from_vla = LaunchConfiguration("place_from_vla")
     use_real_ai = LaunchConfiguration("use_real_ai")
     camera_image = LaunchConfiguration("camera_image")
+    camera_image_dir = LaunchConfiguration("camera_image_dir")
     detector_url = LaunchConfiguration("detector_url")
     vla_url = LaunchConfiguration("vla_url")
     vla_instruction = LaunchConfiguration("vla_instruction")
@@ -71,7 +74,7 @@ def generate_launch_description() -> LaunchDescription:
     urdf_path = os.path.join(share, "urdf", "dummy_waffle.urdf")
     with open(urdf_path, encoding="utf-8") as handle:
         robot_description = handle.read()
-    default_image = os.path.join(share, "images", "approach_pet.png")
+    default_image_dir = os.path.join(share, "images")
 
     return LaunchDescription(
         [
@@ -79,17 +82,20 @@ def generate_launch_description() -> LaunchDescription:
             DeclareLaunchArgument("item", default_value="can"),
             DeclareLaunchArgument("auto_start", default_value="true"),
             DeclareLaunchArgument("publish_vla", default_value="true"),
+            DeclareLaunchArgument("items", default_value=""),
+            DeclareLaunchArgument("place_from_vla", default_value="false"),
             DeclareLaunchArgument("use_real_ai", default_value="false"),
-            DeclareLaunchArgument("camera_image", default_value=default_image),
+            DeclareLaunchArgument("camera_image", default_value=""),
+            DeclareLaunchArgument(
+                "camera_image_dir", default_value=default_image_dir
+            ),
             DeclareLaunchArgument(
                 "detector_url", default_value="http://127.0.0.1:8768/detect"
             ),
             DeclareLaunchArgument(
                 "vla_url", default_value="http://127.0.0.1:8765/act"
             ),
-            DeclareLaunchArgument(
-                "vla_instruction", default_value="pick the pet bottle"
-            ),
+            DeclareLaunchArgument("vla_instruction", default_value=""),
             _static_tf("map", "odom", "0 0 0"),
             Node(
                 package="robot_state_publisher",
@@ -133,7 +139,12 @@ def generate_launch_description() -> LaunchDescription:
                 output="screen",
                 condition=IfCondition(use_real_ai),
                 parameters=[
-                    {"image_path": ParameterValue(camera_image, value_type=str)}
+                    {"image_path": ParameterValue(camera_image, value_type=str)},
+                    {
+                        "image_dir": ParameterValue(
+                            camera_image_dir, value_type=str
+                        )
+                    },
                 ],
             ),
             Node(
@@ -177,6 +188,13 @@ def generate_launch_description() -> LaunchDescription:
                 package="project3_sim",
                 executable="sim_manipulation",
                 output="screen",
+                parameters=[
+                    {
+                        "place_from_vla": ParameterValue(
+                            place_from_vla, value_type=bool
+                        )
+                    }
+                ],
             ),
             Node(
                 package="project3_sim",
@@ -191,6 +209,7 @@ def generate_launch_description() -> LaunchDescription:
                     {
                         "scene": ParameterValue(scene, value_type=str),
                         "item": ParameterValue(item, value_type=str),
+                        "items": ParameterValue(items, value_type=str),
                         "auto_start": ParameterValue(
                             auto_start, value_type=bool
                         ),

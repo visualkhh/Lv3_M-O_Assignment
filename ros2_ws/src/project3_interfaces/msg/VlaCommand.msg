@@ -4,6 +4,9 @@ std_msgs/Header header
 string round_id
 string model_name
 
+# pick | place (어댑터가 어느 단계 명령인지)
+string phase
+
 # 입력 계약 이름
 #   waffle-twist-joint-position-v1 | cartesian-position-v1
 string schema

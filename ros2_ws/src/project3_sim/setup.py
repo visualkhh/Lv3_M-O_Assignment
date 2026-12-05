@@ -11,7 +11,11 @@ setup(
         ("share/" + package_name, ["package.xml"]),
         ("share/" + package_name + "/launch", ["launch/sim.launch.py"]),
         ("share/" + package_name + "/urdf", ["urdf/dummy_waffle.urdf"]),
-        ("share/" + package_name + "/images", ["images/approach_pet.png"]),
+        ("share/" + package_name + "/images", [
+            "images/approach_can.png",
+            "images/approach_paper.png",
+            "images/approach_pet.png",
+        ]),
     ],
     install_requires=["setuptools"],
     zip_safe=True,

@@ -1,21 +1,21 @@
-"""r4 검출기용 카메라 리플레이.
+"""r4 검출기용 카메라 리플레이 (품목별 이미지).
 
-실제 손목 카메라 대신, r4 test에서 고른 pet 프레임을 color로 내보내고
-깊이는 시뮬레이터의 로봇-대상 거리로 합성한다. r4 검출기는 color에서 대상을
-찾고, 우리 detector_client는 bbox 중심 + depth로 거리를 계산한다.
+실제 손목 카메라 대신, r4 test에서 고른 품목별 프레임을 color로 내보내고
+깊이는 시뮬레이터의 로봇-대상 거리로 합성한다.
+
+- `image_dir/approach_<item>.png` 가 있으면 그 품목 이미지를 쓴다.
+- `image_path`가 있으면 모든 품목에 그 이미지를 쓴다(단일 테스트용).
 
 발행:
-    /camera/color/image_raw       sensor_msgs/Image (rgb8)
-    /camera/color/camera_info     sensor_msgs/CameraInfo
-    /camera/depth/image_rect_raw  sensor_msgs/Image (16UC1, mm)
-    /camera/depth/camera_info     sensor_msgs/CameraInfo
-
+    /camera/color/image_raw, /camera/color/camera_info
+    /camera/depth/image_rect_raw, /camera/depth/camera_info
 구독:
     /odom, /project3/approach_goal
 """
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import numpy as np
@@ -27,39 +27,57 @@ from sensor_msgs.msg import CameraInfo, Image
 from nav_msgs.msg import Odometry
 from project3_interfaces.msg import ApproachGoal
 
-from .world import get_item
+from .world import ITEMS, get_item
 
 
 class CameraReplay(Node):
     def __init__(self) -> None:
         super().__init__("camera_replay")
 
-        default_image = str(
-            Path(__file__).resolve().parents[1] / "images" / "approach_pet.png"
-        )
-        self.declare_parameter("image_path", default_image)
+        default_dir = str(Path(__file__).resolve().parents[1] / "images")
+        self.declare_parameter("image_path", "")
+        self.declare_parameter("image_dir", default_dir)
         self.declare_parameter("fps", 5.0)
         self.declare_parameter("depth_width", 424)
         self.declare_parameter("depth_height", 240)
         self.declare_parameter("default_distance_m", 0.8)
         self.declare_parameter("min_distance_m", 0.12)
+        self.declare_parameter("fov_deg", 60.0)
 
-        image_path = Path(str(self.get_parameter("image_path").value))
-        if not image_path.exists():
-            raise RuntimeError(f"camera replay image not found: {image_path}")
-        image = PilImage.open(image_path).convert("RGB")
-        self._color_width, self._color_height = image.size
-        self._color = np.asarray(image, dtype=np.uint8)
+        fixed_path = str(self.get_parameter("image_path").value)
+        image_dir = Path(str(self.get_parameter("image_dir").value))
+        self._images: dict[str, tuple[np.ndarray, int, int]] = {}
+        if fixed_path:
+            self._images["*"] = self._load(Path(fixed_path))
+        else:
+            for item_id in ITEMS:
+                path = image_dir / f"approach_{item_id}.png"
+                if path.exists():
+                    self._images[item_id] = self._load(path)
+            if not self._images:
+                raise RuntimeError(
+                    f"camera replay images not found in {image_dir}"
+                )
+        self._fallback = next(iter(self._images.values()))
+
         self._depth_width = int(self.get_parameter("depth_width").value)
         self._depth_height = int(self.get_parameter("depth_height").value)
         self._default_distance = float(
             self.get_parameter("default_distance_m").value
         )
         self._min_distance = float(self.get_parameter("min_distance_m").value)
+        self._fov = math.radians(float(self.get_parameter("fov_deg").value))
         self._fps = max(0.5, float(self.get_parameter("fps").value))
+        # r4 샘플에서 해당 품목 bbox 중심(0~1000). 이미지 시프트 기준점.
+        self._target_centers = {
+            "can": 578.5,
+            "paper": 501.5,
+            "pet": 484.0,
+        }
 
         self._robot_x = 0.0
         self._robot_y = 0.0
+        self._robot_yaw = 0.0
         self._item_id = ""
         self._distance = self._default_distance
 
@@ -81,19 +99,31 @@ class CameraReplay(Node):
         )
         self.create_timer(1.0 / self._fps, self._publish)
         self.get_logger().info(
-            f"camera_replay ready ({image_path.name}, "
-            f"{self._color_width}x{self._color_height} -> "
-            f"{self._depth_width}x{self._depth_height})"
+            "camera_replay ready "
+            f"(images={sorted(self._images)}, "
+            f"depth={self._depth_width}x{self._depth_height})"
         )
+
+    @staticmethod
+    def _load(path: Path) -> tuple[np.ndarray, int, int]:
+        image = PilImage.open(path).convert("RGB")
+        width, height = image.size
+        return np.asarray(image, dtype=np.uint8), width, height
 
     def _on_odom(self, message: Odometry) -> None:
         self._robot_x = message.pose.pose.position.x
         self._robot_y = message.pose.pose.position.y
+        q = message.pose.pose.orientation
+        self._robot_yaw = math.atan2(
+            2.0 * (q.w * q.z + q.x * q.y),
+            1.0 - 2.0 * (q.y * q.y + q.z * q.z),
+        )
 
     def _on_goal(self, message: ApproachGoal) -> None:
         self._item_id = message.item_id
         self.get_logger().info(
-            f"camera_replay target={self._item_id} phase={message.phase}"
+            f"camera_replay target={self._item_id or '-'} "
+            f"phase={message.phase}"
         )
 
     def _publish(self) -> None:
@@ -107,23 +137,54 @@ class CameraReplay(Node):
         else:
             self._distance = self._default_distance
 
+        entry = self._images.get(
+            self._item_id, self._images.get("*", self._fallback)
+        )
+        array, width, height = entry[0], entry[1], entry[2]
+        if self._item_id and self._item_id in self._images:
+            # 로봇-대상 방위를 화면 좌표로 바꿔 이미지를 수평 시프트한다.
+            item = get_item(self._item_id)
+            dx = item.pickup_xy[0] - self._robot_x
+            dy = item.pickup_xy[1] - self._robot_y
+            bearing = math.atan2(dy, dx) - self._robot_yaw
+            while bearing > math.pi:
+                bearing -= 2.0 * math.pi
+            while bearing < -math.pi:
+                bearing += 2.0 * math.pi
+            desired_norm = -bearing / (self._fov / 2.0)
+            desired_norm = max(-1.0, min(1.0, desired_norm))
+            target_px = width * (0.5 + 0.5 * desired_norm)
+            center_px = (
+                self._target_centers.get(self._item_id, 500.0) / 1000.0 * width
+            )
+            shift = int(round(target_px - center_px))
+            shift = max(-width, min(width, shift))
+            if shift != 0:
+                canvas = PilImage.new("RGB", (width, height), (40, 40, 40))
+                if shift >= width:
+                    pass
+                elif shift >= 0:
+                    canvas.paste(PilImage.fromarray(array), (shift, 0))
+                else:
+                    copy = -shift
+                    src = PilImage.fromarray(array)
+                    if copy < width:
+                        canvas.paste(src.crop((copy, 0, width, height)), (0, 0))
+                array = np.asarray(canvas, dtype=np.uint8)
         stamp = self.get_clock().now().to_msg()
         color = Image()
         color.header.stamp = stamp
         color.header.frame_id = "camera_color_optical_frame"
-        color.height = self._color_height
-        color.width = self._color_width
+        color.height = height
+        color.width = width
         color.encoding = "rgb8"
         color.is_bigendian = 0
-        color.step = self._color_width * 3
-        color.data = self._color.tobytes()
+        color.step = width * 3
+        color.data = array.tobytes()
         self._color_pub.publish(color)
         self._color_info_pub.publish(
             self._camera_info(
-                stamp,
-                "camera_color_optical_frame",
-                self._color_width,
-                self._color_height,
+                stamp, "camera_color_optical_frame", width, height
             )
         )
 

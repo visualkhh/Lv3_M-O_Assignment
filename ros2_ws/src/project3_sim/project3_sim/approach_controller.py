@@ -170,7 +170,7 @@ class ApproachController(Node):
 
         if self._phase == "pick":
             self._control_pick()
-        elif self._phase == "place":
+        elif self._phase in ("place", "home"):
             self._control_place()
         else:
             self.get_logger().warning(f"unknown approach phase {self._phase!r}")
@@ -186,6 +186,10 @@ class ApproachController(Node):
         if not visible:
             # 대상이 화면에 없으면 제자리에서 천천히 찾는다.
             self._publish_cmd(0.0, self._search_angular)
+            self.get_logger().info(
+                "pick: target not visible; searching",
+                throttle_duration_sec=2.0,
+            )
             return
 
         error = float(detection.center_x_norm)
@@ -206,6 +210,11 @@ class ApproachController(Node):
             return
 
         self._publish_cmd(self._pick_speed, angular)
+        self.get_logger().info(
+            f"pick: center={error:.3f} dist={detection.distance_m:.3f} "
+            f"cmd=({self._pick_speed:.2f},{angular:.2f})",
+            throttle_duration_sec=5.0,
+        )
 
     def _control_place(self) -> None:
         if self._goal_pose is None:
@@ -216,9 +225,14 @@ class ApproachController(Node):
         distance = math.hypot(dx, dy)
         if distance <= self._place_tolerance:
             self._publish_cmd(0.0, 0.0)
-            self.get_logger().info(
-                f"place approach reached: distance={distance:.3f} m"
-            )
+            if self._phase == "home":
+                self.get_logger().info(
+                    f"home reached: distance={distance:.3f} m"
+                )
+            else:
+                self.get_logger().info(
+                    f"place approach reached: distance={distance:.3f} m"
+                )
             self._finish(True)
             return
 

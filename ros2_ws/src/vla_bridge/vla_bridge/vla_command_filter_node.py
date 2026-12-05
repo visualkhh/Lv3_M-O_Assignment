@@ -120,6 +120,7 @@ class VlaCommandFilterNode(Node):
         command.header.frame_id = "base_link"
         command.round_id = str(raw.get("round_id", "") or "")
         command.model_name = str(raw.get("model_name", "") or "")
+        command.phase = "raw"
         command.schema = result.schema
         command.axis_names = list(result.axis_names)
         command.axis_units = list(result.axis_units)
@@ -145,6 +146,7 @@ class VlaCommandFilterNode(Node):
         command.header.frame_id = result.frame_id or self._limits.frame_id
         command.round_id = str(raw.get("round_id", "") or "")
         command.model_name = str(raw.get("model_name", "") or "")
+        command.phase = "raw"
         command.schema = CARTESIAN_SCHEMA
         command.axis_names = ["x", "y", "z"]
         command.axis_units = ["m", "m", "m"]
@@ -174,6 +176,7 @@ class VlaCommandFilterNode(Node):
         command.header.frame_id = self._limits.frame_id
         command.round_id = round_id
         command.model_name = model_name
+        command.phase = "raw"
         command.schema = schema
         command.raw_output_json = raw_text
         command.accepted = False

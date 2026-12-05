@@ -47,6 +47,7 @@ class SimManipulation(Node):
         self.declare_parameter("action_wait_timeout_s", 5.0)
         self.declare_parameter("pick_duration_s", 1.0)
         self.declare_parameter("place_duration_s", 1.0)
+        self.declare_parameter("place_from_vla", False)
         self._action_wait = float(
             self.get_parameter("action_wait_timeout_s").value
         )
@@ -55,6 +56,9 @@ class SimManipulation(Node):
         )
         self._place_duration = float(
             self.get_parameter("place_duration_s").value
+        )
+        self._place_from_vla = bool(
+            self.get_parameter("place_from_vla").value
         )
 
         self._arm_client = ActionClient(
@@ -78,8 +82,8 @@ class SimManipulation(Node):
         self._round_id = ""
         self._last_state = ""
         self._executing = False
-        self._accepted_round_id = ""
-        self._accepted_values: list[float] | None = None
+        # phase -> (round_id, 7축 values)
+        self._accepted: dict[str, tuple[str, list[float]]] = {}
 
         self.get_logger().info("sim_manipulation ready (test double)")
 
@@ -89,11 +93,14 @@ class SimManipulation(Node):
             and message.schema == WAFFLE_SCHEMA
             and len(message.command_values) == 7
         ):
-            self._accepted_round_id = message.round_id
-            self._accepted_values = list(message.command_values)
+            phase = message.phase if message.phase in ("pick", "place") else "pick"
+            self._accepted[phase] = (
+                message.round_id,
+                list(message.command_values),
+            )
             self.get_logger().info(
-                f"accepted VLA for round={message.round_id}: "
-                f"{self._accepted_values}"
+                f"accepted VLA {phase} for round={message.round_id}: "
+                f"{list(message.command_values)}"
             )
 
     def _on_status(self, message: MissionStatus) -> None:
@@ -127,28 +134,27 @@ class SimManipulation(Node):
         finally:
             self._executing = False
 
+    def _wait_accepted(self, phase: str, timeout_s: float = 10.0) -> list[float] | None:
+        deadline = time.monotonic() + timeout_s
+        while time.monotonic() < deadline:
+            entry = self._accepted.get(phase)
+            if entry is not None and entry[0] == self._round_id:
+                return entry[1]
+            time.sleep(0.1)
+        return None
+
     def _run_pick(self) -> None:
         # VLA HTTP 응답이 PICK 상태 전이보다 늦게 올 수 있다 → 잠깐 기다린다.
-        deadline = time.monotonic() + 10.0
-        while time.monotonic() < deadline:
-            if (
-                self._accepted_values is not None
-                and self._accepted_round_id == self._round_id
-            ):
-                break
-            time.sleep(0.1)
-        if (
-            self._accepted_values is None
-            or self._accepted_round_id != self._round_id
-        ):
+        values = self._wait_accepted("pick", timeout_s=10.0)
+        if values is None:
             self.get_logger().error(
                 "no accepted VLA command for this round; pick blocked"
             )
             self._publish_done(False)
             return
 
-        arm_positions = self._accepted_values[2:6]
-        gripper_position = self._accepted_values[6]
+        arm_positions = values[2:6]
+        gripper_position = values[6]
         self.get_logger().info(
             f"PICK from VLA: arm={arm_positions}, gripper={gripper_position}; "
             "grasp=top_neck (vertical alignment, camera clear)"
@@ -177,14 +183,30 @@ class SimManipulation(Node):
         self._publish_done(True)
 
     def _run_place(self) -> None:
-        self.get_logger().info(f"PLACE to arm={PLACE_ARM}")
+        if self._place_from_vla:
+            values = self._wait_accepted("place", timeout_s=10.0)
+            if values is None:
+                self.get_logger().error(
+                    "no accepted VLA place command; place blocked"
+                )
+                self._publish_done(False)
+                return
+            arm_positions = values[2:6]
+            gripper_position = values[6]
+            self.get_logger().info(
+                f"PLACE from VLA: arm={arm_positions}, gripper={gripper_position}"
+            )
+        else:
+            arm_positions = PLACE_ARM
+            gripper_position = -0.010
+            self.get_logger().info(f"PLACE to fixed arm={arm_positions}")
         if not self._wait_for_servers():
             self._publish_done(False)
             return
         if not self._send_trajectory(
             self._arm_client,
             ARM_JOINTS,
-            PLACE_ARM,
+            arm_positions,
             self._place_duration,
         ):
             self._publish_done(False)
@@ -192,7 +214,7 @@ class SimManipulation(Node):
         if not self._send_trajectory(
             self._gripper_client,
             [GRIPPER_JOINT],
-            [GRIPPER_OPEN],
+            [gripper_position],
             self._place_duration,
         ):
             self._publish_done(False)

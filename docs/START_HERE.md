@@ -22,8 +22,9 @@ ROS 2 Lyrical(우분투 26.04) 컨테이너에서 빌드와 스모크 테스트�
 
 ```bash
 docker compose -f docker/compose.yaml --profile sim run --rm sim
+# 전체 품목(can, paper, pet) + 시작 위치 복귀
 docker compose -f docker/compose.yaml --profile sim run --rm \
-  -e SIM_ITEM=pet sim
+  -e SIM_ITEMS=all sim
 docker compose -f docker/compose.yaml --profile sim run --rm \
   -e SIM_SCENE=ambiguous -e SIM_EXPECTED=false sim
 ```

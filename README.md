@@ -176,8 +176,10 @@ python3 scripts/calc_metrics.py docs/tests/rounds_example.csv
   ros2 run perception detector_client --ros-args \
     -p detector_url:=http://127.0.0.1:8768/detect
   ```
-- **실제 AI 미션 검증 완료:** r4 검출 서버 + VLA 서버를 PC(맥)에서 띄우고
-  Docker ROS 2 미션에서 pet 1개 공정 `DONE/VERIFIED`. VLA `/act` 588ms, 8×9 chunk.
+- **실제 AI 전체 미션 검증 완료:** r4 검출 서버 + VLA 서버를 PC(맥)에서 띄우고
+  Docker ROS 2 미션에서 can → paper → pet 3품목을 모두 처리한 뒤 시작 위치로 복귀.
+  `rounds=3 state=DONE returned_home`. VLA `/act` pick/place 각 3회(총 6회, 456–574ms).
+  시뮬레이션은 r4 test 프레임 리플레이 + 거리 기반 합성 depth를 쓴다.
 - **Pi 4 배포:** 모델은 PC에서, Pi는 클라이언트만. [docs/deployment_pi.md](docs/deployment_pi.md)
 
 스텁은 **모델/장비가 연결되지 않았을 때 기본적으로 보류 또는 실패**를 내도록 만들었다. 안전하게 파이프라인을 먼저 세우고, 이후 실제 모델을 붙인다.

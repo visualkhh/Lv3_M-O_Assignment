@@ -71,7 +71,7 @@ cd "$root"
 docker compose -f docker/compose.yaml build
 docker compose -f docker/compose.yaml --profile sim run --rm \
   -e USE_REAL_AI=true \
-  -e SIM_ITEM=pet -e SIM_SCENE=normal -e SIM_EXPECTED=true \
+  -e SIM_ITEMS=all -e SIM_SCENE=normal -e SIM_EXPECTED=true \
   -e "DETECTOR_URL=http://host.docker.internal:$DETECTOR_PORT/detect" \
   -e "VLA_URL=http://host.docker.internal:$VLA_PORT/act" \
   sim

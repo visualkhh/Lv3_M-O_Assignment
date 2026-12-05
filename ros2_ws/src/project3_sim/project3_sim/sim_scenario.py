@@ -1,22 +1,21 @@
-"""분리수거 시나리오 드라이버.
+"""분리수거 전체 미션 시나리오.
 
-실제 VLM·3D·Nav2·팔·검증 노드 대신, 정해진 순서로 같은 인터페이스에
-메시지를 발행해 mission_manager의 전체 상태 전이를 시험한다.
+- `items`가 "all"이면 can → paper → pet 순서로 라운드를 반복한다.
+- 각 라운드: SELECTED → LOCATE → APPROACH_PICK → PICK → INSPECT
+  → APPROACH_PLACE → PLACE → VERIFY → DONE
+- 라운드가 DONE이면:
+    - 남은 품목이 있으면 `/mission_manager/start`로 다음 라운드 시작
+    - 없으면 phase="home" approach_goal로 시작 위치 복귀
+- home 도착(approach_ready=true) 후 최종 sim_result=true
 
-정상(scene=normal):
-    SELECTED -> 3D target -> NAV_PICK -> PICK
-             -> NAV_PLACE -> PLACE -> VERIFY -> DONE
-
-모호/부재(scene=ambiguous|absent):
-    DEFERRED -> ABORTED
-
-내비게이션 대신 approach_controller가 LiDAR + 손목 카메라로 접근하고,
-조작은 sim_manipulation이 담당한다. 이 노드는 선택·3D 트리거·검증 결과만 발행한다.
+실제 AI 경로에서는 VLA 서버가 pick/place 명령을 만들고,
+이 노드는 선택·3D 트리거·검증·라운드 관리만 한다.
 """
 
 from __future__ import annotations
 
 import json
+import math
 
 import rclpy
 from geometry_msgs.msg import PoseStamped
@@ -24,9 +23,9 @@ from rclpy.node import Node
 from std_msgs.msg import Bool, String
 from std_srvs.srv import Trigger
 
-from project3_interfaces.msg import MissionStatus, Selection
+from project3_interfaces.msg import ApproachGoal, MissionStatus, Selection
 
-from .world import get_bin, get_item, instruction_for
+from .world import ITEMS, START_POSE, get_bin, get_item, instruction_for
 
 
 class SimScenario(Node):
@@ -34,13 +33,26 @@ class SimScenario(Node):
         super().__init__("sim_scenario")
 
         self.declare_parameter("scene", "normal")  # normal | ambiguous | absent
-        self.declare_parameter("item", "can")  # can | paper | pet
+        self.declare_parameter("item", "can")
+        self.declare_parameter("items", "")  # "all" 또는 "can,paper,pet"
         self.declare_parameter("auto_start", True)
         self.declare_parameter("instruction", "")
         self.declare_parameter("publish_vla", True)
 
         self._scene = str(self.get_parameter("scene").value)
-        self._item_id = str(self.get_parameter("item").value)
+        legacy_item = str(self.get_parameter("item").value)
+        items_param = str(self.get_parameter("items").value).strip()
+        if items_param == "all":
+            self._items = [item for item in ITEMS]
+        elif items_param:
+            self._items = [
+                item for item in items_param.split(",") if item in ITEMS
+            ]
+        else:
+            self._items = [legacy_item if legacy_item in ITEMS else "can"]
+        if not self._items:
+            self._items = ["can"]
+
         self._auto_start = bool(self.get_parameter("auto_start").value)
         self._instruction_override = str(
             self.get_parameter("instruction").value
@@ -53,17 +65,13 @@ class SimScenario(Node):
                 f"unknown scene {self._scene!r}; falling back to normal"
             )
             self._scene = "normal"
-        if self._item_id not in ("can", "paper", "pet"):
-            self.get_logger().warning(
-                f"unknown item {self._item_id!r}; falling back to can"
-            )
-            self._item_id = "can"
 
-        self._item = get_item(self._item_id)
-        self._bin = get_bin(self._item.bin_id)
-        self._instruction = (
-            self._instruction_override or instruction_for(self._item_id)
-        )
+        self._item_index = 0
+        self._item_id = ""
+        self._item = None
+        self._bin = None
+        self._instruction = ""
+        self._set_item(0)
 
         self._round_id = ""
         self._last_state = ""
@@ -71,6 +79,8 @@ class SimScenario(Node):
         self._result = False
         self._detail = ""
         self._start_requested = False
+        self._waiting_home = False
+        self._completed_rounds = 0
 
         self._instruction_pub = self.create_publisher(
             String, "/project3/instruction", 10
@@ -87,6 +97,9 @@ class SimScenario(Node):
         self._vla_raw_pub = self.create_publisher(
             String, "/project3/vla_raw", 10
         )
+        self._approach_goal_pub = self.create_publisher(
+            ApproachGoal, "/project3/approach_goal", 10
+        )
         self._result_pub = self.create_publisher(Bool, "/project3/sim_result", 10)
         self._detail_pub = self.create_publisher(
             String, "/project3/sim_result_detail", 10
@@ -94,6 +107,9 @@ class SimScenario(Node):
 
         self.create_subscription(
             MissionStatus, "/project3/mission_status", self._on_status, 10
+        )
+        self.create_subscription(
+            Bool, "/project3/approach_ready", self._on_approach_ready, 10
         )
         self._start_client = self.create_client(
             Trigger, "/mission_manager/start"
@@ -103,18 +119,30 @@ class SimScenario(Node):
         self.create_timer(1.0, self._publish_result_if_terminal)
         self.get_logger().info(
             "sim_scenario ready "
-            f"(scene={self._scene}, item={self._item_id}, "
+            f"(scene={self._scene}, items={self._items}, "
             f"auto_start={self._auto_start})"
+        )
+
+    def _set_item(self, index: int) -> None:
+        self._item_index = index
+        self._item_id = self._items[index]
+        self._item = get_item(self._item_id)
+        self._bin = get_bin(self._item.bin_id)
+        self._instruction = (
+            self._instruction_override or instruction_for(self._item_id)
         )
 
     # ------------------------------------------------------------------ start
 
     def _try_start(self) -> None:
-        if not self._auto_start or self._start_requested:
+        if not self._auto_start or self._start_requested or self._terminal:
             return
         if not self._start_client.service_is_ready():
             return
         self._start_requested = True
+        self._call_start()
+
+    def _call_start(self) -> None:
         future = self._start_client.call_async(Trigger.Request())
         future.add_done_callback(self._on_start_response)
 
@@ -126,7 +154,9 @@ class SimScenario(Node):
             self._start_requested = False
             return
         if response.success:
-            self.get_logger().info(f"started: {response.message}")
+            self.get_logger().info(
+                f"started item={self._item_id}: {response.message}"
+            )
         else:
             self.get_logger().warning(f"start rejected: {response.message}")
             self._start_requested = False
@@ -139,8 +169,8 @@ class SimScenario(Node):
         self._last_state = message.state
         self._round_id = message.round_id or self._round_id
         self.get_logger().info(
-            f"[SIM] state={message.state} detail={message.detail!r} "
-            f"round={self._round_id}"
+            f"[SIM] item={self._item_id} state={message.state} "
+            f"detail={message.detail!r} round={self._round_id}"
         )
 
         if message.state == "SELECT":
@@ -150,27 +180,79 @@ class SimScenario(Node):
             self._publish_target_pose()
         elif message.state == "VERIFY":
             self._publish_bool(self._verification_pub, True, "verification_ok")
-        elif message.state in ("DONE", "ABORTED"):
+        elif message.state == "DONE":
+            self._completed_rounds += 1
+            self._on_round_done()
+        elif message.state == "ABORTED":
             self._terminal = True
-            self._result = message.state == "DONE"
+            self._result = False
             self._detail = (
-                f"scene={self._scene} item={self._item_id} "
-                f"state={message.state} reason={message.detail or 'none'} "
-                f"round={self._round_id}"
+                f"scene={self._scene} items={','.join(self._items)} "
+                f"item={self._item_id} state=ABORTED "
+                f"reason={message.detail or 'none'} round={self._round_id}"
             )
-            self.get_logger().info(
-                f"[SIM] RESULT {'success' if self._result else 'failure'}: "
-                f"{self._detail}"
-            )
+            self.get_logger().info(f"[SIM] RESULT failure: {self._detail}")
             self._publish_result_if_terminal()
+
+    def _on_round_done(self) -> None:
+        if self._item_index + 1 < len(self._items):
+            self._set_item(self._item_index + 1)
+            self._start_requested = True
+            self.get_logger().info(
+                f"[SIM] next item={self._item_id} "
+                f"({self._item_index + 1}/{len(self._items)})"
+            )
+            self._call_start()
+            return
+        self._start_home()
+
+    def _start_home(self) -> None:
+        self._waiting_home = True
+        x, y, yaw = START_POSE
+        pose = self._pose("map", x, y, 0.0)
+        pose.pose.orientation.z = math.sin(yaw / 2.0)
+        pose.pose.orientation.w = math.cos(yaw / 2.0)
+        goal = ApproachGoal()
+        goal.header.stamp = self.get_clock().now().to_msg()
+        goal.header.frame_id = "map"
+        goal.round_id = self._round_id
+        goal.phase = "home"
+        goal.item_id = ""
+        goal.target_pose = pose
+        self._approach_goal_pub.publish(goal)
+        self.get_logger().info(
+            f"[SIM] all {len(self._items)} items done; returning home "
+            f"({x:.2f},{y:.2f})"
+        )
+
+    def _on_approach_ready(self, message: Bool) -> None:
+        if not self._waiting_home:
+            return
+        self._waiting_home = False
+        self._terminal = True
+        self._result = bool(message.data)
+        status = "returned_home" if self._result else "return_home_failed"
+        self._detail = (
+            f"scene={self._scene} items={','.join(self._items)} "
+            f"rounds={self._completed_rounds} state=DONE {status}"
+        )
+        self.get_logger().info(
+            f"[SIM] RESULT {'success' if self._result else 'failure'}: "
+            f"{self._detail}"
+        )
+        self._publish_result_if_terminal()
 
     # ---------------------------------------------------------------- publish
 
     def _publish_instruction(self) -> None:
+        # VLA용 영어 지시. VLM용 한국어 지시는 Selection.instruction에 넣는다.
         message = String()
-        message.data = self._instruction
+        message.data = f"pick the {self._item_id}"
         self._instruction_pub.publish(message)
-        self.get_logger().info(f"[SIM] instruction: {self._instruction!r}")
+        self.get_logger().info(
+            f"[SIM] VLA instruction: {message.data!r} / "
+            f"mission instruction: {self._instruction!r}"
+        )
 
     def _publish_selection(self) -> None:
         message = Selection()
@@ -211,14 +293,13 @@ class SimScenario(Node):
         self._selection_pub.publish(message)
         self.get_logger().info(
             f"[SIM] selection: {message.decision} ({message.reason}) "
-            f"pickup={self._item.pickup_xy} bin={self._item.bin_id}"
+            f"item={self._item_id} pickup={self._item.pickup_xy} "
+            f"bin={self._item.bin_id}"
         )
-
         if message.decision == "SELECTED" and self._publish_vla_enabled:
             self._publish_vla()
 
     def _publish_target_pose(self) -> None:
-        # 3D 검출 트리거. 실제 내비게이션 목표는 Selection.pickup_pose_map을 쓴다.
         message = self._pose("base_link", 0.30, 0.0, 0.15)
         self._target_pose_pub.publish(message)
         self.get_logger().info("[SIM] target_pose published")
@@ -229,8 +310,6 @@ class SimScenario(Node):
             "model_name": "dummy-vla",
             "round_id": self._round_id,
             "grasp_part": "top_neck",
-            # [linear, yaw, joint1, joint2, joint3, joint4, gripper]
-            # 세로 정렬 후 상단/목을 잡는 IK 목표를 흉내 내는 값
             "values": [0.0, 0.0, 0.0, 0.6, -0.2, 0.4, 0.019],
         }
         message = String()
@@ -254,9 +333,7 @@ class SimScenario(Node):
         detail.data = self._detail
         self._detail_pub.publish(detail)
 
-    def _pose(
-        self, frame_id: str, x: float, y: float, z: float
-    ) -> PoseStamped:
+    def _pose(self, frame_id: str, x: float, y: float, z: float) -> PoseStamped:
         message = PoseStamped()
         message.header.stamp = self.get_clock().now().to_msg()
         message.header.frame_id = frame_id

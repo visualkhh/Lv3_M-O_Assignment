@@ -32,8 +32,7 @@ export PROJECT3_VLA_URL=http://<PC-IP>:8765/act
 ros2 run perception detector_client --ros-args \
   -p detector_url:="$PROJECT3_DETECTOR_URL"
 ros2 run vla_bridge vla_client --ros-args \
-  -p vla_url:="$PROJECT3_VLA_URL" \
-  -p instruction:="pick the pet bottle"
+  -p vla_url:="$PROJECT3_VLA_URL"
 ```
 
 - `perception`에는 `python3-numpy`, `python3-pil`만 필요하다.
@@ -56,14 +55,18 @@ ai/.venv/bin/python ai/detector/server.py \
 
 - `ai/assets`는 gitignore다. `scripts/fetch_ai_assets.sh`로 복사한다.
 - VLA venv는 `ai/vla/requirements.txt`로 만든다. (torch/transformers가 커서 Pi에는 두지 않는다.)
+- `vla_client`의 `instruction` 파라미터를 비워 두면 `/project3/instruction` 토픽의
+  품목별 지시를 쓴다. 전체 미션에서는 비워 둔다.
 - PC 방화벽에서 Pi가 8770/8765에 접근할 수 있게 한다.
 - Docker 테스트에서는 `host.docker.internal`을 쓰지만, 실기에서는 **PC LAN IP**를 쓴다.
 
 ## 검증 상태
 
 - 2026-12-05: Docker ROS 2 미션에서 r4 검출 서버 + VLA 서버를 PC(맥)에서 띄우고
-  `pet` 1개 공정 완주(`state=DONE reason=VERIFIED`) 확인.
-  - 검출기 `/detect` 40+회, VLA `/act` 1회(588ms, 8×9 chunk).
+  can → paper → pet 3품목 전체 공정 + 시작 위치 복귀 완주.
+  `rounds=3 state=DONE returned_home` 확인.
+  - 검출기 `/detect` 1400+회, VLA `/act` 6회(pick/place × 3, 456–574ms, 8×9 chunk).
+  - 시뮬레이션 카메라는 r4 test 프레임 리플레이 + 거리 기반 합성 depth다.
 - 실제 Pi 4·실물 팔·실제 네트워크에서의 지연/대역폭은 아직 미검증.
 
 ## Pi에서 detector를 꼭 돌려야 한다면

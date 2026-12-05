@@ -57,7 +57,7 @@ class VlaClient(Node):
         self._state = ""
         self._item_id = ""
         self._last_state = ""
-        self._sent_round = ""
+        self._sent: set[tuple[str, str]] = set()
         self._busy = False
         self._lock = threading.Lock()
 
@@ -98,16 +98,20 @@ class VlaClient(Node):
             return
         self._last_state = message.state
         self._state = message.state
-        if message.state != "PICK":
+        if message.state not in ("PICK", "PLACE"):
             return
-        if self._sent_round == self._round_id:
+        phase = message.state.lower()
+        key = (self._round_id, phase)
+        if key in self._sent:
             return
         with self._lock:
             if self._busy:
                 return
             self._busy = True
-        self._sent_round = self._round_id
-        threading.Thread(target=self._request, daemon=True).start()
+        self._sent.add(key)
+        threading.Thread(
+            target=self._request, args=(phase,), daemon=True
+        ).start()
 
     def _on_goal(self, message: ApproachGoal) -> None:
         self._item_id = message.item_id
@@ -135,14 +139,17 @@ class VlaClient(Node):
 
     # --------------------------------------------------------------- request
 
-    def _request(self) -> None:
+    def _request(self, phase: str) -> None:
         try:
             if self._color is None or self._depth is None:
                 self._publish_rejected("missing_camera")
                 return
             payload = {
-                "instruction": self._instruction
-                or f"pick the {self._item_id or 'object'}",
+                "instruction": (
+                    self._instruction
+                    if phase == "pick" and self._instruction
+                    else f"{phase} the {self._item_id or 'object'}"
+                ),
                 "rgb": self._image_payload(self._color),
                 "depth": self._depth_payload(self._depth),
                 "state": self._state_dict(),
@@ -164,6 +171,7 @@ class VlaClient(Node):
             command.header.frame_id = "base_link"
             command.round_id = self._round_id
             command.model_name = "srf-vla-v2"
+            command.phase = phase
             command.schema = WAFFLE_SCHEMA
             command.axis_names = list(WAFFLE_AXIS_NAMES)
             command.axis_units = list(WAFFLE_AXIS_UNITS)
@@ -218,6 +226,7 @@ class VlaClient(Node):
         command.header.frame_id = "base_link"
         command.round_id = self._round_id
         command.model_name = "srf-vla-v2"
+        command.phase = "unknown"
         command.schema = WAFFLE_SCHEMA
         command.axis_names = list(WAFFLE_AXIS_NAMES)
         command.axis_units = list(WAFFLE_AXIS_UNITS)

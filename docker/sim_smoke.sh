@@ -3,7 +3,7 @@
 # 사용:
 #   SIM_SCENE=normal    SIM_EXPECTED=true  bash sim_smoke.sh
 #   SIM_SCENE=ambiguous SIM_EXPECTED=false bash sim_smoke.sh
-#   USE_REAL_AI=true SIM_ITEM=pet bash sim_smoke.sh   # r4 + VLA HTTP
+#   USE_REAL_AI=true SIM_ITEMS=all bash sim_smoke.sh  # r4 + VLA HTTP 전체 미션
 set -eo pipefail
 
 source /opt/ros/lyrical/setup.bash
@@ -22,8 +22,10 @@ LOG="/tmp/sim_${SCENE}_${ITEM}.log"
 ARGS=(scene:="${SCENE}" item:="${ITEM}" auto_start:=true)
 if [ "${USE_REAL_AI}" = "true" ] || [ "${USE_REAL_AI}" = "1" ]; then
   echo "== REAL AI: detector=${DETECTOR_URL} vla=${VLA_URL} =="
-  TIMEOUT="${SIM_TIMEOUT:-120}"
+  TIMEOUT="${SIM_TIMEOUT:-240}"
+  ITEMS="${SIM_ITEMS:-all}"
   ARGS+=(use_real_ai:=true publish_vla:=false
+         items:="${ITEMS}" place_from_vla:=true
          detector_url:="${DETECTOR_URL}" vla_url:="${VLA_URL}")
 fi
 

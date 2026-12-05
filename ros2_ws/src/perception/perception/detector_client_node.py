@@ -201,6 +201,9 @@ class DetectorClient(Node):
         message.grasp_part = "top_neck"
         message.grasp_z_m = self._grasp_z
         self._publisher.publish(message)
+        self.get_logger().info(
+            f"no detection for item={self._target_item} ({reason})"
+        )
 
     def _publish_detection(self, color: Image, item: dict) -> None:
         box = item.get("bbox") or [0, 0, 0, 0]
@@ -224,6 +227,10 @@ class DetectorClient(Node):
         message.grasp_part = "top_neck"
         message.grasp_z_m = self._grasp_z
         self._publisher.publish(message)
+        self.get_logger().info(
+            f"detection item={message.item_id} center={center_x_norm:.3f} "
+            f"width={width_norm:.3f} dist={distance} round={message.round_id}"
+        )
         if distance is None:
             self.get_logger().warning("detected target but no valid depth")
 

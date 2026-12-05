@@ -48,6 +48,7 @@
 .
 ├── README.md
 ├── contributions.md              # 개인별 Issue·PR·리뷰·시험 링크
+├── docker/                       # ROS 2 Humble 컨테이너 + compose 스모크 테스트
 ├── config/
 │   ├── mission.yaml              # 미션·임계값·재시도 설정 (TODO 채우기)
 │   └── vla_limits.yaml           # VLA 허용 범위·단위·좌표계
@@ -80,8 +81,20 @@
 
 ## 3. 빠른 시작
 
+### Docker로 바로 확인 (ROS 미설치 가능)
+
 ```bash
-# ROS 2 워크스페이스 빌드 (Ubuntu + ROS 2 Humble/Jazzy; 배포판은 팀 확정 필요)
+docker compose -f docker/compose.yaml up --build \
+  --abort-on-container-exit --exit-code-from ros2
+```
+
+- ROS 2 Humble 컨테이너에서 6개 패키지를 빌드한다.
+- 상태머신 `start` → `state=SELECT`, VLA 검사 통과, VLM 안전 보류를 실제로 실행해 확인한다.
+- 자세한 내용: [docker/README.md](docker/README.md)
+
+### ROS 2 워크스페이스 빌드 (Ubuntu + ROS 2 Humble/Jazzy; 배포판은 팀 확정 필요)
+
+```bash
 cd ros2_ws
 rosdep install --from-paths src --ignore-src -r -y
 colcon build --symlink-install

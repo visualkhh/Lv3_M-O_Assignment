@@ -1,0 +1,28 @@
+name: lv2-mo-assignment
+
+services:
+  ros2:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: lv2-mo-assignment:dev
+    environment:
+      ROS_DOMAIN_ID: "42"
+    command: ["bash", "/workspace/docker/smoke_test.sh"]
+
+  # 개발용: 호스트 소스를 마운트하고 bash로 들어간다.
+  #   docker compose -f docker/compose.yaml --profile dev run --rm dev
+  dev:
+    profiles: ["dev"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: lv2-mo-assignment:dev
+    working_dir: /workspace/ros2_ws
+    volumes:
+      - ..:/workspace
+    environment:
+      ROS_DOMAIN_ID: "42"
+    command: ["bash"]
+    stdin_open: true
+    tty: true

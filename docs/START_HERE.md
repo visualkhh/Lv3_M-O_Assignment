@@ -8,6 +8,15 @@
 4. 공통 맵·Nav2 파라미터를 `navigation/`에 복사
 5. 첫 평가 전 튜터 검토
 
+## 바로 실행
+
+```bash
+docker compose -f docker/compose.yaml up --build \
+  --abort-on-container-exit --exit-code-from ros2
+```
+
+ROS 2 Humble 컨테이너에서 빌드와 스모크 테스트를 수행한다.
+
 ## 안전 기본값
 
 현재 스텁은 모델·장비가 없을 때 다음처럼 동작한다.

@@ -20,6 +20,7 @@ setup(
     entry_points={
         "console_scripts": [
             "vla_command_filter = vla_bridge.vla_command_filter_node:main",
+            "vla_client = vla_bridge.vla_client_node:main",
         ],
     },
 )

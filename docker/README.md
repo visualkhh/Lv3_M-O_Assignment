@@ -20,25 +20,18 @@ docker compose -f docker/compose.yaml up --build --abort-on-container-exit --exi
 ## 더미 로봇 통합 시험
 
 ```bash
-# 정상 완주: SELECT → 접근 → top_neck pick → 검수 → place → DONE
+# 정상 완주: 더미 카메라/검출기
 docker compose -f docker/compose.yaml --profile sim run --rm sim
 
-# 다른 품목
-docker compose -f docker/compose.yaml --profile sim run --rm \
-  -e SIM_ITEM=pet sim
-
-# 모호 -> 보류 -> ABORTED
-docker compose -f docker/compose.yaml --profile sim run --rm \
-  -e SIM_SCENE=ambiguous -e SIM_EXPECTED=false sim
+# 실제 AI: PC에서 r4 + VLA 서버를 띄우고 미션 실행
+scripts/run_real_ai_sim.sh
 ```
 
-`project3_sim`이 제공하는 것:
-- 더미 로봇: `/odom`, `/joint_states`, `/scan`(예시 맵 벽 raycast), arm/gripper action
-- 손목 카메라: Color 640×360, Depth 424×240
-- LiDAR + 손목 카메라 접근 제어 (Nav2 미사용)
-- top_neck pick, 검수, place 시나리오
-
-실제 물리·카메라 렌더링·IK는 하지 않는다.
+실제 AI 경로(`USE_REAL_AI=true`)는 다음을 쓴다.
+- `camera_replay`: r4 샘플 color + 거리 기반 depth
+- `perception/detector_client`: PC r4 `/detect` (JPEG 전송)
+- `vla_bridge/vla_client`: PC VLA `/act` → 7축 검증
+- Pi 4는 모델을 돌리지 않는다: [../docs/deployment_pi.md](../docs/deployment_pi.md)
 
 ## 개발용 컨테이너
 

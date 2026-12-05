@@ -11,6 +11,7 @@ setup(
         ("share/" + package_name, ["package.xml"]),
         ("share/" + package_name + "/launch", ["launch/sim.launch.py"]),
         ("share/" + package_name + "/urdf", ["urdf/dummy_waffle.urdf"]),
+        ("share/" + package_name + "/images", ["images/approach_pet.png"]),
     ],
     install_requires=["setuptools"],
     zip_safe=True,
@@ -22,6 +23,7 @@ setup(
     entry_points={
         "console_scripts": [
             "approach_controller = project3_sim.approach_controller:main",
+            "camera_replay = project3_sim.camera_replay:main",
             "dummy_camera = project3_sim.dummy_camera:main",
             "dummy_detector = project3_sim.dummy_detector:main",
             "dummy_robot = project3_sim.dummy_robot:main",

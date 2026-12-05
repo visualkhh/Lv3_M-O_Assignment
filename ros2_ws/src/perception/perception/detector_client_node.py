@@ -15,6 +15,7 @@ Docker에서 호스트 서버를 쓸 때:
 from __future__ import annotations
 
 import base64
+import io
 import json
 import threading
 import urllib.error
@@ -22,6 +23,7 @@ import urllib.request
 
 import numpy as np
 import rclpy
+from PIL import Image as PilImage
 from rclpy.node import Node
 from sensor_msgs.msg import CameraInfo, Image
 
@@ -36,6 +38,8 @@ class DetectorClient(Node):
         self.declare_parameter("timeout_s", 5.0)
         self.declare_parameter("min_bbox_width", 0.005)
         self.declare_parameter("grasp_z_m", 0.18)
+        self.declare_parameter("image_encoding", "jpeg")
+        self.declare_parameter("jpeg_quality", 80)
 
         self._url = str(self.get_parameter("detector_url").value)
         self._timeout = float(self.get_parameter("timeout_s").value)
@@ -43,6 +47,8 @@ class DetectorClient(Node):
             self.get_parameter("min_bbox_width").value
         )
         self._grasp_z = float(self.get_parameter("grasp_z_m").value)
+        self._image_encoding = str(self.get_parameter("image_encoding").value)
+        self._jpeg_quality = int(self.get_parameter("jpeg_quality").value)
 
         self._round_id = ""
         self._target_item = ""
@@ -133,9 +139,23 @@ class DetectorClient(Node):
                 self._busy = False
 
     def _request(self, color: Image) -> list[dict] | None:
+        image_bytes = bytes(color.data)
+        encoding = color.encoding
+        if self._image_encoding == "jpeg" and color.encoding in ("rgb8", "bgr8"):
+            array = np.frombuffer(image_bytes, dtype=np.uint8).reshape(
+                color.height, color.width, 3
+            )
+            if color.encoding == "bgr8":
+                array = array[:, :, ::-1]
+            buffer = io.BytesIO()
+            PilImage.fromarray(array).save(
+                buffer, format="JPEG", quality=self._jpeg_quality
+            )
+            image_bytes = buffer.getvalue()
+            encoding = "jpeg"
         payload = {
-            "image_b64": base64.b64encode(bytes(color.data)).decode("ascii"),
-            "encoding": color.encoding,
+            "image_b64": base64.b64encode(image_bytes).decode("ascii"),
+            "encoding": encoding,
             "width": int(color.width),
             "height": int(color.height),
         }

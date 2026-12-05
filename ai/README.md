@@ -59,10 +59,14 @@ ros2 run perception detector_client --ros-args \
 | 자산 | 상태 |
 |---|---|
 | r4 검출기 | **검증됨** — r4 test 샘플 4장에서 pet/paper/obstacle/bin/tag 검출 |
-| r4 HTTP 서버 | 코드 복사 완료 (실행은 `ai/.venv` 필요) |
-| VLA v2 head | 코드·ONNX 복사 완료, `/act` 8×9 청크 반환 확인 (정책 품질은 미검증) |
-| VLM v3 | 978MB 복사 완료, VLA 특징 추출기로 사용 예정 |
+| r4 HTTP 서버 | **검증됨** — `/detect` 40+회, 12~22ms |
+| VLA v2 head | `/act` 8×9 청크 반환 확인 (588ms, PC CPU) |
+| VLM v3 | 978MB 복사 완료, VLA 특징 추출기로 사용 |
 | r4 데이터셋 | symlink로 연결 (2.2GB, gitignore) |
+| ROS 2 실제 AI 미션 | **pet 1개 완주 `DONE/VERIFIED`** (Docker ROS 2 + PC AI 서버) |
+
+> **Pi 4 배포:** 모델은 Pi에서 돌리지 않는다. detector/VLA 서버는 PC에서 돌리고
+> Pi는 HTTP 클라이언트만 쓴다. [../docs/deployment_pi.md](../docs/deployment_pi.md)
 
 ## 하지 않는 것
 

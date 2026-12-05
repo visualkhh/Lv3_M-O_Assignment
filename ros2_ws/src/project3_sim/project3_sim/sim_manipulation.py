@@ -18,6 +18,7 @@ PLACE는 고정 자세로 놓기만 흉내 낸다.
 from __future__ import annotations
 
 import threading
+import time
 
 import rclpy
 from action_msgs.msg import GoalStatus
@@ -127,6 +128,15 @@ class SimManipulation(Node):
             self._executing = False
 
     def _run_pick(self) -> None:
+        # VLA HTTP 응답이 PICK 상태 전이보다 늦게 올 수 있다 → 잠깐 기다린다.
+        deadline = time.monotonic() + 10.0
+        while time.monotonic() < deadline:
+            if (
+                self._accepted_values is not None
+                and self._accepted_round_id == self._round_id
+            ):
+                break
+            time.sleep(0.1)
         if (
             self._accepted_values is None
             or self._accepted_round_id != self._round_id

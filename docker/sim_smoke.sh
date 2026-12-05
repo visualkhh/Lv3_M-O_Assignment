@@ -3,6 +3,7 @@
 # 사용:
 #   SIM_SCENE=normal    SIM_EXPECTED=true  bash sim_smoke.sh
 #   SIM_SCENE=ambiguous SIM_EXPECTED=false bash sim_smoke.sh
+#   USE_REAL_AI=true SIM_ITEM=pet bash sim_smoke.sh   # r4 + VLA HTTP
 set -eo pipefail
 
 source /opt/ros/lyrical/setup.bash
@@ -12,11 +13,22 @@ source install/setup.bash
 SCENE="${SIM_SCENE:-normal}"
 ITEM="${SIM_ITEM:-can}"
 EXPECTED="${SIM_EXPECTED:-true}"
+USE_REAL_AI="${USE_REAL_AI:-false}"
+DETECTOR_URL="${DETECTOR_URL:-http://host.docker.internal:8770/detect}"
+VLA_URL="${VLA_URL:-http://host.docker.internal:8765/act}"
+TIMEOUT="${SIM_TIMEOUT:-45}"
 LOG="/tmp/sim_${SCENE}_${ITEM}.log"
 
-echo "== SIM scene=${SCENE} item=${ITEM} expected=${EXPECTED} =="
-ros2 launch project3_sim sim.launch.py scene:="${SCENE}" item:="${ITEM}" auto_start:=true \
-  >"${LOG}" 2>&1 &
+ARGS=(scene:="${SCENE}" item:="${ITEM}" auto_start:=true)
+if [ "${USE_REAL_AI}" = "true" ] || [ "${USE_REAL_AI}" = "1" ]; then
+  echo "== REAL AI: detector=${DETECTOR_URL} vla=${VLA_URL} =="
+  TIMEOUT="${SIM_TIMEOUT:-120}"
+  ARGS+=(use_real_ai:=true publish_vla:=false
+         detector_url:="${DETECTOR_URL}" vla_url:="${VLA_URL}")
+fi
+
+echo "== SIM scene=${SCENE} item=${ITEM} expected=${EXPECTED} real_ai=${USE_REAL_AI} =="
+ros2 launch project3_sim sim.launch.py "${ARGS[@]}" >"${LOG}" 2>&1 &
 LAUNCH_PID=$!
 
 cleanup() {
@@ -27,7 +39,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-if ! timeout 45 ros2 topic echo /project3/sim_result std_msgs/msg/Bool --once \
+if ! timeout "${TIMEOUT}" ros2 topic echo /project3/sim_result std_msgs/msg/Bool --once \
     >/tmp/sim_result.yaml; then
   echo "FAIL: sim_result not received"
   tail -120 "${LOG}"

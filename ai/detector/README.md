@@ -56,6 +56,9 @@ ros2 run perception detector_client --ros-args \
 - bbox 중심 → `center_x_norm`, bbox 폭 → `bbox_width_norm`,
   깊이 중심값 → `distance_m`.
 - 그립 부위는 `top_neck`으로 표시한다.
+- **Pi 4 배포**: 검출기 서버는 PC에서 돌린다. Pi의 `detector_client`는 color를
+  JPEG(`image_encoding:=jpeg`, 기본)로 압축해 PC로 보내고, depth는 Pi에서 처리한다.
+  [../../docs/deployment_pi.md](../../docs/deployment_pi.md)
 
 ## 한계
 

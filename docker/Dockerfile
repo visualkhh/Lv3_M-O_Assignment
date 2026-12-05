@@ -22,6 +22,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ros-lyrical-tf2-ros \
       ros-lyrical-robot-state-publisher \
       python3-numpy \
+      python3-pil \
       ros-lyrical-rosidl-default-generators \
       ros-lyrical-rosidl-default-runtime \
     && rm -rf /var/lib/apt/lists/*

@@ -75,6 +75,7 @@
 ├── docs/
 │   ├── mission.md                # 미션 명세서 v1-draft
 │   ├── hardware.md               # Waffle MPX 실물 구성·프레임·인터페이스
+│   ├── deployment_pi.md          # Pi 4 = 클라이언트, 모델 = PC
 │   ├── architecture.md           # 시스템·상태·좌표계·토픽 설계
 │   ├── test-plan.md              # 단위/전체 공정/재현 시험 계획
 │   ├── checklist.md              # 평가표 ↔ 증빙 매핑
@@ -84,7 +85,9 @@
 │       └── rounds_template.csv   # 회차 기록 템플릿
 ├── scripts/
 │   ├── calc_metrics.py           # 성공률·사이클 타임·처리량 계산
-│   └── test_calc_metrics.py
+│   ├── test_calc_metrics.py
+│   ├── fetch_ai_assets.sh        # srf AI 자산 복사
+│   └── run_real_ai_sim.sh        # PC AI 서버 + Docker ROS 2 미션
 ├── ros2_ws/
 │   └── src/
 │       ├── project3_interfaces/  # 공용 msg
@@ -117,17 +120,15 @@ docker compose -f docker/compose.yaml up --build \
 ### 더미 로봇 통합 시험
 
 ```bash
-# 정상 완주 (캔)
+# 정상 완주 (더미)
 docker compose -f docker/compose.yaml --profile sim run --rm sim
 
-# 다른 품목
-docker compose -f docker/compose.yaml --profile sim run --rm \
-  -e SIM_ITEM=pet sim
-
-# 모호 -> 보류 -> ABORTED
-docker compose -f docker/compose.yaml --profile sim run --rm \
-  -e SIM_SCENE=ambiguous -e SIM_EXPECTED=false sim
+# 실제 AI (r4 + VLA): PC에서 AI 서버를 띄우고 실행
+scripts/run_real_ai_sim.sh
 ```
+
+실제 AI 실행 구조는 [docs/deployment_pi.md](docs/deployment_pi.md):
+**Pi 4는 모델을 돌리지 않고**, detector/VLA 서버는 PC에서 돌린다. Pi는 HTTP 클라이언트만 쓴다.
 
 ### ROS 2 워크스페이스 빌드 (Ubuntu 26.04 + ROS 2 Lyrical)
 
@@ -175,6 +176,9 @@ python3 scripts/calc_metrics.py docs/tests/rounds_example.csv
   ros2 run perception detector_client --ros-args \
     -p detector_url:=http://127.0.0.1:8768/detect
   ```
+- **실제 AI 미션 검증 완료:** r4 검출 서버 + VLA 서버를 PC(맥)에서 띄우고
+  Docker ROS 2 미션에서 pet 1개 공정 `DONE/VERIFIED`. VLA `/act` 588ms, 8×9 chunk.
+- **Pi 4 배포:** 모델은 PC에서, Pi는 클라이언트만. [docs/deployment_pi.md](docs/deployment_pi.md)
 
 스텁은 **모델/장비가 연결되지 않았을 때 기본적으로 보류 또는 실패**를 내도록 만들었다. 안전하게 파이프라인을 먼저 세우고, 이후 실제 모델을 붙인다.
 

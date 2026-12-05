@@ -1,18 +1,20 @@
 """Docker 분리수거 통합 테스트 launch.
 
-실제 하드웨어 패키지 없이 다음을 띄운다.
+기본(use_real_ai=false): 더미 카메라/검출기로 빠르게 전체 상태 전이 시험.
+실제 AI(use_real_ai=true): r4 검출 HTTP + VLA HTTP를 사용한다.
+
     - robot_state_publisher (테스트용 최소 URDF)
     - mission_manager
     - dummy_robot (odom, joint_states, scan, arm/gripper action)
-    - dummy_camera (wrist RealSense 640×360 / depth 424×240)
-    - dummy_detector (손목 카메라 트래킹 프록시)
-    - vla_command_filter
+    - camera_replay (r4 샘플 color + 거리 기반 depth) [실제 AI]
+    - perception/detector_client (r4 HTTP) [실제 AI]
+    - dummy_camera / dummy_detector [기본]
+    - vla_client (VLA HTTP → 7축) [실제 AI]
+    - vla_command_filter (7축 검사)
     - approach_controller (LiDAR + visual servo, Nav2 미사용)
     - sim_manipulation (PICK/PLACE → FollowJointTrajectory)
     - sim_inspection (pick 후 검수)
     - sim_scenario (선택·3D 트리거·검증)
-
-실제 로봇 스택(turtlebot3_manipulation_*)과는 별개다.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
+from launch.conditions import IfCondition, UnlessCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
@@ -58,14 +61,17 @@ def generate_launch_description() -> LaunchDescription:
     item = LaunchConfiguration("item")
     auto_start = LaunchConfiguration("auto_start")
     publish_vla = LaunchConfiguration("publish_vla")
+    use_real_ai = LaunchConfiguration("use_real_ai")
+    camera_image = LaunchConfiguration("camera_image")
+    detector_url = LaunchConfiguration("detector_url")
+    vla_url = LaunchConfiguration("vla_url")
+    vla_instruction = LaunchConfiguration("vla_instruction")
 
-    urdf_path = os.path.join(
-        get_package_share_directory("project3_sim"),
-        "urdf",
-        "dummy_waffle.urdf",
-    )
+    share = get_package_share_directory("project3_sim")
+    urdf_path = os.path.join(share, "urdf", "dummy_waffle.urdf")
     with open(urdf_path, encoding="utf-8") as handle:
         robot_description = handle.read()
+    default_image = os.path.join(share, "images", "approach_pet.png")
 
     return LaunchDescription(
         [
@@ -73,6 +79,17 @@ def generate_launch_description() -> LaunchDescription:
             DeclareLaunchArgument("item", default_value="can"),
             DeclareLaunchArgument("auto_start", default_value="true"),
             DeclareLaunchArgument("publish_vla", default_value="true"),
+            DeclareLaunchArgument("use_real_ai", default_value="false"),
+            DeclareLaunchArgument("camera_image", default_value=default_image),
+            DeclareLaunchArgument(
+                "detector_url", default_value="http://127.0.0.1:8768/detect"
+            ),
+            DeclareLaunchArgument(
+                "vla_url", default_value="http://127.0.0.1:8765/act"
+            ),
+            DeclareLaunchArgument(
+                "vla_instruction", default_value="pick the pet bottle"
+            ),
             _static_tf("map", "odom", "0 0 0"),
             Node(
                 package="robot_state_publisher",
@@ -96,15 +113,55 @@ def generate_launch_description() -> LaunchDescription:
                     }
                 ],
             ),
+            # 기본: 더미 카메라/검출기
             Node(
                 package="project3_sim",
                 executable="dummy_camera",
                 output="screen",
+                condition=UnlessCondition(use_real_ai),
             ),
             Node(
                 package="project3_sim",
                 executable="dummy_detector",
                 output="screen",
+                condition=UnlessCondition(use_real_ai),
+            ),
+            # 실제 AI: r4 검출 + VLA
+            Node(
+                package="project3_sim",
+                executable="camera_replay",
+                output="screen",
+                condition=IfCondition(use_real_ai),
+                parameters=[
+                    {"image_path": ParameterValue(camera_image, value_type=str)}
+                ],
+            ),
+            Node(
+                package="perception",
+                executable="detector_client",
+                output="screen",
+                condition=IfCondition(use_real_ai),
+                parameters=[
+                    {
+                        "detector_url": ParameterValue(
+                            detector_url, value_type=str
+                        )
+                    }
+                ],
+            ),
+            Node(
+                package="vla_bridge",
+                executable="vla_client",
+                output="screen",
+                condition=IfCondition(use_real_ai),
+                parameters=[
+                    {
+                        "vla_url": ParameterValue(vla_url, value_type=str),
+                        "instruction": ParameterValue(
+                            vla_instruction, value_type=str
+                        ),
+                    }
+                ],
             ),
             Node(
                 package="vla_bridge",

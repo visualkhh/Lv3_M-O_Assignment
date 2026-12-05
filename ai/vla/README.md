@@ -35,6 +35,9 @@ ai/.venv/bin/python ai/vla/server.py \
   --device auto --host 0.0.0.0 --port 8765
 ```
 
+- **Pi 4에서는 실행하지 않는다.** VLA/VLM은 PC/GPU PC에서만 돈다.
+- Pi의 `vla_bridge/vla_client`가 `/act`를 HTTP로 호출한다.
+  [../../docs/deployment_pi.md](../../docs/deployment_pi.md)
 - `GET /health`
 - `POST /act` — 관측(이미지·깊이·상태) → 8스텝 행동 chunk
 - `POST /model` — `ai/assets/vla/*` 폴더 교체

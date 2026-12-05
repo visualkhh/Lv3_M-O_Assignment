@@ -25,6 +25,9 @@ services:
       SIM_SCENE: "normal"
       SIM_ITEM: "can"
       SIM_EXPECTED: "true"
+      USE_REAL_AI: "false"
+      DETECTOR_URL: "http://host.docker.internal:8770/detect"
+      VLA_URL: "http://host.docker.internal:8765/act"
     volumes:
       - ../docker:/workspace/docker:ro
     command: ["bash", "/workspace/docker/sim_smoke.sh"]

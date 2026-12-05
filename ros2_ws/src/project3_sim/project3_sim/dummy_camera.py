@@ -6,8 +6,9 @@
     - Depth: 424×240
     - Depth 단위: m (32FC1)
 
-실제 렌더링이 아니라, 인터페이스와 해상도를 검증하기 위한 합성 영상이다.
-빨강(캔), 파랑(페트병), 초록(종이팩) 사각형을 고정 위치에 그린다.
+물리 엔진은 아니다. /odom과 /joint_states로 손목 카메라 자세를 계산하고,
+맵의 벽·물품·수거함을 원근 투영하는 **운동학 렌더러**다. 로봇이 움직이면
+시야도 같이 움직인다. 충돌·질량·마찰은 계산하지 않는다.
 
 발행:
     /camera/color/image_raw          sensor_msgs/Image
@@ -18,10 +19,16 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import rclpy
+from nav_msgs.msg import Odometry
 from rclpy.node import Node
-from sensor_msgs.msg import CameraInfo, Image
+from sensor_msgs.msg import CameraInfo, Image, JointState
+
+from .kinematic_view import render_scene
+from .world import START_POSE
 
 
 COLOR_WIDTH = 640
@@ -49,6 +56,8 @@ class DummyCamera(Node):
         self._fps = max(0.5, float(self.get_parameter("fps").value))
         self._color_frame = str(self.get_parameter("color_frame_id").value)
         self._depth_frame = str(self.get_parameter("depth_frame_id").value)
+        self._x, self._y, self._yaw = START_POSE
+        self._joints: dict[str, float] = {}
 
         self._color_pub = self.create_publisher(
             Image, "/camera/color/image_raw", 10
@@ -63,21 +72,32 @@ class DummyCamera(Node):
             CameraInfo, "/camera/depth/camera_info", 10
         )
 
-        # 합성 장면: 왼쪽부터 캔(빨강), 페트병(파랑), 종이팩(초록)
-        self._objects = [
-            # (x0, y0, x1, y1 fraction, RGB, depth_m)
-            (0.15, 0.35, 0.28, 0.75, (220, 40, 40), 0.45),
-            (0.42, 0.30, 0.55, 0.78, (40, 80, 220), 0.55),
-            (0.68, 0.38, 0.82, 0.72, (40, 180, 80), 0.65),
-        ]
-
+        self.create_subscription(Odometry, "/odom", self._on_odom, 10)
+        self.create_subscription(
+            JointState, "/joint_states", self._on_joints, 10
+        )
         self.create_timer(1.0 / self._fps, self._publish)
         self.get_logger().info(
             "dummy_camera ready "
             f"(color={self._color_width}x{self._color_height}, "
             f"depth={self._depth_width}x{self._depth_height}, "
-            "wrist-mounted; no real rendering)"
+            "kinematic wrist render; no physics)"
         )
+
+    def _on_odom(self, message: Odometry) -> None:
+        self._x = float(message.pose.pose.position.x)
+        self._y = float(message.pose.pose.position.y)
+        q = message.pose.pose.orientation
+        self._yaw = math.atan2(
+            2.0 * (q.w * q.z + q.x * q.y),
+            1.0 - 2.0 * (q.y * q.y + q.z * q.z),
+        )
+
+    def _on_joints(self, message: JointState) -> None:
+        self._joints = {
+            name: float(position)
+            for name, position in zip(message.name, message.position)
+        }
 
     def _publish(self) -> None:
         stamp = self.get_clock().now().to_msg()
@@ -85,17 +105,14 @@ class DummyCamera(Node):
         self._publish_depth(stamp)
 
     def _publish_color(self, stamp) -> None:
-        image = np.full(
-            (self._color_height, self._color_width, 3), 35, dtype=np.uint8
+        image = render_scene(
+            self._x,
+            self._y,
+            self._yaw,
+            self._joints,
+            self._color_width,
+            self._color_height,
         )
-        # 바닥 느낌의 그라데이션
-        image[self._color_height // 2 :, :, :] = 55
-        for x0, y0, x1, y1, color, _depth in self._objects:
-            left = int(x0 * self._color_width)
-            right = int(x1 * self._color_width)
-            top = int(y0 * self._color_height)
-            bottom = int(y1 * self._color_height)
-            image[top:bottom, left:right] = color
 
         message = Image()
         message.header.stamp = stamp
@@ -112,15 +129,10 @@ class DummyCamera(Node):
         )
 
     def _publish_depth(self, stamp) -> None:
+        # 뷰어/검출은 이 깊이를 쓰지 않는다. 인터페이스 유지용 고정값.
         depth = np.full(
             (self._depth_height, self._depth_width), 0.80, dtype=np.float32
         )
-        for x0, y0, x1, y1, _color, value in self._objects:
-            left = int(x0 * self._depth_width)
-            right = int(x1 * self._depth_width)
-            top = int(y0 * self._depth_height)
-            bottom = int(y1 * self._depth_height)
-            depth[top:bottom, left:right] = value
 
         message = Image()
         message.header.stamp = stamp

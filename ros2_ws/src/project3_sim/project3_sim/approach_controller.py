@@ -51,6 +51,7 @@ class ApproachController(Node):
         self.declare_parameter("timeout_s", 60.0)
         self.declare_parameter("control_rate_hz", 10.0)
         self.declare_parameter("camera_search_angular", 0.35)
+        self.declare_parameter("coarse_stop_distance_m", 0.42)
 
         self._ik_reach = float(self.get_parameter("ik_reach_m").value)
         self._pick_speed = float(
@@ -75,6 +76,9 @@ class ApproachController(Node):
         self._timeout = float(self.get_parameter("timeout_s").value)
         self._search_angular = float(
             self.get_parameter("camera_search_angular").value
+        )
+        self._coarse_stop = float(
+            self.get_parameter("coarse_stop_distance_m").value
         )
         rate = max(1.0, float(self.get_parameter("control_rate_hz").value))
 
@@ -184,7 +188,27 @@ class ApproachController(Node):
             and detection.round_id == self._round_id
         )
         if not visible:
-            # 대상이 화면에 없으면 제자리에서 천천히 찾는다.
+            # 화면에 없으면 목표 좌표로 거칠게 접근한 뒤 visual servo로 넘긴다.
+            if self._goal_pose is not None:
+                dx = self._goal_pose.pose.position.x - self._x
+                dy = self._goal_pose.pose.position.y - self._y
+                distance = math.hypot(dx, dy)
+                if distance > self._coarse_stop:
+                    bearing = _normalize(math.atan2(dy, dx) - self._yaw)
+                    angular = _clamp(
+                        1.0 * bearing, -self._max_angular, self._max_angular
+                    )
+                    if abs(bearing) > 0.6:
+                        self._publish_cmd(0.0, angular)
+                    else:
+                        self._publish_cmd(self._pick_speed, angular)
+                    self.get_logger().info(
+                        f"pick: coarse approach dist={distance:.2f} "
+                        f"bearing={bearing:.2f}",
+                        throttle_duration_sec=2.0,
+                    )
+                    return
+            # 목표 근처인데도 안 보이면 제자리에서 천천히 찾는다.
             self._publish_cmd(0.0, self._search_angular)
             self.get_logger().info(
                 "pick: target not visible; searching",

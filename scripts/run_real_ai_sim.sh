@@ -15,6 +15,10 @@ VLA_PORT="${VLA_PORT:-8765}"
 DETECTOR_PY="${DETECTOR_PYTHON:-$root/ai/.venv/bin/python}"
 VLA_PY="${VLA_PYTHON:-$SRF_WS/tools/.venv/bin/python}"
 VLA_DEVICE="${VLA_DEVICE:-auto}"
+VIEWER_PORT="${VIEWER_PORT:-8097}"
+SIM_START_DELAY="${SIM_START_DELAY:-10}"
+export VIEWER_PORT
+export USE_REAL_AI=true
 
 for path in \
   "$root/ai/assets/detector/r4/detector.onnx" \
@@ -69,8 +73,11 @@ echo "[real-ai] vla: $vla_ok"
 
 cd "$root"
 docker compose -f docker/compose.yaml build
+docker compose -f docker/compose.yaml --profile sim up -d viewer
+echo "[real-ai] viewer: http://localhost:$VIEWER_PORT"
 docker compose -f docker/compose.yaml --profile sim run --rm \
-  -e USE_REAL_AI=true \
+  -e SIM_VIEWER=false \
+  -e USE_REAL_AI=true -e SIM_START_DELAY="$SIM_START_DELAY" \
   -e SIM_ITEMS=all -e SIM_SCENE=normal -e SIM_EXPECTED=true \
   -e "DETECTOR_URL=http://host.docker.internal:$DETECTOR_PORT/detect" \
   -e "VLA_URL=http://host.docker.internal:$VLA_PORT/act" \

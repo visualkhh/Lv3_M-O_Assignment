@@ -127,6 +127,20 @@ docker compose -f docker/compose.yaml --profile sim run --rm sim
 scripts/run_real_ai_sim.sh
 ```
 
+### 실시간으로 보기 (맥 브라우저)
+
+```bash
+scripts/watch_mission.sh
+# 브라우저: http://localhost:8097
+```
+
+- 손목 카메라, 2D 미로 맵/LiDAR/로봇 궤적, 미션 상태, VLA 명령,
+  매니퓰레이터 관절각을 한 화면에서 본다.
+- 뷰어는 미션 컨테이너와 분리돼 있어 미션이 끝나도 마지막 화면이 남는다.
+- 포트가 겹치면 `VIEWER_PORT=8098 scripts/watch_mission.sh`처럼 바꾼다.
+- **카메라 정직성:** 더미 모드는 URDF 관절 길이로 계산한 **운동학 렌더**이고,
+  실제 AI 모드는 r4 테스트 프레임 리플레이다. Gazebo 같은 물리·광선 렌더링은 아니다.
+
 실제 AI 실행 구조는 [docs/deployment_pi.md](docs/deployment_pi.md):
 **Pi 4는 모델을 돌리지 않고**, detector/VLA 서버는 PC에서 돌린다. Pi는 HTTP 클라이언트만 쓴다.
 
@@ -164,7 +178,7 @@ python3 scripts/calc_metrics.py docs/tests/rounds_example.csv
 | `navigation` | 공통 맵, Nav2 파라미터, launch 자리 | 발제문 증빙용 (현재 접근 미사용) |
 | `manipulation` | 접근·집기·놓기, 배치 오차 측정 | 안전 실패 스텁 |
 | `vla_bridge` | VLA 원출력 검사·단위 변환·범위 거부 | 검사기 구현 + 노드 |
-| `project3_sim` | 더미 로봇, LiDAR raycast, 손목 카메라, 접근 제어, 조작·검수 시나리오 | 구현 |
+| `project3_sim` | 더미 로봇, LiDAR raycast, 운동학 손목 카메라, 웹 뷰어, 접근 제어, 조작·검수 시나리오 | 구현 |
 
 ### AI 자산 (srf에서 복사)
 

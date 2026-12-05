@@ -4,6 +4,7 @@
 #   SIM_SCENE=normal    SIM_EXPECTED=true  bash sim_smoke.sh
 #   SIM_SCENE=ambiguous SIM_EXPECTED=false bash sim_smoke.sh
 #   USE_REAL_AI=true SIM_ITEMS=all bash sim_smoke.sh  # r4 + VLA HTTP 전체 미션
+#   SIM_VIEWER=false  # 뷰어 서비스와 중복 실행 피할 때
 set -eo pipefail
 
 source /opt/ros/lyrical/setup.bash
@@ -17,16 +18,24 @@ USE_REAL_AI="${USE_REAL_AI:-false}"
 DETECTOR_URL="${DETECTOR_URL:-http://host.docker.internal:8770/detect}"
 VLA_URL="${VLA_URL:-http://host.docker.internal:8765/act}"
 TIMEOUT="${SIM_TIMEOUT:-45}"
+START_DELAY="${SIM_START_DELAY:-0}"
+ITEMS="${SIM_ITEMS:-}"
+VIEWER="${SIM_VIEWER:-true}"
 LOG="/tmp/sim_${SCENE}_${ITEM}.log"
 
-ARGS=(scene:="${SCENE}" item:="${ITEM}" auto_start:=true)
+ARGS=(scene:="${SCENE}" item:="${ITEM}" auto_start:=true
+      start_delay_s:="${START_DELAY}" viewer:="${VIEWER}")
 if [ "${USE_REAL_AI}" = "true" ] || [ "${USE_REAL_AI}" = "1" ]; then
   echo "== REAL AI: detector=${DETECTOR_URL} vla=${VLA_URL} =="
+  ITEMS="${ITEMS:-all}"
   TIMEOUT="${SIM_TIMEOUT:-240}"
-  ITEMS="${SIM_ITEMS:-all}"
-  ARGS+=(use_real_ai:=true publish_vla:=false
-         items:="${ITEMS}" place_from_vla:=true
+  ARGS+=(use_real_ai:=true publish_vla:=false place_from_vla:=true
          detector_url:="${DETECTOR_URL}" vla_url:="${VLA_URL}")
+elif [ -n "${ITEMS}" ]; then
+  TIMEOUT="${SIM_TIMEOUT:-180}"
+fi
+if [ -n "${ITEMS}" ]; then
+  ARGS+=(items:="${ITEMS}")
 fi
 
 echo "== SIM scene=${SCENE} item=${ITEM} expected=${EXPECTED} real_ai=${USE_REAL_AI} =="

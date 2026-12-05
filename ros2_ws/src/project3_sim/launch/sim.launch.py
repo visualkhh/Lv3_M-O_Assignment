@@ -69,6 +69,9 @@ def generate_launch_description() -> LaunchDescription:
     detector_url = LaunchConfiguration("detector_url")
     vla_url = LaunchConfiguration("vla_url")
     vla_instruction = LaunchConfiguration("vla_instruction")
+    viewer = LaunchConfiguration("viewer")
+    viewer_port = LaunchConfiguration("viewer_port")
+    start_delay = LaunchConfiguration("start_delay_s")
 
     share = get_package_share_directory("project3_sim")
     urdf_path = os.path.join(share, "urdf", "dummy_waffle.urdf")
@@ -96,6 +99,9 @@ def generate_launch_description() -> LaunchDescription:
                 "vla_url", default_value="http://127.0.0.1:8765/act"
             ),
             DeclareLaunchArgument("vla_instruction", default_value=""),
+            DeclareLaunchArgument("viewer", default_value="true"),
+            DeclareLaunchArgument("viewer_port", default_value="8080"),
+            DeclareLaunchArgument("start_delay_s", default_value="0"),
             _static_tf("map", "odom", "0 0 0"),
             Node(
                 package="robot_state_publisher",
@@ -203,6 +209,22 @@ def generate_launch_description() -> LaunchDescription:
             ),
             Node(
                 package="project3_sim",
+                executable="mission_viewer",
+                output="screen",
+                condition=IfCondition(viewer),
+                parameters=[
+                    {
+                        "port": ParameterValue(
+                            viewer_port, value_type=int
+                        ),
+                        "use_real_ai": ParameterValue(
+                            use_real_ai, value_type=bool
+                        ),
+                    }
+                ],
+            ),
+            Node(
+                package="project3_sim",
                 executable="sim_scenario",
                 output="screen",
                 parameters=[
@@ -212,6 +234,9 @@ def generate_launch_description() -> LaunchDescription:
                         "items": ParameterValue(items, value_type=str),
                         "auto_start": ParameterValue(
                             auto_start, value_type=bool
+                        ),
+                        "start_delay_s": ParameterValue(
+                            start_delay, value_type=float
                         ),
                         "publish_vla": ParameterValue(
                             publish_vla, value_type=bool

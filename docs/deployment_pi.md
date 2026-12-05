@@ -60,6 +60,20 @@ ai/.venv/bin/python ai/detector/server.py \
 - PC 방화벽에서 Pi가 8770/8765에 접근할 수 있게 한다.
 - Docker 테스트에서는 `host.docker.internal`을 쓰지만, 실기에서는 **PC LAN IP**를 쓴다.
 
+## 웹 뷰어 (시뮬레이션)
+
+미션과 별도로 뷰어 컨테이너를 띄우면 맥 브라우저에서 상태를 볼 수 있다.
+
+```bash
+scripts/watch_mission.sh
+# http://localhost:8097
+```
+
+- 더미 모드 카메라는 URDF 관절 길이로 계산한 **운동학 렌더**다.
+  로봇/팔이 움직이면 시야도 같이 움직이지만, 물리 엔진은 아니다.
+- 실제 AI 모드 카메라는 r4 테스트 프레임 리플레이다.
+- 실기 Pi에서는 아직 검증하지 않았다.
+
 ## 검증 상태
 
 - 2026-12-05: Docker ROS 2 미션에서 r4 검출 서버 + VLA 서버를 PC(맥)에서 띄우고

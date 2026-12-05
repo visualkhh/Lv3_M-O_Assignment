@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import math
+import time
 
 import rclpy
 from geometry_msgs.msg import PoseStamped
@@ -38,6 +39,7 @@ class SimScenario(Node):
         self.declare_parameter("auto_start", True)
         self.declare_parameter("instruction", "")
         self.declare_parameter("publish_vla", True)
+        self.declare_parameter("start_delay_s", 0.0)
 
         self._scene = str(self.get_parameter("scene").value)
         legacy_item = str(self.get_parameter("item").value)
@@ -60,6 +62,10 @@ class SimScenario(Node):
         self._publish_vla_enabled = bool(
             self.get_parameter("publish_vla").value
         )
+        self._start_delay = max(
+            0.0, float(self.get_parameter("start_delay_s").value)
+        )
+        self._start_at = time.monotonic() + self._start_delay
         if self._scene not in ("normal", "ambiguous", "absent"):
             self.get_logger().warning(
                 f"unknown scene {self._scene!r}; falling back to normal"
@@ -120,7 +126,8 @@ class SimScenario(Node):
         self.get_logger().info(
             "sim_scenario ready "
             f"(scene={self._scene}, items={self._items}, "
-            f"auto_start={self._auto_start})"
+            f"auto_start={self._auto_start}, "
+            f"start_delay={self._start_delay:.1f}s)"
         )
 
     def _set_item(self, index: int) -> None:
@@ -136,6 +143,8 @@ class SimScenario(Node):
 
     def _try_start(self) -> None:
         if not self._auto_start or self._start_requested or self._terminal:
+            return
+        if time.monotonic() < self._start_at:
             return
         if not self._start_client.service_is_ready():
             return

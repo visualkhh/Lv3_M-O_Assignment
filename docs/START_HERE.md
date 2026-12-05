@@ -29,6 +29,13 @@ docker compose -f docker/compose.yaml --profile sim run --rm \
   -e SIM_SCENE=ambiguous -e SIM_EXPECTED=false sim
 ```
 
+맥 브라우저에서 손목 카메라·맵·관절 상태를 보려면:
+
+```bash
+scripts/watch_mission.sh
+# http://localhost:8097
+```
+
 ## 안전 기본값
 
 현재 스텁은 모델·장비가 없을 때 다음처럼 동작한다.

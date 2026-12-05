@@ -31,6 +31,7 @@ setup(
             "dummy_camera = project3_sim.dummy_camera:main",
             "dummy_detector = project3_sim.dummy_detector:main",
             "dummy_robot = project3_sim.dummy_robot:main",
+            "mission_viewer = project3_sim.mission_viewer:main",
             "sim_inspection = project3_sim.sim_inspection:main",
             "sim_manipulation = project3_sim.sim_manipulation:main",
             "sim_scenario = project3_sim.sim_scenario:main",

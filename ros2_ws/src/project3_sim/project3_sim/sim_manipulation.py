@@ -37,6 +37,7 @@ ARM_JOINTS = ["joint1", "joint2", "joint3", "joint4"]
 GRIPPER_JOINT = "gripper_left_joint"
 WAFFLE_SCHEMA = "waffle-twist-joint-position-v1"
 PLACE_ARM = [0.0, 0.6, -0.4, 0.3]
+HOME_ARM = [0.0, 0.0, 0.0, 0.0]
 GRIPPER_OPEN = -0.010
 
 
@@ -219,6 +220,16 @@ class SimManipulation(Node):
         ):
             self._publish_done(False)
             return
+        # 다음 품목 접근 전에 팔을 세워 손목 카메라가 앞을 보게 한다.
+        if not self._send_trajectory(
+            self._arm_client,
+            ARM_JOINTS,
+            HOME_ARM,
+            self._place_duration,
+        ):
+            self.get_logger().warning("arm home reset failed")
+        else:
+            self.get_logger().info(f"arm home reset to {HOME_ARM}")
         self.get_logger().info("PLACE complete")
         self._publish_done(True)
 

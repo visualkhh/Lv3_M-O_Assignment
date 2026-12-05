@@ -4,7 +4,7 @@
 |---|---|---|
 | `project3_interfaces` | 공용 메시지 | 골격 |
 | `mission_manager` | 상태머신 + ROS 노드 | 상태머신 구현 |
-| `perception` | VLM/3D 스텁 | 안전 보류/실패 스텁 |
+| `perception` | VLM/3D + r4 검출 클라이언트 | 스텁 + 검출 클라이언트 |
 | `navigation` | 지도·Nav2 설정 자리 | 설정 자리 |
 | `manipulation` | 팔 제어 스텁 | 안전 실패 스텁 |
 | `vla_bridge` | VLA 검사·변환 | 검사기 구현 |
@@ -28,9 +28,11 @@ source install/setup.bash
 # 터미널 1: 상태머신
 ros2 run mission_manager mission_manager
 
-# 터미널 2: 안전 보류 스텁
+# 터미널 2: 안전 보류 스텁 + r4 검출 클라이언트
 ros2 run perception vlm_selector
 ros2 run perception object_localizer
+ros2 run perception detector_client --ros-args \
+  -p detector_url:=http://127.0.0.1:8768/detect
 
 # 터미널 3: 회차 시작
 ros2 service call /mission_manager/start std_srvs/srv/Trigger "{}"

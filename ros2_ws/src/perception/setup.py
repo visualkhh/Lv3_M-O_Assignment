@@ -21,6 +21,7 @@ setup(
         "console_scripts": [
             "vlm_selector = perception.vlm_selector_node:main",
             "object_localizer = perception.object_localizer_node:main",
+            "detector_client = perception.detector_client_node:main",
         ],
     },
 )

@@ -37,6 +37,12 @@ htmlcov/
 # Playwright MCP artifacts
 .playwright-mcp/
 
+# AI assets (large; copy with scripts/fetch_ai_assets.sh)
+ai/assets/
+ai/.venv/
+ai/datasets/detector_r4
+ai/datasets/vla
+
 # Secrets
 .env
 .env.*

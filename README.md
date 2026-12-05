@@ -64,6 +64,10 @@
 ├── README.md
 ├── contributions.md              # 개인별 Issue·PR·리뷰·시험 링크
 ├── docker/                       # ROS 2 Lyrical 컨테이너 + compose 스모크 테스트
+├── ai/                           # srf에서 가져온 AI 자산 (검출기 r4, VLA/VLM)
+│   ├── detector/                 # r4 ONNX 추론 + HTTP 서버
+│   ├── vla/                      # VLA 서버·학습 코드
+│   └── assets/                   # 모델 (gitignore, scripts/fetch_ai_assets.sh)
 ├── config/
 │   ├── mission.yaml              # 미션·임계값·재시도 설정
 │   ├── recycling_mission.yaml    # 예시 맵 좌표·품목·수거함·접근 설정
@@ -155,10 +159,22 @@ python3 scripts/calc_metrics.py docs/tests/rounds_example.csv
 | `project3_interfaces` | `Selection`, `MissionStatus`, `VlaCommand` 메시지 | 골격 |
 | `mission_manager` | 선택→위치→이동→조작→검증 상태머신 | 상태머신 + ROS 노드 골격 |
 | `perception` | VLM 선택/보류, 3D 위치·TF 변환 | 안전 보류 스텁 |
+| `perception` | 손목 카메라, VLM 선택, 3D 위치, r4 검출 클라이언트 | 검출 클라이언트 추가 |
 | `navigation` | 공통 맵, Nav2 파라미터, launch 자리 | 발제문 증빙용 (현재 접근 미사용) |
 | `manipulation` | 접근·집기·놓기, 배치 오차 측정 | 안전 실패 스텁 |
 | `vla_bridge` | VLA 원출력 검사·단위 변환·범위 거부 | 검사기 구현 + 노드 |
 | `project3_sim` | 더미 로봇, LiDAR raycast, 손목 카메라, 접근 제어, 조작·검수 시나리오 | 구현 |
+
+### AI 자산 (srf에서 복사)
+
+- 검출기 r4: `ai/assets/detector/r4`, 스모크 `ai/detector/smoke_test.py`
+- VLA v2 head + VLM v3: `ai/assets/vla/v2`, `ai/assets/vlm/v3`
+- 대용량 자산은 gitignore. `scripts/fetch_ai_assets.sh`로 복사.
+- ROS 2 검출 클라이언트:
+  ```bash
+  ros2 run perception detector_client --ros-args \
+    -p detector_url:=http://127.0.0.1:8768/detect
+  ```
 
 스텁은 **모델/장비가 연결되지 않았을 때 기본적으로 보류 또는 실패**를 내도록 만들었다. 안전하게 파이프라인을 먼저 세우고, 이후 실제 모델을 붙인다.
 

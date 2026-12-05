@@ -1,11 +1,20 @@
-"""공정 상태머신.
+"""분리수거 공정 상태머신.
 
 ROS와 분리된 순수 Python 모듈이다. 모델·장비 없이 단위 시험할 수 있고,
 ROS 노드는 이 클래스만 호출한다.
 
-상태:
-    IDLE → SELECT → LOCATE → NAVIGATE → MANIPULATE → VERIFY → DONE
-    각 단계 실패/보류 → ABORTED
+Nav2를 사용하지 않는 흐름:
+    IDLE → SELECT → LOCATE
+         → APPROACH_PICK → PICK
+         → INSPECT
+         → APPROACH_PLACE → PLACE
+         → VERIFY → DONE
+
+- APPROACH_PICK: LiDAR로 벽을 피하고 손목 카메라로 대상을 트래킹하며
+  IK가 가능한 거리까지 접근한다.
+- INSPECT: 집은 물품을 카메라로 검수한다.
+- APPROACH_PLACE: 수거함 위치까지 LiDAR/오도메트리로 접근한다.
+- 각 단계 실패/보류 → ABORTED
 """
 
 from __future__ import annotations
@@ -18,8 +27,11 @@ class MissionState(str, Enum):
     IDLE = "IDLE"
     SELECT = "SELECT"
     LOCATE = "LOCATE"
-    NAVIGATE = "NAVIGATE"
-    MANIPULATE = "MANIPULATE"
+    APPROACH_PICK = "APPROACH_PICK"
+    PICK = "PICK"
+    INSPECT = "INSPECT"
+    APPROACH_PLACE = "APPROACH_PLACE"
+    PLACE = "PLACE"
     VERIFY = "VERIFY"
     DONE = "DONE"
     ABORTED = "ABORTED"
@@ -31,10 +43,12 @@ class MissionEvent(str, Enum):
     DEFERRED = "DEFERRED"
     LOCATED = "LOCATED"
     LOCATION_FAILED = "LOCATION_FAILED"
-    NAV_ARRIVED = "NAV_ARRIVED"
-    NAV_FAILED = "NAV_FAILED"
+    APPROACH_READY = "APPROACH_READY"
+    APPROACH_FAILED = "APPROACH_FAILED"
     MANIPULATED = "MANIPULATED"
     MANIPULATION_FAILED = "MANIPULATION_FAILED"
+    INSPECTED = "INSPECTED"
+    INSPECTION_FAILED = "INSPECTION_FAILED"
     VERIFIED = "VERIFIED"
     VERIFY_FAILED = "VERIFY_FAILED"
     ABORT = "ABORT"
@@ -42,17 +56,35 @@ class MissionEvent(str, Enum):
 
 TERMINAL_STATES = {MissionState.DONE, MissionState.ABORTED}
 
+ACTIVE_STATES = {
+    MissionState.IDLE,
+    MissionState.SELECT,
+    MissionState.LOCATE,
+    MissionState.APPROACH_PICK,
+    MissionState.PICK,
+    MissionState.INSPECT,
+    MissionState.APPROACH_PLACE,
+    MissionState.PLACE,
+    MissionState.VERIFY,
+}
+
 # (현재 상태, 이벤트) → 다음 상태
 TRANSITIONS: dict[tuple[MissionState, MissionEvent], MissionState] = {
     (MissionState.IDLE, MissionEvent.START): MissionState.SELECT,
     (MissionState.SELECT, MissionEvent.SELECTED): MissionState.LOCATE,
     (MissionState.SELECT, MissionEvent.DEFERRED): MissionState.ABORTED,
-    (MissionState.LOCATE, MissionEvent.LOCATED): MissionState.NAVIGATE,
+    (MissionState.LOCATE, MissionEvent.LOCATED): MissionState.APPROACH_PICK,
     (MissionState.LOCATE, MissionEvent.LOCATION_FAILED): MissionState.ABORTED,
-    (MissionState.NAVIGATE, MissionEvent.NAV_ARRIVED): MissionState.MANIPULATE,
-    (MissionState.NAVIGATE, MissionEvent.NAV_FAILED): MissionState.ABORTED,
-    (MissionState.MANIPULATE, MissionEvent.MANIPULATED): MissionState.VERIFY,
-    (MissionState.MANIPULATE, MissionEvent.MANIPULATION_FAILED): MissionState.ABORTED,
+    (MissionState.APPROACH_PICK, MissionEvent.APPROACH_READY): MissionState.PICK,
+    (MissionState.APPROACH_PICK, MissionEvent.APPROACH_FAILED): MissionState.ABORTED,
+    (MissionState.PICK, MissionEvent.MANIPULATED): MissionState.INSPECT,
+    (MissionState.PICK, MissionEvent.MANIPULATION_FAILED): MissionState.ABORTED,
+    (MissionState.INSPECT, MissionEvent.INSPECTED): MissionState.APPROACH_PLACE,
+    (MissionState.INSPECT, MissionEvent.INSPECTION_FAILED): MissionState.ABORTED,
+    (MissionState.APPROACH_PLACE, MissionEvent.APPROACH_READY): MissionState.PLACE,
+    (MissionState.APPROACH_PLACE, MissionEvent.APPROACH_FAILED): MissionState.ABORTED,
+    (MissionState.PLACE, MissionEvent.MANIPULATED): MissionState.VERIFY,
+    (MissionState.PLACE, MissionEvent.MANIPULATION_FAILED): MissionState.ABORTED,
     (MissionState.VERIFY, MissionEvent.VERIFIED): MissionState.DONE,
     (MissionState.VERIFY, MissionEvent.VERIFY_FAILED): MissionState.ABORTED,
 }
@@ -60,8 +92,9 @@ TRANSITIONS: dict[tuple[MissionState, MissionEvent], MissionState] = {
 ABORT_REASONS = {
     MissionEvent.DEFERRED: "vlm_deferred",
     MissionEvent.LOCATION_FAILED: "location_failed",
-    MissionEvent.NAV_FAILED: "navigation_failed",
+    MissionEvent.APPROACH_FAILED: "approach_failed",
     MissionEvent.MANIPULATION_FAILED: "manipulation_failed",
+    MissionEvent.INSPECTION_FAILED: "inspection_failed",
     MissionEvent.VERIFY_FAILED: "verification_failed",
     MissionEvent.ABORT: "operator_abort",
 }

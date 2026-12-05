@@ -1,5 +1,8 @@
 # 공통 맵 자료
 
+예시 도면 해설: [example_layout.md](example_layout.md)
+설정 파일: [../../config/recycling_mission.yaml](../../config/recycling_mission.yaml)
+
 이 디렉터리에 아래 자료를 버전별로 보관한다.
 
 ```

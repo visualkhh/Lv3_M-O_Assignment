@@ -4,6 +4,14 @@ std_msgs/Header header
 string round_id
 string model_name
 
+# 입력 계약 이름
+#   waffle-twist-joint-position-v1 | cartesian-position-v1
+string schema
+
+# 축 이름·단위 (7축이면 7개, Cartesian이면 3개)
+string[] axis_names
+string[] axis_units
+
 # 모델이 처음 내놓은 값 (JSON 문자열 그대로)
 string raw_output_json
 

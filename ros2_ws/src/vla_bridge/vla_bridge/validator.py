@@ -32,6 +32,40 @@ class RejectReason(str, Enum):
     FRAME_MISMATCH = "frame_mismatch"
     OUT_OF_BOUNDS = "out_of_bounds"
     STEP_TOO_LARGE = "step_too_large"
+    SCHEMA_MISMATCH = "schema_mismatch"
+    BASE_NOT_STOPPED = "base_not_stopped"
+
+
+CARTESIAN_SCHEMA = "cartesian-position-v1"
+WAFFLE_SCHEMA = "waffle-twist-joint-position-v1"
+WAFFLE_AXIS_NAMES = (
+    "linear_m_s",
+    "yaw_rad_s",
+    "joint1",
+    "joint2",
+    "joint3",
+    "joint4",
+    "gripper_left_joint",
+)
+WAFFLE_AXIS_UNITS = ("m/s", "rad/s", "rad", "rad", "rad", "rad", "m")
+WAFFLE_LOW = (
+    -0.12,
+    -0.65,
+    -math.pi * 0.9,
+    -math.pi * 0.57,
+    -math.pi * 0.3,
+    -math.pi * 0.57,
+    -0.010,
+)
+WAFFLE_HIGH = (
+    0.12,
+    0.65,
+    math.pi * 0.9,
+    math.pi * 0.5,
+    math.pi * 0.44,
+    math.pi * 0.65,
+    0.019,
+)
 
 
 @dataclass(frozen=True)
@@ -82,6 +116,130 @@ class ValidationResult:
                 list(self.command_values) if self.command_values else None
             ),
         }
+
+
+@dataclass(frozen=True)
+class WaffleActionLimits:
+    """Waffle 7축 행동 계약 (하드웨어 저장소 learning/actions.py 기준)."""
+
+    schema: str = WAFFLE_SCHEMA
+    axis_names: tuple[str, ...] = WAFFLE_AXIS_NAMES
+    axis_units: tuple[str, ...] = WAFFLE_AXIS_UNITS
+    low: tuple[float, ...] = WAFFLE_LOW
+    high: tuple[float, ...] = WAFFLE_HIGH
+    require_schema: bool = True
+    require_base_stop: bool = False
+    require_finite: bool = True
+
+    def __post_init__(self) -> None:
+        if len(self.axis_names) != 7:
+            raise ValueError("axis_names must have 7 entries")
+        if len(self.axis_units) != 7:
+            raise ValueError("axis_units must have 7 entries")
+        if len(self.low) != 7 or len(self.high) != 7:
+            raise ValueError("low/high must have 7 entries")
+        if any(lo > hi for lo, hi in zip(self.low, self.high)):
+            raise ValueError("low must be <= high for every axis")
+
+
+@dataclass(frozen=True)
+class WaffleActionResult:
+    accepted: bool
+    reason: str
+    schema: str
+    axis_names: tuple[str, ...]
+    axis_units: tuple[str, ...]
+    raw_values: tuple[float, ...] | None
+    command_values: tuple[float, ...] | None
+
+
+def _reject_waffle(
+    reason: RejectReason,
+    limits: WaffleActionLimits,
+    raw_values: tuple[float, ...] | None = None,
+    detail: str = "",
+) -> WaffleActionResult:
+    text = reason.value if not detail else f"{reason.value}:{detail}"
+    return WaffleActionResult(
+        accepted=False,
+        reason=text,
+        schema=limits.schema,
+        axis_names=limits.axis_names,
+        axis_units=limits.axis_units,
+        raw_values=raw_values,
+        command_values=None,
+    )
+
+
+def validate_waffle_action(
+    raw: Mapping[str, Any],
+    limits: WaffleActionLimits | None = None,
+) -> WaffleActionResult:
+    """7축 Waffle 행동을 검사한다.
+
+    raw 예:
+        {"schema": "waffle-twist-joint-position-v1",
+         "values": [0.0, 0.0, 0.1, 0.1, 0.1, 0.1, 0.005]}
+    """
+    limits = limits or WaffleActionLimits()
+    if not isinstance(raw, Mapping):
+        return _reject_waffle(RejectReason.MISSING_FIELD, limits, detail="not_mapping")
+
+    if limits.require_schema:
+        schema = str(raw.get("schema", "") or "")
+        if schema != limits.schema:
+            return _reject_waffle(
+                RejectReason.SCHEMA_MISMATCH, limits, detail=schema or "missing"
+            )
+
+    values = raw.get("values")
+    if values is None:
+        values = raw.get("action")
+    if values is None:
+        return _reject_waffle(RejectReason.MISSING_FIELD, limits, detail="values")
+
+    if isinstance(values, (str, bytes)) or not isinstance(values, Sequence):
+        return _reject_waffle(RejectReason.INVALID_LENGTH, limits)
+    if len(values) != 7:
+        return _reject_waffle(RejectReason.INVALID_LENGTH, limits)
+
+    numbers: list[float] = []
+    for value in values:
+        if isinstance(value, bool):
+            return _reject_waffle(RejectReason.NON_FINITE_VALUE, limits)
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            return _reject_waffle(RejectReason.NON_FINITE_VALUE, limits)
+        numbers.append(number)
+
+    xyz = tuple(numbers)
+    if limits.require_finite and not all(math.isfinite(v) for v in xyz):
+        return _reject_waffle(RejectReason.NON_FINITE_VALUE, limits, xyz)
+
+    for index, (value, low, high) in enumerate(zip(xyz, limits.low, limits.high)):
+        if value < low - 1e-9 or value > high + 1e-9:
+            return _reject_waffle(
+                RejectReason.OUT_OF_BOUNDS,
+                limits,
+                xyz,
+                detail=limits.axis_names[index],
+            )
+
+    if limits.require_base_stop and (
+        abs(xyz[0]) > 1e-9 or abs(xyz[1]) > 1e-9
+    ):
+        return _reject_waffle(RejectReason.BASE_NOT_STOPPED, limits, xyz)
+
+    return WaffleActionResult(
+        accepted=True,
+        reason="accepted",
+        schema=limits.schema,
+        axis_names=limits.axis_names,
+        axis_units=limits.axis_units,
+        raw_values=xyz,
+        command_values=xyz,
+    )
 
 
 def _reject(

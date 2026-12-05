@@ -14,6 +14,8 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/Selection.msg"
   "msg/MissionStatus.msg"
   "msg/VlaCommand.msg"
+  "msg/ApproachGoal.msg"
+  "msg/TargetDetection.msg"
   DEPENDENCIES std_msgs geometry_msgs
 )
 

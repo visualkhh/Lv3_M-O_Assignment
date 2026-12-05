@@ -38,7 +38,7 @@ class VlmSelectorNode(Node):
         self.create_subscription(String, "/project3/instruction", self._on_instruction, 10)
         self.create_subscription(Image, "/project3/image", self._on_image, 10)
 
-        self.get_logger().warn(
+        self.get_logger().warning(
             "vlm_selector is a SAFE STUB: every instruction will be DEFERRED "
             f"(model={self._model_name})"
         )
@@ -64,7 +64,7 @@ class VlmSelectorNode(Node):
         selection.confidence = 0.0
         selection.target_label = ""
         selection.candidate_labels = []
-        self.get_logger().warn(
+        self.get_logger().warning(
             f"instruction received but VLM is not configured; DEFERRED ({instruction!r})"
         )
         return selection

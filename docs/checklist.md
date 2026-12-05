@@ -11,14 +11,14 @@
 | 2 | 시스템 설계 | — | 구조도, 입력·출력, 좌표계·단위 | `docs/architecture.md` | 골격 |
 | 3 | 대상 판단 | 6 | 유형별 3장면 이상, 최초 판단·차단 기록 | `docs/test-plan.md` §2 | TODO |
 | 4 | 3D 위치 | 6 | 원본 영상, 카메라·로봇 좌표, TF, 실측 오차 | `docs/test-plan.md` §3 | TODO |
-| 5 | SLAM | 4 | 지도 파일, 실측 vs 지도 거리 | `navigation/maps/`, `docs/test-plan.md` §4 | TODO |
-| 6 | Nav 목표 주행 | 4 | 목표·계획 경로·실제 궤적·도착 | `docs/test-plan.md` §5 | TODO |
-| 7 | 장애물 대응 | 4 | 정지·재계획·우회·재개 (별도 시험) | `docs/test-plan.md` §6 | TODO |
-| 8 | VLA 행동 실행 | 15 | 원출력·변환값·거부 사유·실물 실행 | `docs/test-plan.md` §7, `vla_bridge/` | 검사기 골격 |
-| 9 | 집기·놓기 | 8 | 파지·배치 영상, 그리퍼 분리, 배치 오차 | `docs/test-plan.md` §8 | TODO |
-| 10 | 공정 통합 | 8 | 같은 회차 ID의 4단계 연결 로그 | `docs/test-plan.md` §9 | 상태머신 골격 |
-| 11 | 공정 지표 | 8 | 전체 시도 원본 + 계산식 | `docs/test-plan.md` §10, `scripts/calc_metrics.py` | 스크립트 구현 |
-| 12 | ROS 2 bag 재현 | 7 | bag·재생 명령·재계산 대조 | `docs/test-plan.md` §11, `bags/` | TODO |
+| 5 | SLAM | 4 | 지도 파일, 실측 vs 지도 거리 | `navigation/maps/`, `docs/test-plan.md` §11 | 발제문 필수 — 현재 접근 미사용 |
+| 6 | Nav 목표 주행 | 4 | 목표·계획 경로·실제 궤적·도착 | `docs/test-plan.md` §11 | 발제문 필수 — 현재 접근 미사용 |
+| 7 | 장애물 대응 | 4 | 정지·재계획·우회·재개 (별도 시험) | `docs/test-plan.md` §11 | LiDAR 정지 구현 / Nav2 우회 별도 |
+| 8 | VLA 행동 실행 | 15 | 원출력·변환값·거부 사유·실물 실행 | `docs/test-plan.md` §6, `vla_bridge/` | 검사기 구현 |
+| 9 | 집기·놓기 | 8 | 파지·배치 영상, 그리퍼 분리, 배치 오차 | `docs/test-plan.md` §7 | TODO |
+| 10 | 공정 통합 | 8 | 같은 회차 ID의 접근·집기·검수·배치 연결 로그 | `docs/test-plan.md` §8 | 상태머신 골격 |
+| 11 | 공정 지표 | 8 | 전체 시도 원본 + 계산식 | `docs/test-plan.md` §9, `scripts/calc_metrics.py` | 스크립트 구현 |
+| 12 | ROS 2 bag 재현 | 7 | bag·재생 명령·재계산 대조 | `docs/test-plan.md` §10, `bags/` | TODO |
 
 ## B. 개인 평가 (20점)
 
@@ -56,3 +56,15 @@
 - [ ] `contributions.md`에 팀원별 Issue·PR·리뷰·시험 링크가 있음
 - [ ] `docs/mission.md` v1이 첫 평가 전에 고정됨
 - [ ] 변경 이력과 적용 회차가 기록됨
+
+## E. 현재 분리수거 미션 추가 시험
+
+- [ ] LiDAR 전방 정지 거리에서 정지·회전한다
+- [ ] 손목 카메라 화면 오차로 대상 방향을 조향한다
+- [ ] IK 가능 거리에서 정지하고 pick한다
+- [ ] 세로 정렬 후 상단/목(top_neck)을 잡는다
+- [ ] pick 후 카메라 시야가 가리지 않는지 확인한다
+- [ ] pick 후 검수 결과를 기록한다
+- [ ] 수거함 접근 후 place하고 분리 여부를 관측한다
+- [ ] 실제 맵 좌표와 예시 맵 좌표 차이를 기록한다
+- [ ] 발제문 SLAM·Nav2 필수 범위와 현재 전략 차이를 튜터와 확인한다

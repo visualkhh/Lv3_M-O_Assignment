@@ -3,12 +3,12 @@
 # 주의: ROS setup.bash가 AMENT_TRACE_SETUP_FILES를 참조하므로 set -u는 쓰지 않는다.
 set -eo pipefail
 
-source /opt/ros/humble/setup.bash
+source /opt/ros/lyrical/setup.bash
 cd /workspace/ros2_ws
 source install/setup.bash
 
 echo "== 1. packages =="
-ros2 pkg list | grep -E '^(mission_manager|perception|navigation|manipulation|vla_bridge|project3_interfaces)$'
+ros2 pkg list | grep -E '^(mission_manager|perception|navigation|manipulation|vla_bridge|project3_interfaces|project3_sim)$'
 
 echo "== 2. interface =="
 ros2 interface show project3_interfaces/msg/Selection >/tmp/selection_interface.txt

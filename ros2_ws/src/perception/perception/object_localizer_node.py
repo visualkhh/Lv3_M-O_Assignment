@@ -37,7 +37,7 @@ class ObjectLocalizerNode(Node):
             String, "/project3/location_failed", 10
         )
 
-        self.get_logger().warn(
+        self.get_logger().warning(
             "object_localizer is a SAFE STUB: every SELECTED target will fail "
             f"with {self._failure_reason!r}"
         )
@@ -53,7 +53,7 @@ class ObjectLocalizerNode(Node):
         failure = String()
         failure.data = self._failure_reason
         self._failure_pub.publish(failure)
-        self.get_logger().warn(
+        self.get_logger().warning(
             f"selected target {message.target_label!r} but 3D localization is not configured"
         )
 

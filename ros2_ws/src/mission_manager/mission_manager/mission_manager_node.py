@@ -1,18 +1,32 @@
-"""mission_manager ROS 2 노드.
+"""분리수거 공정 mission_manager ROS 2 노드 (Nav2 미사용).
+
+흐름:
+    IDLE → SELECT → LOCATE
+         → APPROACH_PICK → PICK
+         → INSPECT
+         → APPROACH_PLACE → PLACE
+         → VERIFY → DONE
+
+- 접근은 LiDAR + 손목 카메라 제어 노드가 담당한다.
+- mission_manager는 접근 목표(ApproachGoal)만 발행하고,
+  접근 완료/실패 신호를 받아 상태를 전이한다.
 
 구독:
     /project3/selection          project3_interfaces/Selection
+    /project3/target_pose        geometry_msgs/PoseStamped (3D 검출)
     /project3/location_failed    std_msgs/String
-    /project3/nav_arrived        std_msgs/Bool
+    /project3/approach_ready     std_msgs/Bool
     /project3/manipulation_done  std_msgs/Bool
+    /project3/inspection_done    std_msgs/Bool
     /project3/verification_ok    std_msgs/Bool
 
 발행:
     /project3/mission_status     project3_interfaces/MissionStatus
+    /project3/approach_goal      project3_interfaces/ApproachGoal
 
 서비스:
-    ~/start  std_srvs/Trigger   새 회차 시작
-    ~/abort  std_srvs/Trigger   안전 중단
+    ~/start  std_srvs/Trigger
+    ~/abort  std_srvs/Trigger
 """
 
 from __future__ import annotations
@@ -20,11 +34,12 @@ from __future__ import annotations
 from datetime import datetime
 
 import rclpy
+from geometry_msgs.msg import PoseStamped
 from rclpy.node import Node
 from std_msgs.msg import Bool, String
 from std_srvs.srv import Trigger
 
-from project3_interfaces.msg import MissionStatus, Selection
+from project3_interfaces.msg import ApproachGoal, MissionStatus, Selection
 
 from .state_machine import (
     InvalidTransition,
@@ -47,23 +62,36 @@ class MissionManagerNode(Node):
         self._round_sequence = 0
         self._round_id = ""
         self._last_detail = "waiting for start"
+        self._target_pose: PoseStamped | None = None
+        self._pickup_pose_map: PoseStamped | None = None
+        self._place_pose_map: PoseStamped | None = None
+        self._target_item_id = ""
 
         self._state_machine = MissionStateMachine()
 
         self._status_pub = self.create_publisher(
             MissionStatus, "/project3/mission_status", 10
         )
+        self._approach_goal_pub = self.create_publisher(
+            ApproachGoal, "/project3/approach_goal", 10
+        )
         self.create_subscription(
             Selection, "/project3/selection", self._on_selection, 10
+        )
+        self.create_subscription(
+            PoseStamped, "/project3/target_pose", self._on_target_pose, 10
         )
         self.create_subscription(
             String, "/project3/location_failed", self._on_location_failed, 10
         )
         self.create_subscription(
-            Bool, "/project3/nav_arrived", self._on_nav_arrived, 10
+            Bool, "/project3/approach_ready", self._on_approach_ready, 10
         )
         self.create_subscription(
             Bool, "/project3/manipulation_done", self._on_manipulation_done, 10
+        )
+        self.create_subscription(
+            Bool, "/project3/inspection_done", self._on_inspection_done, 10
         )
         self.create_subscription(
             Bool, "/project3/verification_ok", self._on_verification_ok, 10
@@ -75,7 +103,7 @@ class MissionManagerNode(Node):
         period = float(self.get_parameter("status_period_s").value)
         self.create_timer(max(period, 0.1), self._publish_status)
 
-        self.get_logger().info("mission_manager ready (state=IDLE)")
+        self.get_logger().info("mission_manager ready (state=IDLE, no Nav2)")
 
     # ------------------------------------------------------------------ helpers
 
@@ -89,7 +117,7 @@ class MissionManagerNode(Node):
         try:
             current = self._state_machine.handle(event, reason)
         except InvalidTransition as error:
-            self.get_logger().warn(f"ignored event {event.value}: {error}")
+            self.get_logger().warning(f"ignored event {event.value}: {error}")
             return
 
         self._last_detail = reason or event.value
@@ -112,6 +140,28 @@ class MissionManagerNode(Node):
         )
         self._status_pub.publish(message)
 
+    def _publish_approach_goal(
+        self, phase: str, pose: PoseStamped | None
+    ) -> bool:
+        if pose is None or not pose.header.frame_id:
+            self._apply(MissionEvent.ABORT, f"{phase}_pose_missing")
+            return False
+        message = ApproachGoal()
+        message.header.stamp = self.get_clock().now().to_msg()
+        message.header.frame_id = "map"
+        message.round_id = self._round_id
+        message.phase = phase
+        message.item_id = self._target_item_id
+        message.target_pose = pose
+        message.target_pose.header.stamp = message.header.stamp
+        self._approach_goal_pub.publish(message)
+        self.get_logger().info(
+            f"[{self._round_id}] approach_goal({phase}) "
+            f"item={self._target_item_id} -> "
+            f"({pose.pose.position.x:.3f}, {pose.pose.position.y:.3f})"
+        )
+        return True
+
     # ----------------------------------------------------------------- callbacks
 
     def _on_start_service(self, request, response):
@@ -119,6 +169,10 @@ class MissionManagerNode(Node):
         self._state_machine.reset()
         self._round_id = self._new_round_id()
         self._last_detail = ""
+        self._target_pose = None
+        self._pickup_pose_map = None
+        self._place_pose_map = None
+        self._target_item_id = ""
         self._apply(MissionEvent.START)
         response.success = True
         response.message = f"started {self._round_id} ({self._state_machine.state.value})"
@@ -137,15 +191,26 @@ class MissionManagerNode(Node):
 
     def _on_selection(self, message: Selection) -> None:
         if not self._round_id:
-            self.get_logger().warn("selection ignored: no active round")
+            self.get_logger().warning("selection ignored: no active round")
             return
         if message.round_id and message.round_id != self._round_id:
-            self.get_logger().warn(
+            self.get_logger().warning(
                 f"selection ignored: round_id {message.round_id} != {self._round_id}"
             )
             return
 
         if message.decision == "SELECTED":
+            self._target_item_id = message.target_item_id or message.target_label
+            self._pickup_pose_map = (
+                message.pickup_pose_map
+                if message.pickup_pose_map.header.frame_id
+                else None
+            )
+            self._place_pose_map = (
+                message.place_pose_map
+                if message.place_pose_map.header.frame_id
+                else None
+            )
             self._apply(MissionEvent.SELECTED, message.reason)
         else:
             self._apply(
@@ -153,25 +218,61 @@ class MissionManagerNode(Node):
                 message.reason or "vlm_deferred",
             )
 
+    def _on_target_pose(self, message: PoseStamped) -> None:
+        if self._state_machine.state is not MissionState.LOCATE:
+            return
+        self._target_pose = message
+        self._apply(MissionEvent.LOCATED, "target_pose_received")
+        self._publish_approach_goal("pick", self._pickup_pose_map)
+
     def _on_location_failed(self, message: String) -> None:
         self._apply(
             MissionEvent.LOCATION_FAILED,
             message.data or "location_failed",
         )
 
-    def _on_nav_arrived(self, message: Bool) -> None:
+    def _on_approach_ready(self, message: Bool) -> None:
+        state = self._state_machine.state
+        if state not in (MissionState.APPROACH_PICK, MissionState.APPROACH_PLACE):
+            self.get_logger().warning(
+                f"approach_ready ignored in {state.value}"
+            )
+            return
         if message.data:
-            self._apply(MissionEvent.NAV_ARRIVED)
+            self._apply(MissionEvent.APPROACH_READY)
         else:
-            self._apply(MissionEvent.NAV_FAILED, "navigation_failed")
+            self._apply(MissionEvent.APPROACH_FAILED, "approach_failed")
 
     def _on_manipulation_done(self, message: Bool) -> None:
-        if message.data:
-            self._apply(MissionEvent.MANIPULATED)
-        else:
+        state = self._state_machine.state
+        if state not in (MissionState.PICK, MissionState.PLACE):
+            self.get_logger().warning(
+                f"manipulation_done ignored in {state.value}"
+            )
+            return
+        if not message.data:
             self._apply(MissionEvent.MANIPULATION_FAILED, "manipulation_failed")
+            return
+        self._apply(MissionEvent.MANIPULATED)
+
+    def _on_inspection_done(self, message: Bool) -> None:
+        if self._state_machine.state is not MissionState.INSPECT:
+            self.get_logger().warning(
+                f"inspection ignored in {self._state_machine.state.value}"
+            )
+            return
+        if not message.data:
+            self._apply(MissionEvent.INSPECTION_FAILED, "inspection_failed")
+            return
+        self._apply(MissionEvent.INSPECTED)
+        self._publish_approach_goal("place", self._place_pose_map)
 
     def _on_verification_ok(self, message: Bool) -> None:
+        if self._state_machine.state is not MissionState.VERIFY:
+            self.get_logger().warning(
+                f"verification ignored in {self._state_machine.state.value}"
+            )
+            return
         if message.data:
             self._apply(MissionEvent.VERIFIED)
         else:

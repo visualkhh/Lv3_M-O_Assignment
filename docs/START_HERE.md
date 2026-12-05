@@ -4,9 +4,10 @@
 
 1. `docs/decisions.md`의 미확정 항목 채우기
 2. `docs/mission.md`를 v1로 고정
-3. `config/mission.yaml`, `config/vla_limits.yaml`의 TODO 값 채우기
-4. 공통 맵·Nav2 파라미터를 `navigation/`에 복사
-5. 첫 평가 전 튜터 검토
+3. `config/mission.yaml`, `config/recycling_mission.yaml`, `config/vla_limits.yaml`의 TODO 값 채우기
+4. 공통 맵·SLAM/Nav2 증빙 자료를 `navigation/`에 정리 (현재 접근 제어는 Nav2 미사용)
+5. 손목 카메라 마운트·캘리브레이션 확인
+6. 첫 평가 전 튜터 검토
 
 ## 바로 실행
 
@@ -15,7 +16,17 @@ docker compose -f docker/compose.yaml up --build \
   --abort-on-container-exit --exit-code-from ros2
 ```
 
-ROS 2 Humble 컨테이너에서 빌드와 스모크 테스트를 수행한다.
+ROS 2 Lyrical(우분투 26.04) 컨테이너에서 빌드와 스모크 테스트를 수행한다.
+
+더미 로봇으로 분리수거 전체 공정을 시험하려면:
+
+```bash
+docker compose -f docker/compose.yaml --profile sim run --rm sim
+docker compose -f docker/compose.yaml --profile sim run --rm \
+  -e SIM_ITEM=pet sim
+docker compose -f docker/compose.yaml --profile sim run --rm \
+  -e SIM_SCENE=ambiguous -e SIM_EXPECTED=false sim
+```
 
 ## 안전 기본값
 

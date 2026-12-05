@@ -41,14 +41,14 @@ class PickPlaceNode(Node):
             Bool, "/project3/manipulation_done", 10
         )
 
-        self.get_logger().warn(
+        self.get_logger().warning(
             "pick_place is a SAFE STUB: no arm command will be sent "
             f"(arm={self.get_parameter('arm_model').value})"
         )
 
     def _on_target(self, message: PoseStamped) -> None:
         self._last_target = message
-        self.get_logger().warn(
+        self.get_logger().warning(
             "target received but arm control is not configured; publishing failure"
         )
         done = Bool()
@@ -57,13 +57,13 @@ class PickPlaceNode(Node):
 
     def _on_vla_command(self, message: VlaCommand) -> None:
         if not message.accepted:
-            self.get_logger().warn(
+            self.get_logger().warning(
                 f"VLA command rejected upstream; not executing ({message.reject_reason})"
             )
             return
         # TODO: message.command_values를 하드웨어 명령으로 변환해 실행하고,
         # 실행 결과를 새 관측으로 확인한 뒤 manipulation_done을 발행한다.
-        self.get_logger().warn(
+        self.get_logger().warning(
             "VLA command accepted but hardware execution is not implemented yet"
         )
 

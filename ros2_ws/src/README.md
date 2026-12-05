@@ -8,6 +8,7 @@
 | `navigation` | 지도·Nav2 설정 자리 | 설정 자리 |
 | `manipulation` | 팔 제어 스텁 | 안전 실패 스텁 |
 | `vla_bridge` | VLA 검사·변환 | 검사기 구현 |
+| `project3_sim` | 더미 로봇·LiDAR·손목 카메라·접근/검수 시나리오 | Docker 통합 테스트 |
 
 ## 빌드
 
@@ -19,6 +20,9 @@ source install/setup.bash
 ```
 
 ## 실행 골격 (모델·장비 연결 전)
+
+현재 접근 제어는 Nav2를 사용하지 않는다. LiDAR + 손목 카메라 + IK 거리 확인으로
+픽업/수거함에 접근하고, top_neck 그립 후 검수한다.
 
 ```bash
 # 터미널 1: 상태머신

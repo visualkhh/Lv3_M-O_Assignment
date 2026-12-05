@@ -1,6 +1,7 @@
-FROM ros:humble
+FROM ros:lyrical
 
 ENV DEBIAN_FRONTEND=noninteractive \
+    ROS_DISTRO=lyrical \
     ROS_DOMAIN_ID=42 \
     PYTHONUNBUFFERED=1
 
@@ -8,13 +9,21 @@ SHELL ["/bin/bash", "-c"]
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       python3-pytest \
+      python3-setuptools \
       python3-colcon-common-extensions \
-      ros-humble-std-msgs \
-      ros-humble-std-srvs \
-      ros-humble-geometry-msgs \
-      ros-humble-sensor-msgs \
-      ros-humble-rosidl-default-generators \
-      ros-humble-rosidl-default-runtime \
+      ros-lyrical-std-msgs \
+      ros-lyrical-std-srvs \
+      ros-lyrical-geometry-msgs \
+      ros-lyrical-sensor-msgs \
+      ros-lyrical-nav-msgs \
+      ros-lyrical-control-msgs \
+      ros-lyrical-trajectory-msgs \
+      ros-lyrical-action-msgs \
+      ros-lyrical-tf2-ros \
+      ros-lyrical-robot-state-publisher \
+      python3-numpy \
+      ros-lyrical-rosidl-default-generators \
+      ros-lyrical-rosidl-default-runtime \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /workspace
@@ -23,9 +32,10 @@ WORKDIR /workspace
 # (개발 시에는 compose의 dev 프로필로 호스트 소스를 마운트해 쓴다.)
 COPY ros2_ws /workspace/ros2_ws
 COPY docker/smoke_test.sh /workspace/docker/smoke_test.sh
-RUN chmod +x /workspace/docker/smoke_test.sh
+COPY docker/sim_smoke.sh /workspace/docker/sim_smoke.sh
+RUN chmod +x /workspace/docker/smoke_test.sh /workspace/docker/sim_smoke.sh
 
-RUN source /opt/ros/humble/setup.bash \
+RUN source /opt/ros/lyrical/setup.bash \
     && cd /workspace/ros2_ws \
     && colcon build --symlink-install --event-handlers console_direct+
 

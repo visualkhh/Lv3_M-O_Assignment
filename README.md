@@ -16,11 +16,13 @@
 실제 물류/제조 현장의 문제 하나를 골라, 단일 로봇으로 아래 공정을 **한 회차 안에** 연결한다.
 
 ```
-작업 지시 + 영상
+작업 지시 + 손목 카메라
   → VLM 대상 선택 (정상/모호/부재)
   → RGB-D 3D 위치 + TF 변환
-  → SLAM 지도 기반 Nav2 주행 (정지·우회·재개)
-  → 접근·집기·놓기 (VLA 1개 이상 + 기존 제어)
+  → LiDAR 벽 감지 + 손목 카메라 visual servo 접근
+  → IK 가능 거리에서 정지 → 세로 정렬 → 상단/목(top_neck) 그립
+  → pick 후 검수
+  → 수거함 접근 → place
   → 새 관측으로 배치·그리퍼 분리 확인
   → 회차 기록·지표·bag 재현
 ```
@@ -28,12 +30,25 @@
 ### 필수 범위
 
 - VLM: 정상 선택, 모호·부재 시 **보류 + 후속 동작 차단**
-- 3D 비전: 카메라 기준 3D 위치 → 촬영 시각 TF로 로봇 좌표 변환
-- SLAM/Nav2: 실물 지도 생성·저장, 목표 주행, 장애물 안전 정지·우회·재개
+- 3D 비전: 손목 카메라 기준 3D 위치 → 촬영 시각 TF로 로봇 좌표 변환
+- 접근 제어: **Nav2 미사용** — LiDAR 벽 감지 + 손목 카메라 트래킹 + IK 거리 확인
 - VLA: 접근·집기·놓기 중 **최소 1개**. 원출력 → 어댑터 변환 → 범위 검사 → 실물 실행/거부
-- 통합: 선택→위치→이동→조작→재관측이 같은 회차 ID로 이어짐
+- 그립: 세로 정렬 후 상단/목(top_neck)을 잡아 손목 카메라 가림 방지
+- 검수: pick 후 손목 카메라로 라벨·자세·파지 확인
+- 통합: 선택→위치→접근→집기→검수→place→재관측이 같은 회차 ID로 이어짐
 - 지표: 자율 성공률, 사이클 타임, 처리량, 배치 오차
 - 재현: ROS 2 bag의 저장된 출력으로 후속 판정 재계산
+
+> ⚠️ 발제문에는 **SLAM·Nav2·장애물 대응**이 필수 범위(12점)로 적혀 있다.
+> 현재 팀 전략은 접근 제어에 Nav2를 쓰지 않으므로, 첫 평가 전 튜터와 범위를 확인한다.
+> → [docs/decisions.md](docs/decisions.md) 13번
+
+### 예시 맵
+
+- 2.4 × 2.0 m 폐배형 분리수거 미로 (예시 도면)
+- 수거 1~3: 캔 / 종이팩 / 페트병
+- 오른쪽 수거함: 캔 / 페트병 / 종이팩
+- 상세: [docs/map/example_layout.md](docs/map/example_layout.md), [config/recycling_mission.yaml](config/recycling_mission.yaml)
 
 ### 일정
 
@@ -48,17 +63,19 @@
 .
 ├── README.md
 ├── contributions.md              # 개인별 Issue·PR·리뷰·시험 링크
-├── docker/                       # ROS 2 Humble 컨테이너 + compose 스모크 테스트
+├── docker/                       # ROS 2 Lyrical 컨테이너 + compose 스모크 테스트
 ├── config/
-│   ├── mission.yaml              # 미션·임계값·재시도 설정 (TODO 채우기)
+│   ├── mission.yaml              # 미션·임계값·재시도 설정
+│   ├── recycling_mission.yaml    # 예시 맵 좌표·품목·수거함·접근 설정
 │   └── vla_limits.yaml           # VLA 허용 범위·단위·좌표계
 ├── docs/
-│   ├── mission.md                # 미션 명세서 v0 (DRAFT)
+│   ├── mission.md                # 미션 명세서 v1-draft
+│   ├── hardware.md               # Waffle MPX 실물 구성·프레임·인터페이스
 │   ├── architecture.md           # 시스템·상태·좌표계·토픽 설계
 │   ├── test-plan.md              # 단위/전체 공정/재현 시험 계획
 │   ├── checklist.md              # 평가표 ↔ 증빙 매핑
 │   ├── decisions.md              # 미확정 결정 로그
-│   ├── map/                      # 공통 맵 도면·실물 사진
+│   ├── map/                      # 예시 맵·실물 배치 사진
 │   └── tests/
 │       └── rounds_template.csv   # 회차 기록 템플릿
 ├── scripts/
@@ -71,7 +88,8 @@
 │       ├── perception/           # VLM 선택 + 3D 위치
 │       ├── navigation/           # 지도·Nav2 설정 자리
 │       ├── manipulation/         # 팔 접근·집기·놓기
-│       └── vla_bridge/           # VLA 출력 검사·변환·거부
+│       ├── vla_bridge/           # VLA 출력 검사·변환·거부
+│       └── project3_sim/         # 더미 로봇·시나리오 (Docker 테스트)
 ├── bags/                         # ros2 bag (용량 크면 외부 링크)
 └── results/                      # 영상·로그·측정 원본 링크
 ```
@@ -88,11 +106,26 @@ docker compose -f docker/compose.yaml up --build \
   --abort-on-container-exit --exit-code-from ros2
 ```
 
-- ROS 2 Humble 컨테이너에서 6개 패키지를 빌드한다.
+- ROS 2 Lyrical(우분투 26.04) 컨테이너에서 7개 패키지를 빌드한다.
 - 상태머신 `start` → `state=SELECT`, VLA 검사 통과, VLM 안전 보류를 실제로 실행해 확인한다.
 - 자세한 내용: [docker/README.md](docker/README.md)
 
-### ROS 2 워크스페이스 빌드 (Ubuntu + ROS 2 Humble/Jazzy; 배포판은 팀 확정 필요)
+### 더미 로봇 통합 시험
+
+```bash
+# 정상 완주 (캔)
+docker compose -f docker/compose.yaml --profile sim run --rm sim
+
+# 다른 품목
+docker compose -f docker/compose.yaml --profile sim run --rm \
+  -e SIM_ITEM=pet sim
+
+# 모호 -> 보류 -> ABORTED
+docker compose -f docker/compose.yaml --profile sim run --rm \
+  -e SIM_SCENE=ambiguous -e SIM_EXPECTED=false sim
+```
+
+### ROS 2 워크스페이스 빌드 (Ubuntu 26.04 + ROS 2 Lyrical)
 
 ```bash
 cd ros2_ws
@@ -122,9 +155,10 @@ python3 scripts/calc_metrics.py docs/tests/rounds_example.csv
 | `project3_interfaces` | `Selection`, `MissionStatus`, `VlaCommand` 메시지 | 골격 |
 | `mission_manager` | 선택→위치→이동→조작→검증 상태머신 | 상태머신 + ROS 노드 골격 |
 | `perception` | VLM 선택/보류, 3D 위치·TF 변환 | 안전 보류 스텁 |
-| `navigation` | 공통 맵, Nav2 파라미터, launch 자리 | 설정 자리만 |
+| `navigation` | 공통 맵, Nav2 파라미터, launch 자리 | 발제문 증빙용 (현재 접근 미사용) |
 | `manipulation` | 접근·집기·놓기, 배치 오차 측정 | 안전 실패 스텁 |
-| `vla_bridge` | VLA 원출력 검사·단위 변환·범위 거부 | 검사기 구현 + 노드 골격 |
+| `vla_bridge` | VLA 원출력 검사·단위 변환·범위 거부 | 검사기 구현 + 노드 |
+| `project3_sim` | 더미 로봇, LiDAR raycast, 손목 카메라, 접근 제어, 조작·검수 시나리오 | 구현 |
 
 스텁은 **모델/장비가 연결되지 않았을 때 기본적으로 보류 또는 실패**를 내도록 만들었다. 안전하게 파이프라인을 먼저 세우고, 이후 실제 모델을 붙인다.
 

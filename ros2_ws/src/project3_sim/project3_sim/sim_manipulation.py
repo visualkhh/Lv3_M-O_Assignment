@@ -180,6 +180,16 @@ class SimManipulation(Node):
         ):
             self._publish_done(False)
             return
+        # 물품을 든 채 팔을 세워 place 접근 때 손목 카메라가 앞/수거함을 보게 한다.
+        if not self._send_trajectory(
+            self._arm_client,
+            ARM_JOINTS,
+            HOME_ARM,
+            self._pick_duration,
+        ):
+            self.get_logger().warning("arm carry home reset failed")
+        else:
+            self.get_logger().info(f"arm carry reset to {HOME_ARM}")
         self.get_logger().info("PICK complete")
         self._publish_done(True)
 

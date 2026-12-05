@@ -140,6 +140,10 @@ scripts/watch_mission.sh
 - 포트가 겹치면 `VIEWER_PORT=8098 scripts/watch_mission.sh`처럼 바꾼다.
 - **카메라 정직성:** 더미 모드는 URDF 관절 길이로 계산한 **운동학 렌더**이고,
   실제 AI 모드는 r4 테스트 프레임 리플레이다. Gazebo 같은 물리·광선 렌더링은 아니다.
+- **place 확인:** 더미 모드는 place 접근에서 수거함을 카메라로 찾아 중심에 맞춘 뒤
+  `place_confirmed=true`를 내고 검증을 통과한다. 실제 AI 경로는 아직 수거함 검출기가
+  없어 map 좌표 fallback이다. 또한 확인 범위는 "올바른 수거함을 봤다"까지이며,
+  물품이 통 안에 실제로 들어갔는지 depth/segmentation으로 확인하지는 않는다.
 
 실제 AI 실행 구조는 [docs/deployment_pi.md](docs/deployment_pi.md):
 **Pi 4는 모델을 돌리지 않고**, detector/VLA 서버는 PC에서 돌린다. Pi는 HTTP 클라이언트만 쓴다.

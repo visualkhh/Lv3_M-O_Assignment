@@ -87,6 +87,7 @@ class SimScenario(Node):
         self._start_requested = False
         self._waiting_home = False
         self._completed_rounds = 0
+        self._place_confirmed = False
 
         self._instruction_pub = self.create_publisher(
             String, "/project3/instruction", 10
@@ -116,6 +117,9 @@ class SimScenario(Node):
         )
         self.create_subscription(
             Bool, "/project3/approach_ready", self._on_approach_ready, 10
+        )
+        self.create_subscription(
+            Bool, "/project3/place_confirmed", self._on_place_confirmed, 10
         )
         self._start_client = self.create_client(
             Trigger, "/mission_manager/start"
@@ -182,13 +186,19 @@ class SimScenario(Node):
             f"detail={message.detail!r} round={self._round_id}"
         )
 
+        if message.state == "APPROACH_PICK":
+            self._place_confirmed = False
         if message.state == "SELECT":
             self._publish_instruction()
             self._publish_selection()
         elif message.state == "LOCATE":
             self._publish_target_pose()
         elif message.state == "VERIFY":
-            self._publish_bool(self._verification_pub, True, "verification_ok")
+            self._publish_bool(
+                self._verification_pub,
+                self._place_confirmed,
+                "verification_ok",
+            )
         elif message.state == "DONE":
             self._completed_rounds += 1
             self._on_round_done()
@@ -233,6 +243,10 @@ class SimScenario(Node):
             f"[SIM] all {len(self._items)} items done; returning home "
             f"({x:.2f},{y:.2f})"
         )
+
+    def _on_place_confirmed(self, message: Bool) -> None:
+        self._place_confirmed = bool(message.data)
+        self.get_logger().info(f"[SIM] place_confirmed <- {message.data}")
 
     def _on_approach_ready(self, message: Bool) -> None:
         if not self._waiting_home:

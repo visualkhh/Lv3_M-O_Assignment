@@ -4,6 +4,9 @@ std_msgs/Header header
 string round_id
 string item_id
 
+# item: 분리수거 대상, bin: 수거함
+string target_kind
+
 bool visible
 
 # 화면 중심 기준 정규화 오차 (-1 왼쪽, +1 오른쪽)

@@ -27,8 +27,13 @@ from sensor_msgs.msg import JointState
 
 from project3_interfaces.msg import ApproachGoal, TargetDetection
 
-from .kinematic_view import ITEM_GEOMETRY, camera_transform
-from .world import get_item
+from .kinematic_view import (
+    BIN_HEIGHT_M,
+    BIN_SIZE_M,
+    ITEM_GEOMETRY,
+    camera_transform,
+)
+from .world import get_bin, get_item
 
 
 class DummyDetector(Node):
@@ -109,42 +114,68 @@ class DummyDetector(Node):
         if self._phase == "pick" and self._item_id:
             item = get_item(self._item_id)
             height = ITEM_GEOMETRY.get(item.item_id, (0.0, 0.18, 0))[1]
-            message.grasp_z_m = height
-
-            transform = camera_transform(
-                self._x, self._y, self._yaw, self._joints
+            self._fill_detection(
+                message,
+                item_id=item.item_id,
+                kind="item",
+                xy=item.pickup_xy,
+                height=height,
+                object_width=0.12,
             )
-            rotation = transform[:3, :3]
-            position = transform[:3, 3]
-            target = np.array(
-                [item.pickup_xy[0], item.pickup_xy[1], height / 2.0]
+        elif self._phase == "place" and self._item_id:
+            item = get_item(self._item_id)
+            bin_info = get_bin(item.bin_id)
+            self._fill_detection(
+                message,
+                item_id=bin_info.bin_id,
+                kind="bin",
+                xy=bin_info.pose_xy,
+                height=BIN_HEIGHT_M,
+                object_width=BIN_SIZE_M,
             )
-            camera_point = rotation.T @ (target - position)
-            distance = float(np.linalg.norm(target - position))
-            if camera_point[2] <= 0.05 or distance <= 0.15:
-                self._publisher.publish(message)
-                return
-
-            horizontal = math.atan2(camera_point[0], camera_point[2])
-            vertical = math.atan2(camera_point[1], camera_point[2])
-            if (
-                abs(horizontal) <= self._fov / 2.0
-                and abs(vertical) <= self._vfov * 1.1
-            ):
-                message.visible = True
-                message.center_x_norm = max(
-                    -1.0, min(1.0, horizontal / (self._fov / 2.0))
-                )
-                message.center_y_norm = max(
-                    -1.0, min(1.0, vertical / self._vfov)
-                )
-                message.bbox_width_norm = max(
-                    0.05, min(0.9, 0.12 / max(distance, 0.1))
-                )
-                message.distance_m = distance
-                message.confidence = 0.9
 
         self._publisher.publish(message)
+
+    def _fill_detection(
+        self,
+        message: TargetDetection,
+        item_id: str,
+        kind: str,
+        xy: tuple[float, float],
+        height: float,
+        object_width: float,
+    ) -> None:
+        message.item_id = item_id
+        message.target_kind = kind
+        message.grasp_z_m = height
+        transform = camera_transform(
+            self._x, self._y, self._yaw, self._joints
+        )
+        rotation = transform[:3, :3]
+        position = transform[:3, 3]
+        target = np.array([xy[0], xy[1], height / 2.0])
+        camera_point = rotation.T @ (target - position)
+        distance = float(np.linalg.norm(target - position))
+        if camera_point[2] <= 0.05 or distance <= 0.15:
+            return
+        horizontal = math.atan2(camera_point[0], camera_point[2])
+        vertical = math.atan2(camera_point[1], camera_point[2])
+
+        if (
+            abs(horizontal) > self._fov / 2.0
+            or abs(vertical) > self._vfov * 1.1
+        ):
+            return
+        message.visible = True
+        message.center_x_norm = max(
+            -1.0, min(1.0, horizontal / (self._fov / 2.0))
+        )
+        message.center_y_norm = max(-1.0, min(1.0, vertical / self._vfov))
+        message.bbox_width_norm = max(
+            0.05, min(0.9, object_width / max(distance, 0.1))
+        )
+        message.distance_m = distance
+        message.confidence = 0.9
 
 
 def main(args=None) -> None:

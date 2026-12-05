@@ -224,7 +224,8 @@ main {
       <span id="camera-source" class="cam-tag">kinematic</span>
     </div>
     <div class="det-row">
-      <div>품목 <b id="det-item">-</b></div>
+      <div>종류 <b id="det-kind">-</b></div>
+      <div>대상 <b id="det-item">-</b></div>
       <div>거리 <b id="det-dist">-</b></div>
       <div>중심 오차 <b id="det-center">-</b></div>
       <div>신뢰도 <b id="det-conf">-</b></div>
@@ -244,6 +245,9 @@ main {
       </div>
       <div class="box">
         <div class="k">수거함</div><div class="v" id="mission-bin">-</div>
+      </div>
+      <div class="box">
+        <div class="k">place 확인</div><div class="v" id="mission-place">-</div>
       </div>
     </div>
   </section>
@@ -324,9 +328,14 @@ function render(s) {
   source.className = 'cam-tag' + (s.camera_source.toLowerCase().includes('r4') ? ' real' : '');
 
   const det = s.detection;
+  const kind = det.target_kind === 'bin' ? '수거함' : '품목';
+  document.getElementById('det-kind').textContent =
+    det.target_kind ? kind : '-';
   document.getElementById('det-item').textContent = det.item_id || '-';
   document.getElementById('det-meta').textContent =
-    det.visible ? '대상 추적 중' : (det.item_id ? '대상 미검출' : '검출 대기');
+    det.visible
+      ? (det.target_kind === 'bin' ? '수거함 인지 중' : '대상 추적 중')
+      : (det.item_id ? '대상 미검출' : '검출 대기');
   document.getElementById('det-dist').textContent =
     det.visible ? (fmt(det.distance_m) + ' m') : '-';
   document.getElementById('det-center').textContent =
@@ -349,6 +358,11 @@ function render(s) {
     s.mission.detail || '-';
   document.getElementById('mission-bin').textContent =
     selection.target_bin || '-';
+  const place = s.place_confirmed;
+  document.getElementById('mission-place').textContent = place.received
+    ? (place.confirmed ? '비전 확인' : '실패')
+    : (s.mission.state === 'APPROACH_PLACE' || s.mission.state === 'PLACE'
+      ? '대기' : '-');
 
   const robot = s.robot;
   document.getElementById('pose-text').textContent =
@@ -533,6 +547,17 @@ function drawMap(s) {
     ctx.fillText(item.label, X(item.x), Y(item.y) + 20);
   }
 
+  if (s.detection.visible && s.detection.target_kind === 'bin') {
+    const seen = map.bins.find(bin => bin.id === s.detection.item_id);
+    if (seen) {
+      ctx.strokeStyle = 'rgba(56,189,248,.95)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(X(seen.x), Y(seen.y), 15, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
   if (s.goal.x !== null && s.goal.y !== null) {
     ctx.strokeStyle = 'rgba(251,191,36,.85)';
     ctx.lineWidth = 2;
@@ -668,6 +693,7 @@ class MissionViewer(Node):
         }
         self._detection = {
             "item_id": "",
+            "target_kind": "",
             "visible": False,
             "center_x_norm": 0.0,
             "center_y_norm": 0.0,
@@ -700,6 +726,7 @@ class MissionViewer(Node):
         self._scan: list[list[float]] = []
         self._events: deque[dict[str, str]] = deque(maxlen=12)
         self._result = {"done": False, "success": False, "detail": ""}
+        self._place_confirmed = {"received": False, "confirmed": False}
         self._done_items: set[str] = set()
         self._current_item = ""
 
@@ -728,6 +755,9 @@ class MissionViewer(Node):
         self.create_subscription(LaserScan, "/scan", self._on_scan, 10)
         self.create_subscription(
             Image, "/camera/color/image_raw", self._on_camera, 10
+        )
+        self.create_subscription(
+            Bool, "/project3/place_confirmed", self._on_place_confirmed, 10
         )
         self.create_subscription(
             Bool, "/project3/sim_result", self._on_result, 10
@@ -761,6 +791,10 @@ class MissionViewer(Node):
             # 새 미션 컨테이너가 뜨면 이전 회차의 결과/진행을 지운다.
             with self._lock:
                 self._result = {"done": False, "success": False, "detail": ""}
+                self._place_confirmed = {
+                    "received": False,
+                    "confirmed": False,
+                }
                 self._done_items.clear()
                 self._current_item = ""
                 self._events.clear()
@@ -809,6 +843,7 @@ class MissionViewer(Node):
         with self._lock:
             self._detection = {
                 "item_id": message.item_id,
+                "target_kind": message.target_kind,
                 "visible": bool(message.visible),
                 "center_x_norm": float(message.center_x_norm),
                 "center_y_norm": float(message.center_y_norm),
@@ -897,6 +932,16 @@ class MissionViewer(Node):
             self._camera = frame
             self._camera_stamp = time.time()
 
+    def _on_place_confirmed(self, message: Bool) -> None:
+        with self._lock:
+            self._place_confirmed = {
+                "received": True,
+                "confirmed": bool(message.data),
+            }
+        self._log_event(
+            "place confirmed" if message.data else "place not confirmed"
+        )
+
     def _on_result(self, message: Bool) -> None:
         with self._lock:
             if self._result["done"]:
@@ -974,13 +1019,13 @@ class MissionViewer(Node):
             right = min(float(width - 1), cx + box_width / 2.0)
             top = max(0.0, cy - box_height / 2.0)
             bottom = min(float(height - 1), cy + box_height / 2.0)
-            draw.rectangle(
-                [left, top, right, bottom], outline=(52, 211, 153), width=3
-            )
+            bin_seen = detection.get("target_kind") == "bin"
+            color = (56, 189, 248) if bin_seen else (52, 211, 153)
+            draw.rectangle([left, top, right, bottom], outline=color, width=3)
             draw.text(
                 (left + 4, max(2.0, top - 14)),
                 f"{detection['item_id']} {detection['distance_m']:.2f}m",
-                fill=(52, 211, 153),
+                fill=color,
             )
 
         buffer = io.BytesIO()
@@ -993,6 +1038,7 @@ class MissionViewer(Node):
             goal = dict(self._goal)
             detection = dict(self._detection)
             selection = dict(self._selection)
+            place_confirmed = dict(self._place_confirmed)
             vla = dict(self._vla)
             robot = dict(self._robot)
             trail = [list(point) for point in self._trail]
@@ -1027,6 +1073,7 @@ class MissionViewer(Node):
         )
         return {
             "camera_source": self._camera_source,
+            "place_confirmed": place_confirmed,
             "mission": mission,
             "goal": goal,
             "detection": detection,

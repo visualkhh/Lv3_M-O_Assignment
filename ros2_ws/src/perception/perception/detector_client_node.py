@@ -196,6 +196,7 @@ class DetectorClient(Node):
         message.header.frame_id = color.header.frame_id
         message.round_id = self._round_id
         message.item_id = self._target_item
+        message.target_kind = "item"
         message.visible = False
         message.confidence = 0.0
         message.grasp_part = "top_neck"
@@ -219,6 +220,7 @@ class DetectorClient(Node):
         message.header.frame_id = color.header.frame_id
         message.round_id = self._round_id
         message.item_id = self._target_item
+        message.target_kind = "item"
         message.visible = distance is not None
         message.center_x_norm = float(center_x_norm)
         message.bbox_width_norm = float(width_norm)

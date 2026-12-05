@@ -23,6 +23,8 @@ from std_msgs.msg import Bool
 
 from project3_interfaces.msg import ApproachGoal, TargetDetection
 
+from .world import get_bin, get_item
+
 
 def _clamp(value: float, low: float, high: float) -> float:
     return max(low, min(high, value))
@@ -84,6 +86,7 @@ class ApproachController(Node):
 
         self._phase = ""
         self._round_id = ""
+        self._item_id = ""
         self._goal_pose: PoseStamped | None = None
         self._active = False
         self._ready_published = False
@@ -94,6 +97,7 @@ class ApproachController(Node):
         self._yaw = 0.0
         self._scan: LaserScan | None = None
         self._detection: TargetDetection | None = None
+        self._bin_detection_supported = False
 
         self.create_subscription(
             ApproachGoal, "/project3/approach_goal", self._on_goal, 10
@@ -111,6 +115,9 @@ class ApproachController(Node):
         self._ready_pub = self.create_publisher(
             Bool, "/project3/approach_ready", 10
         )
+        self._place_confirmed_pub = self.create_publisher(
+            Bool, "/project3/place_confirmed", 10
+        )
         self.create_timer(1.0 / rate, self._control)
         self.get_logger().info(
             "approach_controller ready (no Nav2; LiDAR + wrist camera). "
@@ -122,6 +129,7 @@ class ApproachController(Node):
     def _on_goal(self, message: ApproachGoal) -> None:
         self._phase = message.phase
         self._round_id = message.round_id
+        self._item_id = message.item_id
         self._goal_pose = message.target_pose
         self._active = True
         self._ready_published = False
@@ -135,6 +143,8 @@ class ApproachController(Node):
 
     def _on_detection(self, message: TargetDetection) -> None:
         self._detection = message
+        if message.target_kind == "bin":
+            self._bin_detection_supported = True
 
     def _on_scan(self, message: LaserScan) -> None:
         self._scan = message
@@ -248,15 +258,64 @@ class ApproachController(Node):
         dy = self._goal_pose.pose.position.y - self._y
         distance = math.hypot(dx, dy)
         if distance <= self._place_tolerance:
-            self._publish_cmd(0.0, 0.0)
             if self._phase == "home":
+                self._publish_cmd(0.0, 0.0)
                 self.get_logger().info(
                     f"home reached: distance={distance:.3f} m"
                 )
-            else:
-                self.get_logger().info(
-                    f"place approach reached: distance={distance:.3f} m"
+                self._finish(True)
+                return
+
+            # place: 수거함을 실제로 보고 확인한 뒤 접근 완료로 넘긴다.
+            if not self._bin_detection_supported:
+                self._publish_cmd(0.0, 0.0)
+                self.get_logger().warning(
+                    "place: bin detector unavailable; map fallback"
                 )
+                self._finish(True)
+                return
+
+            bin_detection = self._bin_seen()
+            if bin_detection is None:
+                # 알려진 수거함 방향으로 돌려 시야에 넣는다.
+                item = get_item(self._item_id)
+                bin_info = get_bin(item.bin_id)
+                bearing = _normalize(
+                    math.atan2(
+                        bin_info.pose_xy[1] - self._y,
+                        bin_info.pose_xy[0] - self._x,
+                    )
+                    - self._yaw
+                )
+                angular = _clamp(
+                    0.8 * bearing, -self._max_angular, self._max_angular
+                )
+                self._publish_cmd(0.0, angular)
+                self.get_logger().info(
+                    f"place: bin not visible; turning bearing={bearing:.2f} "
+                    f"pos=({self._x:.2f},{self._y:.2f}) yaw={self._yaw:.2f}",
+                    throttle_duration_sec=2.0,
+                )
+                return
+
+            error = float(bin_detection.center_x_norm)
+            if abs(error) > 0.25:
+                angular = _clamp(
+                    -1.2 * error, -self._max_angular, self._max_angular
+                )
+                self._publish_cmd(0.0, angular)
+                self.get_logger().info(
+                    f"place: centering bin={bin_detection.item_id} "
+                    f"error={error:.2f}",
+                    throttle_duration_sec=2.0,
+                )
+                return
+
+            self._publish_cmd(0.0, 0.0)
+            self.get_logger().info(
+                f"place: bin visually confirmed={bin_detection.item_id} "
+                f"distance={bin_detection.distance_m:.3f} m"
+            )
             self._finish(True)
             return
 
@@ -267,8 +326,24 @@ class ApproachController(Node):
         else:
             self._publish_cmd(self._place_speed, angular)
 
+    def _bin_seen(self) -> TargetDetection | None:
+        detection = self._detection
+        if detection is None or not detection.visible:
+            return None
+        if detection.target_kind != "bin":
+            return None
+        if detection.round_id != self._round_id:
+            return None
+        if detection.item_id != get_item(self._item_id).bin_id:
+            return None
+        return detection
+
     def _finish(self, success: bool) -> None:
         self._publish_cmd(0.0, 0.0)
+        if self._phase == "place":
+            confirmed = Bool()
+            confirmed.data = bool(success)
+            self._place_confirmed_pub.publish(confirmed)
         message = Bool()
         message.data = success
         self._ready_pub.publish(message)

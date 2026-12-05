@@ -92,8 +92,8 @@ source install/setup.bash
 
 ```bash
 python3 -m pytest \
-  mission_manager/test \
-  vla_bridge/test \
+  ros2_ws/src/mission_manager/test \
+  ros2_ws/src/vla_bridge/test \
   scripts/test_calc_metrics.py
 ```
 

@@ -161,8 +161,13 @@ colcon build --symlink-install
 source install/setup.bash
 ros2 launch recycling_bringup recycling.launch.py
 ros2 run recycling_bringup recycle_goal.py all
+
+# 하드웨어 없이 테스트 더블로 실행
+ros2 launch recycling_sim sim.launch.py
+ros2 run recycling_bringup recycle_goal.py can
 ```
 
+- VLA `/act`는 필수(`require_vla=true`), 검출기는 `/detect` 필수.
 - 분석·대응표: [srf_ros2_ws/ANALYSIS.md](srf_ros2_ws/ANALYSIS.md)
 - 하드웨어/Nav2/MoveIt는 표준 ROS 2 스택을 전제로 한다. 실제 로봇 조합은 아직 미검증.
 

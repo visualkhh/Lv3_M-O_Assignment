@@ -164,6 +164,8 @@ Recycler::Recycler(Options options)
   options_.pi_frame = declare_parameter("pi_frame", options_.pi_frame);
   options_.pi_hfov_deg =
       declare_parameter("pi_hfov_deg", options_.pi_hfov_deg);
+  options_.require_vla =
+      declare_parameter("require_vla", options_.require_vla);
   options_.camera.color_hfov_deg =
       declare_parameter("camera_color_hfov_deg",
                         options_.camera.color_hfov_deg);
@@ -2834,14 +2836,25 @@ bool Recycler::pick_item(const Detection& target, const Look& view, const Vector
     grasp.x = pi->center.x;
     grasp.y = pi->center.y;
   }
-  // VLA 제안: 노드가 계산한 자리와 3 cm 안이면 VLA 제안을 쓰고, 아니면 버린다 (VLA 는 옛 시뮬레이터로 배워 정밀하지 않다 — 제안값일 뿐)
-  if (const auto vla = vla_suggest(target, grasp)) {
+  // VLA 제안은 필수다. 서버가 없거나 계산한 집기 자리와 3 cm 넘게 다르면 집지 않는다.
+  const auto vla = vla_suggest(target, grasp);
+  if (!vla) {
+    if (options_.require_vla) {
+      error = "VLA 제안 없음 (vla_url=" + options_.vla_url + ")";
+      return false;
+    }
+    logger().warn("Recycler: [vla] 제안 없음 — require_vla=false 이므로 계산값으로 계속");
+  } else {
     const double gap = std::hypot(vla->x - grasp.x, vla->y - grasp.y);
     const bool adopt = gap < kVlaAgree;
     logger().info("Recycler: [vla] 제안 손끝 %s · 계산 %s · 차이 %.1f cm → %s", xyz(*vla).c_str(), xyz(grasp).c_str(), gap * 100.0, adopt ? "쓴다" : "버린다");
     {
       std::lock_guard<std::mutex> lock(status_mutex_);
       vla_note_ = std::string(adopt ? "씀" : "버림") + " (차이 " + fixed(gap * 100.0, 1) + " cm)";
+    }
+    if (!adopt && options_.require_vla) {
+      error = "VLA 제안이 계산과 " + fixed(gap * 100.0, 1) + " cm 어긋남";
+      return false;
     }
     if (adopt) {
       grasp.x = vla->x;

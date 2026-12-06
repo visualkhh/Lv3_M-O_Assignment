@@ -12,7 +12,9 @@ namespace recycling_mission {
 
 class Buffer {
  public:
-  explicit Buffer(rclcpp::Node& node) : buffer_(node.get_clock()) {}
+  explicit Buffer(rclcpp::Node& node) : buffer_(node.get_clock()) {
+    buffer_.setUsingDedicatedThread(true);
+  }
 
   geometry_msgs::msg::TransformStamped lookup_transform(
       const std::string& target, const std::string& source) const {

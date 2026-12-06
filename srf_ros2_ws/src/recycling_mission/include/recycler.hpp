@@ -45,6 +45,7 @@ class Recycler final : public recycling_mission::Node {
     std::string pi_topic = "pi_camera/image_raw";
     std::string pi_frame = "pi_camera_optical_frame";
     double pi_hfov_deg = 62.2;  // Pi 카메라 V2 (IMX219)
+    bool require_vla = true;  // VLA 제안은 미션 필수 조건
     recycler::CameraModel camera;
   };
 

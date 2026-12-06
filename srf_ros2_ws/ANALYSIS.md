@@ -113,7 +113,29 @@ ROS 2 표준 스택으로 **대체**하고, engine 고유의 미션/기하/하�
   - 잘못된 명령 goal에 대해 JSON 결과 반환 확인.
 - `recycling_move_group` 빌드 확인 (MoveIt 2 액션 서버는 실제 로봇에서 필요).
 
-## 6. 남은 작업 / 리스크
+## 6. 시뮬레이션 하드웨어 계층
+
+실기 없이 미션 노드를 검증하기 위해 `recycling_sim`을 추가했다.
+
+- `sim_robot`: 차동구동 적분, `/odom`/TF/`/scan`/`/joint_states`/`/map`,
+  팔·그리퍼 `FollowJointTrajectory` 액션
+- `sim_camera`: `kinematic_view` 기반 color/depth/Pi 카메라 발행
+- `sim_detector`: 로봇 자세/월드로 bbox를 만드는 HTTP `/detect` 테스트 서버
+- `sim_vla`: 29-D state를 받아 관절 제안을 돌려주는 HTTP `/act` 테스트 서버
+- `sim_actions`: `NavigateToPose`, `MoveGroup`, `GripperCommand`, `switch_controller` 더블
+
+```bash
+ros2 launch recycling_sim sim.launch.py
+ros2 run recycling_bringup recycle_goal.py can
+```
+
+검증: `can` 명령이 검출→접근→집기→회수통 접근까지 진행.
+VLA `/act` 호출과 제안 채택(`차이 0.0 cm → 쓴다`) 확인. VLA는 `require_vla=true`로
+필수이며, 서버가 없거나 제안이 3 cm 넘게 어긋나면 pick이 실패한다.
+한계: 물리 엔진/광선 추적/실제 검출 모델이 아니며, 회수통 배치 완료 폐루프와
+실물 타이밍은 아직 검증하지 않았다.
+
+## 7. 남은 작업 / 리스크
 
 1. **실제 하드웨어**: OpenCR/LDS/RealSense/PiCamera 드라이버는 표준 ROS 2 패키지로 교체해야 한다.
    이 워크스페이스에는 하드웨어 노드가 없다.

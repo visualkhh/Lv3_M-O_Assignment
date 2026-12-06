@@ -1,0 +1,9 @@
+string name
+string kind
+string frame_id
+string owner
+geometry_msgs/Pose pose
+geometry_msgs/Vector3 scale
+recycling_interfaces/KeyValue[] properties
+float64 lifetime
+bool persistent

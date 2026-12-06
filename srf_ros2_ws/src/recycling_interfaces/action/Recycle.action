@@ -1,0 +1,8 @@
+# 분리수거 미션 명령 (예: "all", "can", "pet", "paper")
+string command
+---
+# 결과 (JSON 문자열: {"ok","category","placed","error"?})
+string result
+---
+# 진행 상태 (JSON 문자열)
+string status

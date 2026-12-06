@@ -148,6 +148,24 @@ scripts/watch_mission.sh
 실제 AI 실행 구조는 [docs/deployment_pi.md](docs/deployment_pi.md):
 **Pi 4는 모델을 돌리지 않고**, detector/VLA 서버는 PC에서 돌린다. Pi는 HTTP 클라이언트만 쓴다.
 
+### srf engine → ROS 2 네이티브 전환
+
+`srf_ros2_ws/`는 별도 C++ 엔진(`srf-recycling-ws/engine`)을 **srf 런타임 없이 ROS 2 네이티브로
+재작성한 워크스페이스**다. 브리지/호환 레이어를 쓰지 않고 `rclcpp`, `tf2_ros`, Nav2, MoveIt 2,
+`ros2_control` 인터페이스를 직접 쓴다.
+
+```bash
+cd srf_ros2_ws
+source /opt/ros/lyrical/setup.bash
+colcon build --symlink-install
+source install/setup.bash
+ros2 launch recycling_bringup recycling.launch.py
+ros2 run recycling_bringup recycle_goal.py all
+```
+
+- 분석·대응표: [srf_ros2_ws/ANALYSIS.md](srf_ros2_ws/ANALYSIS.md)
+- 하드웨어/Nav2/MoveIt는 표준 ROS 2 스택을 전제로 한다. 실제 로봇 조합은 아직 미검증.
+
 ### ROS 2 워크스페이스 빌드 (Ubuntu 26.04 + ROS 2 Lyrical)
 
 ```bash

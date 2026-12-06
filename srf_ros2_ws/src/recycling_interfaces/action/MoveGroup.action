@@ -1,0 +1,16 @@
+geometry_msgs/PoseStamped target_pose
+float64[] joint_goal
+string planner_id
+string controller
+bool cartesian
+bool plan_only
+float64 grip
+float64 speed
+string preset
+---
+int32 error_code
+string error_msg
+trajectory_msgs/JointTrajectory trajectory
+---
+float64 progress
+string state

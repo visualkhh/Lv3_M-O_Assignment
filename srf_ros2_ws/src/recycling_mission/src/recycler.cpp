@@ -33,8 +33,6 @@ constexpr double kTiltMin = -1.0, kTiltMax = 2.0;  // joint4 (공식 범위 -1.7
 constexpr double kGripOpen = 0.019;   // 그리퍼 최대 열림 (m)
 constexpr double kGripClosed = -0.010;  // 닫기 = URDF 하한 끝까지 (물체가 있으면 그 폭에서 멈춘다 — 0 은 약 5.5 cm 라 캔에도 안 닿는다)
 constexpr const char* kDepthFrame = "camera_depth_optical_frame";  // D435 depth = 왼쪽 IR 센서 (RGB 에서 15 mm 옆)
-constexpr double kPiRangeGain = 0.85;    // Pi 바닥 투영 거리 보정 (시뮬레이터 실측): r' = (r + 오프셋) / 이득
-constexpr double kPiRangeOffset = 0.02;
 constexpr double kCarrySpeed = 0.4;   // 물체를 쥔 동안 팔 속도 비율 — 최대 속도(4.8 rad/s)로 휘두르면 손가락 사이에서 빠져 날아간다 (물리 시험)
 constexpr double kGripHoldCurrent = 0.075;  // 그리퍼 전류 (A) 이보다 낮으면 누르는 것이 없다 (시뮬레이터: 빈손 0.05 · 쥠 ~0.11). 실기는 쥘 때·빈손을 재서 맞춘다
 constexpr double kEmptyGrip = -0.008;  // 닫은 뒤 그리퍼 관절이 이보다 작으면 끝까지 닫혔다 = 쥔 것이 없다 (m)
@@ -93,17 +91,22 @@ constexpr double kPiMountX = 0.073;        // Pi 카메라가 base_link 에서 �
 constexpr double kBinHeight = 0.195;       // 회수통 높이 (실측 19.5 cm)
 constexpr double kBinMargin = 0.25;        // 회수통에 다가갈 때 라이다에서 빼는 앞면 둘레 (m)
 constexpr double kNearGripper = 0.15;      // 그리퍼 끝에서 이 안의 검출은 무시한다 (쥔 물체·손목에 비친 그리퍼 — 바닥 대상이 아니다)
-constexpr double kStaleMove = 0.10;       // 찍은 때 → 결과 받은 때 몸이 이만큼 (m) 움직였으면 그 검출은 기억하지 않는다 (폐루프 — 주기 안 맞음)
-constexpr double kStaleYaw = 4.0 * kDeg;    // 같은 뜻, 회전 (rad). 회전 중 검출이 사방에 마커를 찍던 것
+constexpr double kStaleMove = 0.50;       // 찍은 때 → 결과 받은 때 몸이 이만큼 (m) 넘게 움직였으면 버린다 — 찍은 때 자세를 돌려받아 보정하므로 넉넉히
+constexpr double kStaleYaw = 30.0 * kDeg; // 같은 뜻, 회전 (rad). 그 이상은 TF 시각 어긋남이 커질 수 있어 버린다
+constexpr std::size_t kObservedMax = 8;   // 관측 큐 (미션 스레드가 비우기 전까지)
 constexpr double kImageGate = 120.0;   // 같은 물체로 보는 화면 거리 (기억한 자리를 비춘 점에서, 0~1000)
 constexpr double kServoGate = 250.0;   // 같은 물체로 보는 화면 거리 (0~1000)
 
 // ---- 막혔을 때 · 다시 ----
 constexpr int kMaxPushes = 2;          // 길을 막은 박스를 그리퍼로 밀어 보는 횟수
+constexpr double kPushSpot = 0.15;     // 같은 자리 밀기로 보는 거리 (m, 지도)
+constexpr int kMaxSameSpotPushes = 2;  // 같은 자리를 이만큼 밀었는데 또 막히면 박스가 아니다 (벽·기둥)
+constexpr int kBoxConfirmSeen = 2;     // 이만큼 본 박스 기억만 "막은 점 = 박스" 판단에 쓴다 (한 번 본 헛것 방지)
 constexpr int kMaxDetours = 2;         // 옆으로 비켜 가 보는 횟수
 constexpr double kDetourStep = 0.30;   // 비켜 갈 때 가는 거리 (m)
 constexpr double kBoxHeight = 0.205;   // 박스 높이 (m, 실측 20.5 cm)
 constexpr int kMaxRepositions = 2;      // 정렬: 물체 축 위로 돌아가 서 보는 횟수
+constexpr double kAlignSpotTolerance = 0.03;  // 정렬 자리: Nav2 도착 뒤 이보다 멀면 직접 맞춘다 (m)
 constexpr int kMaxNudges = 2;           // 정렬: 팔로 끝을 밀어 돌려 보는 횟수 (그 뒤 돌아가 선다)
 constexpr double kAxisStandoff = 0.40;  // 축 위로 돌아가 설 때 물체 가운데에서 (m) — 몸이 돌아도 물체에 닿지 않게
 constexpr double kElongated = 1.6;     // 발자국 긴 축/짧은 축 이 이상이면 누운 것 (방향이 맞아야 집힌다)
@@ -164,6 +167,10 @@ Recycler::Recycler(Options options)
   options_.pi_frame = declare_parameter("pi_frame", options_.pi_frame);
   options_.pi_hfov_deg =
       declare_parameter("pi_hfov_deg", options_.pi_hfov_deg);
+  options_.pi_range_gain =
+      declare_parameter("pi_range_gain", options_.pi_range_gain);
+  options_.pi_range_offset =
+      declare_parameter("pi_range_offset", options_.pi_range_offset);
   options_.require_vla =
       declare_parameter("require_vla", options_.require_vla);
   options_.camera.color_hfov_deg =
@@ -221,7 +228,14 @@ Recycler::Recycler(Options options)
   }, recycling_mission::QOS_LATCHED);
   server_ = std::make_unique<Server>(
       *this, "recycle", [this](recycling_mission::ServerGoalHandle<recycling_interfaces::action::Recycle>& handle) { return run(handle); },
-      [this](const recycling_interfaces::action::Recycle::Goal&) { return !running_.load(); });  // 한 번에 하나
+      [this](const recycling_interfaces::action::Recycle::Goal& goal) {
+        // 한 번에 하나. 단 "처음위치로" 는 하던 미션을 멈추게 하고 받는다 (멈춘 뒤 출발 자리로 간다)
+        if (recycler::is_home_command(goal.command)) {
+          if (running_.load()) emergency_stop();
+          return true;
+        }
+        return !running_.load();
+      });
   make_trigger_service("recycle/stop", [this](const std_srvs::srv::Trigger::Request&) {
     std_srvs::srv::Trigger::Response response;
     if (!running_.load()) {
@@ -260,6 +274,7 @@ Recycler::Recycler(Options options)
 
 Recycler::~Recycler() {
   emergency_stop();
+  stop_observer();
   server_.reset();
   shutdown();
 }
@@ -268,7 +283,51 @@ Recycler::~Recycler() {
 // 미션
 // ---------------------------------------------------------------------------
 
+// 출발 자리로 돌아가 팔을 접는다. 못 가면 (구석·박스) 틈을 내고 다시 — 3번까지 (navigate_to 가 박스는 밀고, 구석이면 앞뒤 넓은 쪽으로 나간다)
+bool Recycler::return_home(std::string& error) {
+  (void)move_joints(kSearchPose, -1.0, error);
+  bool home = false;
+  if (!start_) {
+    error = "출발 자리를 모른다 (미션을 한 번도 시작하지 않았다)";
+  } else {
+    set_focus("home", "출발 자리 (지도 " + fixed((*start_)[0]) + "," + fixed((*start_)[1]) + ")", std::nullopt);
+    set_phase("return", "출발 자리로 돌아간다");
+    for (int k = 0; k < 3 && !home && !stopping(); ++k) {
+      home = navigate_to((*start_)[0], (*start_)[1], (*start_)[2], error);
+      if (!home) logger().info("Recycler: [return] %d번째 실패: %s", k + 1, error.c_str());
+    }
+    if (!home && !stopping()) logger().warn("Recycler: 복귀 실패: %s", error.c_str());
+  }
+  std::string ignore;
+  (void)move_preset("stow", ignore);
+  return home;
+}
+
+// "처음위치로": 하던 미션을 멈추고 (접수할 때 멈췄다) 그것이 끝나기를 기다린 뒤 출발 자리로 간다
+recycling_interfaces::action::Recycle::Result Recycler::go_home(recycling_mission::ServerGoalHandle<recycling_interfaces::action::Recycle>& handle) {
+  const auto give_up = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+  while (running_.load() && std::chrono::steady_clock::now() < give_up) std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  if (running_.load()) return result_json(false, "home", 0, "하던 미션이 멈추지 않는다");
+  running_.store(true);
+  stop_.store(false);
+  handle_ = &handle;
+  goal_id_ = handle.goal_id();
+  category_ = "home";
+  kind_.clear();
+  publish_status("running");
+  logger().info("Recycler: 처음 위치로 (%s)", goal_id_.c_str());
+  std::string error;
+  const bool ok = return_home(error);
+  const bool stopped = stopping();
+  stop_base();
+  handle_ = nullptr;
+  running_.store(false);
+  publish_status(stopped ? "stopped" : ok ? "done" : "failed");
+  return result_json(ok, "home", 0, ok ? std::string{} : stopped ? std::string("중지") : error);
+}
+
 recycling_interfaces::action::Recycle::Result Recycler::run(recycling_mission::ServerGoalHandle<recycling_interfaces::action::Recycle>& handle) {
+  if (recycler::is_home_command(handle.goal().command)) return go_home(handle);
   const auto category = recycler::category_of_command(handle.goal().command);
   if (!category) {
     return result_json(false, "", 0, "할 수 있는 명령은 캔·종이·페트 분리수거뿐이다: \"" + handle.goal().command + "\"");
@@ -276,6 +335,7 @@ recycling_interfaces::action::Recycle::Result Recycler::run(recycling_mission::S
   running_.store(true);
   stop_.store(false);
   handle_ = &handle;
+  start_observer();
   category_ = *category;  // 명령: can · pet · paper · all (세 종류 모두)
   kind_ = category_ == "all" ? std::string{} : category_;  // 지금 다루는 물체의 종류 (all 이면 집을 물체를 고를 때 정해진다)
   goal_id_ = handle.goal_id();
@@ -287,6 +347,7 @@ recycling_interfaces::action::Recycle::Result Recycler::run(recycling_mission::S
   bin_yaw_.clear();
   confirmed_bins_.clear();
   boxes_.clear();
+  pushed_at_.clear();
   wrong_bins_.clear();
   visited_spots_.clear();
   start_.reset();
@@ -432,20 +493,9 @@ recycling_interfaces::action::Recycle::Result Recycler::run(recycling_mission::S
   const bool stopped = stopping();
   if (!stopped) {  // 복귀: 출발 자리로, 팔을 접는다
     std::string tail_error;
-    (void)move_joints(kSearchPose, -1.0, tail_error);
-    if (start_) {
-      set_focus("home", "출발 자리 (지도 " + fixed((*start_)[0]) + "," + fixed((*start_)[1]) + ")", std::nullopt);
-      set_phase("return", "출발 자리로 돌아간다");
-      // 못 가면 (구석·박스) 틈을 내고 다시 — 3번까지 (navigate_to 가 박스는 밀고, 구석이면 앞뒤 넓은 쪽으로 나간다)
-      bool home = false;
-      for (int k = 0; k < 3 && !home && !stopping(); ++k) {
-        home = navigate_to((*start_)[0], (*start_)[1], (*start_)[2], tail_error);
-        if (!home) logger().info("Recycler: [return] %d번째 실패: %s", k + 1, tail_error.c_str());
-      }
-      if (!home && !stopping()) logger().warn("Recycler: 복귀 실패: %s", tail_error.c_str());
-    }
-    (void)move_preset("stow", tail_error);
+    (void)return_home(tail_error);
   }
+  stop_observer();
   handle_ = nullptr;
   running_.store(false);
   if (stopped) {
@@ -1135,6 +1185,7 @@ std::optional<Detection> Recycler::blocking_box(const Look& view) const {
   }
   // 화면에 없으면 (손목 카메라가 물체를 보느라 아래를 본다) 기억한 박스: 막은 점이 그 둘레면 그 박스
   for (const auto& k : boxes_) {
+    if (k.seen < kBoxConfirmSeen) continue;  // 한 번 (헛것일 수 있다) 본 박스로는 막았다고 보지 않는다
     const auto here = to_base(k.at);
     if (!here || std::hypot(here->x - block_point_->x, here->y - block_point_->y) > kBoxGate) continue;
     Detection remembered;
@@ -1459,6 +1510,20 @@ std::optional<Detection> Recycler::find_bin(Look& view, std::string& error) {
   const double step = options_.pi_hfov_deg - kViewOverlap;
   std::optional<Vector3> fallback;  // 이름표가 다른 통 (odom 자리)
   while (!stopping()) {
+    if (const auto known = known_bins_.find(kind_); known != known_bins_.end()) {
+      // 마커 (기억) 에 이 종류 통 자리가 있다: 가려져 (박스 뒤·화각 밖) 안 보여도 그 자리로 먼저 간다 — 다가가며 Pi 로 보이면 고치고, 틀리면 approach_bin 이 기억을 지운다
+      if (const auto center = to_base(known->second)) {
+        const double range = std::max(1e-6, std::hypot(center->x, center->y));
+        Detection remembered;
+        remembered.category = "bin";
+        remembered.label = kind_;
+        remembered.base = vec3(center->x - kBinDepth * center->x / range, center->y - kBinDepth * center->y / range, 0.0);
+        set_focus("bin", "아는 회수통 " + kind_ + " (기억)", remembered.base);
+        set_phase("bin_found", "아는 " + kind_ + " 회수통 자리로 (기억) " + xyz(*remembered.base));
+        logger().info("Recycler: [bin] 마커에 아는 %s 회수통 자리 %s 로", kind_.c_str(), xyz(*remembered.base).c_str());
+        return remembered;
+      }
+    }
     const int turns = static_cast<int>(std::ceil(360.0 / step));
     for (int turn = 0; turn < turns; ++turn) {
       if (!still_holding(error)) return std::nullopt;
@@ -1512,20 +1577,6 @@ std::optional<Detection> Recycler::find_bin(Look& view, std::string& error) {
           break;
         }
         error.clear();
-      }
-    }
-    if (const auto known = known_bins_.find(kind_); known != known_bins_.end() && confirmed_bins_.count(kind_)) {
-      // 이 종류 회수통 자리를 확실히 안다 (앞에서 태그를 읽었다): 한 바퀴에 못 봤어도 (박스 뒤·화각 밖) 그 자리로 간다 — 다가가며 Pi 로 보이면 그것으로 고친다
-      if (const auto center = to_base(known->second)) {
-        const double range = std::max(1e-6, std::hypot(center->x, center->y));
-        Detection remembered;
-        remembered.category = "bin";
-        remembered.label = kind_;
-        remembered.base = vec3(center->x - kBinDepth * center->x / range, center->y - kBinDepth * center->y / range, 0.0);
-        set_focus("bin", "아는 회수통 " + kind_ + " (기억)", remembered.base);
-        set_phase("bin_found", "아는 " + kind_ + " 회수통 자리로 (기억) " + xyz(*remembered.base));
-        logger().info("Recycler: [bin] 한 바퀴에 못 봤다 → 아는 %s 회수통 자리 %s 로", kind_.c_str(), xyz(*remembered.base).c_str());
-        return remembered;
       }
     }
     if (fallback) {  // 한 바퀴에 이름표 맞는 통이 없었다 → 본 다른 통으로 돌아가 (그쪽으로 몸을 돌려) 태그로 확인한다
@@ -1657,8 +1708,14 @@ bool Recycler::approach_bin(Detection& bin, Look& view, Vector3& front, std::opt
 
 // 지금 이후에 찍힌 color·depth 를 기다렸다가 검출하고, 검출마다 그 영상 시각의 자세로 3D·크기를 구한다.
 std::optional<Recycler::Look> Recycler::look(std::string& error) {
+  absorb_observations();
+  auto out = capture_rs(now(), false, error);
+  if (out && !to_now(*out)) remember(*out);
+  return out;
+}
+
+std::optional<Recycler::Look> Recycler::capture_rs(double after, bool observer, std::string& error) {
   Look out;
-  const double after = now();
   // 포기 시한은 벽시계로: 배속을 올리면 시뮬레이터 시간은 빨리 가도 영상 그리기는 벽시계 속도라 (카메라가 죽었나만 본다)
   const auto give_up = std::chrono::steady_clock::now() + std::chrono::seconds(3);
   while (true) {
@@ -1674,7 +1731,7 @@ std::optional<Recycler::Look> Recycler::look(std::string& error) {
       error = "카메라: 3 s 동안 새 영상이 오지 않았다";
       return std::nullopt;
     }
-    if (!wait(0.005)) {
+    if (!pause(0.005, observer)) {
       error = "중지";
       return std::nullopt;
     }
@@ -1779,13 +1836,18 @@ std::optional<Recycler::Look> Recycler::look(std::string& error) {
                                           return holding && d.base && std::hypot(d.base->x - tip.x, d.base->y - tip.y, d.base->z - tip.z) < kNearGripper;
                                         }),
                          out.seen.objects.end());
-  if (!to_now(out)) remember(out);
   return out;
 }
 
 std::optional<Recycler::Look> Recycler::look_pi(std::string& error) {
+  absorb_observations();
+  auto out = capture_pi(now(), false, error);
+  if (out && !to_now(*out)) remember(*out);
+  return out;
+}
+
+std::optional<Recycler::Look> Recycler::capture_pi(double after, bool observer, std::string& error) {
   Look out;
-  const double after = now();
   const auto give_up = std::chrono::steady_clock::now() + std::chrono::seconds(3);  // 벽시계 (배속과 무관)
   while (true) {
     {
@@ -1799,7 +1861,7 @@ std::optional<Recycler::Look> Recycler::look_pi(std::string& error) {
       error = "Pi 카메라: 3 s 동안 새 영상이 오지 않았다";
       return std::nullopt;
     }
-    if (!wait(0.005)) {
+    if (!pause(0.005, observer)) {
       error = "중지";
       return std::nullopt;
     }
@@ -1837,14 +1899,72 @@ std::optional<Recycler::Look> Recycler::look_pi(std::string& error) {
         const auto cam = out.frame.base_from_camera.translation;
         const double dx = d.base->x - cam.x, dy = d.base->y - cam.y, r = std::hypot(dx, dy);
         if (r > 1e-6) {
-          const double scale = ((r + kPiRangeOffset) / kPiRangeGain) / r;
+          const double scale = ((r + options_.pi_range_offset) / options_.pi_range_gain) / r;
           d.base = vec3(cam.x + dx * scale, cam.y + dy * scale, d.base->z);
         }
       }
     }
   }
-  if (!to_now(out)) remember(out);
   return out;
+}
+
+// ---- 비동기 관측: 미션 동안 손목·Pi 영상을 번갈아 검출기에 계속 보낸다 (멈춰 서서 기다리지 않는다).
+//   응답에는 찍은 때 자세가 실려 오므로 몸이 그 사이 움직였어도 지도 자리가 맞다 → 큐에 넣고, 미션 스레드가 wait 하는 동안 기억에 넣는다
+void Recycler::start_observer() {
+  stop_observer();
+  {
+    std::lock_guard<std::mutex> lock(observed_mutex_);
+    observed_.clear();
+  }
+  mission_thread_ = std::this_thread::get_id();
+  observing_.store(true);
+  observer_ = std::thread([this] { observe_loop(); });
+}
+
+void Recycler::stop_observer() {
+  observing_.store(false);
+  if (observer_.joinable()) observer_.join();
+}
+
+void Recycler::observe_loop() {
+  double after_rs = 0.0, after_pi = 0.0;
+  bool pi_turn = false;
+  while (observing_.load() && !stopping()) {
+    std::string error;
+    auto view = pi_turn ? capture_pi(after_pi, true, error) : capture_rs(after_rs, true, error);
+    pi_turn = !pi_turn;
+    if (!view) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(20));
+      continue;
+    }
+    (view->pi ? after_pi : after_rs) = recycling_mission::from_ros_time(view->frame.color.header.stamp) + 1e-6;  // 같은 영상을 두 번 보내지 않는다
+    std::lock_guard<std::mutex> lock(observed_mutex_);
+    observed_.push_back(std::move(*view));
+    while (observed_.size() > kObservedMax) observed_.pop_front();  // 미션 스레드가 오래 안 비우면 옛것부터 버린다
+  }
+}
+
+void Recycler::absorb_observations() {
+  if (std::this_thread::get_id() != mission_thread_) return;  // 기억은 미션 스레드만 고친다
+  std::deque<Look> taken;
+  {
+    std::lock_guard<std::mutex> lock(observed_mutex_);
+    if (observed_.empty()) return;
+    taken.swap(observed_);
+  }
+  for (auto& view : taken) {
+    if (!to_now(view)) remember(view);
+    publish_seen(view, std::nullopt);  // viz: 카메라마다 검출 박스·fps
+  }
+}
+
+bool Recycler::pause(double seconds, bool observer) {
+  const auto until = std::chrono::steady_clock::now() + std::chrono::duration<double>(seconds);
+  while (std::chrono::steady_clock::now() < until) {
+    if (stopping() || (observer && !observing_.load())) return false;
+    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+  }
+  return !stopping() && !(observer && !observing_.load());
 }
 
 void Recycler::publish_seen(const Look& view, const std::optional<Detection>& locked) {
@@ -2100,6 +2220,7 @@ bool Recycler::nav2_goal(double x, double y, std::optional<double> yaw, std::str
   while (true) {
     result = handle->result(0.05);
     if (result.status != recycling_mission::GoalStatus::Accepted) break;
+    absorb_observations();  // 움직이는 동안 관측을 지도 기억으로
     try {
       const auto t = tf_buffer_.lookup_transform("map", "base_link").transform.translation;
       const auto spot = to_map(vec3(0.0, 0.0, 0.0));
@@ -2351,6 +2472,25 @@ bool Recycler::creep_to(double stop_x, double& front) {
 }
 
 bool Recycler::push_box(const Detection& box, double side, bool holding, std::string& error) {
+  // 헛밀기 차단: 같은 자리 (kPushSpot 안) 를 이미 kMaxSameSpotPushes 번 밀었는데 또 막혔다 → 밀리지 않는 것 (벽·기둥·헛 박스 기억).
+  //   navigate_to 의 횟수 제한은 부를 때마다 처음부터라, 바깥 반복이 다시 부르면 같은 기둥을 끝없이 밀었다 (교착)
+  if (const auto spot = to_map(*box.base)) {
+    auto known = std::find_if(pushed_at_.begin(), pushed_at_.end(),
+                              [&](const std::pair<Vector3, int>& p) { return std::hypot(p.first.x - spot->x, p.first.y - spot->y) < kPushSpot; });
+    if (known != pushed_at_.end() && known->second >= kMaxSameSpotPushes) {
+      boxes_.erase(std::remove_if(boxes_.begin(), boxes_.end(), [&](const Box& k) { return std::hypot(k.at.x - spot->x, k.at.y - spot->y) < kBoxGate; }),
+                   boxes_.end());
+      publish_memory();
+      logger().info("Recycler: [push_box] 지도 %s 는 이미 %d번 밀었는데 그대로다 → 박스가 아니다 (벽·기둥) — 밀지 않는다", xyz(*spot).c_str(), known->second);
+      error = "같은 자리를 밀어도 그대로다 (박스가 아니다)";
+      return false;
+    }
+    if (known == pushed_at_.end()) {
+      pushed_at_.emplace_back(*spot, 1);
+    } else {
+      ++known->second;
+    }
+  }
   if (const auto odom = to_map(*box.base)) {  // 밀면 자리가 바뀐다 → 옛 자리는 잊고 다음에 보면 다시 배운다
     boxes_.erase(std::remove_if(boxes_.begin(), boxes_.end(), [&](const Box& k) { return std::hypot(k.at.x - odom->x, k.at.y - odom->y) < kBoxGate; }),
                  boxes_.end());
@@ -2430,7 +2570,9 @@ bool Recycler::align_item(Detection& target, Look& view, Vector3& where, std::st
     // 허용 각도: 손가락 사이를 지나는 선이 누운 원기둥(지름 d)을 가로지르는 길이 d / cos(어긋난 각) 이 그리퍼 폭 안 —
     //   닫히는 손가락이 물체를 돌려 맞추며 쥔다 (물리 시험: 캔·페트 45° 까지). 캔(5.25 cm)이면 약 36°
     const double long_side = std::clamp(std::max(target.size[0], target.size[1]), 0.05, 0.20);
-    const double short_side = std::clamp(long_side / std::max(1.0, target.elongation), 0.03, 0.06);
+    // 캔·페트는 지름을 안다 (실측 5.25 · 5.28 cm): 깊이로 잰 짧은 변은 투명 페트·가까운 거리에서 흔들려 허용 각이 22° 까지 줄었다
+    const bool round = target.category == "can" || target.category == "pet";
+    const double short_side = round ? 0.053 : std::clamp(long_side / std::max(1.0, target.elongation), 0.03, 0.06);
     double tolerance = std::acos(std::clamp(short_side / kJawOpening, 0.0, 1.0));
     if (target.category == "paper") {
       // 종이팩은 네모 (≈4.8 × 9.6 cm): θ 돌면 손가락이 가로지를 폭 = 짧은 변·cosθ + 긴 변·sinθ — 11° 쯤에서 벌어짐 (6.5 cm) 을 넘는다.
@@ -2618,6 +2760,16 @@ bool Recycler::reposition_along_axis(Detection& target, Vector3& where, double d
       std::string nav_error;
       if (navigate_to(spot_map.x, spot_map.y, yaw, nav_error)) {
         placed = true;
+        // Nav2 는 20 cm 안이면 도착으로 본다 — 그만큼 어긋나면 팔 방향이 크게 틀어져 종이팩 (허용 ~11°) 은 몇 번을 돌아가 서도 못 맞췄다.
+        //   남은 거리를 직접 맞춘다: 자리 쪽으로 돌아 곧게 간다 (가까운 거리 — 천천히, 라이다 앞 10 cm 면 멈춘다)
+        if (const auto rest = to_base(vec3(spot_map.x, spot_map.y, 0.0)); rest && std::hypot(rest->x, rest->y) > kAlignSpotTolerance) {
+          std::string fine_error;
+          logger().info("Recycler: [align] Nav2 도착이 자리에서 %.0f cm — 직접 맞춘다", 100.0 * std::hypot(rest->x, rest->y));
+          if (turn_safely(std::atan2(rest->y, rest->x) / kDeg, fine_error)) {
+            if (const auto again = to_base(vec3(spot_map.x, spot_map.y, 0.0))) (void)move_base(std::hypot(again->x, again->y), 0.0, true, fine_error);
+          }
+          if (stopping()) return false;
+        }
         break;
       }
       logger().info("Recycler: [align] Nav2 실패: %s", nav_error.c_str());
@@ -3150,6 +3302,7 @@ bool Recycler::move_joints(const Joints& goal, double grip, std::string& error, 
   while (true) {
     result = handle->result(0.05);
     if (result.status != recycling_mission::GoalStatus::Accepted) break;
+    absorb_observations();  // 움직이는 동안 관측을 지도 기억으로
     if (stopping()) {
       try {
         (void)handle->cancel();
@@ -3249,6 +3402,7 @@ bool Recycler::move_pose(const Vector3& tcp, const std::vector<double>& pitches_
     while (true) {
       result = handle->result(0.05);
       if (result.status != recycling_mission::GoalStatus::Accepted) break;
+      absorb_observations();  // 움직이는 동안 관측을 지도 기억으로
       if (stopping()) {
         try {
           (void)handle->cancel();
@@ -3297,6 +3451,7 @@ bool Recycler::move_preset(const std::string& preset, std::string& error) {
   auto handle = move_->send_goal(request);
   recycling_mission::ActionResult result{recycling_mission::GoalStatus::Accepted, {}};
   while ((result = handle->result(0.05)).status == recycling_mission::GoalStatus::Accepted) {
+    absorb_observations();
     if (stopping()) {
       (void)handle->cancel();
       error = "중지";
@@ -3406,6 +3561,7 @@ bool Recycler::wait(double seconds) {
   const double until = now() + seconds;
   while (now() < until) {
     if (stopping()) return false;
+    absorb_observations();  // 움직이는 동안에도 관측 스레드의 결과로 기억을 갱신한다
     std::this_thread::sleep_for(std::chrono::milliseconds(5));
   }
   return !stopping();

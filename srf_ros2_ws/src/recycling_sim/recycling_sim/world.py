@@ -37,6 +37,10 @@ MAP_WIDTH_M = 2.4
 MAP_HEIGHT_M = 2.0
 START_POSE = (0.45, 0.45, 0.0)
 
+BIN_WIDTH_M = 0.245
+BIN_DEPTH_M = 0.195
+BIN_HEIGHT_M = 0.195
+
 ITEMS: dict[str, PickItem] = {
     "can": PickItem(
         item_id="can",
@@ -106,6 +110,26 @@ WALL_SEGMENTS = [
 ]
 
 
+def _bin_segments() -> list[tuple[tuple[float, float], tuple[float, float]]]:
+    """수거함 벽. 앞면 턱은 라이다 높이보다 낮아 광선이 지나가고, 뒷벽·옆벽만 걸린다."""
+    segments = []
+    for bin_info in BINS.values():
+        cx, cy = bin_info.pose_xy
+        front = cx - BIN_DEPTH_M / 2.0
+        back = cx + BIN_DEPTH_M / 2.0
+        left = cy - BIN_WIDTH_M / 2.0
+        right = cy + BIN_WIDTH_M / 2.0
+        segments += [
+            ((back, left), (back, right)),
+            ((front, left), (back, left)),
+            ((front, right), (back, right)),
+        ]
+    return segments
+
+
+BIN_SEGMENTS = _bin_segments()
+
+
 def _cross(ax: float, ay: float, bx: float, by: float) -> float:
     return ax * by - ay * bx
 
@@ -117,7 +141,7 @@ def raycast_distance(
     dx = math.cos(angle)
     dy = math.sin(angle)
     best = max_range
-    for (x1, y1), (x2, y2) in WALL_SEGMENTS:
+    for (x1, y1), (x2, y2) in WALL_SEGMENTS + BIN_SEGMENTS:
         sx = x2 - x1
         sy = y2 - y1
         denominator = _cross(dx, dy, sx, sy)

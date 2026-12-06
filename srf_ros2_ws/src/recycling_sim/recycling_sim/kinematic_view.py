@@ -15,17 +15,25 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw
 
-from .world import BINS, ITEMS, START_POSE, WALL_SEGMENTS
+from .world import (
+    BIN_DEPTH_M,
+    BIN_HEIGHT_M,
+    BIN_WIDTH_M,
+    BINS,
+    ITEMS,
+    START_POSE,
+    WALL_SEGMENTS,
+)
 
 CAMERA_PITCH_RAD = 0.78  # URDF wrist_camera_joint rpy와 같은 값 (~44.7도 아래)
 WALL_HEIGHT_M = 0.55
-BIN_SIZE_M = 0.32
-BIN_HEIGHT_M = 0.34
 
+# 바닥에 누운 물품: height = 바닥에서 윗면까지 (원기둥이면 지름). 미션은 윗면이 8 cm
+# 보다 낮으면 누운 것으로 보고 3 cm 높이를 쥔다.
 ITEM_GEOMETRY = {
-    "can": (0.033, 0.18, (214, 64, 58)),
-    "paper": (0.035, 0.20, (55, 184, 92)),
-    "pet": (0.040, 0.22, (62, 108, 224)),
+    "can": (0.033, 0.066, (214, 64, 58)),
+    "paper": (0.030, 0.050, (55, 184, 92)),
+    "pet": (0.040, 0.080, (62, 108, 224)),
 }
 BIN_GEOMETRY = {
     "can_bin": (150, 58, 58),
@@ -208,14 +216,16 @@ def _box_polygons(
 
 def _world_box_polygons(
     center_xy: tuple[float, float],
-    size: float,
+    width: float,
+    depth: float,
     height: float,
     color: tuple[int, int, int],
 ) -> list[tuple[list, tuple[int, int, int]]]:
     transform = _translation(center_xy[0], center_xy[1], 0.0)
-    half = size / 2.0
+    half_w = width / 2.0
+    half_d = depth / 2.0
     return _box_polygons(
-        transform, (-half, -half, 0.0), (half, half, height), color
+        transform, (-half_w, -half_d, 0.0), (half_w, half_d, height), color
     )
 
 
@@ -273,6 +283,62 @@ def _gripper_polygons(
     return polygons
 
 
+def pi_transform(x: float, y: float, yaw: float) -> np.ndarray:
+    """URDF pi_mount_joint + pi_optical_joint 그대로의 카메라 자세."""
+    return (
+        _translation(x, y, 0.0)
+        @ _rot_z(yaw)
+        @ _translation(0.073, -0.011, 0.0468)
+        @ _translation(0.003, 0.011, 0.009)
+        @ _rot_z(-math.pi / 2.0)
+        @ _rot_x(-math.pi / 2.0)
+    )
+
+
+def project_item_box(
+    x: float,
+    y: float,
+    yaw: float,
+    joints: dict[str, float],
+    item,
+    width: int,
+    height: int,
+    fov_deg: float,
+) -> tuple[tuple[float, float, float, float], float] | None:
+    """손목 카메라 화면에 물품 원기둥을 투영한 bbox (화소) 와 카메라에서 가운데까지 거리 (m)."""
+    transform = forward_kinematics(x, y, yaw, joints)["camera"]
+    rotation = transform[:3, :3]
+    position = transform[:3, 3]
+    radius, item_height, _ = ITEM_GEOMETRY.get(
+        item.item_id, (0.035, 0.18, (0, 0, 0))
+    )
+    focal = (width / 2.0) / math.tan(math.radians(fov_deg) / 2.0)
+    us: list[float] = []
+    vs: list[float] = []
+    for step in range(10):
+        angle = 2.0 * math.pi * step / 10.0
+        for z in (0.0, item_height):
+            point = np.array(
+                [
+                    item.pickup_xy[0] + radius * math.cos(angle),
+                    item.pickup_xy[1] + radius * math.sin(angle),
+                    z,
+                ]
+            )
+            optical = rotation.T @ (point - position)
+            if optical[2] <= 0.04:
+                continue
+            us.append(focal * optical[0] / optical[2] + width / 2.0)
+            vs.append(focal * optical[1] / optical[2] + height / 2.0)
+    if not us:
+        return None
+    centre = np.array(
+        [item.pickup_xy[0], item.pickup_xy[1], item_height / 2.0]
+    )
+    distance = float((rotation.T @ (centre - position))[2])
+    return (min(us), min(vs), max(us), max(vs)), distance
+
+
 def render_scene(
     x: float,
     y: float,
@@ -281,10 +347,14 @@ def render_scene(
     width: int = 640,
     height: int = 360,
     fov_deg: float = 60.0,
+    camera: str = "wrist",
 ) -> np.ndarray:
-    """현재 로봇/관절 상태에서 손목 카메라 시야를 그린다."""
+    """현재 로봇/관절 상태에서 손목 카메라(또는 Pi) 시야를 그린다."""
     transforms = forward_kinematics(x, y, yaw, joints)
-    projector = _Projector(transforms["camera"], width, height, fov_deg)
+    if camera == "pi":
+        projector = _Projector(pi_transform(x, y, yaw), width, height, fov_deg)
+    else:
+        projector = _Projector(transforms["camera"], width, height, fov_deg)
     image = Image.fromarray(_background(projector))
     draw = ImageDraw.Draw(image)
 
@@ -332,7 +402,8 @@ def render_scene(
     for bin_info in BINS.values():
         for points, color in _world_box_polygons(
             bin_info.pose_xy,
-            BIN_SIZE_M,
+            BIN_WIDTH_M,
+            BIN_DEPTH_M,
             BIN_HEIGHT_M,
             BIN_GEOMETRY.get(bin_info.bin_id, (110, 120, 138)),
         ):

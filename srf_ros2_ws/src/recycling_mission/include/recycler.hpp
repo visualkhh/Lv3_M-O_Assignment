@@ -2,12 +2,14 @@
 
 #include <array>
 #include <atomic>
+#include <deque>
 #include <limits>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <random>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "mission.hpp"
@@ -45,6 +47,9 @@ class Recycler final : public recycling_mission::Node {
     std::string pi_topic = "pi_camera/image_raw";
     std::string pi_frame = "pi_camera_optical_frame";
     double pi_hfov_deg = 62.2;  // Pi 카메라 V2 (IMX219)
+    // Pi 바닥 투영 보정: 실측 보정 r' = (r + offset) / gain. 시뮬레이터는 1/0 (기하학적으로 정확).
+    double pi_range_gain = 0.85;
+    double pi_range_offset = 0.02;
     bool require_vla = true;  // VLA 제안은 미션 필수 조건
     recycler::CameraModel camera;
   };
@@ -71,6 +76,8 @@ class Recycler final : public recycling_mission::Node {
   };
 
   Recycle::Result run(recycling_mission::ServerGoalHandle<Recycle>& handle);
+  Recycle::Result go_home(recycling_mission::ServerGoalHandle<Recycle>& handle);  // "처음위치로"
+  bool return_home(std::string& error);  // 출발 자리로 가서 팔을 접는다
 
   // ---- 미션 단계 (실패하면 error 에 사유) ----
   // 찾기: 고개 좌우 → 몸 60° 씩 한 바퀴 → 안 둘러본 자리로. what = 물체 종류 또는 "bin". 없으면 nullopt (물체: error 비움)
@@ -123,6 +130,14 @@ class Recycler final : public recycling_mission::Node {
   std::optional<Look> look(std::string& error);  // 지금 이후에 찍힌 영상으로 검출 + 3D
   // Pi 카메라: 지금 이후에 찍힌 영상으로 검출 + 태그. 3D 는 상자 아래 끝 가운데를 바닥에 투영 (깊이 없음 · 낮게 정면이라 정확하다)
   std::optional<Look> look_pi(std::string& error);
+  // capture: 영상 + 검출 + 3D (기억은 하지 않는다 — 관측 스레드는 큐에만 넣고, 기억은 미션 스레드가 흡수한다)
+  std::optional<Look> capture_rs(double after, bool observer, std::string& error);
+  std::optional<Look> capture_pi(double after, bool observer, std::string& error);
+  void start_observer();
+  void stop_observer();
+  void observe_loop();
+  void absorb_observations();  // 관측 큐 → 자세 보정 → 기억 (미션 스레드에서만)
+  bool pause(double seconds, bool observer);  // 관측을 끄면 관측 스레드는 바로 나온다
   std::optional<recycler::Detection> find_bin(Look& view, std::string& error);  // 몸을 Pi 화각씩 돌리며
   bool approach_bin(recycler::Detection& bin, Look& view, geometry_msgs::msg::Vector3& front, std::optional<int>& tag, std::string& error);
   void publish_seen(const Look& view, const std::optional<recycler::Detection>& locked);
@@ -191,6 +206,12 @@ class Recycler final : public recycling_mission::Node {
   bool map_seen_ = false;
 
   std::atomic<bool> running_{false};
+  // 비동기 관측: 관측 스레드가 영상을 계속 검출기에 보내 결과를 큐에 쌓고, 미션 스레드가 wait 동안 기억에 넣는다
+  std::thread observer_;
+  std::atomic<bool> observing_{false};
+  std::mutex observed_mutex_;
+  std::deque<Look> observed_;
+  std::thread::id mission_thread_;
   std::atomic<bool> stop_{false};
   recycling_mission::ServerGoalHandle<Recycle>* handle_ = nullptr;  // 도는 goal (run 안에서만)
   std::shared_ptr<recycling_mission::ClientGoalHandle<MoveGroup>> arm_goal_;
@@ -238,6 +259,7 @@ class Recycler final : public recycling_mission::Node {
     double yaw = 0.0;                            // 처음 본 시선 방향 (map, rad)
   };
   std::vector<Box> boxes_;  // 본 박스 — 화면에 없어도 막은 라이다 점이 박스인지 안다. 보일 자리인데 없으면 지운다 (밀려 갔다)
+  std::vector<std::pair<geometry_msgs::msg::Vector3, int>> pushed_at_;  // 민 자리 (map) · 횟수 — 같은 자리를 계속 밀면 박스가 아니다
   void remember(const Look& view);  // 영상마다: 검출을 기억에 더하고, 보일 자리인데 없으면 지운다
   void publish_memory();  // 기억 → map_marker 휘발성 마커 (persistent=false, owner=recycler): scan_object_filter · viz
   std::set<std::string> memory_markers_;  // map_marker 에 넣어 둔 기억 마커 이름 (없어진 것은 지운다)

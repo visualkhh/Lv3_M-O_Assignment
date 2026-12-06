@@ -105,6 +105,60 @@ ros2 run recycling_bringup recycle_goal.py can
 - **VLA는 필수**: `require_vla` 기본 true. VLA 서버가 없거나 제안 손끝이 계산한
   집기 자리와 3 cm 넘게 어긋나면 pick을 진행하지 않고 실패한다.
 
+## AI 서버 (VLA·검출기) 실행
+
+### 시뮬레이터 — 이미 내재화됨
+`sim.launch.py`가 `sim_detector`(:8768)와 `sim_vla`(:8765)를 같이 띄운다.
+따라서 별도 터미널 없이 미션까지 한 번에 돈다.
+
+```bash
+ros2 launch recycling_sim sim.launch.py
+curl -s http://127.0.0.1:8765/health   # {"ok": true}
+curl -s http://127.0.0.1:8768/health   # {"ok": true}
+```
+
+`sim_vla`는 학습된 VLA가 아니라 29-D 상태를 받아 OpenMANIPULATOR-X 관절을
+수치 탐색하는 **테스트 더블**이다. 실기 경로를 검증하는 용도가 아니다.
+
+### 실기 — 모델 런타임은 외부 사이드카
+`recycling.launch.py`는 VLA/검출기 서버를 띄우지 않는다. `vla_url`·`detect_url`만
+넘기고, 서버는 PC/GPU 쪽에서 따로 실행한다. 모델(torch/ONNX)·VLM 특징 추출기·
+가중치가 ROS 2 패키지보다 훨씬 무겁고 교체 주기가 다르기 때문이다.
+
+```bash
+# 원본 AI 런타임 (srf-recycling-ws)
+cd /Users/hyunhakim/workspace/visualkhh/source/ros2/srf-recycling-ws
+./run-detect-server.sh   # tools/detect_server.py  :8768/detect
+./run-vla-server.sh      # tools/vla_server.py     :8765/act
+
+# ROS 2 미션은 URL만 받아 붙는다
+ros2 launch recycling_bringup recycling.launch.py \
+  detect_url:=http://<PC-IP>:8768/detect \
+  vla_url:=http://<PC-IP>:8765/act
+```
+
+시뮬레이터에서 실제 서버를 붙일 때는 합성 AI 노드를 끄고 URL만 넘긴다.
+
+```bash
+ros2 launch recycling_sim sim.launch.py start_sim_ai:=false \
+  detect_url:=http://127.0.0.1:8768/detect \
+  vla_url:=http://127.0.0.1:8765/act
+```
+
+계약은 원본 서버와 맞춰 뒀다.
+
+- 검출기 `/detect`: `multipart/form-data`의 `info`(JSON: encoding·width·height·meta)
+  + `image`(원본 바이트). 응답 `objects[]`(category·label·bbox 0~1000),
+  `tags[]`(AprilTag 30/31/32), `meta`(찍은 때의 odom 자세).
+- VLA `/act`: `instruction`, `rgb`(b64), `depth`(b64·width·height·step),
+  `state`(29-D: odom v·w · 팔 위치 5 · 속도 5 · 전류 5 · EE 5 · 앞 거리 ·
+  대상 xyz · 회수통 xyz). 응답 `actions[8][9]` (v·w·j1~4·gripper·buzzer·arm_speed).
+- 두 서버 모두 `/health`로 상태를 확인할 수 있다.
+
+모델 서버를 ROS 워크스페이스에 직접 복사해 넣기보다, 위처럼 HTTP 계약으로
+분리하는 편이 낫다. 다만 실행이 흩어지는 문제는 `recycling_ai` 같은 사이드카
+런처로 묶는 것이 다음 작업이다. (모델 경로는 launch 인자/환경변수로 받는다.)
+
 ## 검증 상태
 
 - `colcon build`: `recycling_interfaces`, `recycling_mission`, `recycling_move_group`, `recycling_bringup` 통과.
@@ -113,6 +167,9 @@ ros2 run recycling_bringup recycle_goal.py can
 - 실제 로봇/Nav2/MoveIt/RealSense 조합은 아직 미검증.
 - `recycling_sim`으로 하드웨어 계층 없이 미션 노드를 실행할 수 있다.
 - 시뮬레이터에서 `/act` VLA 호출과 채택(`차이 0.0 cm → 쓴다`)을 확인했다.
+- 비동기 관측(이동 중 검출·기억 갱신)까지 포함해 `분리수거해`가
+  캔·페트·종이 **3개 모두 회수(placed=3)** 로 끝났다 (약 4분, 테스트 더블 기준).
+- `처음위치로`가 실행 중 미션을 멈추고 출발 자리로 복귀하는 것을 확인했다.
 
 ## 문서
 

@@ -26,9 +26,10 @@ import rclpy
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from sensor_msgs.msg import CameraInfo, Image, JointState
+from std_msgs.msg import String
 
-from .kinematic_view import render_scene
-from .world import START_POSE
+from .kinematic_view import project_item_box, render_scene
+from .world import ITEMS, START_POSE
 
 
 COLOR_WIDTH = 640
@@ -58,6 +59,11 @@ class DummyCamera(Node):
         self._depth_frame = str(self.get_parameter("depth_frame_id").value)
         self._x, self._y, self._yaw = START_POSE
         self._joints: dict[str, float] = {}
+        self._placed: set[str] = set()
+        self._last_placed = 0
+        self._kind = ""
+        self._holding = ""
+        self._sim_held = ""
 
         self._color_pub = self.create_publisher(
             Image, "/camera/color/image_raw", 10
@@ -79,8 +85,12 @@ class DummyCamera(Node):
         )
 
         self.create_subscription(Odometry, "/odom", self._on_odom, 10)
+        self.create_subscription(String, "sim/held", self._on_sim_held, 10)
         self.create_subscription(
             JointState, "/joint_states", self._on_joints, 10
+        )
+        self.create_subscription(
+            String, "/recycle/status", self._on_status, 10
         )
         self.create_timer(1.0 / self._fps, self._publish)
         self.get_logger().info(
@@ -98,6 +108,32 @@ class DummyCamera(Node):
             2.0 * (q.w * q.z + q.x * q.y),
             1.0 - 2.0 * (q.y * q.y + q.z * q.z),
         )
+
+    def _on_status(self, message: String) -> None:
+        import json
+        try:
+            status = json.loads(message.data)
+        except json.JSONDecodeError:
+            return
+        self._kind = str(status.get("kind", "") or "")
+        self._holding = str(status.get("holding", "") or "")
+        placed = int(status.get("placed", 0) or 0)
+        if placed > self._last_placed and self._kind:
+            self._placed.add(self._kind)
+        self._last_placed = placed
+
+    def _on_sim_held(self, message: String) -> None:
+        self._sim_held = message.data
+
+    def _available_items(self):
+        held = self._holding.split("/", 1)[0] if self._holding else ""
+        return [
+            item
+            for kind, item in ITEMS.items()
+            if kind not in self._placed
+            and kind != held
+            and kind != self._sim_held
+        ]
 
     def _on_joints(self, message: JointState) -> None:
         self._joints = {
@@ -136,27 +172,49 @@ class DummyCamera(Node):
         )
 
     def _publish_depth(self, stamp) -> None:
-        from .world import ITEMS
-        item = ITEMS["can"]
-        distance = float(
-            np.hypot(
-                item.pickup_xy[0] - self._x, item.pickup_xy[1] - self._y
-            )
-        )
+        # The mission reads 16UC1 (as the RealSense driver publishes). Put each
+        # visible item's own range in its projected bbox; the rest is far floor.
         depth = np.full(
-            (self._depth_height, self._depth_width),
-            max(0.15, distance) * 1000.0,
-            dtype=np.uint16,
+            (self._depth_height, self._depth_width), 4000, dtype=np.uint16
         )
+        cw, ch = float(self._color_width), float(self._color_height)
+        dw, dh = float(self._depth_width), float(self._depth_height)
+        c_fx = (cw / 2.0) / math.tan(math.radians(69.0) / 2.0)
+        d_fx = (dw / 2.0) / math.tan(math.radians(87.0) / 2.0)
+        d_fy = (dh / 2.0) / math.tan(math.radians(58.0) / 2.0)
+        items = []
+        for item in self._available_items():
+            projected = project_item_box(
+                self._x,
+                self._y,
+                self._yaw,
+                self._joints,
+                item,
+                self._color_width,
+                self._color_height,
+                69.0,
+            )
+            if projected is not None:
+                items.append((projected[1], projected[0]))
+        for distance, (x0, y0, x1, y1) in sorted(items, reverse=True):
+            u0 = int(round(dw / 2.0 + d_fx * (x0 - cw / 2.0) / c_fx))
+            u1 = int(round(dw / 2.0 + d_fx * (x1 - cw / 2.0) / c_fx))
+            v0 = int(round(dh / 2.0 + d_fy * (y0 - ch / 2.0) / c_fx))
+            v1 = int(round(dh / 2.0 + d_fy * (y1 - ch / 2.0) / c_fx))
+            u0, u1 = max(0, min(self._depth_width, u0)), max(0, min(self._depth_width, u1))
+            v0, v1 = max(0, min(self._depth_height, v0)), max(0, min(self._depth_height, v1))
+            if u1 <= u0 or v1 <= v0:
+                continue
+            depth[v0:v1, u0:u1] = int(max(0.15, distance) * 1000.0)
 
         message = Image()
         message.header.stamp = stamp
         message.header.frame_id = self._depth_frame
         message.height = self._depth_height
         message.width = self._depth_width
-        message.encoding = "32FC1"
+        message.encoding = "16UC1"
         message.is_bigendian = 0
-        message.step = self._depth_width * 4
+        message.step = self._depth_width * 2
         message.data = depth.tobytes()
         self._depth_pub.publish(message)
         self._depth_info_pub.publish(
@@ -166,7 +224,14 @@ class DummyCamera(Node):
     def _publish_pi(self, stamp) -> None:
         from .kinematic_view import render_scene
         image = render_scene(
-            self._x, self._y, self._yaw, self._joints, 640, 480, 62.2
+            self._x,
+            self._y,
+            self._yaw,
+            self._joints,
+            640,
+            480,
+            62.2,
+            camera="pi",
         )
         message = Image()
         message.header.stamp = stamp

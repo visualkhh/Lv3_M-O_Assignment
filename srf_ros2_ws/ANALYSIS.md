@@ -129,11 +129,35 @@ ros2 launch recycling_sim sim.launch.py
 ros2 run recycling_bringup recycle_goal.py can
 ```
 
-검증: `can` 명령이 검출→접근→집기→회수통 접근까지 진행.
+검증: `분리수거해`가 캔·페트·종이 **3개 모두 회수**까지 완료.
 VLA `/act` 호출과 제안 채택(`차이 0.0 cm → 쓴다`) 확인. VLA는 `require_vla=true`로
 필수이며, 서버가 없거나 제안이 3 cm 넘게 어긋나면 pick이 실패한다.
+
+시뮬레이터 AI 노드를 끄고 원본 실기 서버를 붙일 수 있다.
+
+```bash
+ros2 launch recycling_sim sim.launch.py start_sim_ai:=false \
+  detect_url:=http://127.0.0.1:8768/detect \
+  vla_url:=http://127.0.0.1:8765/act
+```
+
+계약은 원본 `tools/detect_server.py` / `tools/vla_server.py`와 맞춰 뒀다.
+검출기는 multipart(`info`+`image`) → `objects`/`tags`/`meta`, VLA는 29-D JSON →
+`actions[8][9]` 청크다. 모델 런타임은 ROS 패키지에 넣지 않고 별도 HTTP 서버로 둔다.
+
+원본 브랜치의 최적화도 반영했다.
+
+- **비동기 관측**: 미션 스레드와 별도로 손목·Pi 영상을 계속 검출해 큐에 넣고,
+  `wait`/Nav2/팔 이동 중에 미션 스레드가 흡수해 기억을 갱신한다.
+- **정렬 미세 보정**: Nav2가 20 cm 안에 도착해도 3 cm 넘게 어긋나면 직접 맞춘다.
+- **같은 자리 헛밀기 방지**: 같은 자리를 두 번 밀어도 그대로면 박스가 아닌 것으로
+  보고 기억에서 지운다.
+- **캔·페트 지름 고정**: 깊이로 잰 짧은 변 대신 5.3 cm를 써서 정렬 허용각을 안정화.
+- **`처음위치로`**: 하던 미션을 멈추고 출발 자리로 복귀한다.
+
 한계: 물리 엔진/광선 추적/실제 검출 모델이 아니며, 회수통 배치 완료 폐루프와
-실물 타이밍은 아직 검증하지 않았다.
+실물 타이밍은 아직 검증하지 않았다. 시뮬레이터 `sim_vla`는 학습 모델이 아니라
+수치 IK 테스트 더블이다.
 
 ## 7. 남은 작업 / 리스크
 

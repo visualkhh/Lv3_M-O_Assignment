@@ -129,6 +129,7 @@ std::optional<Seen> parse_detect_reply(const std::string& body, std::string& err
       d.image_angle_deg = o["angle"].as_double();
       d.image_angle_confidence = o["angle_confidence"].as_double(1.0);
     }
+
     if (d.width() <= 0.0 || d.height() <= 0.0) continue;
     seen.objects.push_back(std::move(d));
   }

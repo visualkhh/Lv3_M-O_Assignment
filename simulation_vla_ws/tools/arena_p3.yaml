@@ -1,0 +1,23 @@
+# Project 3 arena for the mission runner (learning/mission.py). Drawing frame: millimetres, origin at the lower-left
+# corner of the taped field, +X right, +Y up (project3_closed_layout.png, tools/build_usd.py).
+# The drawn arena is one of 7 candidates; when the lottery picks another one, copy this file and change the numbers.
+walls:                      # centre lines, 30 mm thick panels (build_usd.WALL_SEGMENTS)
+  thickness: 30
+  segments:
+    - [75, 45, 2325, 45]        # S1-S3
+    - [75, 1955, 2325, 1955]    # N1-N3
+    - [75, 45, 75, 1955]        # W1-W3
+    - [2325, 45, 2325, 1955]    # E1-E3
+    - [1575, 45, 1575, 455]     # I1
+    - [825, 1545, 825, 1955]    # I2
+start: [550, 550, 0]        # base_footprint x, y (mm) and heading (deg) at the start
+zones:                      # floor collection zones: 205 mm taped squares, one item in each
+  - {name: zone1, centre: [800, 950], heading: 0}       # heading: preferred robot heading (deg) when looking at it
+  - {name: zone3, centre: [1350, 790], heading: 45}
+  - {name: zone2, centre: [1150, 1430], heading: 90}
+zone_size: 205
+bins:                       # 196 (depth) x 246 (width) mm, low 25 mm lip on the open side, tag on the inner back wall
+  - {item: can_slim, centre: [2200, 500], opening: 180, tag: 30}    # opening: direction the lip faces (deg)
+  - {item: pet_bottle, centre: [2200, 1000], opening: 180, tag: 31}
+  - {item: paper_pack, centre: [2200, 1500], opening: 180, tag: 32}
+bin_size: [196, 246]

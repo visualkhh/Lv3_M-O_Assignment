@@ -1,0 +1,327 @@
+"""Offline checks of the mission geometry (python3 -m pytest learning/test_mission.py)."""
+import math
+from pathlib import Path
+import sys
+
+import numpy as np
+import pytest
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent/'sim'), str(HERE.parent/'tools')]
+import floor_grasp as F          # noqa: E402
+import mission_geometry as G     # noqa: E402
+
+ARENA = G.load_arena()
+
+
+def test_se2_round_trip():
+    T = G.SE2.from_poses((.55, .55, 0.), (.101, .131, math.radians(155.8)))
+    p = np.array([[.8, .95], [2.2, 1.5]])
+    assert np.allclose(T.inverse().point(T.point(p)), p)
+    x, y, h = T.pose((.55, .55, 0.))
+    assert math.isclose(x, .101, abs_tol=1e-9) and math.isclose(y, .131, abs_tol=1e-9)
+    assert math.isclose(h, math.radians(155.8), abs_tol=1e-9)
+
+
+def test_look_poses_clear_walls_and_items():
+    remaining = list(ARENA['zones'])
+    for zone in ARENA['zones']:
+        others = [z for z in remaining if z is not zone]
+        pose, gaps = G.choose_look(ARENA, zone, others)
+        assert min(gaps.values()) >= .05
+        # the zone centre is LOOK_DISTANCE straight ahead
+        ahead = (zone['centre'] - pose[:2]) @ G.unit(pose[2])
+        assert math.isclose(ahead, G.LOOK_DISTANCE, abs_tol=1e-9)
+        remaining.remove(zone)
+
+
+def test_look_pose_avoids_uncollected_item():
+    # zone3 approached from the west would put the base on zone1 while zone1's item is still there
+    zone3 = next(z for z in ARENA['zones'] if z['name'] == 'zone3')
+    zone1 = next(z for z in ARENA['zones'] if z['name'] == 'zone1')
+    west = G.look_pose(zone3, 0.)
+    assert G.clearances(west, ARENA, [zone1])['zone'] < .05
+    pose, gaps = G.choose_look(ARENA, zone3, [zone1])
+    assert gaps['zone'] >= .05
+
+
+def test_bin_approach_clears_the_inner_wall():
+    for b in ARENA['bins']:
+        pre, final, gap = G.choose_bin_pre(ARENA, b)
+        assert G.clearances(pre, ARENA, bins=False)['wall'] >= .05
+        assert G.BIN_VIEW - .03 <= gap <= G.BIN_PRE
+        # final: bumper a few cm off the lip, bin centre at the release reach from joint1
+        lip_gap = np.linalg.norm(np.asarray(final[:2]) - b['centre']) - ARENA['bin_size'][0]/2 - G.FRONT_X
+        assert .03 <= lip_gap <= .08
+    can = G.bin_for(ARENA, 'can_slim')
+    assert G.choose_bin_pre(ARENA, can)[2] < G.BIN_PRE      # behind the I1 stub
+    assert G.choose_bin_pre(ARENA, G.bin_for(ARENA, 'pet_bottle'))[2] == pytest.approx(G.BIN_PRE)
+
+
+def test_release_pose_reachable_and_above_the_lip():
+    from arm_pose import tip_target
+    q = tip_target(*G.RELEASE)
+    assert q is not None and F.within_limits(q, .03)
+    assert F.lowest_above_floor(q) > G.BIN_LIP + .08     # an item hanging 75-85 mm below the grip clears the lip
+
+
+def _raster(arena, T, res=.05, size=(80, 110), origin=(-2.5, -1.7)):
+    """A map YAML-like grid with the drawn walls placed by T."""
+    occ = np.zeros(size[::-1], bool)
+    m = dict(occ=occ, free=~occ, res=res, origin=np.array(origin), shape=occ.shape)
+    col, row = G.map_to_pixel(m, T.point(G.wall_samples(arena, .01)))
+    ok = (col >= 0) & (col < size[0]) & (row >= 0) & (row < size[1])
+    occ[row[ok], col[ok]] = True
+    return m
+
+
+def test_map_fit_recovers_transform_up_to_symmetry():
+    truth = G.SE2(math.radians(155.75), .828, .406)
+    m = _raster(ARENA, truth)
+    fits = G.coarse_fits(m, ARENA)
+    best = [T for _, T in fits[:2]]
+    match = [T for T in best if abs(G.wrap(T.theta - truth.theta)) < math.radians(1.) and np.linalg.norm(T.t - truth.t) < .03]
+    assert match, best
+    # refine from a rough robot-based guess (10 cm, 5 deg off) lands on the truth
+    rough = G.SE2(truth.theta + math.radians(5.), truth.t[0] + .1, truth.t[1] - .08)
+    T, score = G.refine_fit(m, ARENA, rough)
+    assert abs(G.wrap(T.theta - truth.theta)) < math.radians(1.) and np.linalg.norm(T.t - truth.t) < .03
+    assert G.wall_coverage(m, ARENA, T) > .95
+
+
+def _render_tag(tag_id, T_cam_tag, K, shape=(480, 640)):
+    """Grey image of the printed 60 mm tag (with quiet zone) on a mid-grey wall, seen with camera intrinsics K."""
+    import cv2
+    from PIL import Image
+    tex = np.asarray(Image.open(HERE.parent/f'textures/tag36h11_{tag_id:05d}.png').convert('L'))
+    h = .030
+    obj = np.array([[-h, h, 0], [h, h, 0], [h, -h, 0], [-h, -h, 0]], float)
+    cam = obj @ T_cam_tag[:3, :3].T + T_cam_tag[:3, 3]
+    uv = np.stack([K[0]*cam[:, 0]/cam[:, 2] + K[2], K[1]*cam[:, 1]/cam[:, 2] + K[3]], axis=1).astype(np.float32)
+    src = np.array([[0, 0], [tex.shape[1], 0], [tex.shape[1], tex.shape[0]], [0, tex.shape[0]]], np.float32)
+    H = cv2.getPerspectiveTransform(src, uv)
+    img = np.full(shape, 140, np.uint8)
+    warped = cv2.warpPerspective(tex, H, shape[::-1], flags=cv2.INTER_AREA, borderValue=0)
+    mask = cv2.warpPerspective(np.full(tex.shape, 255, np.uint8), H, shape[::-1], borderValue=0)
+    img[mask > 0] = warped[mask > 0]
+    return img
+
+
+def _rot_x(a):
+    c, s = math.cos(a), math.sin(a)
+    return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+
+
+def test_tag_pose_and_bin_from_tag():
+    K = (607.9, 607.8, 327.5, 241.7)
+    # tag facing the camera, 0.40 m away, seen 40 deg from above (OBSERVE-like), 3 cm left of the axis
+    T = np.eye(4)
+    T[:3, :3] = _rot_x(math.radians(180 - 40)) @ np.diag([1., 1., 1.])
+    T[:3, 3] = (-.03, -.05, .40)
+    img = _render_tag(31, T, K)
+    found = G.detect_tags(img, K, ids={31})
+    assert 31 in found
+    est = found[31]['T']
+    assert np.linalg.norm(est[:3, 3] - T[:3, 3]) < .006
+    # Only the tag normal is used (bin_from_tag). The in-plane turn depends on how the PNG was drawn relative to
+    # OpenCV's code orientation (here 180 deg), which does not matter for the bin pose.
+    assert math.degrees(math.acos(np.clip(est[:3, 2] @ T[:3, 2], -1, 1))) < 3.
+    # bin from a tag whose z axis points along -x of the base (robot looking at the open side along +x)
+    Tb = np.eye(4)
+    Tb[:3, :3] = np.array([[0, 0, -1], [-1, 0, 0], [0, 1, 0]], float)   # x_tag -> -y_base, y_tag -> z, z_tag -> -x
+    Tb[:3, 3] = (.60, .02, G.TAG_HEIGHT)
+    x, y, opening, z = G.bin_from_tag(Tb, ARENA['bin_size'][0])
+    assert math.isclose(opening, math.pi, abs_tol=1e-9)
+    assert math.isclose(x, .60 - (ARENA['bin_size'][0]/2 - G.BIN_WALL), abs_tol=1e-9) and math.isclose(y, .02)
+
+
+def _bin_cloud(bin_pose, size, item=None, n=4000, seed=0):
+    """Points on the floor, walls and lip of an empty bin (base frame), plus an optional box-shaped item."""
+    rng = np.random.default_rng(seed)
+    D, W = size
+    x0, y0, op = bin_pose
+    pts = [np.c_[rng.uniform(-D/2, D/2, n), rng.uniform(-W/2, W/2, n), np.full(n, G.BIN_WALL)]]   # floor
+    for sy in (-1, 1):                                                                             # side walls
+        pts.append(np.c_[rng.uniform(-D/2, D/2, n), np.full(n, sy*(W/2 - G.BIN_WALL/2)), rng.uniform(0, .16, n)])
+    pts.append(np.c_[np.full(n, -D/2 + G.BIN_WALL/2), rng.uniform(-W/2, W/2, n), rng.uniform(0, .16, n)])   # back
+    pts.append(np.c_[np.full(n, D/2 - G.BIN_WALL/2), rng.uniform(-W/2, W/2, n), rng.uniform(0, G.BIN_LIP, n)])   # lip
+    if item is not None:
+        (cx, cy), (lx, ly, h) = item
+        pts.append(np.c_[rng.uniform(cx - lx/2, cx + lx/2, n), rng.uniform(cy - ly/2, cy + ly/2, n), np.full(n, h)])
+    local = np.concatenate(pts)
+    c, s = math.cos(op), math.sin(op)
+    xy = local[:, :2] @ np.array([[c, s], [-s, c]]) + (x0, y0)
+    return np.c_[xy, local[:, 2]]
+
+
+def test_bin_contents_ignores_walls_and_sees_an_item():
+    pose = (.32, .01, math.pi)
+    empty, info = G.item_in_bin(_bin_cloud(pose, ARENA['bin_size']), pose, ARENA['bin_size'])
+    assert not empty, info
+    # lying can 133 x 53 mm, top 53 mm, 3 cm off centre; bin pose off by 1.5 cm (margin 2 cm)
+    cloud = _bin_cloud(pose, ARENA['bin_size'], item=((.03, -.02), (.133, .053, .053)))
+    full, info = G.item_in_bin(cloud, (pose[0] + .015, pose[1] - .01, pose[2]), ARENA['bin_size'])
+    assert full and 45 < info['top_mm'] < 60, info
+
+
+def test_depth_points_inverts_projection():
+    K = (600., 600., 320., 240.)
+    depth = np.zeros((480, 640))
+    depth[200:280, 280:360] = .5
+    T = np.eye(4)
+    T[:3, 3] = (.1, .0, .3)
+    pts = G.depth_points(depth, K, T, stride=1)
+    assert np.allclose(pts[:, 2], .3 + .5)
+    assert pts[:, 0].min() >= .1 + (280 - 320)/600*.5 - 1e-9
+
+
+def test_never_pick_from_a_bin():
+    zone3 = next(z for z in ARENA['zones'] if z['name'] == 'zone3')
+    can_bin = G.bin_for(ARENA, 'can_slim')
+    assert G.pick_refusal(ARENA, zone3, zone3['centre'] + (.08, -.05)) is None
+    assert '수거함' in G.pick_refusal(ARENA, zone3, can_bin['centre'])
+    assert '수거함' in G.pick_refusal(ARENA, zone3, can_bin['centre'] + (-.13, 0.))     # 3 cm outside the lip
+    assert '구역 밖' in G.pick_refusal(ARENA, zone3, zone3['centre'] + (.25, 0.))
+
+
+def test_survey_sees_every_tag_before_grasping():
+    import real_arm
+    from mission import plan_survey
+    stops = plan_survey(ARENA, real_arm.UrdfChain('camera_link'), ARENA['zones'])
+    tags = {t for _, views in stops for t, *_ in views}
+    assert tags == {b['tag'] for b in ARENA['bins']}
+    for base, _ in stops:
+        assert min(G.clearances(base, ARENA, ARENA['zones'], bins=False).values()) >= .05
+
+
+def test_bins_drawn_into_the_map_where_the_drawing_puts_them():
+    truth = G.SE2(math.radians(155.75), .828, .406)
+    m = _raster(ARENA, truth)
+    occ, added = G.add_bins(m, ARENA, truth)
+    assert added > 0
+    D, W = ARENA['bin_size']
+    for b in ARENA['bins']:
+        u = G.unit(b['opening'])
+        side = np.array([-u[1], u[0]])
+        # side walls occupied, the open side (lip below the scan) and the inside left free
+        for p, want in ((b['centre'] + (W/2)*side, True), (b['centre'] - (W/2)*side, True),
+                        (b['centre'] + (D/2 + .02)*u, False), (b['centre'], False)):
+            col, row = G.map_to_pixel(m, truth.point(np.atleast_2d(p)))
+            assert occ[row[0], col[0]] == want, (b['item'], p, want)
+
+
+def test_keepout_leaves_every_goal_reachable():
+    """Zones still holding an item are Nav2 keepout; every mission goal stays outside and reachable from the start."""
+    import real_arm
+    from mission import plan_survey
+    from scipy.ndimage import distance_transform_edt, label
+    T = G.SE2(math.radians(155.75), .828, .406)
+    m = _raster(ARENA, T)
+    occ, _ = G.add_bins(m, ARENA, T)
+    clear = distance_transform_edt(~occ)*m['res'] >= .125       # Nav2 inscribed radius off walls and bins
+    zones = {z['name']: z for z in ARENA['zones']}
+
+    def reachable(pose, keep):
+        ko = G.keepout_cells(m, ARENA, T, keep)
+        near = G.keepout_cells(m, ARENA, T, keep, G.KEEPOUT_GROW + .125)    # Nav2 inflation: inscribed radius
+        lab, _ = label(clear & ~near)
+        (c,), (r,) = G.map_to_pixel(m, T.point(np.atleast_2d(pose[:2])))
+        (sc,), (sr,) = G.map_to_pixel(m, T.point(np.atleast_2d(ARENA['start'][:2])))
+        return not near[r, c] and lab[r, c] != 0 and lab[r, c] == lab[sr, sc]
+
+    remaining = list(ARENA['zones'])
+    for base, _ in plan_survey(ARENA, real_arm.UrdfChain('camera_link'), remaining):
+        assert reachable(base, remaining)
+    for name in ('zone1', 'zone3', 'zone2'):
+        others = [z for z in remaining if z is not zones[name]]
+        assert reachable(G.choose_look(ARENA, zones[name], others)[0], others), name
+        remaining = others
+        for b in ARENA['bins']:
+            assert reachable(G.choose_bin_pre(ARENA, b, zones=remaining)[0], remaining), (name, b['item'])
+    # the keepout covers the taped square itself
+    (c,), (r,) = G.map_to_pixel(m, T.point(np.atleast_2d(zones['zone1']['centre'] + (.07, -.07))))
+    assert G.keepout_cells(m, ARENA, T, [zones['zone1']])[r, c]
+
+
+def test_holding_needs_the_fingers_stopped_part_way():
+    """2026-12-07 18:49: the VLA never closed (+19 mm, 0 A) and the open gripper was taken as holding the can."""
+    import mission as M
+
+    class Fake:
+        def __init__(self, pos, cur):
+            self.state = (pos, cur)
+
+        def gripper_state(self, seconds):
+            return self.state
+    assert not M.holding(Fake(F.GRIP_OPEN, 0.))[0]           # never closed
+    assert not M.holding(Fake(-.003, 0.))[0]                 # closed on nothing
+    assert M.holding(Fake(.008, 0.))[0]                      # stopped on a can, current not read
+    assert M.holding(Fake(-.003, .1))[0]                     # current says held
+
+
+def _drive_trail(poses, step=.005):
+    """Odometry trail of a base driven through poses (x, y, h): straight legs, turns on the spot where only h changes."""
+    trail = []
+    for a, b in zip(poses[:-1], poses[1:]):
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        n = max(2, int(np.hypot(*(b[:2] - a[:2]))/step), int(abs(G.wrap(b[2] - a[2]))/.01))
+        for t in np.linspace(0, 1, n):
+            G.trail_add(trail, (*(a[:2] + t*(b[:2] - a[:2])), a[2] + t*G.wrap(b[2] - a[2])))
+    G.trail_add(trail, poses[-1], step=0.)
+    return trail
+
+
+def test_retrace_goes_back_a_set_distance_along_the_way_in():
+    trail = _drive_trail([(0., 0., 0.), (.6, 0., 0.)])
+    way, stop, _ = G.retrace_plan(trail, trail[-1], back=.10)
+    assert abs(way[-1][0] - .50) < G.TRAIL_STEP + 1e-6
+    assert np.allclose(trail[stop], way[-1])
+    gaps = np.hypot(*np.diff(np.array([trail[-1]] + way)[:, :2], axis=0).T)
+    assert gaps.max() <= G.RETRACE_STEP + G.TRAIL_STEP
+
+
+def test_retrace_stops_where_there_is_room_to_turn_but_not_before_the_nav2_arrival():
+    """In along +x, turn left on the spot at x=0.4, on to y=0.3 (the bin). Room to turn only below x=0.2."""
+    trail = _drive_trail([(0., 0., 0.), (.4, 0., 0.), (.4, 0., math.pi/2), (.4, .3, math.pi/2)])
+    keep = int(np.argmin([np.hypot(p[0] - .4, p[1] - .15) for p in trail]))       # Nav2 stopped half-way up
+    room = lambda p: .05 if p[0] < .2 else -.10                                     # noqa: E731
+    way, stop, why = G.retrace_plan(trail, trail[-1], keep=keep, room=room)
+    assert stop <= keep and trail[stop][0] < .2 and trail[stop][0] > .2 - G.TRAIL_STEP - 1e-6
+    turned = [p for p in way if abs(p[0] - .4) < 1e-6 and abs(p[1]) < 1e-6]
+    assert turned and abs(G.wrap(turned[-1][2])) < G.RETRACE_TURN       # the turn on the spot is undone there
+    assert 'cm' in why
+    # room everywhere: stop at the Nav2 arrival, no farther
+    way, stop, _ = G.retrace_plan(trail, trail[-1], keep=keep, room=lambda p: .2)
+    assert stop == keep
+
+
+def test_retrace_without_room_stops_at_the_roomiest_pose_in_reach():
+    trail = _drive_trail([(0., 0., 0.), (2., 0., 0.)])
+    room = lambda p: -abs(p[0] - 1.3)                    # best at x=1.3, never enough  # noqa: E731
+    way, stop, why = G.retrace_plan(trail, trail[-1], keep=len(trail) - 1, room=room, longest=1.)
+    assert abs(trail[stop][0] - 1.3) < G.TRAIL_STEP
+    assert '가장 넓은' in why
+    room = lambda p: -abs(p[0] - .5)                     # best beyond reach: stop 1 m back   # noqa: E731
+    way, stop, _ = G.retrace_plan(trail, trail[-1], keep=len(trail) - 1, room=room, longest=1.)
+    assert abs(trail[stop][0] - 1.) < G.TRAIL_STEP
+
+
+def test_can_bin_leaves_no_room_to_turn_straight_back():
+    """The can bin sits behind the I1 stub: no room to turn at the pre pose nor straight behind it (the 2026-12-07
+    run got stuck reversing 25 cm straight); the other bins have room at the pre pose."""
+    import mission as M
+    if not M.BINS_MAP.exists() or not M.FRAME_FILE.exists():
+        pytest.skip('bins map / frame not on this machine')
+    arena = G.load_arena()
+    T, _ = M.load_frame()
+    m = G.load_map(M.BINS_MAP)
+    field = G.distance_field(m)
+    for b in arena['bins']:
+        pre, final, _ = G.choose_bin_pre(arena, b)
+        out = G.unit(b['opening'])
+        if b['item'] == 'can_slim':
+            for back in (0., .10, .25):
+                xy = np.asarray(pre[:2]) + back*out
+                assert G.turn_room(m, field, T.point(xy)) < G.TURN_ROOM, back
+        else:
+            assert G.turn_room(m, field, T.point(pre[:2])) >= G.TURN_ROOM, b['item']

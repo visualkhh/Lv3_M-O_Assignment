@@ -1,0 +1,1371 @@
+#!/usr/bin/env python3
+"""Project 3 full mission on the real robot: start -> (zone -> grasp -> bin -> release -> check) x 3.
+
+Who does what
+  [Nav2]  start/zone/bin moves on the saved map (AMCL), arm stowed. Goals come from tools/arena_p3.yaml through the
+          drawing -> map transform saved by `calibrate`.
+  [code]  precise_dock.py: wrist depth -> item kind/pose -> base to the grasp pose (as before).
+  [VLA]   ros_student.py: student v8 grasps from the docked pose (default), or v9 drives the last 15 cm and grasps.
+  [code]  bin: AprilTag on the bin (wrist D435) -> straight-in approach -> release -> new look into the bin
+          (depth inside the bin + gripper open) = completion check, saved as images.
+
+  # once per map, robot on the start mark, Nav2 running, rough "2D Pose Estimate" in RViz
+  python3 learning/mission.py calibrate --map ~/waffle_mpx/maps/project3_arena.yaml
+  python3 learning/mission.py plan            # no robot: draws the goals on the map (learning_runs/mission-plan.png)
+  python3 learning/mission.py run             # asks Enter before each zone; --auto runs through
+  python3 learning/mission.py run --student v9 --zones zone1   # one zone, VLA v9
+
+tools/real_mission.sh sets the ROS environment (domain 51, peer file) and runs this.
+"""
+import argparse
+from datetime import datetime
+import io
+import json
+import math
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+import warnings
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent/'sim'), str(HERE.parent/'tools')]
+import floor_grasp as F                 # noqa: E402
+import mission_geometry as G            # noqa: E402
+import real_arm                         # noqa: E402
+
+RUNS = real_arm.RUNS
+FRAME_FILE = RUNS/'arena-frame.json'
+BASE_MAP = Path.home()/'waffle_mpx/maps/project3_arena.yaml'          # SLAM map, 12-03 (walls only)
+BINS_MAP = Path.home()/'waffle_mpx/maps/project3_arena_bins.yaml'     # + the three bins, drawn by calibrate / add-bins
+KEEPOUT = RUNS/'keepout.yaml'      # Nav2 keepout mask of the zones whose item is still on the floor (run rewrites it;
+                                   # filtered_navigation.launch.py profile:=mission starts with all zones)
+VENV_PY = Path.home()/'IsaacLab-course/.venv/bin/python'
+CKPT = {'v8': RUNS/'p3-student-v8.pt', 'v9': RUNS/'p3-student-v9.pt'}
+V9_SHORT = .20         # v9 hand-over: precise_dock stops 20 cm before the docking pose, on its heading (item ~35 cm
+                       # ahead of the bumper; v9 learned to drive in from 10-25 cm short, lying items along their axis)
+V9_FENCE = .10         # v9 base may go this far past the docking pose (stop-short + this, ros_student --max-forward):
+                       # patrol 18:46 it crept 49 cm and pushed a lying can along; the 19:20 upright can grasp that
+                       # worked drove 26.8 cm before it started down
+V9_TURN = 20.          # deg either way (real v9 grasps that worked turned < 16 deg; the 18:46 push turned 50)
+V9_NO_DESCENT = 10.    # s at the fence with the arm still up -> stop, back off, dock again
+RETRY_BACK = .20       # after a missed grasp: back off so the item is 30-40 cm ahead again for precise_dock
+CHECK_BACK = .10       # after the release: back off, LOOK pose sees the whole bin floor and the tag
+CLEAR_BACK = .15       # then this much more before Nav2 takes over again
+HOLD_A = .06           # gripper current (A) that means something is held (GripGuard keeps 0.12-0.30 A)
+HOLD_POS = -.0015      # without current readings: fingers stopped this far open (empty close reaches -3 mm)
+HOLD_OPEN_GAP = .004   # ... and at least this much closed from GRIP_OPEN (an open gripper holds nothing)
+JOINTS = ('joint1', 'joint2', 'joint3', 'joint4')
+GRIPPER = 'gripper_left_joint'
+COLOR_TOPIC = '/camera/color/image_raw/compressed'
+COLOR_INFO = '/camera/color/camera_info'
+DEPTH_INFO = '/camera/aligned_depth_to_color/camera_info'
+
+
+def mission_log(path, **record):
+    record['time'] = datetime.now().strftime('%H:%M:%S')
+    with (path/'mission.jsonl').open('a') as f:
+        # numpy scalars (np.bool_ from the nav tolerance check killed the first real run right after arriving)
+        f.write(json.dumps(record, ensure_ascii=False, default=lambda v: v.tolist() if hasattr(v, 'tolist') else str(v)) + '\n')
+
+
+def load_frame(path=FRAME_FILE):
+    if not path.exists():
+        raise SystemExit(f'{path} 없음: 먼저 `mission.py calibrate` 로 도면 -> 지도 변환을 만드세요.')
+    d = json.loads(path.read_text())
+    return G.SE2.from_dict(d['transform']), d
+
+
+# ---------------------------------------------------------------- offline: plan
+def plan_goals(arena, T, order=None, student='v8'):
+    zones = [z for z in arena['zones'] if order is None or z['name'] in order]
+    if order:
+        zones.sort(key=lambda z: order.index(z['name']))
+    rows, remaining = [], list(zones)
+    for z in zones:
+        others = [o for o in remaining if o is not z]
+        pose, gaps = G.choose_look(arena, z, others)
+        rows.append(dict(kind='look', name=z['name'], drawing=pose, map=T.pose(pose), gaps=gaps))
+        remaining.remove(z)
+    for b in arena['bins']:
+        pre, final, gap = G.choose_bin_pre(arena, b)
+        rows.append(dict(kind='bin-pre', name=b['item'], drawing=pre, map=T.pose(pre),
+                         gaps=dict(G.clearances(pre, arena, bins=False), lip=gap)))
+        rows.append(dict(kind='bin-final', name=b['item'], drawing=final, map=T.pose(final)))
+    rows.append(dict(kind='start', name='start', drawing=arena['start'], map=T.pose(arena['start']),
+                     gaps=G.clearances(arena['start'], arena, list(zones))))
+    for base, views in plan_survey(arena, real_arm.UrdfChain('camera_link'), arena['zones']):
+        rows.append(dict(kind='survey', name=' '.join(f'tag{t}:{a}{math.degrees(q[0]):+.0f}@{uv}' for t, a, q, uv in views),
+                         drawing=base, map=T.pose(base), gaps=G.clearances(base, arena, arena['zones'], bins=False)))
+    return rows
+
+
+def draw_plan(map_yaml, arena, T, rows, out):
+    from PIL import Image, ImageDraw
+    m = G.load_map(map_yaml)
+    scale = 8
+    img = Image.fromarray(np.where(m['occ'], 0, np.where(m['free'], 255, 205)).astype(np.uint8)).convert('RGB')
+    img = img.resize((img.width*scale, img.height*scale), Image.NEAREST)
+    d = ImageDraw.Draw(img)
+
+    def px(p):
+        """Drawing points (m) -> pixel coordinates of the enlarged map image."""
+        xy = T.point(np.atleast_2d(p))
+        fx = (xy[:, 0] - m['origin'][0])/m['res']*scale
+        fy = (m['shape'][0] - (xy[:, 1] - m['origin'][1])/m['res'])*scale
+        return list(zip(fx, fy))
+
+    for a, b in arena['walls']:
+        d.line(px(np.array([a, b])), fill=(0, 120, 255), width=2)
+    for z in arena['zones']:
+        d.polygon(px(G.rect(z['centre'], (arena['zone_size'],)*2)), outline=(0, 160, 0))
+        d.text(px(z['centre'])[0], z['name'], fill=(0, 120, 0))
+    for b in arena['bins']:
+        d.polygon(px(G.rect(b['centre'], arena['bin_size'], b['opening'])), outline=(160, 80, 0))
+    colours = {'look': (220, 0, 0), 'bin-pre': (200, 0, 200), 'bin-final': (120, 0, 120), 'start': (0, 0, 0),
+               'survey': (0, 150, 150)}
+    for r in rows:
+        pose = r['drawing']
+        d.polygon(px(G.footprint_at(pose)), outline=colours[r['kind']])
+        tip = np.asarray(pose[:2]) + .15*G.unit(pose[2])
+        d.line(px(np.array([pose[:2], tip])), fill=colours[r['kind']], width=2)
+    img.save(out)
+    return out
+
+
+def cmd_plan(args):
+    arena = G.load_arena(args.arena)
+    if args.candidate is not None:
+        m = G.load_map(args.map)
+        T = G.coarse_fits(m, arena)[args.candidate][1]
+        map_yaml = args.map
+        print(f'지도만으로 맞춘 후보 {args.candidate}: {T} (경기장이 180도 대칭이라 실제 방향은 calibrate로 정함)')
+    else:
+        T, meta = load_frame(args.frame)
+        map_yaml = args.map or meta['map']
+    rows = plan_goals(arena, T, args.zones)
+    for r in rows:
+        x, y, h = r['map']
+        dx, dy, dh = r['drawing']
+        gaps = ', '.join(f'{k} {v*100:.0f} cm' for k, v in r.get('gaps', {}).items())
+        print(f"{r['kind']:9s} {r['name']:10s} 도면 ({dx*1000:6.0f}, {dy*1000:6.0f}) mm {math.degrees(dh):+6.0f}도 -> "
+              f"지도 ({x:+.3f}, {y:+.3f}) m {math.degrees(h):+6.1f}도  {gaps}")
+    out = draw_plan(map_yaml, arena, T, rows, args.out)
+    print(f'그림: {out}')
+
+
+# ---------------------------------------------------------------- ROS side
+class Robot:
+    """ROS connections for calibrate and run (system python3 with the ROS environment sourced)."""
+
+    def __init__(self, args):
+        import rclpy
+        from geometry_msgs.msg import PoseWithCovarianceStamped, TwistStamped
+        from nav_msgs.msg import Odometry
+        from rclpy.action import ActionClient
+        from rclpy.qos import qos_profile_sensor_data
+        from sensor_msgs.msg import CameraInfo, CompressedImage, JointState
+        from tf2_ros import Buffer, TransformListener
+        from trajectory_msgs.msg import JointTrajectory
+        from control_msgs.action import FollowJointTrajectory
+        from control_msgs.msg import JointTrajectoryControllerState
+        from nav2_msgs.action import NavigateToPose
+        self.rclpy = rclpy
+        rclpy.init()
+        self.node = rclpy.create_node('project3_mission')
+        self.args = args
+        self.s = dict(joints=None, effort=None, odom=None, reference=None, color_info=None, depth_info=None)
+        n = self.node
+        n.create_subscription(JointState, 'joint_states', self._joints, qos_profile_sensor_data)
+        n.create_subscription(Odometry, 'odom', self._odom, qos_profile_sensor_data)
+        n.create_subscription(JointTrajectoryControllerState, '/arm_controller/controller_state', self._reference,
+                              qos_profile_sensor_data)
+        n.create_subscription(CameraInfo, COLOR_INFO, lambda m: self.s.update(color_info=tuple(m.k[i] for i in (0, 4, 2, 5))),
+                              qos_profile_sensor_data)
+        n.create_subscription(CameraInfo, DEPTH_INFO, lambda m: self.s.update(depth_info=tuple(m.k[i] for i in (0, 4, 2, 5))),
+                              qos_profile_sensor_data)
+        self.CompressedImage, self.qos_sensor = CompressedImage, qos_profile_sensor_data
+        self.base = n.create_publisher(TwistStamped, 'cmd_vel', 1)
+        self.grip = n.create_publisher(JointTrajectory, 'gripper_controller/joint_trajectory', 1)
+        self.initial = n.create_publisher(PoseWithCovarianceStamped, 'initialpose', 1)
+        self.arm = ActionClient(n, FollowJointTrajectory, '/arm_controller/follow_joint_trajectory')
+        self.nav = ActionClient(n, NavigateToPose, 'navigate_to_pose')
+        from nav2_msgs.srv import LoadMap
+        self.keepout_srv = n.create_client(LoadMap, 'keepout_filter_mask_server/load_map')
+        self.LoadMap = LoadMap
+        self.tf = Buffer()
+        TransformListener(self.tf, n)
+        self.msgs = dict(TwistStamped=TwistStamped, JointTrajectory=JointTrajectory, NavigateToPose=NavigateToPose,
+                         PoseWithCovarianceStamped=PoseWithCovarianceStamped, FollowJointTrajectory=FollowJointTrajectory)
+        self.d2 = 0.
+        if getattr(args, 'arm_calibration_on', True):
+            self.d2, _ = real_arm.joint2_offset(None, None)
+        self.sag = real_arm.load_sag(RUNS/'arm-sag.json')
+        yaw_file = RUNS/'camera-yaw.json'
+        self.camera_yaw = math.radians(json.loads(yaw_file.read_text())['yaw_deg']) if yaw_file.exists() else 0.
+        self.chain = real_arm.UrdfChain('camera_link')
+
+    # -- callbacks
+    def _joints(self, msg):
+        m = dict(zip(msg.name, msg.position))
+        if all(j in m for j in JOINTS):
+            self.s['joints'] = (time.monotonic(), np.array([m[j] for j in JOINTS]))
+        if GRIPPER in m:
+            effort = dict(zip(msg.name, msg.effort)).get(GRIPPER, float('nan')) if len(msg.effort) == len(msg.name) else float('nan')
+            self.s['effort'] = (time.monotonic(), m[GRIPPER], effort)
+
+    def _odom(self, msg):
+        p, q = msg.pose.pose.position, msg.pose.pose.orientation
+        self.s['odom'] = (time.monotonic(), np.array([p.x, p.y, math.atan2(2*(q.w*q.z + q.x*q.y), 1 - 2*(q.y*q.y + q.z*q.z))]))
+
+    def _reference(self, msg):
+        m = dict(zip(msg.joint_names, msg.reference.positions))
+        if all(j in m for j in JOINTS):
+            self.s['reference'] = (time.monotonic(), np.array([m[j] for j in JOINTS]))
+
+    # -- basics
+    def spin(self, seconds):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            self.rclpy.spin_once(self.node, timeout_sec=min(.05, max(end - time.monotonic(), 0.)))
+
+    def spin_until(self, future, seconds):
+        end = time.monotonic() + seconds
+        while not future.done() and time.monotonic() < end:
+            self.rclpy.spin_once(self.node, timeout_sec=.05)
+        return future.done()
+
+    def fresh(self, key, age=.8):
+        return self.s[key] is not None and time.monotonic() - self.s[key][0] < age
+
+    def wait_data(self, keys=('joints', 'odom', 'effort'), seconds=8.):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end and not all(self.fresh(k) for k in keys):
+            self.spin(.1)
+        missing = [k for k in keys if not self.fresh(k)]
+        if missing:
+            raise RuntimeError(f'ROS 데이터 없음: {missing} (Pi bringup, ROS_DOMAIN_ID 51, peer 파일 확인)')
+
+    def map_pose(self, frame='base_footprint'):
+        from rclpy.time import Time
+        t = self.tf.lookup_transform('map', frame, Time())
+        p, q = t.transform.translation, t.transform.rotation
+        return np.array([p.x, p.y, math.atan2(2*(q.w*q.z + q.x*q.y), 1 - 2*(q.y*q.y + q.z*q.z))])
+
+    def wait_map_pose(self, seconds=10.):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            try:
+                return self.map_pose()
+            except Exception:   # noqa: BLE001 (tf2 raises several types)
+                self.spin(.2)
+        raise RuntimeError('TF map -> base_footprint 없음: Nav2(AMCL)가 떠 있고 초기 위치가 들어갔는지 확인하세요.')
+
+    def odom_from_map(self, pose_map):
+        """A map pose expressed in the odom frame (for the odometry-only short drives)."""
+        from rclpy.time import Time
+        t = self.tf.lookup_transform('odom', 'map', Time())
+        p, q = t.transform.translation, t.transform.rotation
+        yaw = math.atan2(2*(q.w*q.z + q.x*q.y), 1 - 2*(q.y*q.y + q.z*q.z))
+        return G.SE2(yaw, p.x, p.y).pose(pose_map)
+
+    def map_T_odom(self):
+        """The odom -> map transform now (AMCL), as an SE2."""
+        from rclpy.time import Time
+        t = self.tf.lookup_transform('map', 'odom', Time())
+        p, q = t.transform.translation, t.transform.rotation
+        yaw = math.atan2(2*(q.w*q.z + q.x*q.y), 1 - 2*(q.y*q.y + q.z*q.z))
+        return G.SE2(yaw, p.x, p.y)
+
+    def map_from_odom(self, xy):
+        """An odom-frame point expressed in the map frame."""
+        return self.map_T_odom().point(xy)
+
+    def set_initial_pose(self, pose):
+        msg = self.msgs['PoseWithCovarianceStamped']()
+        msg.header.frame_id = 'map'
+        msg.header.stamp = self.node.get_clock().now().to_msg()
+        msg.pose.pose.position.x, msg.pose.pose.position.y = float(pose[0]), float(pose[1])
+        msg.pose.pose.orientation.z, msg.pose.pose.orientation.w = math.sin(pose[2]/2), math.cos(pose[2]/2)
+        cov = [0.]*36
+        cov[0] = cov[7] = .05**2
+        cov[35] = math.radians(5.)**2
+        msg.pose.covariance = cov
+        for _ in range(3):
+            self.initial.publish(msg)
+            self.spin(.3)
+
+    def drive(self, v, w):
+        msg = self.msgs['TwistStamped']()
+        msg.header.stamp = self.node.get_clock().now().to_msg()
+        msg.twist.linear.x, msg.twist.angular.z = float(v), float(w)
+        self.base.publish(msg)
+
+    def go_odom(self, target, label, timeout=40., quiet=False, trail=None, **drive):
+        """Odometry drive to target (PD.Drive; drive: its v_max / pos_tol / yaw_tol). trail: odometry poses
+        appended on the way (G.trail_add)."""
+        import precise_dock as PD
+        ctl = PD.Drive(target, self.s['odom'][1], **drive)
+        end = time.monotonic() + timeout
+        try:
+            while True:
+                self.spin(PD.PATH_STEP)
+                if not self.fresh('odom', .5):
+                    # Wi-Fi gap (as precise_dock.go): stop, wait up to 3 s for odometry, carry on from the new reading.
+                    for _ in range(3):
+                        self.drive(0., 0.)
+                        self.spin(.05)
+                    gap_end = time.monotonic() + 3.
+                    while not self.fresh('odom', .2) and time.monotonic() < gap_end:
+                        self.spin(.05)
+                    if not self.fresh('odom', .2):
+                        raise RuntimeError('주행 중 odom이 3초 넘게 끊겼습니다')
+                    end += 3.
+                    continue
+                if trail is not None:
+                    G.trail_add(trail, self.s['odom'][1])
+                v, w, done = ctl.command(self.s['odom'][1])
+                if done:
+                    break
+                if time.monotonic() > end:
+                    raise RuntimeError(f'{label}: 주행 시간 초과')
+                self.drive(v, w)
+        finally:
+            for _ in range(3):
+                self.drive(0., 0.)
+                self.spin(.05)
+        f, l, t = PD.relative(target, self.s['odom'][1])
+        if not quiet:
+            print(f'  {label} 도착: 남은 오차 앞 {f*1000:+.0f} mm, 왼쪽 {l*1000:+.0f} mm, 회전 {math.degrees(t):+.1f}도', flush=True)
+
+    def turn_by(self, angle, label):
+        """Turn on the spot by angle (rad) with odometry."""
+        x, y, h = self.s['odom'][1]
+        self.go_odom((x, y, G.wrap(h + angle)), label, quiet=True)
+
+    def retrace(self, trail, label, **plan):
+        """Reverse along trail (odometry poses, oldest first) to where G.retrace_plan says. Returns the trail still
+        behind the robot and why it stopped there."""
+        way, stop, why = G.retrace_plan(trail, self.s['odom'][1], **plan)
+        if not way:
+            return trail, why
+        print(f'  {label}: {why} (경유점 {len(way)}개)', flush=True)
+        for i, p in enumerate(way):
+            last = i == len(way) - 1
+            self.go_odom(p, label, timeout=20., quiet=not last,
+                         pos_tol=.006 if last else .012, yaw_tol=.03 if last else .06)
+        return trail[:stop + 1], why
+
+    def straight(self, distance, label):
+        """Drive straight along the current heading (negative = reverse). No turn in place (carpet skid)."""
+        x, y, h = self.s['odom'][1]
+        self.go_odom((x + distance*math.cos(h), y + distance*math.sin(h), h), label)
+
+    def move_arm(self, q_sim, seconds, label):
+        """FollowJointTrajectory from the held command to a sag-compensated pose (as precise_dock.move_arm)."""
+        from builtin_interfaces.msg import Duration
+        from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
+        q = real_arm.compensate(real_arm.to_real(np.asarray(q_sim, float), self.d2), self.sag)
+        if not self.arm.wait_for_server(timeout_sec=8.):
+            raise RuntimeError('팔 action 서버(/arm_controller/follow_joint_trajectory)가 없습니다.')
+        end = time.monotonic() + 3.
+        while not self.fresh('reference') and time.monotonic() < end:
+            self.spin(.1)
+        start = self.s['reference'][1] if self.fresh('reference') else self.s['joints'][1]
+        points = [JointTrajectoryPoint(positions=list(map(float, start)), time_from_start=Duration()),
+                  JointTrajectoryPoint(positions=list(map(float, q)),
+                                       time_from_start=Duration(sec=int(seconds), nanosec=int((seconds % 1)*1e9)))]
+        goal = self.msgs['FollowJointTrajectory'].Goal(trajectory=JointTrajectory(joint_names=list(JOINTS), points=points))
+        print(f'  팔: {label} ({seconds:.0f}초)', flush=True)
+        future = self.arm.send_goal_async(goal)
+        self.spin_until(future, 5.)
+        handle = future.result()
+        if handle is None or not handle.accepted:
+            raise RuntimeError(f'팔 동작 서버가 {label} 명령을 거부했습니다.')
+        result = handle.get_result_async()
+        self.spin_until(result, seconds + 10.)
+        self.spin(.5)
+
+    def gripper(self, position, seconds=1.):
+        from builtin_interfaces.msg import Duration
+        from trajectory_msgs.msg import JointTrajectoryPoint
+        msg = self.msgs['JointTrajectory'](joint_names=[GRIPPER], points=[JointTrajectoryPoint(
+            positions=[real_arm.grip_command(position)], time_from_start=Duration(sec=int(seconds), nanosec=int((seconds % 1)*1e9)))])
+        self.grip.publish(msg)
+
+    def gripper_state(self, seconds=1.):
+        """(median position m, median current A) over a short window."""
+        pos, cur = [], []
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            self.spin(.05)
+            if self.fresh('effort', .3):
+                pos.append(self.s['effort'][1])
+                cur.append(self.s['effort'][2])
+        if not pos:
+            raise RuntimeError('그리퍼 상태(/joint_states)가 들어오지 않습니다')
+        cur = [c for c in cur if math.isfinite(c)]
+        return float(np.median(pos)), (float(np.median(np.abs(cur))) if cur else float('nan'))
+
+    def open_gripper(self, label='그리퍼 열기'):
+        self.gripper(F.GRIP_OPEN, 1.)
+        end = time.monotonic() + 4.
+        while time.monotonic() < end:
+            pos, _ = self.gripper_state(.3)
+            if pos > F.GRIP_OPEN - .006:
+                return pos
+        raise RuntimeError(f'{label}: 그리퍼가 열리지 않습니다 ({pos*1000:+.1f} mm). 그리퍼 모터가 꺼졌을 수 있습니다 '
+                           '(bringup 정지 -> OpenCR 전원 재시작 -> 손가락을 손으로 몇 mm 벌리고 다시 실행).')
+
+    def camera_T(self):
+        """4 x 4 base_footprint <- camera_color_optical_frame from the measured joints (as precise_dock)."""
+        import precise_dock as PD
+        q_sim = real_arm.to_sim(self.s['joints'][1], self.d2)
+        return PD.camera_to_odom(q_sim, (0., 0., 0.), real_arm.CAMERA_LINK_TO_OPTICAL, self.chain, self.camera_yaw)
+
+    def grab_color(self, seconds=3.):
+        frames = []
+        sub = self.node.create_subscription(self.CompressedImage, COLOR_TOPIC, frames.append, self.qos_sensor)
+        end = time.monotonic() + seconds
+        while len(frames) < 3 and time.monotonic() < end:
+            self.spin(.05)
+        self.node.destroy_subscription(sub)
+        if not frames:
+            raise RuntimeError(f'컬러 영상 없음 ({COLOR_TOPIC})')
+        from PIL import Image
+        return np.asarray(Image.open(io.BytesIO(bytes(frames[-1].data))).convert('RGB'))
+
+    def camera_param(self, name, value=None):
+        """Read (and with value: set) a /camera parameter; returns the value before. str -> string, int -> integer."""
+        from rcl_interfaces.msg import Parameter, ParameterType, ParameterValue
+        from rcl_interfaces.srv import GetParameters, SetParameters
+        get = self.node.create_client(GetParameters, '/camera/get_parameters')
+        if not get.wait_for_service(timeout_sec=5.):
+            raise RuntimeError('/camera 파라미터 서비스 없음')
+        fut = get.call_async(GetParameters.Request(names=[name]))
+        self.spin_until(fut, 5.)
+        v = fut.result().values[0] if fut.result() and fut.result().values else None
+        before = None if v is None else (v.string_value if v.type == ParameterType.PARAMETER_STRING else v.integer_value)
+        if value is not None and value != before:
+            put = self.node.create_client(SetParameters, '/camera/set_parameters')
+            put.wait_for_service(timeout_sec=5.)
+            pv = (ParameterValue(type=ParameterType.PARAMETER_STRING, string_value=value) if isinstance(value, str)
+                  else ParameterValue(type=ParameterType.PARAMETER_INTEGER, integer_value=int(value)))
+            fut = put.call_async(SetParameters.Request(parameters=[Parameter(name=name, value=pv)]))
+            self.spin_until(fut, 5.)
+        return before
+
+    def grab_depth(self, count=3, seconds=6., switch=True, steady=None):
+        """Median of a few aligned depth frames (metres). switch: set the compressed format to PNG for this call
+        (like precise_dock) and back after; False when the caller keeps it on PNG (patrol scans). steady: drop
+        pixels whose depth spreads more than this (m) across the frames; self.depth_moving = their share."""
+        import precise_dock as PD
+        before = self.camera_param(PD.FORMAT_PARAM, 'png') if switch else None
+        frames = []
+        try:
+            sub = self.node.create_subscription(self.CompressedImage, PD.DEPTH_TOPIC, frames.append, self.qos_sensor)
+            end = time.monotonic() + seconds
+            while len(frames) < count + 1 and time.monotonic() < end:
+                self.spin(.05)
+            self.node.destroy_subscription(sub)
+        finally:
+            if before and before != 'png':
+                self.camera_param(PD.FORMAT_PARAM, before)
+        if len(frames) < 2:
+            raise RuntimeError('깊이 영상 없음')
+        depths = np.stack([PD.decode_depth(f.data) for f in frames[1:]])
+        valid = depths > 0
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore', RuntimeWarning)      # all-NaN pixels (no depth in any frame)
+            masked = np.where(valid, depths, np.nan)
+            med = np.nan_to_num(np.where(valid.any(0), np.nanmedian(masked, axis=0), 0.))
+            if steady is not None:
+                spread = np.nan_to_num(np.nanmax(masked, 0) - np.nanmin(masked, 0))
+                moving = (spread > steady) & (med > 0)
+                self.depth_moving = float(moving.sum()/max(1, (med > 0).sum()))
+                med[moving] = 0.
+        return med
+
+    def set_keepout(self, m, arena, T, zones, label):
+        """Nav2 keeps out of these zones (items the lidar cannot see): write the mask, have the mask server load it."""
+        if getattr(self, 'no_zones', False):
+            return False
+        path = G.write_keepout(m, arena, T, zones, KEEPOUT)
+        names = ', '.join(z['name'] for z in zones) or '없음'
+        return self.load_mask(path, f'진입 금지 구역 ({label}): {names}')
+
+    def load_mask(self, path, text):
+        """Have Nav2's zone mask server load a keepout mask (only when Nav2 runs with zones:=true)."""
+        if getattr(self, 'no_zones', False):
+            return False
+        if not self.keepout_srv.wait_for_service(timeout_sec=3.):
+            # Nav2 started with zones:=false (the default): no virtual zone obstacles at all.
+            print('  Nav2 가상 장애물 없음 (Nav2 zones:=false): 라이다에 안 보이는 바닥 물품은 Nav2가 피하지 않습니다',
+                  flush=True)
+            self.no_zones = True
+            return False
+        req = self.LoadMap.Request()
+        req.map_url = str(path)
+        future = self.keepout_srv.call_async(req)
+        ok = self.spin_until(future, 5.) and future.result() is not None and future.result().result == 0
+        print(f'  {text}' + ('' if ok else ' -- 불러오기 실패'), flush=True)
+        self.spin(.5)
+        return ok
+
+    def navigate(self, pose_map, label, timeout=150., tolerance=(.12, math.radians(18.)), trail=None):
+        """Nav2 NavigateToPose. trail: odometry poses appended while Nav2 drives (to reverse out the same way)."""
+        from action_msgs.msg import GoalStatus
+        from geometry_msgs.msg import PoseStamped
+        if not self.nav.wait_for_server(timeout_sec=10.):
+            raise RuntimeError('Nav2 navigate_to_pose 서버가 없습니다 (tools/filtered_navigation.launch.py profile:=mission)')
+        goal = self.msgs['NavigateToPose'].Goal()
+        goal.pose = PoseStamped()
+        goal.pose.header.frame_id = 'map'
+        goal.pose.pose.position.x, goal.pose.pose.position.y = float(pose_map[0]), float(pose_map[1])
+        goal.pose.pose.orientation.z, goal.pose.pose.orientation.w = math.sin(pose_map[2]/2), math.cos(pose_map[2]/2)
+        print(f'  [Nav2] {label}: 지도 ({pose_map[0]:+.2f}, {pose_map[1]:+.2f}) m, {math.degrees(pose_map[2]):+.0f}도', flush=True)
+        future = self.nav.send_goal_async(goal)
+        self.spin_until(future, 10.)
+        handle = future.result()
+        if handle is None or not handle.accepted:
+            raise RuntimeError(f'Nav2가 {label} 목표를 거부했습니다. bt_navigator가 inactive일 때 이렇게 됩니다: '
+                               "Nav2 터미널에 'Aborting bringup'이 있으면 Nav2를 다시 띄우세요 "
+                               '(확인: ros2 lifecycle get /bt_navigator)')
+        result = handle.get_result_async()
+        end = time.monotonic() + timeout
+        while not result.done() and time.monotonic() < end:
+            self.rclpy.spin_once(self.node, timeout_sec=.05)
+            if trail is not None and self.s['odom'] is not None:
+                G.trail_add(trail, self.s['odom'][1])
+        if not result.done():
+            handle.cancel_goal_async()
+            self.spin(1.)
+            return False, f'시간 초과 {timeout:.0f} s'
+        status = result.result().status
+        self.spin(.5)
+        pose = self.wait_map_pose(5.)     # a bare lookup can throw an extrapolation error right after the goal
+        err = np.linalg.norm(pose[:2] - np.asarray(pose_map[:2]))
+        yaw = abs(G.wrap(pose[2] - pose_map[2]))
+        text = f'상태 {status}, 위치 오차 {err*100:.1f} cm, 방향 오차 {math.degrees(yaw):.1f}도'
+        ok = bool(status == GoalStatus.STATUS_SUCCEEDED and err <= tolerance[0] and yaw <= tolerance[1])
+        return ok, text
+
+    def close(self):
+        try:
+            for _ in range(3):
+                self.drive(0., 0.)
+                self.spin(.05)
+        except Exception:     # noqa: BLE001 -- after Ctrl+C rclpy is already shut down (the base stopped with it)
+            pass
+        self.node.destroy_node()
+        self.rclpy.try_shutdown()
+
+
+# ---------------------------------------------------------------- calibrate
+def cmd_calibrate(args):
+    arena = G.load_arena(args.arena)
+    m = G.load_map(args.map)
+    robot = Robot(args)
+    try:
+        pose = robot.wait_map_pose()
+    finally:
+        robot.close()
+    rough = G.SE2.from_poses(arena['start'], pose)
+    cands = G.coarse_fits(m, arena)
+    # The drawn arena is 180-degree symmetric: keep the wall fit nearest to the robot's own estimate.
+    score, T = min(cands[:2], key=lambda c: abs(G.wrap(c[1].theta - rough.theta)) + np.linalg.norm(c[1].t - rough.t))
+    T, score = G.refine_fit(m, arena, T, span=(.05, math.radians(2.)))
+    cover = G.wall_coverage(m, arena, T)
+    start_map = T.pose(arena['start'])
+    off = np.linalg.norm(np.asarray(start_map[:2]) - pose[:2])
+    print(f'AMCL 위치: ({pose[0]:+.3f}, {pose[1]:+.3f}) m, {math.degrees(pose[2]):+.1f}도')
+    print(f'벽 맞춤: {T}, 벽 평균 거리 {score*1000:.1f} mm, 지도 벽과 겹친 도면 벽 {cover*100:.0f} %')
+    print(f'도면 출발점의 지도 위치: ({start_map[0]:+.3f}, {start_map[1]:+.3f}) m, {math.degrees(start_map[2]):+.1f}도 '
+          f'-> 지금 AMCL 위치와 {off*100:.1f} cm, {math.degrees(G.wrap(start_map[2] - pose[2])):+.1f}도 차이')
+    if cover < .8:
+        print('경고: 지도 벽과 도면 벽이 잘 겹치지 않습니다. 지도가 지금 경기장과 다르거나 도면 파일이 다릅니다.')
+    if off > .25 or abs(G.wrap(start_map[2] - pose[2])) > math.radians(30):
+        print('경고: 로봇이 출발점에 없거나 RViz 초기 위치가 크게 틀렸습니다. 출발점(테이프 구역, +X 방향)에 세우고 '
+              '2D Pose Estimate를 대략 맞춘 뒤 다시 실행하세요.')
+    data = dict(transform=T.as_dict(), map=str(Path(args.map).resolve()), arena=str(Path(args.arena).resolve()),
+                wall_mean_mm=round(score*1000, 1), wall_coverage=round(cover, 3), amcl_pose=pose.tolist(),
+                when=datetime.now().strftime('%Y-%m-%d %H:%M'))
+    args.frame.write_text(json.dumps(data, indent=2))
+    print(f'저장: {args.frame}')
+    if args.bins_map:
+        write_bins_map(m, arena, T, args.map, args.bins_map)
+
+
+# ---------------------------------------------------------------- bins on the map
+def write_bins_map(m, arena, T, yaml_in, yaml_out, preview=None):
+    occ, added = G.add_bins(m, arena, T)
+    out = G.write_map(m, occ, yaml_in, yaml_out)
+    print(f'수거함 3개를 그린 지도: {out} (+{added} 칸). Nav2를 이 지도로 다시 띄우세요 (real_mission.sh nav2가 자동으로 고름).')
+    if preview:
+        from PIL import Image
+        mb = G.load_map(out)
+        img = np.where(mb['occ'], 0, np.where(mb['free'], 255, 205)).astype(np.uint8)
+        rgb = np.stack([img]*3, -1)
+        rgb[occ & ~m['occ']] = (220, 60, 0)
+        Image.fromarray(rgb).resize((img.shape[1]*8, img.shape[0]*8), Image.NEAREST).save(preview)
+        print(f'그림: {preview} (주황 = 새로 그린 수거함 칸)')
+    return out
+
+
+def cmd_add_bins(args):
+    arena = G.load_arena(args.arena)
+    m = G.load_map(args.map)
+    if args.candidate is not None:
+        T = G.coarse_fits(m, arena)[args.candidate][1]
+        print(f'지도만으로 맞춘 후보 {args.candidate}: {T}')
+        if args.save_frame:
+            # The walls-only map is 180-degree symmetric, so either candidate is a consistent world: run publishes the
+            # start pose through this same T, AMCL then believes the matching orientation, and the bins drawn with T
+            # sit where the real bins show up in the scan. Only mixing two candidates (frame from one, bins from the
+            # other) would be wrong, so the frame is saved together with the bins map.
+            data = dict(transform=T.as_dict(), map=str(Path(args.map).resolve()), arena=str(Path(args.arena).resolve()),
+                        source=f'add-bins --candidate {args.candidate} (map only, no robot)',
+                        wall_coverage=round(G.wall_coverage(m, arena, T), 3),
+                        when=datetime.now().strftime('%Y-%m-%d %H:%M'))
+            args.frame.write_text(json.dumps(data, indent=2))
+            print(f'저장: {args.frame} (이 지도와 짝이 되는 도면 -> 지도 변환)')
+    else:
+        T, meta = load_frame(args.frame)
+        print(f"calibrate 결과({meta['when']}) 사용: {T}")
+    write_bins_map(m, arena, T, args.map, args.out, args.preview)
+
+
+# ---------------------------------------------------------------- run
+def docked_record(dock_dir):
+    path = dock_dir/'dock.jsonl'
+    if not path.exists():
+        return None
+    for line in reversed(path.read_text().splitlines()):
+        rec = json.loads(line)
+        if rec.get('tag') == 'docked':
+            return rec
+    return None
+
+
+def run_precise_dock(args, log_dir, expect):
+    cmd = [sys.executable, str(HERE/'precise_dock.py'), '--item', 'auto', '--arm', '--execute', '--yes',
+           '--expect-distance', f'{expect:.3f}', '--log', str(log_dir)]
+    if args.student == 'v9':
+        cmd += ['--stop-short', f'{V9_SHORT:.2f}']
+    print('  [code] 정밀 접근: ' + ' '.join(cmd[2:]), flush=True)
+    return subprocess.call(cmd, stdin=subprocess.DEVNULL)
+
+
+def run_student(args, trace, dock_dir, record):
+    env = dict(os.environ, HF_HUB_OFFLINE='1')
+    env['PYTHONPATH'] = ':'.join(filter(None, [env.get('PYTHONPATH'), '/usr/lib/python3/dist-packages',
+                                               str(Path.home()/'waffle_mpx/.learning-deps')]))
+    cmd = [str(VENV_PY), str(HERE/'ros_student.py'), '--policy', str(args.checkpoint), '--compressed', '--execute',
+           '--trace', str(trace), '--joint-speed', str(args.joint_speed)]
+    if args.student == 'v8':
+        cmd += ['--from-dock', str(dock_dir/'dock.jsonl')]
+    else:
+        cmd += ['--instruction', record['instruction'],
+                '--max-forward', f"{record.get('stop_short', V9_SHORT) + V9_FENCE:.3f}",
+                '--max-turn', f'{V9_TURN:.0f}', '--no-descent-stop', f'{V9_NO_DESCENT:.0f}']
+    print(f"  [VLA {args.student}] \"{record['instruction']}\" -> {trace}", flush=True)
+    return subprocess.call(cmd, stdin=subprocess.DEVNULL, env=env)
+
+
+def holding(robot):
+    pos, cur = robot.gripper_state(1.)
+    # Either sign: the real current read only 0-0.06 A on 2026-12-07, so a held item may show by position alone:
+    # fingers stopped part way, neither empty-closed (-3 mm) nor still open (+19 mm: the VLA never closed, 18:49).
+    held = (math.isfinite(cur) and cur > HOLD_A) or HOLD_POS < pos < F.GRIP_OPEN - HOLD_OPEN_GAP
+    return held, pos, cur
+
+
+def grasp_zone(args, robot, arena, zone, zone_dir, events):
+    """Dock, grasp with the VLA, check the grip. Returns the dock record of a held item, or None."""
+    return grasp_at(args, robot, arena, zone['centre_map'], zone['look_map'], zone['name'], zone_dir, events,
+                    refuse=lambda seen: G.pick_refusal(arena, zone, seen, bins=args.bins_drawing))
+
+
+def grasp_at(args, robot, arena, centre_map, relook_map, name, item_dir, events, refuse):
+    """Dock on the item expected at centre_map (map frame), grasp with the VLA, check the grip; after a failed dock
+    Nav2 goes back to relook_map once. refuse(xy drawing) -> reason not to grasp, or None.
+    Returns the dock record of a held item, or None."""
+    for attempt in (1, 2):
+        pose = robot.map_pose()
+        rel = np.asarray(centre_map) - pose[:2]
+        ahead = float(rel @ G.unit(pose[2]))
+        expect = float(np.clip(ahead, .30, .55))
+        dock_dir = item_dir/f'dock-{attempt}'
+        code = run_precise_dock(args, dock_dir, expect)
+        record = docked_record(dock_dir)
+        mission_log(events, step='dock', zone=name, attempt=attempt, code=code,
+                    item=record and record['item'], instruction=record and record['instruction'])
+        if code != 0 or record is None:
+            print(f'  정밀 접근 실패 (종료 코드 {code}).', flush=True)
+            if attempt == 1:
+                robot.wait_data()
+                robot.move_arm(F.STOW, 3., '접힌 자세 (다시 주행)')
+                ok, text = robot.navigate(relook_map, f'{name} 관찰 위치 (다시)')
+                print(f'  {text}', flush=True)
+                continue
+            return None
+        if record.get('grip_xy') is not None:
+            seen = args.T.inverse().point(robot.map_from_odom(record['grip_xy']))
+            refusal = refuse(seen)
+            mission_log(events, step='pick-check', zone=name, item_mm=[round(v*1000) for v in seen], refusal=refusal)
+            if refusal:
+                print(f'  집지 않음: {refusal}.', flush=True)
+                robot.move_arm(F.STOW, 3., '접힌 자세')
+                return None
+        code = run_student(args, item_dir/f'{args.student}-{attempt}', dock_dir, record)
+        robot.wait_data()
+        held, pos, cur = holding(robot)
+        print(f'  집기 확인: 그리퍼 {pos*1000:+.1f} mm, 전류 {cur:.2f} A -> {"잡음" if held else "빈 손"}', flush=True)
+        if args.ask_hold:
+            answer = input('  물품을 들고 있나요? Enter=판정대로, y=들고 있음, n=못 잡음 > ').strip().lower()
+            held = held if not answer else answer.startswith('y')
+        mission_log(events, step='grasp', zone=name, attempt=attempt, student=args.student, code=code,
+                    gripper_mm=round(pos*1000, 1), current_a=None if not math.isfinite(cur) else round(cur, 3), held=held)
+        if held:
+            return record
+        robot.open_gripper()
+        robot.move_arm(F.STOW, 3., '접힌 자세')
+        if attempt == 1:
+            robot.straight(-RETRY_BACK, f'다시 보기 위해 {RETRY_BACK*100:.0f} cm 뒤로')
+    return None
+
+
+REAL_K = (607.94, 607.75, 327.5, 241.7)     # wrist D435 colour 640 x 480 (camera_info, 2026-12-03)
+# Tag views. The gripper hides the bottom middle of the image (u 170-420, v > 230 of 640 x 480, real survey
+# 2026-12-07): from STOW the tags land at v 410-480 behind it, from OBSERVE above the top edge. SURVEY is 70 % of
+# the way from STOW to OBSERVE (camera ~ 30 deg down): from the survey stop all three tags sit at v 110-185.
+SURVEY = (0., -0.256, 0.088, 0.265)
+SURVEY_ARMS = (('survey', SURVEY), ('observe', F.OBSERVE), ('stow', F.STOW))
+SURVEY_PANS = tuple(math.radians(d) for d in range(-60, 61, 5))
+VIEW_U, VIEW_V = (70, 570), (60, 225)      # whole tag visible and above the gripper
+
+
+def tag_in_view(chain, q, base_pose, point, K=REAL_K):
+    """(u, v, black-square px) of a drawing-frame point seen from base_pose (drawing) with arm joints q."""
+    import precise_dock as PD
+    T = PD.camera_to_odom(q, base_pose, real_arm.CAMERA_LINK_TO_OPTICAL, chain)
+    P = np.linalg.inv(T) @ np.append(point, 1.)
+    if P[2] < .05:
+        return None
+    return K[0]*P[0]/P[2] + K[2], K[1]*P[1]/P[2] + K[3], K[0]*G.TAG_SIZE/float(np.linalg.norm(P[:3]))
+
+
+def best_view(chain, arena, base, b):
+    """(score, arm name, joints, (u, v, px)) of the arm view that puts bin b's tag nearest the middle of the
+    unblocked image area (above the gripper), seen from base (drawing pose); None if no view shows it."""
+    best = None
+    for k, (name, q) in enumerate(SURVEY_ARMS):
+        for pan in SURVEY_PANS:
+            qq = (pan, *q[1:])
+            seen = tag_in_view(chain, qq, base, G.tag_point(arena, b))
+            if seen is None:
+                continue
+            u, v, side = seen
+            if VIEW_U[0] < u < VIEW_U[1] and VIEW_V[0] < v < VIEW_V[1] and side >= 22:
+                score = -abs(u - 320) - abs(v - 150) - 40*k
+                if best is None or score > best[0]:
+                    best = (score, name, qq, (round(u), round(v), round(side)))
+    return best
+
+
+def plan_survey(arena, chain, zones):
+    """Where to stand and which arm views (pose, joint1 pan) show each bin tag, before anything is held.
+    One stop that sees all three tags is preferred (bins on one wall, the camera panned with joint1)."""
+    def best_view_(base, b):
+        return best_view(chain, arena, base, b)
+
+    middle = np.mean([b['centre'] for b in arena['bins']], axis=0)
+    order = sorted(arena['bins'], key=lambda b: np.linalg.norm(b['centre'] - middle))
+    for host in order:
+        base, _, _ = G.choose_bin_pre(arena, host, zones=zones)
+        views = [(b, best_view_(base, b)) for b in arena['bins']]
+        if all(v is not None for _, v in views):
+            return [(base, [(b['tag'], v[1], v[2], v[3]) for b, v in views])]
+    stops = []
+    for b in arena['bins']:
+        base, _, _ = G.choose_bin_pre(arena, b, zones=zones)
+        v = best_view_(base, b)
+        if v is None:
+            raise RuntimeError(f"tag {b['tag']}: no arm view from its own pre pose")
+        stops.append((base, [(b['tag'], v[1], v[2], v[3])]))
+    return stops
+
+
+def survey_bins(args, robot, arena, zones, log):
+    """Find every bin by its tag before grasping (a held item can hide it). {tag: (x, y, opening) in map}."""
+    import cv2
+    from PIL import Image
+    T = args.T
+    found = {}
+    for k, (base, views) in enumerate(plan_survey(arena, robot.chain, zones)):
+        ok, text = robot.navigate(T.pose(base), f'수거함 확인 위치 {k + 1}')
+        print(f'  {text}', flush=True)
+        if not ok:
+            ok, text = robot.navigate(T.pose(base), f'수거함 확인 위치 {k + 1} (다시)')
+            print(f'  {text}', flush=True)
+        if not ok:
+            continue
+        # Re-aim from where the robot really stopped (Nav2 leaves up to 5 cm / 6 deg).
+        here = T.inverse().pose(robot.map_pose())
+        aimed = []
+        for tag, arm_name, q, uv in views:
+            b = next(bb for bb in arena['bins'] if bb['tag'] == tag)
+            v = best_view(robot.chain, arena, here, b)
+            aimed.append((tag, *v[1:]) if v else (tag, arm_name, q, uv))
+        for tag, arm_name, q, uv in aimed:
+            robot.move_arm(q, 2.5, f'태그 {tag} 보기 ({arm_name}, 팔 회전 {math.degrees(q[0]):+.0f}도, 예상 화면 {uv})')
+            robot.spin(.5)
+            rgb = robot.grab_color()
+            Image.fromarray(rgb).save(log/f'survey-{k + 1}-tag{tag}.jpg', quality=90)
+            seen = G.detect_tags(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), robot.s['color_info'] or REAL_K,
+                                 ids={b['tag'] for b in arena['bins']})
+            pose = robot.map_pose()
+            map_from_base = G.SE2(pose[2], pose[0], pose[1])
+            for i, det in seen.items():
+                bx, by, opening, z = G.bin_from_tag(robot.camera_T() @ det['T'], arena['bin_size'][0])
+                found.setdefault(i, []).append((*map_from_base.pose((bx, by, opening)), z, det['side_px']))
+    robot.move_arm(F.STOW, 3., '접힌 자세')
+    bins = {}
+    for b in arena['bins']:
+        drawn = (*T.point(b['centre']), G.wrap(b['opening'] + T.theta))
+        obs = found.get(b['tag'])
+        if obs:
+            o = np.array(obs)
+            pose = (float(np.median(o[:, 0])), float(np.median(o[:, 1])),
+                    float(math.atan2(np.median(np.sin(o[:, 2])), np.median(np.cos(o[:, 2])))))
+            off = math.hypot(pose[0] - drawn[0], pose[1] - drawn[1])
+            print(f"  태그 {b['tag']} ({b['item']} 수거함): 도면 위치와 {off*100:.0f} cm, "
+                  f"{math.degrees(G.wrap(pose[2] - drawn[2])):+.0f}도 차이, 태그 높이 {np.median(o[:, 3])*1000:.0f} mm "
+                  f"({len(obs)}번 봄)", flush=True)
+            bins[b['item']] = dict(pose=pose, source='tag', seen=len(obs), off_cm=round(off*100, 1))
+        else:
+            print(f"  태그 {b['tag']} ({b['item']} 수거함)를 못 봤습니다: 도면 위치를 씁니다.", flush=True)
+            bins[b['item']] = dict(pose=drawn, source='drawing')
+    mission_log(log, step='survey', bins=bins)
+    return bins
+
+
+def place_in_bin(args, robot, arena, item, bin_map, zones, zone_dir, events, room_map=None):
+    """Carry the held item to its bin (pose found by the survey), release it, and check from a new look. Then
+    reverse out along the way in (odometry trail) until room_map (the map Nav2 runs on, with the bins) leaves room
+    to turn on the spot: the can bin sits behind the I1 stub, a straight reverse ran into it."""
+    T = args.T
+    Ti = T.inverse()
+    b = dict(G.bin_for(arena, item))
+    b.update(centre=Ti.point(bin_map['pose'][:2]), opening=G.wrap(bin_map['pose'][2] - T.theta))
+    pre, final, _ = G.choose_bin_pre(arena, b, zones=zones)
+    ok, text = False, ''
+    trail = []
+    for _ in (1, 2):
+        ok, text = robot.navigate(T.pose(pre), f'{item} 수거함 앞', trail=trail)
+        print(f'  {text}', flush=True)
+        if ok:
+            break
+    mission_log(events, step='nav-bin', item=item, ok=ok, detail=text, bin=bin_map)
+    if not ok:
+        return dict(placed=False, reason='nav')
+    robot.wait_data()
+    G.trail_add(trail, robot.s['odom'][1], step=0.)
+    keep = len(trail) - 1                     # the Nav2 arrival: reverse at least back to here
+    # The last stretch is a straight odometry drive to the release pose (AMCL map pose -> odom), arm still folded.
+    robot.go_odom(robot.odom_from_map(T.pose(final)), '수거함 투입 위치', trail=trail)
+    G.trail_add(trail, robot.s['odom'][1], step=0.)
+    bin_odom = robot.odom_from_map(bin_map['pose'])   # kept for the check look after the base has moved
+    from arm_pose import tip_target
+    release = tip_target(*G.RELEASE)
+    robot.move_arm(release, 4., '수거함 위 놓기 자세')
+    robot.open_gripper('놓기')
+    robot.spin(1.)
+    trail, _ = robot.retrace(trail, '확인을 위해 들어온 길로 뒤로', back=CHECK_BACK)
+    robot.move_arm(F.LOOK, 3., '수거함 보기 자세')
+    # Completion check from a new look: something inside the bin + gripper open.
+    robot.spin(.5)
+    rgb = robot.grab_color()
+    depth = robot.grab_depth()
+    K = robot.s['depth_info'] or robot.s['color_info']
+    T_cam = robot.camera_T()
+    import cv2
+    from PIL import Image
+    found = G.detect_tags(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), robot.s['color_info'], ids={b['tag']})
+    if b['tag'] in found:
+        bx, by, opening, _ = G.bin_from_tag(T_cam @ found[b['tag']]['T'], arena['bin_size'][0])
+        check_bin, check_src = (bx, by, opening), 'tag'
+    else:
+        odom = robot.s['odom'][1]
+        check_bin, check_src = G.SE2(odom[2], odom[0], odom[1]).inverse().pose(bin_odom), 'odom'
+    pts = G.depth_points(depth, K, T_cam)
+    inside, info = G.item_in_bin(pts, check_bin, arena['bin_size'])
+    gpos, _ = robot.gripper_state(.5)
+    released = gpos > F.GRIP_OPEN - .006
+    Image.fromarray(rgb).save(zone_dir/'bin-check.jpg', quality=90)
+    np.savez_compressed(zone_dir/'bin-check.npz', depth=depth, rgb=rgb, K=np.array(K), T_cam=T_cam,
+                        bin=np.array(check_bin), q=robot.s['joints'][1])
+    verdict = bool(inside and released)
+    print(f"  완료 판정({check_src}): 수거함 안 {info} / 그리퍼 {gpos*1000:+.1f} mm -> "
+          f"{'완료' if verdict else '확인 실패'}  사진 {zone_dir/'bin-check.jpg'}", flush=True)
+    mission_log(events, step='bin', item=item, check_source=check_src, inside=info,
+                gripper_mm=round(gpos*1000, 1), complete=verdict)
+    robot.move_arm(F.STOW, 3., '접힌 자세')
+    room = None
+    if room_map is not None:
+        field, map_T_odom = G.distance_field(room_map), robot.map_T_odom()
+        room = lambda p: G.turn_room(room_map, field, map_T_odom.point(p[:2]))   # noqa: E731
+    if len(trail) > 1:
+        start = robot.s['odom'][1]
+        trail, why = robot.retrace(trail, '들어온 길로 수거함에서 빠져나오기', keep=min(keep, len(trail) - 1), room=room)
+        end = robot.s['odom'][1]
+        mission_log(events, step='bin-leave', item=item, how='retrace', detail=why,
+                    moved=round(float(np.hypot(*(end[:2] - start[:2]))), 3))
+    else:
+        robot.straight(-CLEAR_BACK, '수거함에서 물러나기')
+        mission_log(events, step='bin-leave', item=item, how='straight')
+    return dict(placed=True, complete=verdict, inside=info, check_source=check_src)
+
+
+def cmd_run(args):
+    arena = G.load_arena(args.arena)
+    args.T, meta = load_frame(args.frame)
+    args.checkpoint = args.checkpoint or CKPT[args.student]
+    if not args.checkpoint.exists():
+        raise SystemExit(f'체크포인트 없음: {args.checkpoint}')
+    order = args.zones or [z['name'] for z in arena['zones']]
+    zones = {z['name']: z for z in arena['zones']}
+    unknown = [n for n in order if n not in zones]
+    if unknown:
+        raise SystemExit(f'모르는 구역: {unknown} (arena: {list(zones)})')
+    log = args.log or RUNS/('mission-' + datetime.now().strftime('%m%d-%H%M%S'))
+    log.mkdir(parents=True, exist_ok=False)
+    print(f'기록: {log}\n도면 -> 지도: {args.T} (calibrate {meta["when"]}, 벽 겹침 {meta["wall_coverage"]*100:.0f} %)')
+    mission_log(log, step='start', student=args.student, checkpoint=str(args.checkpoint), zones=order, frame=meta)
+    robot = Robot(args)
+    results = {}
+    t0 = time.monotonic()
+    try:
+        robot.wait_data()
+        if args.initial_pose:
+            robot.set_initial_pose(args.T.pose(arena['start']))
+            robot.spin(2.)
+        pose = robot.wait_map_pose()
+        start = args.T.pose(arena['start'])
+        print(f'현재 지도 위치 ({pose[0]:+.2f}, {pose[1]:+.2f}) m {math.degrees(pose[2]):+.0f}도 / 출발점과 '
+              f'{np.linalg.norm(pose[:2] - start[:2])*100:.0f} cm', flush=True)
+        robot.open_gripper()
+        robot.move_arm(F.STOW, 3., '접힌 자세 (주행)')
+        remaining = list(arena['zones'])      # items still on the floor: every pose keeps clear of them
+        grid = G.load_map(meta['map'])
+        nav_grid = G.load_map(BINS_MAP) if BINS_MAP.exists() else grid    # walls + bins: room to turn after a drop
+        robot.set_keepout(grid, arena, args.T, remaining, '시작')
+        if args.survey:
+            print('\n== 수거함 확인: 물품을 들기 전에 태그로 수거함 위치와 종류를 찾습니다', flush=True)
+            bins = survey_bins(args, robot, arena, remaining, log)
+        else:
+            bins = {b['item']: dict(pose=(*args.T.point(b['centre']), G.wrap(b['opening'] + args.T.theta)),
+                                    source='drawing') for b in arena['bins']}
+        Ti = args.T.inverse()      # bins where they really are (drawing frame), for the "never pick from a bin" check
+        args.bins_drawing = [dict(b, centre=Ti.point(bins[b['item']]['pose'][:2]),
+                                  opening=G.wrap(bins[b['item']]['pose'][2] - args.T.theta)) for b in arena['bins']]
+        for name in order:
+            zone = zones[name]
+            others = [z for z in remaining if z is not zone]
+            look, gaps = G.choose_look(arena, zone, others)
+            zone = dict(zone, look_map=args.T.pose(look), centre_map=args.T.point(zone['centre']))
+            zone_dir = log/name
+            zone_dir.mkdir()
+            print(f"\n== {name}: 관찰 위치 도면 ({look[0]*1000:.0f}, {look[1]*1000:.0f}) mm {math.degrees(look[2]):+.0f}도, "
+                  'gaps ' + ', '.join(f'{k} {v*100:.0f} cm' for k, v in gaps.items()), flush=True)
+            if not args.auto:
+                if input('Enter=진행, s=이 구역 건너뛰기, q=끝내기 > ').strip().lower() in ('s', 'q'):
+                    results[name] = dict(skipped=True)
+                    continue
+            robot.set_keepout(grid, arena, args.T, others, f'{name} 가는 중')
+            ok, text = robot.navigate(zone['look_map'], f'{name} 관찰 위치')
+            print(f'  {text}', flush=True)
+            if not ok:
+                ok, text = robot.navigate(zone['look_map'], f'{name} 관찰 위치 (다시)')
+                print(f'  {text}', flush=True)
+            mission_log(log, step='nav-zone', zone=name, ok=ok, detail=text)
+            if not ok:
+                results[name] = dict(reason='nav')
+                continue
+            record = grasp_zone(args, robot, arena, zone, zone_dir, log)
+            if record is None:
+                results[name] = dict(reason='grasp')
+                robot.move_arm(F.STOW, 3., '접힌 자세')
+                continue
+            remaining.remove(zones[name])
+            results[name] = dict(item=record['item'], **place_in_bin(args, robot, arena, record['item'], bins[record['item']],
+                                                                     remaining, zone_dir, log, room_map=nav_grid))
+        if args.return_home:
+            ok, text = robot.navigate(args.T.pose(arena['start']), '출발점')
+            print(f'  {text}', flush=True)
+    except KeyboardInterrupt:
+        print('\n중단했습니다.', flush=True)
+    except Exception as exc:     # noqa: BLE001 -- any crash still gets logged and summarised
+        import traceback
+        print(f'중단: {type(exc).__name__}: {exc}', file=sys.stderr, flush=True)
+        traceback.print_exc()
+        mission_log(log, step='error', error=f'{type(exc).__name__}: {exc}', trace=traceback.format_exc()[-2000:])
+    finally:
+        robot.close()
+    done = sum(1 for r in results.values() if r.get('complete'))
+    print(f'\n== 결과 ({(time.monotonic() - t0)/60:.1f}분): 완료 {done}/{len(order)}')
+    for name in order:
+        print(f'  {name}: {results.get(name, "시작 안 함")}')
+    mission_log(log, step='end', results=results, minutes=round((time.monotonic() - t0)/60, 1))
+    (log/'summary.json').write_text(json.dumps(results, ensure_ascii=False, indent=2))
+
+
+# ---------------------------------------------------------------- patrol
+JPEG_PARAM = 'camera.color.image_raw.compressed.jpeg_quality'
+PATROL_JPEG = 60     # 95 after a bringup restart: ~140 KB colour frames that crowd odometry off the Wi-Fi
+
+
+def scan_stop(robot, m, plan, known, refuse, out_dir, events, where):
+    """Scan pose, turn on the spot in SCAN_HEADINGS steps, one colour + depth frame each; fold what is seen into
+    `known`. Every turn is checked first against what the camera saw standing next to the robot (boxes, walls): a
+    blocked turn to the left sends the scan back round to the right. Candidates seen only in part (image edge,
+    behind the fingers) get a second look with the robot turned to them. Returns the new entries."""
+    import patrol as P
+    import precise_dock as PD
+    from PIL import Image
+    out_dir.mkdir(parents=True, exist_ok=True)
+    robot.move_arm(P.SCAN_ARM, 3., '찾기 자세 (그리퍼 위, 카메라 36도 아래)')
+    before = robot.camera_param(PD.FORMAT_PARAM, 'png')
+    new, partial = [], []
+    obstacles = np.zeros((0, 2))       # odom frame: stays put relative to the robot while it turns on the spot
+    shots = [0]
+
+    def to_odom(pose_map, pts):
+        """Points (map frame) seen at map pose pose_map, in the odom frame of the same instant."""
+        T = real_arm.planar(*robot.s['odom'][1]) @ np.linalg.inv(real_arm.planar(*pose_map))
+        q = np.c_[pts, np.zeros(len(pts)), np.ones(len(pts))] @ T.T
+        return q[:, :2]
+
+    def look(note):
+        nonlocal obstacles
+        shots[0] += 1
+        robot.spin(P.SETTLE_S)
+        for _ in range(3):
+            depth = robot.grab_depth(count=3, switch=False, steady=P.STEADY_M)
+            if robot.depth_moving < P.STEADY_FRAC:
+                break
+            robot.spin(.5)               # the arm still swings
+        rgb = robot.grab_color()
+        pose = robot.wait_map_pose(5.)
+        K = robot.s['depth_info'] or robot.s['color_info'] or REAL_K
+        T_cam = real_arm.planar(*pose) @ robot.camera_T()
+        view = P.scan_view(depth, rgb, K, T_cam, pose)
+        if len(view['obstacles']):
+            obstacles = np.concatenate([obstacles, to_odom(pose, view['obstacles'])])
+        kept, off = P.screen(view['items'], m, plan['field'], plan['floor'], refuse)
+        tag = f'view{shots[0]}'
+        Image.fromarray(rgb).save(out_dir/f'{tag}.jpg', quality=85)
+        np.savez_compressed(out_dir/f'{tag}.npz', depth=np.round(depth*1000).astype(np.uint16), rgb=rgb,
+                            K=np.array(K), T_cam=T_cam, pose=pose, q=robot.s['joints'][1],
+                            obstacles=view['obstacles'])
+        lines = []
+        for it in kept:
+            fresh = P.merge(known, [it])
+            new.extend(fresh)
+            lines.append(f"찾음 {P.label(it)} {it['dist']:.2f} m" + (f" (새 물품 #{fresh[0]['id']})" if fresh else ' (이미 본 것)'))
+        ignored = view['ignored'] + off
+        partial.extend(ig for ig in view['ignored'] if ig.get('partial'))
+        lines += [f"무시 {ig['reason']} {ig['dist']:.2f} m" for ig in ignored]
+        near = np.hypot(*(view['obstacles'] - pose[:2]).T).min() if len(view['obstacles']) else None
+        print(f"  [{where} {note}] " + ('; '.join(lines) if lines else '없음')
+              + (f"  (가장 가까운 장애물 {near:.2f} m)" if near is not None and near < .5 else ''), flush=True)
+        if robot.depth_moving >= P.STEADY_FRAC:
+            print(f'    (카메라가 덜 멈춤: 깊이 {robot.depth_moving*100:.0f} % 흔들림)', flush=True)
+        mission_log(events, step='scan', where=where, view=shots[0], note=note, pose=[round(float(v), 3) for v in pose],
+                    floor=view['level'], moving=round(robot.depth_moving, 3),
+                    items=[dict(item=it['item'], pose=it['pose'], dist=round(it['dist'], 2),
+                                xy=[round(float(v), 3) for v in it['centre']]) for it in kept],
+                    ignored=[dict(reason=ig['reason'], dist=round(ig['dist'], 2),
+                                  xy=[round(float(v), 3) for v in ig['centre']]) for ig in ignored])
+
+    def turn(angle, label):
+        """Turn on the spot unless that sweeps the robot into something seen. True if it turned."""
+        ok, gap = P.turn_clear(robot.s['odom'][1], angle, obstacles)
+        if not ok:
+            print(f'  {label} {math.degrees(angle):+.0f}도: 돌면 장애물과 {gap*100:.0f} cm까지 붙어서 돌지 않음', flush=True)
+            mission_log(events, step='turn-blocked', where=where, angle=round(math.degrees(angle)), gap=round(gap, 3))
+            return False
+        robot.turn_by(angle, label)
+        return True
+
+    n = P.SCAN_HEADINGS
+    step = math.tau/n
+    try:
+        look(f'보기 1/{n}')
+        seen, k = {0}, 0
+        while k + 1 < n and turn(step, '둘러보기 회전'):
+            k += 1
+            seen.add(k)
+            look(f'보기 {k + 1}/{n}')
+        if len(seen) < n:
+            # left is blocked: back to the first heading (already swept) and go on round to the right
+            if k == 0 or turn(-k*step, '처음 방향으로'):
+                j = 0
+                while (j - 1) % n not in seen and turn(-step, '둘러보기 회전 (오른쪽)'):
+                    j -= 1
+                    seen.add(j % n)
+                    look(f'보기 {len(seen)}/{n} (오른쪽)')
+            if len(seen) < n:
+                print(f'  장애물 때문에 {n - len(seen)}방향은 못 봤습니다', flush=True)
+        for c in P.relook_targets(partial, known):
+            pose = robot.wait_map_pose(5.)
+            K = robot.s['depth_info'] or robot.s['color_info'] or REAL_K
+            angle = G.wrap(P.relook_heading(pose, c['centre'], K) - pose[2])
+            if abs(angle) > math.radians(3.) and not turn(angle, '일부만 보인 것 다시 보기'):
+                continue
+            look(f"다시 보기 ({c['reason']} {c['dist']:.2f} m)")
+    finally:
+        if before and before != 'png':
+            robot.camera_param(PD.FORMAT_PARAM, before)
+        robot.move_arm(F.STOW, 3., '접힌 자세 (주행)')
+    return new
+
+
+def collect_item(args, robot, arena, m, plan, t, known, bins, log):
+    """Approach item t with Nav2, dock, grasp with the VLA, put it in its bin. Updates t['state']."""
+    import patrol as P
+    t['attempts'] += 1
+    item_dir = log/f"item{t['id']}-{t['attempts']}"
+    item_dir.mkdir()
+    here = robot.map_pose()
+    others = [k['centre'] for k in known if k is not t and k['state'] != 'collected']
+    poses = P.approach_poses(t, here[:2], m, plan['field'], plan['floor'], others)
+    d = args.T.inverse().point(t['centre'])
+    print(f"\n== 물품 #{t['id']}: {P.label(t)}, 지도 ({t['centre'][0]:+.2f}, {t['centre'][1]:+.2f}) m = 도면 "
+          f"({d[0]*1000:.0f}, {d[1]*1000:.0f}) mm, {t['seen']}번 봄, 시도 {t['attempts']}/{P.MAX_ATTEMPTS}", flush=True)
+    if not poses:
+        t['state'] = 'unreachable'
+        print('  다가갈 자리가 없습니다 (벽, 수거함, 다른 물품에 막힘). 건너뜁니다.', flush=True)
+        mission_log(log, step='approach', id=t['id'], ok=False, reason='no pose')
+        return
+    if not args.auto:
+        answer = input('Enter=집으러 가기, s=이 물품 건너뛰기, q=끝내기 > ').strip().lower()
+        if answer == 'q':
+            raise KeyboardInterrupt
+        if answer == 's':
+            t['state'] = 'skipped'
+            return
+    ok, text, pose = False, '', None
+    for pose, gap in poses[:2]:
+        ok, text = robot.navigate(pose, f"물품 #{t['id']} 접근 (물품이 범퍼 {P.APPROACH_GAP*100:.0f} cm 앞, "
+                                        f"여유 {gap*100:.0f} cm)")
+        print(f'  {text}', flush=True)
+        if ok:
+            break
+    mission_log(log, step='approach', id=t['id'], ok=ok, detail=text, pose=pose)
+    if not ok:
+        t['state'] = 'failed' if t['attempts'] >= P.MAX_ATTEMPTS else 'pending'
+        return
+    record = grasp_at(args, robot, arena, t['centre'], pose, f"item{t['id']}", item_dir, log,
+                      refuse=lambda seen: P.bin_refusal(arena, args.bins_drawing, seen))
+    if record is None:
+        t['state'] = 'failed' if t['attempts'] >= P.MAX_ATTEMPTS else 'pending'
+        robot.move_arm(F.STOW, 3., '접힌 자세')
+        return
+    t['state'] = 'collected'
+    grip = robot.map_from_odom(record['grip_xy']) if record.get('grip_xy') is not None else t['centre']
+    for k in known:      # the same item seen twice, a little apart
+        if k is not t and k['state'] == 'pending' and np.linalg.norm(k['centre'] - grip) < P.MERGE_RADIUS:
+            k['state'] = 'collected'
+    t['result'] = dict(item=record['item'], **place_in_bin(args, robot, arena, record['item'], bins[record['item']], [],
+                                                            item_dir, log, room_map=m))
+
+
+def cmd_patrol(args):
+    import patrol as P
+    arena = G.load_arena(args.arena)
+    args.T, meta = load_frame(args.frame)
+    map_yaml = args.map or (BINS_MAP if BINS_MAP.exists() else Path(meta['map']))
+    m = G.load_map(map_yaml)
+    start = args.T.pose(arena['start'])
+    log = args.log or RUNS/('patrol-' + datetime.now().strftime('%m%d-%H%M%S'))
+    log.mkdir(parents=True, exist_ok=False)
+    plan = P.plan_stops(m, start[:2], avoid=[args.T.point(z['centre']) for z in arena['zones']])
+    P.draw_patrol(m, plan, log/'patrol-plan.png', start=start)
+    print(f"기록: {log}\n지도: {map_yaml}\n정지점 {len(plan['stops'])}곳 (1 = 출발점), 바닥의 {plan['coverage']*100:.0f} %를 봄 "
+          f"(정지점에서 {P.VIEW_NEAR:.2f}-{P.VIEW_FAR:.2f} m, {P.SCAN_HEADINGS}방향): {log/'patrol-plan.png'}", flush=True)
+    for k, s_ in enumerate(plan['stops']):
+        d = args.T.inverse().point(s_)
+        print(f'  {k + 1}: 지도 ({s_[0]:+.2f}, {s_[1]:+.2f}) m = 도면 ({d[0]*1000:.0f}, {d[1]*1000:.0f}) mm', flush=True)
+    if args.plan_only:
+        return
+    if not args.look_only:
+        args.checkpoint = args.checkpoint or CKPT[args.student]
+        if not args.checkpoint.exists():
+            raise SystemExit(f'체크포인트 없음: {args.checkpoint}')
+    mission_log(log, step='start', mode='patrol', student=args.student, checkpoint=str(args.checkpoint),
+                stops=[s_.tolist() for s_ in plan['stops']], coverage=plan['coverage'], frame=meta, map=str(map_yaml))
+    robot = Robot(args)
+    known = []
+    t0 = time.monotonic()
+    try:
+        robot.wait_data()
+        if args.initial_pose:
+            robot.set_initial_pose(start)
+            robot.spin(2.)
+        pose = robot.wait_map_pose()
+        print(f'현재 지도 위치 ({pose[0]:+.2f}, {pose[1]:+.2f}) m {math.degrees(pose[2]):+.0f}도 / 출발점과 '
+              f'{np.linalg.norm(pose[:2] - start[:2])*100:.0f} cm', flush=True)
+        # No virtual obstacles in the patrol (user, 18:40): if Nav2 runs with zones:=true, empty its zone mask.
+        robot.load_mask(P.write_item_keepout(m, [], KEEPOUT), 'Nav2 가상 장애물 모두 지움')
+        robot.open_gripper()
+        try:
+            robot.camera_param(JPEG_PARAM, PATROL_JPEG)
+        except Exception as exc:     # noqa: BLE001 -- the patrol still works, just slower over Wi-Fi
+            print(f'  카메라 jpeg_quality를 {PATROL_JPEG}로 못 바꿈: {exc}', flush=True)
+        robot.move_arm(F.STOW, 3., '접힌 자세 (주행)')
+        if args.survey:
+            print('\n== 수거함 확인: 태그로 수거함 위치와 종류를 찾습니다', flush=True)
+            bins = survey_bins(args, robot, arena, [], log)
+        else:
+            bins = {b['item']: dict(pose=(*args.T.point(b['centre']), G.wrap(b['opening'] + args.T.theta)),
+                                    source='drawing') for b in arena['bins']}
+        Ti = args.T.inverse()
+        args.bins_drawing = [dict(b, centre=Ti.point(bins[b['item']]['pose'][:2]),
+                                  opening=G.wrap(bins[b['item']]['pose'][2] - args.T.theta)) for b in arena['bins']]
+        refuse = lambda xy: P.bin_refusal(arena, args.bins_drawing, Ti.point(xy))   # noqa: E731
+        for rnd in range(1, args.rounds + 1):
+            found = 0
+            for k, stop in enumerate(plan['stops']):
+                where = f'{rnd}바퀴 정지점 {k + 1}/{len(plan["stops"])}'
+                on_floor = [t['centre'] for t in known if t['state'] != 'collected']
+                spot = P.shift_stop(stop, on_floor, plan)
+                if spot is None:
+                    print(f'\n== {where}: 근처에 물품이 있어 설 자리가 없습니다. 건너뜁니다.', flush=True)
+                    continue
+                print(f'\n== {where}', flush=True)
+                here = robot.map_pose()
+                if np.linalg.norm(here[:2] - spot) > .15:
+                    # The scan turns all the way round, so the heading on arrival does not matter (user, 18:40): face
+                    # the way the robot drives there, and take any Nav2 success within STOP_TOL as arrived.
+                    goal = (float(spot[0]), float(spot[1]), math.atan2(spot[1] - here[1], spot[0] - here[0]))
+                    ok, text = robot.navigate(goal, f'정지점 {k + 1}', tolerance=(P.STOP_TOL, math.pi))
+                    print(f'  {text}', flush=True)
+                    if not ok:
+                        here = robot.map_pose()
+                        goal = (*goal[:2], math.atan2(spot[1] - here[1], spot[0] - here[0]))
+                        ok, text = robot.navigate(goal, f'정지점 {k + 1} (다시)', tolerance=(P.STOP_TOL, math.pi))
+                        print(f'  {text}', flush=True)
+                    mission_log(log, step='nav-stop', where=where, ok=ok, detail=text)
+                    if not ok:
+                        continue
+                new = scan_stop(robot, m, plan, known, refuse, log/f'r{rnd}-stop{k + 1}', log, where)
+                found += len(new)
+                while True:
+                    pending = [t for t in known if t['state'] == 'pending']
+                    if not pending:
+                        break
+                    here = robot.map_pose()
+                    t = min(pending, key=lambda e: np.linalg.norm(e['centre'] - here[:2]))
+                    if args.look_only:
+                        t['state'] = 'seen'
+                        continue
+                    collect_item(args, robot, arena, m, plan, t, known, bins, log)
+                P.draw_patrol(m, plan, log/'patrol-map.png', start=start, known=known)
+            if not found:
+                print(f'\n{rnd}바퀴 동안 새 물품이 없어 순찰을 마칩니다.', flush=True)
+                break
+        if args.return_home:
+            ok, text = robot.navigate(start, '출발점')
+            print(f'  {text}', flush=True)
+    except KeyboardInterrupt:
+        print('\n중단했습니다.', flush=True)
+    except Exception as exc:     # noqa: BLE001 -- any crash still gets logged and summarised
+        import traceback
+        print(f'중단: {type(exc).__name__}: {exc}', file=sys.stderr, flush=True)
+        traceback.print_exc()
+        mission_log(log, step='error', error=f'{type(exc).__name__}: {exc}', trace=traceback.format_exc()[-2000:])
+    finally:
+        robot.close()
+    P.draw_patrol(m, plan, log/'patrol-map.png', start=start, known=known)
+    rows = [P.summary(k) for k in known]
+    done = sum(1 for r in rows if (r['result'] or {}).get('complete'))
+    states = {'collected': '수거함에 넣음', 'pending': '남음', 'failed': '실패', 'unreachable': '다가갈 수 없음',
+              'skipped': '건너뜀', 'seen': '찾기만 함'}
+    print(f"\n== 결과 ({(time.monotonic() - t0)/60:.1f}분): 찾은 물품 {len(rows)}개, 수거 완료 {done}개  "
+          f"(지도 {log/'patrol-map.png'})")
+    for r in rows:
+        print(f"  #{r['id']} {I_KOREAN(r['item'])} {'누움' if r['pose'] == 'lying' else '세움'} "
+              f"({r['centre'][0]:+.2f}, {r['centre'][1]:+.2f}) m: {states.get(r['state'], r['state'])}"
+              + (f" {r['result']}" if r['result'] else ''))
+    mission_log(log, step='end', items=rows, minutes=round((time.monotonic() - t0)/60, 1))
+    (log/'summary.json').write_text(json.dumps(rows, ensure_ascii=False, indent=2))
+
+
+def I_KOREAN(item):
+    import item_identity as I
+    return I.KOREAN.get(item, item)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('--arena', type=Path, default=G.ARENA_FILE)
+    p.add_argument('--frame', type=Path, default=FRAME_FILE, help='drawing -> map transform (calibrate writes it)')
+    sub = p.add_subparsers(dest='command', required=True)
+    c = sub.add_parser('calibrate', help='robot on the start mark, Nav2 + rough initial pose: fit drawing -> map')
+    c.add_argument('--map', type=Path, default=BASE_MAP, help='the walls-only SLAM map the fit is made against')
+    c.add_argument('--bins-map', type=lambda v: Path(v) if v else None, default=BINS_MAP,
+                   help='also write this copy of --map with the bins drawn in (empty string: skip)')
+    ab = sub.add_parser('add-bins', help='draw the three bins into a copy of the map (fixed positions from the drawing)')
+    ab.add_argument('--map', type=Path, default=BASE_MAP)
+    ab.add_argument('--out', type=Path, default=BINS_MAP)
+    ab.add_argument('--candidate', type=int, default=None,
+                    help='no calibrate yet: place them with the k-th wall-only fit (preview only; may be 180 deg off)')
+    ab.add_argument('--preview', type=Path, default=None, help='PNG of the result')
+    ab.add_argument('--save-frame', action='store_true', help='with --candidate: also save that fit as the frame file')
+    pl = sub.add_parser('plan', help='offline: print and draw the goals on the map')
+    pl.add_argument('--map', type=Path, default=None)
+    pl.add_argument('--candidate', type=int, default=None, help='no calibrate yet: use the k-th wall-only fit')
+    pl.add_argument('--zones', nargs='+')
+    pl.add_argument('--out', type=Path, default=RUNS/'mission-plan.png')
+    r = sub.add_parser('run', help='the mission')
+    r.add_argument('--student', choices=['v8', 'v9'], default='v9',
+                   help='v9 (default): precise_dock stops 20 cm short (item ~35 cm ahead), the VLA drives in and '
+                        'grasps (real 2026-12-07: 5/10 lifted); v8: precise_dock to the grasp pose, then the VLA '
+                        'grasps (real 2026-12-06: 9/13)')
+    r.add_argument('--no-survey', dest='survey', action='store_false',
+                   help='skip the tag survey of the bins and use the drawing positions')
+    r.add_argument('--checkpoint', type=Path)
+    r.add_argument('--zones', nargs='+', help='zone names in visiting order (default: arena file order)')
+    r.add_argument('--auto', action='store_true', help='do not wait for Enter before each zone')
+    r.add_argument('--ask-hold', action='store_true', help='ask whether the item is held instead of trusting the gripper')
+    r.add_argument('--no-initial-pose', dest='initial_pose', action='store_false',
+                   help='do not publish the start pose to AMCL (robot not on the start mark)')
+    r.add_argument('--return-home', action='store_true')
+    r.add_argument('--joint-speed', type=float, default=.6)
+    r.add_argument('--log', type=Path)
+    pa = sub.add_parser('patrol', help='look round at a few stops over the map, collect every item found into its bin')
+    pa.add_argument('--student', choices=['v8', 'v9'], default='v9')
+    pa.add_argument('--checkpoint', type=Path)
+    pa.add_argument('--survey', action='store_true', help='find the bins by their tags first (default: drawing positions)')
+    pa.add_argument('--map', type=Path, default=None, help='map Nav2 runs on (default: the bins map)')
+    pa.add_argument('--rounds', type=int, default=2, help='patrol rounds; ends early after a round with nothing new')
+    pa.add_argument('--auto', action='store_true', help='do not wait for Enter before each item')
+    pa.add_argument('--look-only', action='store_true', help='only look round and report the items (no grasping)')
+    pa.add_argument('--plan-only', action='store_true', help='offline: compute and draw the stops, no robot')
+    pa.add_argument('--ask-hold', action='store_true', help='ask whether the item is held instead of trusting the gripper')
+    pa.add_argument('--no-initial-pose', dest='initial_pose', action='store_false',
+                    help='do not publish the start pose to AMCL (robot not on the start mark)')
+    pa.add_argument('--return-home', action='store_true')
+    pa.add_argument('--joint-speed', type=float, default=.6)
+    pa.add_argument('--log', type=Path)
+    args = p.parse_args()
+    {'calibrate': cmd_calibrate, 'add-bins': cmd_add_bins, 'plan': cmd_plan, 'run': cmd_run,
+     'patrol': cmd_patrol}[args.command](args)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,157 @@
+"""v10 drive-in pieces for sim/project3_teacher.py, kept free of Isaac so they can be tested alone
+(sim/test_approach_v10.py). User asked for these on 2026-12-07 ("네, 시작해"): no reversing / re-approach behaviour.
+
+CarpetBase   the real base on carpet, as measured on the v9 real runs: it does not break away below a few mm/s
+             (v9-real-1207-095845: 2-3 mm/s and 0.01 rad/s left it standing, 7.7 mm/s moved it) and follows its
+             commands about 0.5 s late (first-order lag, -143645). Commands first go through real_arm.BaseDeadband,
+             the code that runs around the student on the real robot, so the sim sees what the real base gets.
+             Per trial: breakaway speeds, lag, gain error and delay are drawn.
+drive_goal   the teacher's twist. Upright items: face the grasp point, drive to the grasp reach (as v9). Lying items:
+             pure pursuit of the item axis line up to the docking pose, so a start up to 45 deg off still ends with
+             the arm along the item (v9 only faced the grasp point; the real v9 then came at an oblique lying PET and
+             went for its thin neck). Forward speed is gated by the heading error, so large errors are turned in
+             place first. (A polar pose controller swung past the item from close lateral starts.)
+place_near   two-item scenes: put a second item 5-20 cm from the first, beside, behind or in front of it as seen
+             from the first item's docking heading.
+"""
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'learning'))
+import floor_grasp as F                # noqa: E402
+from real_arm import BaseDeadband      # noqa: E402
+
+V_MAX, W_MAX = .08, .5                 # base twist limits used by the teacher and the student tests
+ACCEL = np.array([.25, 2.])            # m/s^2, rad/s^2 (teacher command ramp)
+
+
+def wrap(a):
+    return (a + math.pi) % math.tau - math.pi
+
+
+class CarpetBase:
+    """Executed twist of the real base for a commanded one (call once per physics frame)."""
+
+    def __init__(self, rng, dt, gain=.2, delay=.15, stick=((.004, .008), (.012, .03)), tau=(.25, .45),
+                 deadband=True):
+        self.dt = dt
+        self.gain = rng.uniform(1 - gain, 1 + gain, 2) if gain else np.ones(2)
+        self.queue = [np.zeros(2)]*int(round(rng.uniform(0, delay)/dt)) if delay else []
+        self.stick = np.array([rng.uniform(*stick[0]), rng.uniform(*stick[1])])
+        self.tau = float(rng.uniform(*tau))
+        self.v = np.zeros(2)
+        self.guard = BaseDeadband() if deadband else None
+        self.sent = np.zeros(2)
+
+    def info(self):
+        return dict(actuation_gain=self.gain.tolist(), actuation_delay_s=len(self.queue)*self.dt,
+                    breakaway=self.stick.tolist(), lag_s=self.tau, deadband_code=self.guard is not None)
+
+    def step(self, command):
+        command = np.clip(np.asarray(command, float), [-V_MAX, -W_MAX], [V_MAX, W_MAX])
+        # The code on the real robot sees the odometry (the base's own speed) and the student's command.
+        self.sent = self.guard.step(command, self.v, self.dt)[0] if self.guard is not None else command
+        self.queue.append(self.sent*self.gain)
+        target = self.queue.pop(0)
+        # Static friction: a base at rest does not start below its breakaway speed.
+        target = np.where((np.abs(self.v) < 1e-4) & (np.abs(target) < self.stick), 0., target)
+        self.v = self.v + (target - self.v)*(1 - math.exp(-self.dt/self.tau))
+        self.v = np.where((np.abs(target) < 1e-9) & (np.abs(self.v) < self.stick/4), 0., self.v)
+        return self.v.copy()
+
+
+def joint1(xy, h):
+    return np.asarray(xy, float) + F.JOINT1_X*np.array([math.cos(h), math.sin(h)])
+
+
+def errors(xy, h, grip_xy, reach, axis=None):
+    """(reach error m, bearing rad, misalignment rad or None) of the arm (joint1) to the grasp point."""
+    to = np.asarray(grip_xy) - joint1(xy, h)
+    bearing = wrap(math.atan2(to[1], to[0]) - h)
+    mis = None
+    if axis is not None:
+        a = math.atan2(axis[1], axis[0])
+        mis = min(abs(wrap(a - math.atan2(to[1], to[0]))), abs(wrap(a + math.pi - math.atan2(to[1], to[0]))))
+    return float(np.linalg.norm(to)) - reach, bearing, mis
+
+
+def goal_heading(h, axis):
+    """Docking heading along the item axis closest to the current heading (either end)."""
+    a = math.atan2(axis[1], axis[0])
+    return a if abs(wrap(a - h)) <= math.pi/2 else wrap(a + math.pi)
+
+
+def drive_goal(xy, h, grip_xy, reach, axis=None, lookahead=.15):
+    """Teacher twist (before the acceleration ramp). xy, h: base_link (wheel axle centre) and heading."""
+    err, bearing, _ = errors(xy, h, grip_xy, reach)
+    if axis is None:
+        return np.array([np.clip(.8*err, -.04, V_MAX)*max(0., 1 - abs(bearing)/.35), np.clip(1.5*bearing, -W_MAX, W_MAX)])
+    # Lying: pure pursuit of the axis line. The docking pose has joint1 `reach` short of the grasp point on the item
+    # axis and the base on the same line; a carrot `lookahead` ahead of the base along that line (never past the
+    # docking point) pulls the base onto the line and its heading along it.
+    th = goal_heading(h, axis)
+    u = np.array([math.cos(th), math.sin(th)])
+    dock = np.asarray(grip_xy) - (reach + F.JOINT1_X)*u          # base_link at the docking pose
+    s_b = float((np.asarray(xy) - dock) @ u)                     # <0: still short of the docking pose
+    carrot = dock + min(0., s_b + lookahead)*u
+    to = carrot - np.asarray(xy)
+    bc = wrap(math.atan2(to[1], to[0]) - h) if np.linalg.norm(to) > 1e-4 else wrap(th - h)
+    v = np.clip(.8*(-s_b), 0., V_MAX)*max(0., 1 - abs(bc)/.6)
+    w = np.clip(2.*bc, -W_MAX, W_MAX)
+    if -s_b < .004:                                              # at the docking distance: square up to the axis
+        v, w = 0., np.clip(2.*wrap(th - h), -W_MAX, W_MAX)
+    return np.array([v, w])
+
+
+def drive(xy, h, grip_xy, reach, base, axis=None, tol=(.006, math.radians(2.5)), mis_tol=math.radians(5.),
+          seconds=14., on_step=None):
+    """Kinematic drive-in with the carpet base. Returns a dict with the path and the arrival errors.
+    on_step(xy, h, command, executed) is called every frame (the teacher moves the pinned base and records)."""
+    dt = base.dt
+    cmd = np.zeros(2)
+    stopping, still, reversed_m = False, 0, 0.
+    xy = np.asarray(xy, float).copy()
+    for i in range(int(seconds/dt)):
+        err, bearing, mis = errors(xy, h, grip_xy, reach, axis)
+        goal = drive_goal(xy, h, grip_xy, reach, axis)
+        if not stopping and abs(err) < tol[0] and abs(bearing) < tol[1] and (mis is None or mis < mis_tol):
+            stopping = True
+        if stopping:
+            goal[:] = 0.
+        cmd = cmd + np.clip(goal - cmd, -ACCEL*dt, ACCEL*dt)
+        ex = base.step(cmd)
+        h += ex[1]*dt
+        xy = xy + ex[0]*dt*np.array([math.cos(h), math.sin(h)])
+        reversed_m += max(0., -ex[0])*dt
+        if on_step is not None:
+            on_step(xy, h, cmd, ex)
+        still = still + 1 if stopping and np.abs(cmd).max() < 1e-3 and np.abs(ex).max() < 1e-3 else 0
+        if still >= .3/dt:
+            break
+    err, bearing, mis = errors(xy, h, grip_xy, reach, axis)
+    return dict(xy=xy, h=h, seconds=(i + 1)*dt, converged=still >= .3/dt, reach_error_m=err,
+                bearing_deg=math.degrees(bearing), misalign_deg=None if mis is None else math.degrees(mis),
+                reversed_m=reversed_m)
+
+
+def place_near(rng, anchor_xy, heading, other_radius, anchor_radius, gap=(.05, .20), kinds=None):
+    """Centre for a second item near an anchor item: (xy, arrangement, gap). heading: the anchor's docking heading.
+    Beside (60 %), behind (25 %) or in front (15 %) as seen from the robot, `gap` m between the outlines
+    (kinds: only these arrangements, equally likely)."""
+    u = np.array([math.cos(heading), math.sin(heading)]); n = np.array([-u[1], u[0]])
+    if kinds:
+        kind = kinds[int(rng.integers(len(kinds)))]
+    else:
+        kind = ['beside', 'behind', 'front'][int(rng.choice(3, p=[.6, .25, .15]))]
+    gap = float(rng.uniform(*gap))
+    d = anchor_radius + other_radius + gap
+    if kind == 'beside':
+        off = float(rng.choice([-1., 1.]))*d*n + float(rng.uniform(-.04, .04))*u
+    elif kind == 'behind':
+        off = d*u + float(rng.uniform(-.05, .05))*n
+    else:
+        off = -d*u + float(rng.uniform(-.05, .05))*n
+    return np.asarray(anchor_xy, float) + off, kind, gap

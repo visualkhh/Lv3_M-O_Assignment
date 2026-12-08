@@ -1,0 +1,5 @@
+stamp:
+  sec: 0
+  nanosec: 166666667
+frame_id: pi_camera_optical_frame
+---

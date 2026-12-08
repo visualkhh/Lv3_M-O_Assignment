@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project 3 복습 노트 — 2026-12-04</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1f2328; --muted: #5f6670; --line: #e3e0d8; --card: #ffffff;
+    --accent: #b4532a; --ok: #1f7a4d; --bad: #b42a2a; --warn: #a86a00; --code: #f3f1ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #17181a; --fg: #e8e6e1; --muted: #a0a39f; --line: #2f3236; --card: #1e2023;
+            --accent: #e08a5c; --ok: #5cc28f; --bad: #ec7b7b; --warn: #e3b04b; --code: #25282c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 16px/1.7 "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", system-ui, sans-serif; }
+  .wrap { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; max-width: 1180px; margin: 0 auto; padding: 32px 24px 80px; }
+  nav { position: sticky; top: 24px; align-self: start; font-size: 14px; }
+  nav b { display: block; margin-bottom: 8px; color: var(--muted); font-weight: 600; }
+  nav a { display: block; padding: 3px 0; color: var(--fg); text-decoration: none; border-left: 2px solid transparent; padding-left: 10px; }
+  nav a:hover { border-left-color: var(--accent); color: var(--accent); }
+  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } nav { position: static; } }
+  h1 { font-size: 30px; line-height: 1.3; margin: 0 0 6px; }
+  h2 { font-size: 22px; margin: 56px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 17px; margin: 28px 0 8px; }
+  p { margin: 8px 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  code { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: 13.5px; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code); padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; line-height: 1.55; border: 1px solid var(--line); }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 16px; font-size: 14.5px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 16px 0 8px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .card .v { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .card .k { font-size: 13px; color: var(--muted); }
+  .box { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 16px; margin: 14px 0; }
+  .box.ok { border-left-color: var(--ok); } .box.bad { border-left-color: var(--bad); } .box.warn { border-left-color: var(--warn); }
+  .box b.t { display: block; margin-bottom: 2px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 0 7px; border-radius: 10px; border: 1px solid currentColor; margin-right: 4px; }
+  .tag.ok { color: var(--ok); } .tag.bad { color: var(--bad); } .tag.warn { color: var(--warn); }
+  ol.time { list-style: none; padding: 0; margin: 12px 0; }
+  ol.time li { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 5px 0; border-bottom: 1px dashed var(--line); }
+  ol.time li span { color: var(--accent); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0; font-size: 14px; }
+  .flow div { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+  .flow i { color: var(--muted); font-style: normal; }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 8px 0; }
+  details summary { cursor: pointer; font-weight: 600; }
+  details[open] summary { margin-bottom: 6px; }
+  ul { padding-left: 22px; } li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <b>목차</b>
+  <a href="#summary">0. 오늘 한눈에</a>
+  <a href="#v6">1. v6 진단 → v7 설계</a>
+  <a href="#dock">2. 정밀 도킹</a>
+  <a href="#teacher">3. 실물 teacher 잡기 · 비교</a>
+  <a href="#identity">4. 물체 판별 트러블슈팅</a>
+  <a href="#gripper">5. 그리퍼 과부하 사건</a>
+  <a href="#bias">6. 옆으로 쏠리는 접근</a>
+  <a href="#sag">7. 팔 처짐: 실물 vs 시뮬</a>
+  <a href="#numbers">8. 핵심 숫자</a>
+  <a href="#commands">9. 명령어 모음</a>
+  <a href="#open">10. 남은 문제 · 내일</a>
+  <a href="#lessons">11. 교훈 · 복습 질문</a>
+</nav>
+
+<main>
+<h1>Project 3 복습 노트 — 2026-12-04</h1>
+<p class="sub">Waffle R6 + 손목 D435, 바닥 재활용품 집기. v6 실패 원인 분석부터 실물 정밀 도킹, 물체 판별, 그리퍼 과부하, 옆쏠림 보정, v7 재학습 시작까지.</p>
+
+<!-- ================================================================ -->
+<h2 id="summary">0. 오늘 한눈에</h2>
+<div class="cards">
+  <div class="card"><div class="v">~25 → 2–3 mm</div><div class="k">잡을 때 옆 오차 (보정 후)</div></div>
+  <div class="card"><div class="v">13 / 13</div><div class="k">실물 로그 물체 판별 정답</div></div>
+  <div class="card"><div class="v">1.88 → 0.3 A</div><div class="k">그리퍼 쥐는 전류 (소프트 조절 후)</div></div>
+  <div class="card"><div class="v">92 %</div><div class="k">v7 교사 성공률 (253 / 275, 23:20 기준)</div></div>
+</div>
+
+<h3>타임라인</h3>
+<ol class="time">
+  <li><span>03:43</span><div>v6 결과: 교사 917개 시연, 학생 시뮬 33/60, 손상품 11/30. 학생은 물체 위치를 거의 무시.</div></li>
+  <li><span>오전</span><div>실물 v6 테스트: 물체가 어디 있든 팔이 똑같이 내려감. <code>feature_probe.py</code>로 원인 확인.</div></li>
+  <li><span>오후</span><div>팔 처짐 측정 (<code>tools/measure_sag.py</code>), 팔 높이 보정 (<code>tools/calibrate_arm.py</code>).</div></li>
+  <li><span>20:33</span><div><code>precise_dock.py</code> 첫 실물 도킹 (주스 종이팩).</div></li>
+  <li><span>21:00</span><div><code>teacher_grasp.py --execute</code>: VLM 없이 규칙 기반으로 첫 실물 잡기 성공.</div></li>
+  <li><span>21:05</span><div><code>compare_grasp.py</code>로 v6 vs teacher 비교 → v6는 "세워진"이라고 해도 누운 잡기를 함. "깡통" 판정.</div></li>
+  <li><span>21:40</span><div>v7 파이프라인 시작 (DART 노이즈, 모드 분류기, 문장 바꿔쓰기, 인식 기반 도킹).</div></li>
+  <li><span>22:00</span><div>물체 판별(크기 + 색) 실물 튜닝: 손가락 그림자, 옅은 초록, 넓은 탐색.</div></li>
+  <li><span>22:10–22:45</span><div>그리퍼 과부하로 3번 사망 → Pi 드라이버 수정 → 1.88 A 확인 → 소프트웨어 전류 조절(GripGuard).</div></li>
+  <li><span>23:00–23:20</span><div>옆쏠림 분석: 카메라 yaw 1.5° + 카펫 주행 쏠림 .08 보정 → 2–3 mm.</div></li>
+</ol>
+
+<!-- ================================================================ -->
+<h2 id="v6">1. v6 진단 → v7 설계</h2>
+<h3>v6가 왜 "깡통"이었나</h3>
+<table>
+  <tr><th>증상</th><th>확인한 방법</th><th>원인</th></tr>
+  <tr><td>물체 위치와 상관없이 같은 동작</td><td>손목 이미지를 바꿔도(물체 이동, 없음, 검은 화면) 1초 뒤 관절 목표가 거의 안 변함</td><td>교사 데이터의 <b>ready 단계에서 이미 joint1이 돌아감</b> → 학생은 이미지 대신 현재 joint1 상태를 베낌 (상관 1.00)</td></tr>
+  <tr><td>"세워진 종이팩"에 누운 잡기</td><td><code>compare_grasp.py</code>: 손목 49° / z 25 mm (누운 PET 계획과 비슷)</td><td>v6 지시문에 "서있는/세워진"이 사실상 없었음. 세움/누움 동작이 섞여 평균화됨</td></tr>
+  <tr><td>이미지 특징에 방향 정보가 적음</td><td>선형 probe: 마지막 토큰 R² 0.19 (세움 .38, 누움 .10), joint1 상태 누설 .99</td><td>ready 자세에서 누운 물체의 잡을 지점이 화면 아래로 벗어남 (v ≈ 595 px)</td></tr>
+</table>
+
+<h3>v7에서 바꾼 것</h3>
+<table>
+  <tr><th>변경</th><th>옵션</th><th>노리는 효과</th></tr>
+  <tr><td>DART 노이즈</td><td><code>--dart-noise .04</code></td><td>실행 명령에만 OU 노이즈(라벨은 깨끗) → 경로 밖 상태와 복귀 방법을 학습 (2–6° 벗어남 확인)</td></tr>
+  <tr><td>잡기 모드 분류기</td><td><code>--modes</code></td><td>물체 3종 × 자세 2 = 6가지 분류, one-hot을 chunk head 입력으로 → 세움/누움 섞임 방지</td></tr>
+  <tr><td>문장 바꿔쓰기 + 사진 증강</td><td><code>--variants 3</code></td><td>시연 1개를 3번 인코딩(2개는 다른 표현 + 밝기/색 변화)</td></tr>
+  <tr><td>인식 기반 도킹</td><td><code>--dock-perception --arrive-noise .03 6 --motion-noise .01 1.5</code></td><td>실물 <code>precise_dock</code>처럼 시뮬도 카메라로 보고 도킹 (잔여 오차 1–2 cm)</td></tr>
+  <tr><td>시뮬 물체 외형</td><td>scene <code>project3_fixed_v6_fine</code></td><td>캔 코카콜라 빨강(반 이상 찌그러짐 가능), PET 빨간 뚜껑+파란 라벨/무라벨, 종이팩 노랑-갈색·초록-흰색(2–30% 찌그러짐)</td></tr>
+</table>
+
+<!-- ================================================================ -->
+<h2 id="dock">2. 정밀 도킹 (<code>learning/precise_dock.py</code>)</h2>
+<div class="flow">
+  <div>look0<br><small>물체 30–40 cm 앞</small></div><i>→</i>
+  <div>물체 판별<br><small>크기 + 색</small></div><i>→</i>
+  <div>조각이면 12 cm 후진 후 다시 보기</div><i>→</i>
+  <div>도킹 지점까지 주행<br><small>쏠림 보정</small></div><i>→</i>
+  <div>verify 보기</div><i>→</i>
+  <div><code>docked</code> 기록</div>
+</div>
+<h3>실물에서 배운 것</h3>
+<ul>
+  <li><b>제자리 회전은 오도메트리가 모르게 위치를 바꾼다</b> (카펫). 작은 "돌고-가고-돌기" 보정은 실패 → 3 cm 미만은 직진만, 0.15 rad 미만 방향 오차는 주행 중 조향.</li>
+  <li>look0는 물체가 범퍼 앞 30–40 cm일 때 시작 (OBSERVE 자세에서 바닥 20–77 cm가 보임). 도킹 위치(15 cm)에서 다시 돌리면 손가락 가장자리 깊이 점을 물체로 착각.</li>
+  <li>손목 D435는 팔 축보다 32 mm 왼쪽 → 가운데 물체가 화면 중앙보다 오른쪽에 보인다.</li>
+  <li>verify를 10 cm만 물러서 보면 손가락이 물체를 가림 → <code>VERIFY_BACK = 0.20</code> m.</li>
+  <li>얇은 것(&lt;12 mm), 점 100개 미만, 22 mm 미만 높이 후보는 버림 (벽을 물체로 찾은 적 있음).</li>
+</ul>
+
+<!-- ================================================================ -->
+<h2 id="teacher">3. 실물 teacher 잡기와 비교</h2>
+<p><code>learning/teacher_grasp.py</code>: 시뮬의 <code>floor_grasp.stages</code>를 실물 팔에서 그대로 재생. 도킹 잔여 오차는 joint1과 reach가 흡수. 단계마다 2.5배 느리게, 도착/정지를 기다림.</p>
+<div class="box ok"><b class="t">왜 중요한가</b>교사 동작이 실물에서 되면 → 실패는 "도킹/보정 문제"가 아니라 "학생 모델 문제"로 분리된다. 21:00 첫 실물 규칙 기반 잡기 성공 (세운 종이팩, 닫을 때 r/z 301/75 vs 목표 302/74 mm).</div>
+<p><code>learning/compare_grasp.py</code>: 학생 trace와 같은 도킹의 teacher 계획/실행을 비교. "모델이 틀린 곳을 요청했나(요청 오차)" vs "팔이 못 따라갔나(추종 오차)"를 20 mm 기준으로 판정.</p>
+<table>
+  <tr><th>v6 실물 (세워진 종이팩)</th><th class="num">요청 r / z</th><th class="num">손목</th><th>판정</th></tr>
+  <tr><td>teacher 계획 (세움)</td><td class="num">300 / 75 mm</td><td class="num">26°</td><td>—</td></tr>
+  <tr><td>v6 요청</td><td class="num">264–278 / 24–39 mm</td><td class="num">45–52°</td><td>모델 오차 59 mm, 팔 추종 6–18 mm → <b>모델 문제</b></td></tr>
+</table>
+
+<!-- ================================================================ -->
+<h2 id="identity">4. 물체 판별 트러블슈팅 (<code>learning/item_identity.py</code>)</h2>
+<p>크기 프로토타입(세움 높이, 누움 길이×높이) × HSV 색 비율 → 3종 확률. <code>sure</code>가 아니면 사람에게 묻는다. 결과는 잡기 계획과 학생 지시문(학습 때 표현)이 된다.</p>
+
+<h3>사건별 정리</h3>
+<details open><summary><span class="tag bad">버그</span> 누운 초록 종이팩을 캔으로 판별 + IndexError</summary>
+  <ul>
+    <li><b>원인 1 — 손가락 스테레오 그림자</b>: 가까운 그리퍼 손가락 왼쪽에 폭 ~200 px 깊이 없는 띠가 생김. 32 cm 앞 누운 종이팩이 32×18 mm 조각으로만 보임 → 크기가 캔에 가까움.</li>
+    <li><b>원인 2 — 옅은 초록</b>: 실물 초록-흰 종이팩은 hue 71–114, 채도 .14–.31로 옅어서 "회색"으로 읽힘 → PET 쪽 점수.</li>
+    <li><b>원인 3 — IndexError</b>: 후보 제거 루프에서 <code>pts</code>만 거르고 <code>pixels</code>는 안 거름 → 불리언 인덱스 길이 불일치.</li>
+    <li><b>해결</b>: <code>partial()</code> (크기 적합도 &lt; .05 또는 누운 폭 &lt; 25 mm) → 조각이면 12 cm 후진해 다시 보기(최대 2회). <code>pale_green</code> 색 클래스 추가. <code>pts, pixels = pts[far], pixels[far]</code>.</li>
+    <li><b>2차 함정</b>: 처음 pale_green 범위(h 70–170, s ≥ .07)가 무라벨 PET(카펫 반사로 hue ~158, s ~.09)를 15% 잡음 → h 65–130, s ≥ .12로 좁힘.</li>
+  </ul>
+</details>
+<details><summary><span class="tag bad">버그</span> 누운 코카콜라 캔이 가끔 안 찾아짐</summary>
+  <ul>
+    <li>캔이 예상 지점에서 17.4 cm 떨어져 있었음 → 기본 탐색 반경 15 cm 밖.</li>
+    <li>해결: 15 cm 안에 없으면 30 cm까지 넓혀 찾기 (<code>WIDE_RADIUS = .30</code>).</li>
+    <li><b>부작용</b>: 넓게 찾으니 벽 모서리(134 mm 높이), 둥근 86 mm 물체, 6 cm 낯선 물체를 잡음 → 넓은 탐색에선 <code>whole_item()</code> (조각 아님 + 세움 바닥 크기 ≤ 65 mm)만 받고, 색 확신 ≥ .6일 때만 <code>sure</code>.</li>
+  </ul>
+</details>
+<details><summary><span class="tag warn">규칙</span> 크기와 색이 다를 때</summary>
+  <p>손가락에 끝이 가려진 누운 캔이 121 mm → 크기는 종이팩 .55 / 캔 .44, 색은 캔 .94. 기존 규칙은 "불일치 → 묻기".</p>
+<pre><code>c = colour and max(colour, key=colour.get)
+agree = colour is None or max(size, key=size.get) == c or (colour[c] >= .8 and size[c] >= .3)</code></pre>
+  <p>→ 색이 아주 확실하고(≥ .8) 크기도 그럴듯하면(≥ .3) 색이 결정.</p>
+</details>
+
+<h3>실물 색 메모</h3>
+<table>
+  <tr><th>대상</th><th>hue (°)</th><th>채도</th></tr>
+  <tr><td>초록-흰 종이팩</td><td class="num">71–114</td><td class="num">.14–.31</td></tr>
+  <tr><td>무라벨 PET (카펫 위)</td><td class="num">~158</td><td class="num">~.09</td></tr>
+  <tr><td>카펫</td><td class="num">180–206</td><td class="num">—</td></tr>
+</table>
+<div class="box ok"><b class="t">결과</b>실물 로그 13개 전부 정답 (세움/누움 종이팩, PET, 캔, 무라벨 PET, 초록 종이팩). 찌그러진 캔은 아직 미검증.</div>
+
+<!-- ================================================================ -->
+<h2 id="gripper">5. 그리퍼 과부하 사건</h2>
+<div class="flow">
+  <div>시뮬 목표 −10 mm로 꽉 닫음</div><i>→</i>
+  <div>Dynamixel overload<br><small>토크 꺼짐</small></div><i>→</i>
+  <div>3 mm 조이기 제한<br><small>효과 없음</small></div><i>→</i>
+  <div>드라이버 goal current 50<br><small>무시됨 (1.88 A)</small></div><i>→</i>
+  <div><b>GripGuard 전류 조절</b><br><small>0.12–0.30 A 유지</small></div>
+</div>
+
+<h3>왜 단계마다 실패했나</h3>
+<table>
+  <tr><th>시도</th><th>생각</th><th>실제</th></tr>
+  <tr><td>접촉 위치 − 3 mm까지만 조이기</td><td>덜 조이면 힘이 줄 것</td><td>전류 기반 위치 제어라면 0.3 mm 오차에서 이미 전류 한계 → 거의 효과 없음. 22:25 또 사망</td></tr>
+  <tr><td>Pi 드라이버: <code>gripper_current</code> 인자 (80 → 50), 전류를 effort로 내보냄</td><td>Goal Current가 힘을 제한할 것</td><td>effort는 잘 나옴. 그런데 닫을 때 <b>1.88 A</b> → 그리퍼가 goal current를 무시 (일반 위치 제어 모드로 보임). 22:41 사망</td></tr>
+  <tr><td><b>소프트웨어 전류 조절</b> (<code>real_arm.GripGuard</code>)</td><td>측정 전류를 보고 조이는 양을 계속 조절</td><td>23:14 캔: 최대 0.71 A, 유지 0.16–0.34 A, <b>안 죽음</b></td></tr>
+</table>
+
+<h3>GripGuard 동작 요약</h3>
+<ul>
+  <li><b>접촉 감지</b>: 닫기 0.1 s 뒤 전류 &gt; 0.5 A, 또는 위치 정지(0.6 s 닫는 중, 0.3 s 그대로, 명령보다 2 mm 이상 열린 채).</li>
+  <li><b>유지</b>: 전류가 0.12–0.30 A에 들도록 조임량 조절 (풀기 4 mm/s, 조이기 1 mm/s, 범위 −0.5…2 mm).</li>
+  <li><b>놓침/토크 상실</b>: 손가락이 2.5 mm 넘게 튕겨 열리거나, 0.8 s 동안 전류 &lt; 0.02 A (단, 0.05 A 이상을 한 번 본 뒤에만 신뢰).</li>
+  <li><code>teacher_grasp</code>는 <code>spin()</code> 안에서 계속, <code>ros_student</code>는 매 제어 주기에 호출. ready에서 그리퍼가 안 열리면 전원 재시작 안내 후 중단.</li>
+</ul>
+
+<h3>죽은 그리퍼 복구 순서</h3>
+<div class="box warn"><b class="t">로봇에 재부팅 서비스가 없다</b>
+<ol>
+  <li>Pi의 bringup 종료 (Ctrl-C)</li>
+  <li>OpenCR 전원 껐다 켜기</li>
+  <li>손가락을 손으로 몇 mm 벌리기 (완전히 닫힌 −13.4 mm는 URDF 한계 −10 mm 밖 → <code>gripper_controller</code>가 안 뜸)</li>
+  <li>bringup 다시 실행 (아래 명령어)</li>
+</ol></div>
+<p>참고: 빈 상태로 닫으면 약 −3.0 mm, 종이팩 잡으면 −2.5 mm → <b>위치로는 빈 그리퍼와 잡은 그리퍼를 구별 못 한다</b>. 그래서 전류(effort)가 필요했다. Pi의 그리퍼 명령 범위는 −0.003…0.020.</p>
+
+<!-- ================================================================ -->
+<h2 id="bias">6. 옆으로 쏠리는 접근</h2>
+<p>증상: 도킹이 "완벽"(joint1 0.4°)했는데 그리퍼가 캔 오른쪽으로 들어와 캔 왼쪽 테두리를 누름 (~25 mm).</p>
+<h3>단서</h3>
+<ul>
+  <li>도킹 로그 12개 모두: 가까이서 본 look1이 look0보다 물체를 7–17 mm 더 <b>왼쪽</b>에 봄 (접근 1 m당 약 −140 mm).</li>
+  <li>설명 후보 두 개: ① 손목 카메라 yaw 오차, ② 카펫에서 베이스가 오른쪽으로 쏠림(오도메트리는 모름). 주행 데이터만으로는 구별 불가.</li>
+</ul>
+<h3>구별 방법: 팔만 움직이는 카메라 검사</h3>
+<p><code>precise_dock.py --arm --camera-check</code>: 베이스는 가만히, OBSERVE → NEAR_VIEW(10 cm 가까이) → 다시 OBSERVE. 베이스가 안 움직였는데도 물체가 옆으로 이동하면 그건 카메라 yaw.</p>
+<table>
+  <tr><th>측정</th><th class="num">yaw 추정</th><th>메모</th></tr>
+  <tr><td>1차 검사 (23:08)</td><td class="num">~2.8°</td><td>복귀 중 OpenCR + D435 동시 끊김 (아래)</td></tr>
+  <tr><td>2차 검사</td><td class="num">−1.3°</td><td>NEAR_VIEW는 처짐 때문에 매번 ~25 mm 가깝게 읽음 → 좋은 자는 아님</td></tr>
+  <tr><td>3° + 쏠림 보정으로 잡기</td><td class="num">—</td><td>이번엔 ~7 mm <b>왼쪽</b> (과보정)</td></tr>
+  <tr><td><b>1.5° + <code>--drift .08</code></b></td><td class="num">—</td><td><b>2–3 mm</b>, 사용자 판정 "괜찮아졌어"</td></tr>
+</table>
+<div class="box"><b class="t">최종 보정</b>
+<ul>
+  <li>카메라 yaw 1.5° — <code>~/waffle_mpx/learning_runs/camera-yaw.json</code> (<code>precise_dock</code>이 자동으로 읽음). 카메라 위치는 그대로, 방향만 세계 z축 기준으로 회전.</li>
+  <li>주행 쏠림 — 마지막 접근 거리 × 0.08만큼 도킹 지점과 <code>grip_xy</code>를 왼쪽으로 이동 (10 cm당 약 8 mm).</li>
+</ul></div>
+<div class="box bad"><b class="t">사고: 1차 camera-check 중 로봇이 죽음</b>NEAR_VIEW(팔 쭉 뻗음)에서 돌아오는 같은 1초에 OpenCR "no status packet"과 D435 USB −71 에러. Pi throttle은 0x0. 배터리 전압 순간 강하 또는 손목 USB 케이블이 의심. 원인 미확정 → <b>NEAR_VIEW 반복은 피하고, 배터리 충전·케이블 점검</b>.</div>
+
+<!-- ================================================================ -->
+<h2 id="sag">7. 팔 처짐: 실물 vs 시뮬</h2>
+<table>
+  <tr><th></th><th>시뮬 (Isaac)</th><th>실물</th></tr>
+  <tr><td>처짐</td><td>모델링 안 됨 (드라이브가 단단함)</td><td>j2 .0276, j3 .0503 rad/(N·m); ±0.02 rad 백래시 남음 (손끝 ±6 mm)</td></tr>
+  <tr><td>대응</td><td>DART 노이즈가 경로 밖 상태를 일부 커버</td><td>joint2 오프셋 +4.92°, 처짐 보상, 바닥 보호(손가락 끝 ≥ 12 mm)</td></tr>
+  <tr><td>지연</td><td>—</td><td>명령보다 약 2 s 늦게 따라감 (controller overrun, OpenCR 읽기 18–34 ms)</td></tr>
+  <tr><td>데드밴드</td><td>—</td><td>0.3–0.6° 명령 변화엔 엔코더가 0–0.09°만 움직임</td></tr>
+</table>
+<p>교훈: 시뮬에 처짐을 넣는 대신 실물 쪽에서 보상하고, 학생에게는 노이즈로 "벗어났다가 돌아오기"를 가르친다.</p>
+
+<!-- ================================================================ -->
+<h2 id="numbers">8. 핵심 숫자</h2>
+<table>
+  <tr><th>항목</th><th class="num">값</th></tr>
+  <tr><td>실물 D435 컬러 fx (640×480)</td><td class="num">607.9 px</td></tr>
+  <tr><td>손목 카메라 → 팔 축 옆 오프셋</td><td class="num">32 mm 왼쪽</td></tr>
+  <tr><td>카메라 yaw 보정</td><td class="num">1.5°</td></tr>
+  <tr><td>주행 쏠림 보정 (<code>--drift</code>)</td><td class="num">.08 (10 cm당 8 mm)</td></tr>
+  <tr><td>그리퍼 유지 전류 / 접촉 판정</td><td class="num">0.12–0.30 A / 0.5 A</td></tr>
+  <tr><td>과부하 때 측정 전류</td><td class="num">1.88 A</td></tr>
+  <tr><td>그리퍼 완전히 닫힘 / URDF 한계</td><td class="num">−13.4 / −10 mm</td></tr>
+  <tr><td>세움 물체 바닥 최대 크기 (<code>MAX_UPRIGHT_FOOTPRINT</code>)</td><td class="num">65 mm</td></tr>
+  <tr><td>조각 판정 (<code>MIN_FIT</code>, <code>MIN_LYING_WIDTH</code>)</td><td class="num">.05, 25 mm</td></tr>
+  <tr><td>탐색 반경 기본 / 넓힌 것</td><td class="num">0.15 / 0.30 m</td></tr>
+  <tr><td>조각일 때 후진 (<code>STEP_BACK</code>)</td><td class="num">0.12 m</td></tr>
+  <tr><td>verify 후진 (<code>VERIFY_BACK</code>)</td><td class="num">0.20 m</td></tr>
+  <tr><td>압축 이미지 JPEG 품질</td><td class="num">60</td></tr>
+</table>
+
+<!-- ================================================================ -->
+<h2 id="commands">9. 명령어 모음</h2>
+<h3>Pi: bringup</h3>
+<pre><code>source /opt/ros/lyrical/setup.bash
+source ~/waffle_mpx/install/setup.bash
+export ROS_DOMAIN_ID=51 FASTDDS_DEFAULT_PROFILES_FILE=~/.ros/fastdds_peer.xml
+ros2 launch turtlebot3_manipulation_bringup robot.launch.py mode:=hardware project3_cameras:=true \
+  opencr_port:=/dev/ttyACM0 lidar_port:=/dev/ttyUSB0 gripper_current:=50</code></pre>
+<p>D435는 이 launch에 포함. 재실행하면 카메라 JPEG 품질 파라미터가 초기화되므로 다시 60으로 설정.</p>
+
+<h3>PC: 실물 파이프라인 (learning/ 에서)</h3>
+<pre><code># 1) 정밀 도킹 (물체를 범퍼 앞 30–40 cm에 두고)
+python3 precise_dock.py --arm --execute      # 물체 자동 판별, 쏠림 .08 + camera-yaw.json 자동 적용
+
+# 2-a) 규칙 기반 teacher 잡기
+python3 teacher_grasp.py --execute
+
+# 2-b) 학생(VLA) 잡기
+python3 ros_student.py --policy ~/waffle_mpx/learning_runs/p3-student-v7.pt --compressed \
+  --trace ~/waffle_mpx/learning_runs/v7-real-$(date +%m%d-%H%M%S)   # 지시문은 도킹 결과대로
+
+# 3) 학생 vs teacher 비교
+python3 compare_grasp.py
+
+# 카메라 yaw 검사 (팔만 움직임 — 당분간 피하기)
+python3 precise_dock.py --arm --camera-check
+
+# 오프라인 테스트 (35개 통과)
+python3 -m pytest -q</code></pre>
+
+<h3>PC: v7 학습 상태 보기</h3>
+<pre><code>tail ~/waffle_mpx/learning_runs/p3-v7/pipeline.log
+grep -c '^TEACHER .* OK' ~/waffle_mpx/learning_runs/p3-v7/*.log
+cat ~/waffle_mpx/learning_runs/p3-v7/SUMMARY.txt      # 끝나면 생김
+systemd-inhibit --list                                 # 절전 막힘 확인</code></pre>
+<div class="box warn"><b class="t">프로세스 종료 주의</b><code>pkill -f 패턴</code>은 그 명령을 실행한 셸 자신까지 잡는다. <code>pgrep</code>으로 PID를 확인하고 명시적으로 <code>kill PID</code>.</div>
+
+<!-- ================================================================ -->
+<h2 id="open">10. 남은 문제 · 내일 할 일</h2>
+<h3>v7 학습 일정 (예상)</h3>
+<table>
+  <tr><th>단계</th><th>예상</th></tr>
+  <tr><td>교사 시연 2개 워커 병렬 (워커당 ~1.35 시도/분, v6보다 ~2.5배 느림)</td><td>12-05 정오 무렵</td></tr>
+  <tr><td>학생 학습 (<code>--variants 3 --modes</code>)</td><td>+ 약 2 h</td></tr>
+  <tr><td>시뮬 학생 테스트 (eval 280–299, damaged 440–449)</td><td>12-05 오후</td></tr>
+</table>
+<p>23:20 기준 교사 실패 22개: "들어 올리지 못함(not carried)" 18, "물체 못 찾음(perception)" 4.</p>
+
+<h3>열린 문제</h3>
+<ul>
+  <li><span class="tag warn">미검증</span> 찌그러진 캔 판별</li>
+  <li><span class="tag warn">미해결</span> 그리퍼 Dynamixel 운영 모드(전류 기반 위치 제어)로 바꾸는 근본 해결 — 지금은 소프트웨어 조절로 버팀</li>
+  <li><span class="tag bad">원인 미상</span> OpenCR / D435 USB 동시 끊김 (전원 vs 케이블)</li>
+  <li><span class="tag warn">관리</span> Pi 드라이버 수정이 커밋 안 됨 (Pi는 71f2ab8, PC 체크아웃은 더 오래된 b2d407c). 원본은 백업해 둠</li>
+  <li>잔여 옆 오차 2–3 mm는 허용 범위</li>
+</ul>
+
+<h3>내일 체크리스트</h3>
+<ol>
+  <li>배터리 완충, 손목 USB 케이블 고정 확인</li>
+  <li>손가락을 손으로 몇 mm 벌린 뒤 bringup</li>
+  <li><code>SUMMARY.txt</code>로 v7 시뮬 결과 확인 (학생 성공률, 세움/누움별)</li>
+  <li><code>precise_dock</code> → <code>ros_student</code>(v7) → <code>compare_grasp</code>로 v6와 같은 방식 비교. 로그의 <code>mode</code>(학생의 잡기 종류 판단)가 지시문과 맞는지 보기</li>
+  <li>여유 있으면 찌그러진 캔 판별 시험</li>
+</ol>
+
+<!-- ================================================================ -->
+<h2 id="lessons">11. 교훈 · 복습 질문</h2>
+<h3>교훈</h3>
+<ul>
+  <li><b>실패를 나눠서 본다</b>: 도킹 → 규칙 기반 잡기 → 학생 잡기. 앞 단계가 되면 실패 원인 범위가 줄어든다.</li>
+  <li><b>모방학습은 "쉬운 지름길"을 찾는다</b>: 상태에 답이 새면(joint1) 이미지를 안 본다. 이미지 교체 테스트, 선형 probe로 확인.</li>
+  <li><b>설정값이 실제로 적용되는지 측정한다</b>: goal current 50을 넣었지만 1.88 A. 측정값(effort)을 먼저 내보내게 만든 게 결정적.</li>
+  <li><b>두 원인이 같은 증상을 내면 하나를 고정한다</b>: 베이스를 멈추고 팔만 움직여 카메라 yaw와 주행 쏠림을 분리.</li>
+  <li><b>고치면 새 오판이 생긴다</b>: 넓은 탐색 → 벽/낯선 물체, pale_green → 무라벨 PET. 고친 뒤 기존 로그 전체로 다시 확인.</li>
+</ul>
+
+<h3>복습 질문 (눌러서 답 보기)</h3>
+<details><summary>Q1. v6가 이미지를 무시한 근본 원인은?</summary>교사 ready 단계에서 이미 joint1이 목표 방향으로 돌아가서, 학생이 현재 joint1 상태만 보고 최종 joint1을 맞힐 수 있었다 (상관 1.00). 이미지를 볼 이유가 없었다.</details>
+<details><summary>Q2. DART 노이즈는 라벨에도 노이즈를 넣나?</summary>아니다. 실행 명령에만 OU 노이즈를 넣고 기록하는 행동(라벨)은 깨끗한 교사 동작. 학생은 벗어난 상태에서 올바른 복귀 행동을 배운다.</details>
+<details><summary>Q3. 누운 초록 종이팩이 캔으로 읽힌 두 가지 이유는?</summary>① 손가락 스테레오 그림자 때문에 조각(32×18 mm)만 깊이가 잡힘, ② 옅은 초록(채도 .14–.31)이 회색으로 분류됨.</details>
+<details><summary>Q4. 그리퍼 "3 mm만 덜 조이기"가 왜 안 통했나?</summary>위치 제어에서는 작은 위치 오차만으로도 모터가 한계까지 힘을 낸다. 실제로는 goal current도 무시되어 1.88 A가 흘렀다. 그래서 전류를 직접 보고 조임량을 조절해야 했다.</details>
+<details><summary>Q5. 카메라 yaw와 주행 쏠림을 어떻게 구별했나?</summary>베이스를 고정하고 팔만 움직여 거리를 바꾼 뒤 물체가 옆으로 이동하는지 봤다. 이동량이 작아서 카메라 yaw는 ~1–1.5°뿐이고, 나머지는 카펫 주행 쏠림(10 cm당 7–10 mm)으로 결론.</details>
+<details><summary>Q6. 그리퍼가 죽으면?</summary>bringup 종료 → OpenCR 전원 재시작 → 손가락 손으로 몇 mm 벌리기 → bringup 재실행. 재부팅 서비스는 없다.</details>
+<details><summary>Q7. 그리퍼 위치만으로 빈손/잡음 판단이 안 되는 이유는?</summary>빈 채로 닫으면 명령 한계 때문에 약 −3.0 mm, 종이팩을 잡아도 −2.5 mm로 차이가 0.5 mm뿐. 전류(effort)로 판단한다.</details>
+
+<p class="sub" style="margin-top:40px">작성 2026-12-04 23:30 · 근거: <code>learning_runs/</code> 로그, <code>learning/*.py</code>, 오늘 실물 테스트 기록</p>
+</main>
+</div>
+</body>
+</html>

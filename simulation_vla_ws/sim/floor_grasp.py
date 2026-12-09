@@ -13,7 +13,33 @@ SHOULDER_Z = 0.1775            # base_link 0.010 + link1 0.091 + 0.017 + joint2 
 UPPER = np.array([0.024, 0.128])
 FOREARM, TOOL = 0.124, 0.126   # joint4 -> end_effector_link (fingertip centre)
 LIMITS = np.array([[-2.827, 2.827], [-1.7907, 1.12], [-0.9425, 0.25], [-1.30, 0.35]])
-GRIP_OPEN, GRIP_CLOSE = 0.019, -0.010
+# Gripper values. Everything outside Isaac -- ROS topics, demonstrations, policies, the real robot and the team I/O
+# doc -- uses the REAL robot's gripper_left_joint command (m). Measured on the robot 2026-12-09 (pads, ruler):
+# jaw gap 34 mm at -0.003, 70 mm at 0.019, 29 mm at -0.0055, i.e. gap = 38.9 mm + 1.636 x value.
+# Inside Isaac the URDF finger joints move each finger 1:1, so the simulated jaw gap is SIM_GAP0 + 2 x finger:
+# 42.0 mm for 29-65 mm blocks at 32 and 45 mm along the finger in project3_fixed_v6_fine (its convexDecomposition
+# finger colliders; tools/finger_contact_test.py --finger-collision scene, 2026-12-09). sim_finger / real_gripper
+# convert at the Isaac DOFs (sim/ros_io.py, sim/project3_teacher.py, the tools that pose the sim from real joints).
+REAL_GAP0, REAL_GAP_SLOPE = .0389, 1.636
+SIM_GAP0 = .0420
+GRIP_OPEN, GRIP_CLOSE = 0.019, -0.0055      # real command range (Pi limit -0.0055 since 2026-12-09)
+
+
+def jaw_gap(value):
+    """Real jaw gap (m) for a real gripper command."""
+    return REAL_GAP0 + REAL_GAP_SLOPE*value
+
+
+def sim_finger(value):
+    """Isaac finger joint (m, each of gripper_left/right_joint) giving the real jaw gap of this real command."""
+    return (jaw_gap(value) - SIM_GAP0)/2
+
+
+def real_gripper(finger):
+    """Real gripper command with the jaw gap of this Isaac finger joint."""
+    return (SIM_GAP0 + 2*finger - REAL_GAP0)/REAL_GAP_SLOPE
+
+
 # Folded travel / idle pose (joint1-4, rad): upper arm leaning back over the lidar, fingertips level with the base
 # front at about 0.40 m, wrist D435 looking about 7 deg down the road ahead. Inside the R6 limits with a 0.05 rad
 # margin. The camera cannot see an item at grasp distance from any folded pose (joint3 <= 0.25 and joint4 <= 0.35
@@ -87,10 +113,10 @@ UPRIGHT_GRIP_V9 = {'can_slim': (.065, .45), 'pet_bottle': (.065, .45), 'paper_pa
 def plan(item, pose, roll_deg=0., height=None):
     """Grasp plan: where to hold the item and the arm waypoints as (r, z_floor, pitch).
 
-    Measured in Isaac: the jaw gap is about 33.5 mm + 2 x gripper_left_joint, so it opens to 71.5 mm and
+    Measured in Isaac: the jaw gap is about 33.5 mm + 2 x the finger joint (SIM_GAP0), so it opens to 71.5 mm and
     every item can be held across its body (can 52.5, PET 48.8-52.8, carton 37 or 50 mm).
     That figure came from the importer's convex-hull fingers, which touch deep items early. With
-    project3_scene.py --finger-collision decomposition the pads close to 42.0 mm + 2 x gripper_left_joint at
+    project3_scene.py --finger-collision decomposition the pads close to 42.0 mm + 2 x the finger joint at
     any depth from 32 to 58 mm along the finger (tools/finger_contact_test.py); still wide enough for all items.
     height: body height of a damaged (crushed) item, if not the intact one."""
     lying = pose == 'lying'

@@ -10,6 +10,9 @@ from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import CameraInfo, Image, JointState, LaserScan
 
 import depth_look
+import floor_grasp as F
+
+FINGERS = ('gripper_left_joint', 'gripper_right_joint')
 
 
 class RosIO:
@@ -41,11 +44,16 @@ class RosIO:
         # positions, so each 4pi jump would add about 82 degrees of false yaw. Publish unwrapped angles.
         self.wheel_ids = [body.dof_names.index(n) for n in ('wheel_left_joint','wheel_right_joint')]
         self.wheel_raw = self.wheel_angle = None
+        self.finger_ids = [i for i,n in enumerate(body.dof_names) if n in FINGERS]
 
     def arm(self, msg):
         if msg.name and len(msg.position)==len(msg.name) and np.isfinite(msg.position).all():
             names, positions = list(msg.name), list(msg.position)
-            # The importer turns the URDF mimic finger into its own PhysX joint; drive it like the left one.
+            # Gripper commands are real-robot values (floor_grasp.GRIP_*); Isaac's fingers need the joint with the
+            # same jaw gap. The importer turns the URDF mimic finger into its own PhysX joint; drive it like the left one.
+            for i, n in enumerate(names):
+                if n in FINGERS:
+                    positions[i] = F.sim_finger(positions[i])
             if 'gripper_left_joint' in names and 'gripper_right_joint' in self.body.dof_names and 'gripper_right_joint' not in names:
                 names.append('gripper_right_joint'); positions.append(positions[names.index('gripper_left_joint')])
             self.body.set_dof_position_targets(positions,dof_indices=self.body.get_dof_indices(names))
@@ -134,8 +142,11 @@ class RosIO:
             self.wheel_angle += delta-np.round(delta/math.tau)*math.tau
         self.wheel_raw = raw
         positions[self.wheel_ids] = self.wheel_angle
-        joints = JointState(name=self.body.dof_names,position=positions.tolist(),
-                            velocity=self.body.get_dof_velocities().numpy()[0].tolist())
+        velocities = np.array(self.body.get_dof_velocities().numpy()[0],dtype=float)
+        for i in self.finger_ids:                               # report the real-robot gripper value
+            positions[i] = F.real_gripper(positions[i])
+            velocities[i] *= 2/F.REAL_GAP_SLOPE
+        joints = JointState(name=self.body.dof_names,position=positions.tolist(),velocity=velocities.tolist())
         joints.header.stamp = stamp
         self.feedback.publish(joints)
         if now-self.last_scan >= .0999:

@@ -48,6 +48,7 @@ from isaacsim.core.experimental.prims import Articulation, RigidPrim  # noqa: E4
 from PIL import Image  # noqa: E402
 from pxr import Gf, Usd, UsdGeom, UsdLux, UsdPhysics  # noqa: E402
 import depth_look  # noqa: E402
+import floor_grasp as F  # noqa: E402
 import real_arm  # noqa: E402
 from build_usd import CAN_H  # noqa: E402
 
@@ -109,7 +110,7 @@ def main():
     arm = body.get_dof_indices(names)
     d2, _ = real_arm.joint2_offset()
     q_sim = list(real_arm.to_sim([real_joints[n] for n in names[:4]], d2))
-    grip = real_joints.get('gripper_left_joint', .019)
+    grip = F.sim_finger(real_joints.get('gripper_left_joint', F.GRIP_OPEN))   # real command -> Isaac finger joint
     q0 = body.get_dof_positions().numpy()[0].copy(); q0[arm] = [*q_sim, grip, grip]
     body.set_dof_positions([q0]); body.set_dof_position_targets([[*q_sim, grip, grip]], dof_indices=arm)
     for _ in range(60):

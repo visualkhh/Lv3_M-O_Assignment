@@ -486,6 +486,20 @@ def run():
                                   p.HasAPI(UsdPhysics.RigidBodyAPI)).GetPath())) for s in ('left', 'right')]
     items = {n: RigidPrim(f'/World/Project3/Items/{p}') for n, p in ITEM_PRIM.items()}
     arm = body.get_dof_indices(['joint1', 'joint2', 'joint3', 'joint4', 'gripper_left_joint', 'gripper_right_joint'])
+
+    # Gripper values in this file (commands, recorded state/action) are real-robot commands (floor_grasp.GRIP_*);
+    # the two Isaac finger joints get the joint with the same jaw gap.
+    def arm_dofs(q5):
+        finger = F.sim_finger(q5[4])
+        return [*q5[:4], finger, finger]
+
+    def arm_targets(q5):
+        body.set_dof_position_targets([arm_dofs(q5)], dof_indices=arm)
+
+    def arm_state():
+        q = body.get_dof_positions(dof_indices=arm).numpy()[0][:5].astype(float)
+        q[4] = F.real_gripper(q[4])
+        return q
     wheels = body.get_dof_indices(['wheel_left_joint', 'wheel_right_joint'])
     start_z = float(body.get_world_poses()[0].numpy()[0][2])
 
@@ -586,8 +600,8 @@ def run():
         level makes it drop onto that edge and skid by up to 4 cm and 12 deg, so each pass keeps the settled
         tilt and only corrects the horizontal position and the heading."""
         q0 = body.get_dof_positions().numpy()[0].copy()
-        q0[arm] = [*ready, F.GRIP_OPEN, F.GRIP_OPEN]
-        body.set_dof_position_targets([[*ready, F.GRIP_OPEN, F.GRIP_OPEN]], dof_indices=arm)
+        q0[arm] = arm_dofs([*ready, F.GRIP_OPEN])
+        arm_targets([*ready, F.GRIP_OPEN])
         body.set_dof_velocity_targets([[0., 0.]], dof_indices=wheels)
         if anchor is not None:
             # Pinned base: move the world anchor and the root together, level at floor height.
@@ -926,7 +940,7 @@ def run():
                 pixels = {n: P.visible_pixel([*grasp_point(records[n], plans[n], *initial[n])[0], plans[n]['grip'][1]],
                                              *projection) for n in trial_items}
                 snapshot = [(base_p, base_q), pose_of(link5), *initial.values()]
-                q = body.get_dof_positions(dof_indices=arm).numpy()[0][:5].astype(float)
+                q = arm_state()
                 reason = None
                 if clearance <= 0 or any(pixel is None for pixel in pixels.values()):
                     reason = 'shared start does not have two visible, reachable candidates'
@@ -1163,7 +1177,7 @@ def run():
                                              float(np.linalg.norm(grasp_point(record, plan, pos[target], pose_of(items[target])[1])[0] - centre[:2]))))
                 if state['frame'] % step_frames:
                     return
-                q = body.get_dof_positions(dof_indices=arm).numpy()[0]
+                q = arm_state()
                 lin, ang = body.get_velocities()
                 bq = pose_of(body)[1]
                 v = gf_rotation(bq).GetInverse().TransformDir(Gf.Vec3d(*map(float, lin.numpy()[0])))
@@ -1345,7 +1359,7 @@ def run():
                                 pair['approached_item'], pair['approach_errors_m'] = P.approach_choice(bp[:2], hb, grip_points, plans)
                     rgb = np.asarray(sensors['sensor_color'].get_data())
                     Image.fromarray(rgb[:, :, :3]).save(observation, quality=95)
-                    q = body.get_dof_positions(dof_indices=arm).numpy()[0][:5].astype(float)
+                    q = arm_state()
                     lin, ang = body.get_velocities()
                     v = gf_rotation(pose_of(body)[1]).GetInverse().TransformDir(Gf.Vec3d(*map(float, lin.numpy()[0])))
                     policy_image = observation
@@ -1397,7 +1411,7 @@ def run():
                     goal[4] = previous[4] + np.clip(action[6] - previous[4], -limit[4], limit[4])
                     goal[4] = np.clip(goal[4], F.GRIP_CLOSE, F.GRIP_OPEN)
                     state['command'], state['raw'], previous = goal, action, goal
-                    body.set_dof_position_targets([[*goal, goal[4]]], dof_indices=arm)
+                    arm_targets(goal)
                     for j in range(step_frames):
                         sim_clock['force'] = j >= step_frames - 2      # the next decision reads a current image
                         if drives:
@@ -1447,7 +1461,7 @@ def run():
                             applied[0] = F.limit_can_descent_offset(c[:4], dart[0], can_top, grip_width)
                         c[:4] = np.clip(c[:4] + applied, F.LIMITS[:, 0], F.LIMITS[:, 1])
                         dart_peak = max(dart_peak, float(np.abs(applied).max()))
-                    body.set_dof_position_targets([[*c, c[4]]], dof_indices=arm)
+                    arm_targets(c)
                     advance(1/FRAME_RATE, None)
                     record_frame()
                 previous = goal

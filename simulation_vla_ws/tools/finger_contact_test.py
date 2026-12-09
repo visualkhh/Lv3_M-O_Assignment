@@ -16,7 +16,8 @@ import numpy as np
 
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 p.add_argument('scene', type=Path)
-p.add_argument('--finger-collision', nargs='+', default=['hull', 'decomposition'], choices=['hull', 'decomposition'])
+p.add_argument('--finger-collision', nargs='+', default=['scene', 'hull', 'decomposition'],
+               choices=['scene', 'hull', 'decomposition'], help='scene: the colliders as the scene has them')
 p.add_argument('--widths', type=float, nargs='+', default=[37., 52.5], help='Block widths across the jaws (mm)')
 p.add_argument('--depths', type=float, nargs='+', default=[58., 45., 32., 20.],
                help='Block centre along the finger from the finger joint origin (mm); the finger tip is at 65 mm')
@@ -33,6 +34,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'sim'))
 import floor_grasp as F
 from project3_scene_tools import set_finger_collision
 
+# Isaac finger joint targets (m): wide open, and the URDF lower limit so the block always stops the fingers.
+OPEN, SHUT = .019, -.010
+
 
 def measure(mode):
     ctx = omni.usd.get_context()
@@ -45,7 +49,7 @@ def measure(mode):
             d = UsdPhysics.DriveAPI.Apply(joint, 'angular'); d.CreateStiffnessAttr(1.75); d.CreateDampingAttr(.085); d.CreateMaxForceAttr(3.)
         if joint.IsA(UsdPhysics.PrismaticJoint) and joint.GetName() in ('gripper_left_joint', 'gripper_right_joint'):
             d = UsdPhysics.DriveAPI.Apply(joint, 'linear'); d.CreateStiffnessAttr(600.); d.CreateDampingAttr(10.); d.CreateMaxForceAttr(6.)
-    changed = set_finger_collision(stage, mode)
+    changed = 0 if mode == 'scene' else set_finger_collision(stage, mode)
     block = UsdGeom.Cube.Define(stage, '/World/ContactBlock')
     block.CreateSizeAttr(1.)
     UsdPhysics.CollisionAPI.Apply(block.GetPrim())
@@ -69,7 +73,7 @@ def measure(mode):
     results = {}
     for width in args.widths:
         for depth in args.depths:
-            body.set_dof_position_targets([[*ready, F.GRIP_OPEN, F.GRIP_OPEN]], dof_indices=dofs)
+            body.set_dof_position_targets([[*ready, OPEN, OPEN]], dof_indices=dofs)
             xform.Set(Gf.Matrix4d(1).SetTranslateOnly(Gf.Vec3d(0, 0, -5)))
             steps(240)
             pos, quat = link5.get_world_poses()
@@ -81,7 +85,7 @@ def measure(mode):
             m = m * Gf.Matrix4d(1).SetRotate(rot) * Gf.Matrix4d(1).SetTranslate(centre)
             xform.Set(m)
             steps(30)
-            body.set_dof_position_targets([[*ready, F.GRIP_CLOSE, F.GRIP_CLOSE]], dof_indices=dofs)
+            body.set_dof_position_targets([[*ready, SHUT, SHUT]], dof_indices=dofs)
             steps(360)
             q = body.get_dof_positions().numpy()[0]
             results[(width, depth)] = 1000*q[names.index('gripper_left_joint')], 1000*q[names.index('gripper_right_joint')]
@@ -92,7 +96,8 @@ def measure(mode):
 out = {}
 for mode in args.finger_collision:
     out[mode] = measure(mode)
-print('\nfinger joint at contact (mm, left/right); one row per block width, columns = depth along the finger')
+print('\nIsaac finger joint at contact (mm, left/right); one row per block width, columns = depth along the finger;'
+      '\njaw gap = width at contact, so SIM_GAP0 (floor_grasp) = width - 2 x finger')
 for mode, (changed, results) in out.items():
     print(f'== {mode} ({changed} finger colliders changed)')
     print('width  ' + '  '.join(f'd={d:4.0f}mm  ' for d in args.depths))

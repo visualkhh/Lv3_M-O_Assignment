@@ -49,6 +49,7 @@ import omni.usd  # noqa: E402
 from isaacsim.core.experimental.prims import Articulation, RigidPrim  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 from pxr import Gf, Usd, UsdGeom, UsdLux, UsdPhysics  # noqa: E402
+import floor_grasp as F  # noqa: E402
 import real_arm  # noqa: E402
 from build_usd import CAN_H, CAN_R  # noqa: E402
 from camera_check_lib import red_box  # noqa: E402
@@ -133,7 +134,7 @@ def main():
     q_real = [real_joints.get(n, 0.) for n in names[:4]]
     d2, why = (0., 'off') if args.no_arm_calibration else real_arm.joint2_offset()
     q_sim = list(real_arm.to_sim(q_real, d2))
-    grip = real_joints.get('gripper_left_joint', .019)
+    grip = F.sim_finger(real_joints.get('gripper_left_joint', F.GRIP_OPEN))   # real command -> Isaac finger joint
     target = [*q_sim, grip, grip]
     q0 = body.get_dof_positions().numpy()[0].copy()
     q0[arm.numpy() if hasattr(arm, 'numpy') else arm] = target

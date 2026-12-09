@@ -372,7 +372,7 @@ class GripGuard:
     The gripper Dynamixel ignores the driver's goal current (2026-12-04 22:41, grasp-20261204-224100: 1.88 A at the
     close with gripper_current:=50, i.e. 0.13 A, set), so a position target past the item makes it push at nearly
     its stall current; within seconds it shut down on overload, three times that evening (PET bottle, a cable).
-    The simulated grasp closes to F.GRIP_CLOSE (-10 mm) whatever is between the fingers.
+    The simulated grasp closes to F.GRIP_CLOSE (-5.5 mm, jaw 30 mm) whatever is between the fingers.
 
     update(command, reading, t, effort) -> gripper target to send, called continuously (10-20 Hz).
       contact   a closing gripper that draws > GRIP_CONTACT_A, or stops short of its target for `settle` s.

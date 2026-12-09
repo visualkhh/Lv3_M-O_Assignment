@@ -29,13 +29,13 @@ def layout(seed, items, records):
     return selected, records
 
 
-def visible_pixel(point, camera_to_world, fx, fy):
-    """Project a world-space point in Isaac's row-vector, -Z camera convention."""
+def visible_pixel(point, camera_to_world, fx, fy, cx=320., cy=240., w=640, h=480):
+    """Project a world-space point in Isaac's row-vector, -Z camera convention (None: outside, 20 px margin)."""
     x, y, z, _ = np.append(point, 1.) @ np.linalg.inv(camera_to_world)
     if z >= -1e-3:
         return None
-    u, v = 320 + fx*x/-z, 240 - fy*y/-z
-    return [float(u), float(v)] if 20 <= u <= 620 and 20 <= v <= 460 else None
+    u, v = cx + fx*x/-z, cy - fy*y/-z
+    return [float(u), float(v)] if 20 <= u <= w - 20 and 20 <= v <= h - 20 else None
 
 
 def same_start(first, second):

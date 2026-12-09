@@ -164,6 +164,9 @@ def load_policy(path, device):
     if kind == 'project3-v10':
         from train_v10 import V10Policy
         return V10Policy(path, device)
+    if kind == 'project3-v11':        # predict(..., depth=, pi=): needs the aligned depth and the Pi frame too
+        from train_v11 import V11Policy
+        return V11Policy(path, device)
     return V8Policy(path, device) if kind == KIND else ChunkPolicy(path, device)
 
 

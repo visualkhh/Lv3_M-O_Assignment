@@ -30,6 +30,11 @@ parser.add_argument('--hz', type=float, default=10., help='Recording rate')
 parser.add_argument('--dock-noise', type=float, nargs=2, default=[.008, 2.], metavar=('M', 'DEG'),
                     help='Standard deviation of the docking position (m) and heading (deg)')
 parser.add_argument('--no-depth', action='store_true', help='Do not save the aligned depth images')
+parser.add_argument('--v11-sensors', action='store_true',
+                    help='v11 (scene from robot/project3_full.urdf, simulation/project3_v11): record the real streams -- '
+                         'wrist colour at the scene camera size (640x360, real camera_info), the aligned depth with the '
+                         'real D435 look (sim/depth_look.py, rendered on the scene\'s sensor_color_depth_wide) and the '
+                         'front Pi camera (400x300); student tests send all three')
 parser.add_argument('--align-noise', type=float, nargs=3, metavar=('RADIAL_M', 'LATERAL_M', 'DEG'),
                     help='Fixed-base scene: start this far (std) from the docking pose and record the base alignment '
                          '(turn to face the grasp point, then drive to arm reach) as twist commands before the grasp')
@@ -147,6 +152,10 @@ parser.add_argument('--randomize', action='store_true',
                     help='Domain randomisation per trial: lighting, floor/wall/item colours, D435 mount error, '
                          'item friction and mass, instruction wording (recorded in episode.json)')
 args = parser.parse_args()
+IMG = (640, 360) if args.v11_sensors else (640, 480)    # wrist colour stream (W, H)
+PI_SIZE = (400, 300)                                     # real Pi camera stream (sim/project3_scene.py PI_SIZE)
+SENSORS = dict(kind='v11', color=list(IMG), pi=list(PI_SIZE), depth='aligned u16 mm, sim/depth_look.py') if args.v11_sensors \
+    else dict(kind='v10', color=list(IMG))
 if args.real_look:
     args.randomize = True
 if args.limit_upright_can_dart and args.student:
@@ -192,6 +201,7 @@ sys.path.insert(0, str(ROOT/'tools'))
 import upright_clearance as UC   # D435 collider and item outlines for the camera gap measurement
 import item_locator as L
 import paired_targets as P
+import depth_look
 import approach_v10 as A10
 from build_usd import CAN_H, WALL_SEGMENTS, WALL_T
 from draw_round import draw, HEIGHT as ITEM_LENGTH
@@ -262,12 +272,12 @@ def reach_window(plan, margin=.03):
 def pixel_in(point, projection, margin=40.):
     """Image pixel of a world point, or None when it is behind the camera or not `margin` px inside the image
     (margin None: any pixel in front of the camera)."""
-    m, fx, fy = projection
+    m, fx, fy, cx, cy = projection
     c = np.append(np.asarray(point, float), 1.) @ np.linalg.inv(m)
     if c[2] >= -1e-3:
         return None
-    u, v = 320 + fx*c[0]/-c[2], 240 - fy*c[1]/-c[2]
-    if margin is not None and not (margin <= u <= 640 - margin and margin <= v <= 480 - margin):
+    u, v = cx + fx*c[0]/-c[2], cy - fy*c[1]/-c[2]
+    if margin is not None and not (margin <= u <= IMG[0] - margin and margin <= v <= IMG[1] - margin):
         return None
     return [float(u), float(v)]
 
@@ -420,10 +430,16 @@ def run():
             UsdShade.MaterialBindingAPI.Apply(prim).Bind(look, UsdShade.Tokens.strongerThanDescendants)
         print('Dark gripper:', [p.GetName() for p in dark], flush=True)
     sensors = {}
-    for name, annotator in (('sensor_color', 'rgb'), ('sensor_depth', 'distance_to_image_plane')):
+    streams = ((('sensor_color', 'rgb', IMG), ('sensor_color_depth_wide', 'distance_to_image_plane', None),
+                ('sensor_pi', 'rgb', PI_SIZE)) if args.v11_sensors else
+               (('sensor_color', 'rgb', IMG), ('sensor_depth', 'distance_to_image_plane', IMG)))
+    for name, annotator, size in streams:
         prim = next(p for p in prims if p.GetName() == name)
         UsdGeom.Camera(prim).CreateClippingRangeAttr(Gf.Vec2f(.01, 100.))
-        product = rep.create.render_product(str(prim.GetPath()), (640, 480))
+        if size is None:        # wide depth film: same pixels as the colour camera plus the right margin
+            cam_ = UsdGeom.Camera(prim)
+            size = (round(IMG[0]*cam_.GetHorizontalApertureAttr().Get()/20.), IMG[1])
+        product = rep.create.render_product(str(prim.GetPath()), size)
         reader = rep.AnnotatorRegistry.get_annotator(annotator)
         reader.attach(product)
         sensors[name] = reader
@@ -548,8 +564,29 @@ def run():
         parent = Gf.Matrix4d().SetRotate(gf_rotation(q)); parent.SetTranslateOnly(Gf.Vec3d(*map(float, p)))
         m = UsdGeom.Xformable(cameras[0]).GetLocalTransformation() * parent
         f = cam.GetFocalLengthAttr().Get()
-        fx, fy = f*640/cam.GetHorizontalApertureAttr().Get(), f*480/cam.GetVerticalApertureAttr().Get()
-        return np.array(m), fx, fy
+        (w, h), ah, av = IMG, cam.GetHorizontalApertureAttr().Get(), cam.GetVerticalApertureAttr().Get()
+        fx, fy = f*w/ah, f*h/av
+        # principal point from the film offsets (sim/project3_scene.py: offset = (W/2 - cx) A/W, (cy - H/2) V/H)
+        cx = w/2 - (cam.GetHorizontalApertureOffsetAttr().Get() or 0.)*w/ah
+        cy = h/2 + (cam.GetVerticalApertureOffsetAttr().Get() or 0.)*h/av
+        return np.array(m), fx, fy, cx, cy
+
+    look_rng = np.random.default_rng(seeds[0] if seeds else 0)
+
+    def save_v11_streams(rgb_path):
+        """v11: aligned depth (real D435 look, u16 mm PNG) and Pi frame (JPEG) next to the wrist frame rgb_path.
+        Returns {'depth': path, 'pi': path} or None when a stream has no frame yet."""
+        wide = np.asarray(sensors['sensor_color_depth_wide'].get_data(), np.float32)
+        pi = np.asarray(sensors['sensor_pi'].get_data())
+        if wide.ndim != 2 or wide.shape[0] != IMG[1] or pi.shape[:2] != (PI_SIZE[1], PI_SIZE[0]):
+            return None
+        _, fx, _, _, _ = camera_to_world()
+        depth = depth_look.realsense_aligned(wide, fx, look_rng, width=IMG[0])
+        mm = np.clip(np.round(depth*1000), 0, 65535).astype('<u2')
+        out = dict(depth=rgb_path.with_name(rgb_path.stem + '_depth.png'), pi=rgb_path.with_name(rgb_path.stem + '_pi.jpg'))
+        Image.fromarray(mm).save(out['depth'])
+        Image.fromarray(pi[:, :, :3]).save(out['pi'], quality=90)
+        return out
 
     def perceive_and_dock(actual, plan, ideal, item_pose_now, target, r):
         """Observation stop -> measured item -> docking pose. Returns ([(xy, heading, clearance)], info)."""
@@ -561,8 +598,8 @@ def run():
         place_robot(pre_xy, pre_head, F.OBSERVE)
         advance(.3)
         depth = np.asarray(sensors['aligned_depth'].get_data(), float)
-        m, fx, fy = camera_to_world()
-        pts = L.depth_to_points(depth, fx, fy, 320., 240., m, usd=True)
+        m, fx, fy, cx, cy = camera_to_world()
+        pts = L.depth_to_points(depth, fx, fy, cx, cy, m, usd=True)
         pts, level = L.level_floor(pts, m[3, :3])
         p_now, q_now = pose_of(body)
         h_now = yaw_of(q_now)
@@ -938,7 +975,7 @@ def run():
                 grip_xy, axis = grasp_point(actual, plan, *initial[target])
                 projection = camera_to_world()
                 pixels = {n: P.visible_pixel([*grasp_point(records[n], plans[n], *initial[n])[0], plans[n]['grip'][1]],
-                                             *projection) for n in trial_items}
+                                             *projection, *IMG) for n in trial_items}
                 snapshot = [(base_p, base_q), pose_of(link5), *initial.values()]
                 q = arm_state()
                 reason = None
@@ -1182,10 +1219,15 @@ def run():
                 bq = pose_of(body)[1]
                 v = gf_rotation(bq).GetInverse().TransformDir(Gf.Vec3d(*map(float, lin.numpy()[0])))
                 rgb = np.asarray(sensors['sensor_color'].get_data())
-                if rgb.shape[:2] != (480, 640):
+                if rgb.shape[:2] != (IMG[1], IMG[0]):
                     return
                 image = f'{state["count"]:07d}.jpg'
                 Image.fromarray(rgb[:, :, :3]).save(trial/image, quality=90)
+                extra = {}
+                if args.v11_sensors:
+                    extra = save_v11_streams(trial/image)
+                    if extra is None:
+                        return
                 row = dict(time=now(), image=image, phase=state['phase'],
                            state=[*(state['twist'] if 'twist' in state else (float(v[0]), float(ang.numpy()[0][2]))),
                                   *map(float, q[:5])],
@@ -1198,7 +1240,8 @@ def run():
                     for n, (rec_n, plan_n, dz) in pixel_items.items():
                         p_, q_ = pose_of(items[n])
                         row['item_pixels'][n] = pixel_in([*grasp_point(rec_n, plan_n, p_, q_)[0], p_[2] + dz], projection, None)
-                if not args.no_depth:
+                row.update({k: str(Path(v).name) for k, v in extra.items()})
+                if not args.no_depth and not args.v11_sensors:
                     depth = np.asarray(sensors['sensor_depth'].get_data())
                     if depth.shape[:2] == (480, 640):
                         mm = np.where(np.isfinite(depth) & (depth > 0) & (depth < 65.535), depth*1000, 0).astype('<u2')
@@ -1359,6 +1402,7 @@ def run():
                                 pair['approached_item'], pair['approach_errors_m'] = P.approach_choice(bp[:2], hb, grip_points, plans)
                     rgb = np.asarray(sensors['sensor_color'].get_data())
                     Image.fromarray(rgb[:, :, :3]).save(observation, quality=95)
+                    extra_obs = {k: str(v) for k, v in (save_v11_streams(observation) or {}).items()} if args.v11_sensors else {}
                     q = arm_state()
                     lin, ang = body.get_velocities()
                     v = gf_rotation(pose_of(body)[1]).GetInverse().TransformDir(Gf.Vec3d(*map(float, lin.numpy()[0])))
@@ -1368,7 +1412,7 @@ def run():
                     if args.paired_targets and step == 0:
                         policy_image, policy_state = paired_input['image'], paired_input['state']
                     student.stdin.write(json.dumps(dict(rgb=str(policy_image), instruction=instruction, state=policy_state,
-                                                        time=step/args.hz))+'\n')
+                                                        time=step/args.hz, **extra_obs))+'\n')
                     student.stdin.flush()
                     reply = json.loads(student.stdout.readline())
                     student_mode = None
@@ -1486,7 +1530,7 @@ def run():
                                              for k in {f"{m.get('item')}/{m.get('pose')}" for m in modes_seen}})
                 (trial/'episode.json').write_text(json.dumps(dict(
                     schema=SCHEMA, instruction=instruction, state=NAMES, action=NAMES,
-                    source='project3_teacher', teacher=result, round_record=record, domain=domain), ensure_ascii=False, indent=2))
+                    source='project3_teacher', teacher=result, round_record=record, domain=domain, sensors=SENSORS), ensure_ascii=False, indent=2))
                 name_ = name.replace(f'-{target}-', f'-absent_{absent["named_item"]}-in_{target}-')
                 folder = args.output/(('passed' if success else 'failed') if student else ('demos' if success else 'failed'))
                 folder.mkdir(exist_ok=True)
@@ -1537,7 +1581,7 @@ def run():
                 pair.update(scored=True, lifted_items=sorted(lifted_items))
             (trial/'episode.json').write_text(json.dumps(dict(
                 schema=SCHEMA, instruction=instruction, state=NAMES, action=NAMES,
-                source='project3_teacher', teacher=result, round_record=record, domain=domain), ensure_ascii=False, indent=2))
+                source='project3_teacher', teacher=result, round_record=record, domain=domain, sensors=SENSORS), ensure_ascii=False, indent=2))
             folder = args.output/(('passed' if success else 'failed') if student else ('demos' if success else 'failed'))
             folder.mkdir(exist_ok=True)
             trial.rename(folder/name)

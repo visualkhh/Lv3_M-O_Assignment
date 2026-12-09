@@ -99,7 +99,7 @@ base_footprint는 두 구동바퀴 축 가운데의 바닥 점이다 (차체 중
 | 관절 | 부모 → 자식 | xyz (m) | rpy (rad) |
 | --- | --- | --- | --- |
 | pi_mount_joint | base_link → pi_camera_link | 0.0738 0 0.057 | 0 -0.0988 0 (위로 5.7°) |
-| camera_joint | wrist_bracket → camera_bottom_screw_frame | 0.03169 -0.00303 0.06299 | 0.01637 0.53216 0.01528 |
+| camera_joint | wrist_bracket → camera_bottom_screw_frame | 0.03199 -0.00303 0.06314 | 0.0049 0.53073 0.01121 |
 | camera_color_joint | camera_link → camera_color_frame | -0.00028 0.01492 0.00001 | 0.0094 0.0014 0.0035 |
 
 ## 카메라 내부값 (실측 camera_info, {day})

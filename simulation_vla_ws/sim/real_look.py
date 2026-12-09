@@ -62,6 +62,53 @@ def unit_relief(rng, n, corr_px):
     return (h - h.mean())/h.std()
 
 
+OFFICE_DOMES = 4
+
+
+def office_dome(rng, w=1024, h=512):
+    """Latlong radiance map of the lit office around the arena (2026-12-09, user: the can should look like shiny
+    aluminium; a uniform dome leaves a metal can flat white). Ceiling 2.2-3.0 m above with rows of fluorescent
+    fittings (the real Pi frames show them), office walls, and a band of desks / screens / people / boxes at the
+    horizon. Normalised so the irradiance on an upward surface equals that of the uniform dome it replaces."""
+    v = (np.arange(h) + .5)/h
+    elev = (.5 - v)*math.pi
+    az = (np.arange(w) + .5)/w*2*math.pi
+    E, A = np.meshgrid(elev, az, indexing='ij')
+    img = np.empty((h, w, 3), np.float32)
+    img[:] = np.float32(.06)                                     # below the horizon: floor (hidden by the arena)
+    up = E > 0
+    wall = np.array([.42, .42, .40])*rng.uniform(.8, 1.2)
+    img[up] = wall
+    # ceiling plane: where a ray meets it within the room (radius 4-7 m), else the walls
+    hc, room = rng.uniform(2.2, 3.0), rng.uniform(4., 7.)
+    t = hc/np.maximum(np.sin(E), 1e-3)
+    x, y = t*np.cos(E)*np.cos(A), t*np.cos(E)*np.sin(A)
+    ceil = up & (np.hypot(x, y) < room)
+    img[ceil] = np.array([.55, .55, .53])*rng.uniform(.8, 1.1)
+    # fluorescent fittings: long bright strips on a grid
+    rot = rng.uniform(0, math.pi)
+    xr, yr = x*math.cos(rot) + y*math.sin(rot), -x*math.sin(rot) + y*math.cos(rot)
+    px, py = rng.uniform(1.4, 2.2), rng.uniform(1.0, 1.6)
+    lx, ly = rng.uniform(1.0, 1.25), rng.uniform(.12, .3)
+    ox, oy = rng.uniform(0, px), rng.uniform(0, py)
+    lamp = ceil & (np.abs((xr - ox) % px - px/2) < lx/2) & (np.abs((yr - oy) % py - py/2) < ly/2)
+    img[lamp] = np.array([1., .98, .95])*rng.uniform(25., 45.)
+    # office band at the horizon: blocks of furniture, screens, people, boxes (tops 3-25 deg up)
+    a0 = 0.
+    while a0 < 2*math.pi:
+        wdt = rng.uniform(.05, .35)
+        top = math.radians(rng.uniform(3., 25.))
+        col = [(.05, .05, .06), (.5, .45, .38), (.15, .17, .28), (.6, .6, .62), (.3, .22, .16), (.08, .1, .2)][
+            int(rng.integers(6))]
+        m = (A >= a0) & (A < a0 + wdt) & (E >= -.02) & (E < top)
+        img[m] = np.array(col)*rng.uniform(.6, 1.3)
+        a0 += wdt
+    # upward irradiance: integral of L sin(e) cos(e) de da = pi for the uniform dome of radiance 1
+    dA = (math.pi/h)*(2*math.pi/w)
+    irr = float((img.mean(2)*np.where(up, np.sin(E)*np.cos(E), 0.)).sum()*dA)
+    return img*np.float32(math.pi/irr)
+
+
 class RealLook:
     def __init__(self, stage, dome, sun, bumps=True):
         self.stage, self.dome, self.sun = stage, dome, sun
@@ -95,6 +142,17 @@ class RealLook:
                 mat, name = tail[:2]
                 self.shader[(item, mat, name)] = UsdShade.Shader(prim)
         self._real_materials()
+        gen = ROOT/'textures/generated'
+        gen.mkdir(parents=True, exist_ok=True)
+        self.domes = []
+        for k in range(OFFICE_DOMES):
+            path = gen/f'office_dome_{k}.hdr'
+            if not path.exists():
+                import cv2
+                cv2.imwrite(str(path), office_dome(np.random.default_rng(1000 + k))[:, :, ::-1].copy())
+            self.domes.append(str(path))
+        self.dome.CreateTextureFormatAttr('latlong')
+        self.dome_turn = UsdGeom.Xformable(self.dome).AddRotateZOp(opSuffix='realLook')
         # The arena's translucent blue start-zone plates are a viewer aid (not on the real floor); under the carpet
         # sheet they z-fight into blue patches with holes.
         for prim in stage.Traverse():
@@ -109,10 +167,18 @@ class RealLook:
         """Material changes the real frames ask for: the can lid and rim are bright satin silver (sim: dark mirror-like
         metal, purple rim), and the clear PET bottle is light with the carpet showing through (sim OmniGlass rendered
         it nearly black in the real-time renderer)."""
+        # 2026-12-09 (user: the can should be shiny aluminium): metal lid and rim, and the print as glossy paint
+        # over aluminium (clear coat: sharp white streaks of the ceiling lights in the office dome).
+        lm, lr, bm, br = 1., .12, .35, .3
         for mat in ('Aluminium', 'DomeRing'):
             s = self.shader.get(('Item1', mat, 'Surface'))
             if s is not None:
-                s.GetInput('metallic').Set(.25); s.GetInput('roughness').Set(.3)
+                s.GetInput('metallic').Set(lm); s.GetInput('roughness').Set(lr)
+        s = self.shader.get(('Item1', 'CokeRed', 'Surface'))
+        if s is not None:
+            s.GetInput('metallic').Set(bm); s.GetInput('roughness').Set(br)
+            s.CreateInput('clearcoat', Sdf.ValueTypeNames.Float).Set(1.)
+            s.CreateInput('clearcoatRoughness', Sdf.ValueTypeNames.Float).Set(.03)
         look = UsdShade.Material.Define(self.stage, '/World/RealLook/PetClear')
         surface = UsdShade.Shader.Define(self.stage, '/World/RealLook/PetClear/Surface')
         surface.CreateIdAttr('UsdPreviewSurface')
@@ -252,6 +318,10 @@ class RealLook:
         # (bounces between the tinted carpet, walls and items: rendered r/g, b/g = target^1.25-1.34, calibration 12-08)
         colour = (target/lum)**COLOUR_EXPONENT
         colour = colour/colour.max()
+        dome_k = int(r.integers(len(self.domes)))
+        self.dome.CreateTextureFileAttr().Set(Sdf.AssetPath(self.domes[dome_k]))
+        self.dome_turn.Set(float(r.uniform(0, 360)))
+        out.update(office_dome=dome_k)
         self.dome.GetIntensityAttr().Set(float(dome_share*rel/g_dome))
         self.dome.GetColorAttr().Set(Gf.Vec3f(*colour.tolist()))
         k_lamp = (1 - dome_share)*rel/g_lamp/max(sum(lamp_irr), 1e-9)
@@ -278,6 +348,9 @@ class RealLook:
             u = r.uniform()
             ratio = np.exp((1 - u)*np.log(q['p25']) + u*np.log(q['p75']))
             want = np.clip(ratio*CARPET_ALBEDO*np.array(self.gains.get(part, [1, 1, 1])), .005, .95)
+            if SAME_AS.get(part, part) == 'can_silver':
+                # mirror-like aluminium: grey reflectance (a tinted metal colours every reflection gold or blue)
+                want = np.full(3, float(np.clip(want @ np.array([.2126, .7152, .0722]), .6, .92)))
             albedo[part] = want.round(4).tolist()
             if kind == 'texture':
                 s = self.shader.get((item, mat, 'Texture'))

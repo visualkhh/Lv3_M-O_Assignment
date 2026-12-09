@@ -476,13 +476,20 @@ def build_can():
     # Body with the drawn bottom and the necked top; the whole outline is convex.
     mesh_prim(stage, '/CanSlim/Body', [(0.0, r(CAN_R - 0.004)), (0.005, r(CAN_R)), (CAN_H - 0.010, r(CAN_R)),
                                        (CAN_H - 0.004, r(CAN_R - 0.0015))], red, 'convexHull', pm, uv=(0., CAN_H))
+    # Bare aluminium neck and drawn bottom as their own visual sleeves (0.3 mm out) in the lid's metal: the body
+    # texture's grey bands took the red print's tint (cyan) and its paint-like finish.
+    mesh_prim(stage, '/CanSlim/NeckMetal', [(CAN_H - .0098, r(CAN_R + .0003)), (CAN_H - .0040, r(CAN_R - .0012))], lid,
+              caps=False)
+    mesh_prim(stage, '/CanSlim/BaseMetal', [(.0003, r(CAN_R - .0037)), (.0050, r(CAN_R + .0003)),
+                                            (.0056, r(CAN_R + .0003))], lid, caps=False)
     lid_group = UsdGeom.Xform.Define(stage, '/CanSlim/Lid')
     can_lid(stage, '/CanSlim/Lid', CAN_H, lid, dark)
     # Bottom dome seen on a lying can: darker standing ring and the lighter dome inside it (visual, 0.3 mm out).
     bottom = UsdGeom.Xform.Define(stage, '/CanSlim/BottomDome')
     cylinder(stage, '/CanSlim/BottomDome/Ring', -.0004, -.0002, CAN_R - .008, dome)
     cylinder(stage, '/CanSlim/BottomDome/Dome', -.0006, -.0004, CAN_R - .0115, lid)
-    for prim in (stage.GetPrimAtPath('/CanSlim/Body'), lid_group.GetPrim(), bottom.GetPrim()):
+    for prim in (stage.GetPrimAtPath('/CanSlim/Body'), lid_group.GetPrim(), bottom.GetPrim(),
+                 stage.GetPrimAtPath('/CanSlim/NeckMetal'), stage.GetPrimAtPath('/CanSlim/BaseMetal')):
         tag_condition(prim, 'intact')
     can_profile = lambda z: CAN_R + float(np_interp(z, [0, .005, CAN_H - .010, CAN_H - .004, CAN_H],
                                                     [-.004, 0, 0, -.0015, -.0015]))

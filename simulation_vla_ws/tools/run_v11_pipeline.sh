@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# v11 pipeline (2026-12-10, deadline 12:00 the same day: about half the v10 data).
+# v11 pipeline (2026-12-10; deadline moved to 14:00-15:00: the full v10 seed set if TEACH_UNTIL allows).
 #   - teacher (sim/project3_teacher.py) on simulation/project3_v11 with the real robot's three streams
 #     (--v11-sensors: wrist colour, aligned depth, front Pi camera) and the sim-to-real work of 12-09:
 #     soft can / carton contact, real camera look, camera shake while driving, shiny can and office dome (--real-look),
 #     measured base actuation (gain 4 %, lag 50 ms); starts, DART, pairs, absent and damaged items as v10;
 #   - two teacher workers (clean seeds from 100, damaged from 300), chunks of 10 seeds, each chunk encoded while the
 #     next runs; TEACH_UNTIL stops starting chunks, so the data is whatever is done by then;
-#   - student: learning/train_v11.py; test: held-out seeds (pairs .5, absent .10) only.
+#   - student: learning/train_v11.py; tests: held-out seeds (pairs .5, absent .10) and held-out damaged seeds.
 # Writes ~/waffle_mpx/learning_runs/p3-v11, p3-student-v11.pt, p3-v11/SUMMARY.txt. Finished stages are skipped.
-#   TEACH_UNTIL='07:40' TEST_UNTIL='09:30' TEST_KILL='10:00' tools/run_v11_pipeline.sh
+#   TEACH_UNTIL='11:00' TEST_UNTIL='13:00' TEST_KILL='13:45' tools/run_v11_pipeline.sh
 #   tools/run_v11_pipeline.sh --seeds A B     # small end-to-end check
 {   # whole script in one block: bash parses it before running, so editing the file while it runs is safe
 set -uo pipefail
@@ -20,11 +20,11 @@ TAG=v11
 if [ "${1:-}" = --seeds ]; then
   OUT=$R/p3-v11-check; CKPT=$R/p3-student-v11-check.pt; TAG=v11-check
   CLEAN=($(seq "$2" 10 "$3")); DAMAGED=()
-  EVAL=(280 283)
+  EVAL=(280 283); EVAL_DAMAGED=()
 else
   CLEAN=($(seq 100 10 270))
   DAMAGED=($(seq 300 10 430))
-  EVAL=(280 289)
+  EVAL=(280 299); EVAL_DAMAGED=(440 449)
 fi
 SCENE=$HOME/waffle_mpx/simulation/project3_v11/scene.usda
 ISAAC=$HOME/isaacsim6_venv/bin/python
@@ -84,7 +84,9 @@ if [ ! -f "$CKPT" ]; then
 fi
 
 if [ -f "$CKPT" ]; then
-  test_run p3-student-$TAG-eval "${EVAL[@]}" --student "$CKPT" --instructions v10 --pairs .5 --absent .10
+  test_run p3-student-$TAG-eval "${EVAL[@]}" --student "$CKPT" --instructions v10 --pairs .5 --absent .10 &
+  [ ${#EVAL_DAMAGED[@]} -gt 0 ] && test_run p3-student-$TAG-eval-damaged "${EVAL_DAMAGED[@]}" --student "$CKPT" --instructions v10 --damage 0.6 &
+  wait
 fi
 
 python3 "$A/tools/summarize_v10.py" "$OUT" "$R"/p3-student-$TAG-*/results.json "$R/p3-student-$TAG.log" > "$OUT/SUMMARY.txt" 2>&1

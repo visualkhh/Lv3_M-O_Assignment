@@ -682,7 +682,7 @@
     <child link="gripper_left_link"/>
     <origin rpy="0 0 0" xyz="0.070595812 0.028300253 -0.000768763"/>
     <axis xyz="0 1 0"/>
-    <limit effort="1" lower="-0.003" upper="0.020" velocity="0.1"/>
+    <limit effort="1" lower="-0.0055" upper="0.020" velocity="0.1"/>
     <dynamics damping="0.1"/>
   </joint>
   <link name="gripper_left_link">
@@ -729,7 +729,7 @@
     <child link="gripper_right_link"/>
     <origin rpy="0 0 0" xyz="0.070595812 -0.028500253 -0.000768763"/>
     <axis xyz="0 -1 0"/>
-    <limit effort="1" lower="-0.003" upper="0.020" velocity="0.1"/>
+    <limit effort="1" lower="-0.0055" upper="0.020" velocity="0.1"/>
     <mimic joint="gripper_left_joint" multiplier="1"/>
     <dynamics damping="0.1"/>
   </joint>

@@ -3,7 +3,7 @@ sys.path.insert(0, '/home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_
 import smooth_arm_move as S
 R = types.SimpleNamespace(GOAL=(200,204,208,212,216), PRESENT=(224,228,232,236,240), CURRENT=(264,266,268,270),
     ACC=(284,288,292,296), VEL=(308,312,316,320), SENTINEL=tuple(0x7FFFFF00+i for i in range(5)), WINDOW_S=.35,
-    PROFILE_SENTINEL=0x7FFFFE00)
+    PROFILE_SENTINEL=0x7FFFFE00, ID=200)
 class Fault(Exception): pass
 class CommFault(Fault): pass
 R.Fault, R.CommFault = Fault, CommFault
@@ -28,7 +28,7 @@ class Bus:
             return s.volt_after[1] if s.volt_after and time.monotonic() - s.t0 > s.volt_after[0] else s.volt
         if a in R.PRESENT: return int(round(s.pos[R.PRESENT.index(a)]))
         if a in R.CURRENT: return 150
-        if a in R.GOAL: return s.mailout[R.GOAL.index(a)]
+        if a in R.GOAL: return s.mail[R.GOAL.index(a)]
         if a in R.ACC: return s.acc_r
         if a in R.VEL: return s.vel
         if a == 15: return 1 if time.monotonic() - getattr(s, 'hbt', -9) < .5 else 0
@@ -37,7 +37,7 @@ class Bus:
         s.adv()
         if a in R.GOAL: s.mail[R.GOAL.index(a)] = v
         elif a == 220: s.goal[:4] = s.mail[:4]; s.commits.append(list(s.goal[:4]))
-        elif a == 222: s.mailout = [int(round(x)) for x in s.goal[:4]] + [2022]
+        elif a == 222: s.mail = [int(round(x)) for x in s.goal[:4]] + [2022]   # 실제처럼 메일박스(200~216)에 실제 목표를 덮어씀
         elif a in R.VEL: s.vtmp = v
         elif a in R.ACC: s.atmp = v
         elif a == 304: s.vel = s.vtmp

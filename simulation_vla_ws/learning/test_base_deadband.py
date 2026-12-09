@@ -53,7 +53,7 @@ def main():
           f'{np.degrees(moved[1]):.1f} deg in 8 s')
     pushes = int(np.sum(np.diff((sent[:, 0] != creep[0][0]).astype(int)) == 1))
     check('creep: a few pushes, not a jitter', pushes <= 8, f'{pushes} pushes in 8 s')
-    check('creep: never faster than the minimum speed', np.all(np.abs(sent) <= [.012 + 1e-9, .03 + 1e-9]))
+    check('creep: never faster than the minimum speed', np.all(np.abs(sent) <= BaseDeadband().min_speed + 1e-9))
 
     fast = [(.06, .2)] * 20
     _, _, sent = carpet(fast, BaseDeadband())

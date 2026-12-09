@@ -274,11 +274,12 @@ class BaseDeadband:
     short pushes (one every ~1 s at 3 mm/s); holding min_speed instead went 89 mm for 24 asked in the model, and
     driving in too close is what put the PET cap on the D435. Never against the student's sign, never faster than
     min_speed, nothing while the base still rolls; a push stops after `push_s` s if the base does not move (blocked).
-    min_speed 0 turns an axis off.
+    min_speed 0 turns an axis off. min_speed (.014 m/s, .03 rad/s): above the measured breakaway (2026-12-09 step
+    test: 10 mm/s, 0.02 rad/s; sim/approach_v10.BASE_STICK draws up to 12 mm/s / 0.025 rad/s).
 
     step(command (v, w), measured (v, w), dt) -> (sent (v, w), state per axis: 0 off, 1 waiting, 2 pushing)."""
 
-    def __init__(self, min_speed=(.012, .03), idle=(.001, .004), still=(.002, .006), step=(.003, .025),
+    def __init__(self, min_speed=(.014, .03), idle=(.001, .004), still=(.002, .006), step=(.003, .025),
                  stall_s=.4, coast_s=.35, push_s=2.):
         self.min_speed, self.idle, self.still, self.step_ = (np.asarray(a, float) for a in (min_speed, idle, still, step))
         self.stall_s, self.coast_s, self.push_s = stall_s, coast_s, push_s

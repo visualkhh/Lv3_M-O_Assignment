@@ -51,7 +51,7 @@ def main():
     base = A.CarpetBase(rng, DT)
     moved = sum(base.step([.003, 0.])[0]*DT for _ in range(600))
     check('carpet + BaseDeadband: 3 mm/s for 10 s moves about 30 mm', .015 < moved < .045, f'{moved*1000:.0f} mm')
-    base = A.CarpetBase(np.random.default_rng(1), DT, gain=0, delay=0)
+    base = A.CarpetBase(np.random.default_rng(1), DT, gain=0, delay=0, base_delay=None)
     v = np.array([base.step([.05, 0.])[0] for _ in range(60)])
     t63 = np.argmax(v > .05*(1 - math.exp(-1)))*DT
     check('carpet: first-order lag', abs(t63 - base.tau) < .05, f'63 % at {t63:.2f} s, tau {base.tau:.2f}')

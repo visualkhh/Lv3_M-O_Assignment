@@ -1,9 +1,9 @@
 """v10 drive-in pieces for sim/project3_teacher.py, kept free of Isaac so they can be tested alone
 (sim/test_approach_v10.py). User asked for these on 2026-12-07 ("네, 시작해"): no reversing / re-approach behaviour.
 
-CarpetBase   the real base on carpet, as measured on the v9 real runs: it does not break away below a few mm/s
-             (v9-real-1207-095845: 2-3 mm/s and 0.01 rad/s left it standing, 7.7 mm/s moved it) and follows its
-             commands about 0.5 s late (first-order lag, -143645). Commands first go through real_arm.BaseDeadband,
+CarpetBase   the real base on carpet, step test 2026-12-09 (BASE_* below): breakaway 10 mm/s / 0.02 rad/s, 0.12-0.14 s
+             delay, 0.06 s lag, yaw rate 0.94 x command; the odom twist the robot's code reads is a 0.7 s rolling
+             mean. (v9 real runs had suggested a 0.5 s lag: that was the odom filter.) Commands first go through real_arm.BaseDeadband,
              the code that runs around the student on the real robot, so the sim sees what the real base gets.
              Per trial: breakaway speeds, lag, gain error and delay are drawn.
 drive_goal   the teacher's twist. Upright items: face the grasp point, drive to the grasp reach (as v9). Lying items:
@@ -32,34 +32,56 @@ def wrap(a):
     return (a + math.pi) % math.tau - math.pi
 
 
-class CarpetBase:
-    """Executed twist of the real base for a commanded one (call once per physics frame)."""
+# Real base on the arena carpet, step test 2026-12-09 (tools/base_step_test.py -> tools/fit_carpet_base.py; truth:
+# odom pose differences and the IMU gyro): it moves 0.12 s (linear) / 0.14 s (turn) after the command and follows
+# with a 0.06 s lag; it does not start below 10 mm/s (3 and 6 mm/s: no motion) or 0.02 rad/s (0.01: half speed);
+# linear speed as commanded, yaw rate 0.94 x commanded (the wheels skid on the carpet; odom says 0.99).
+# The odom TWIST field is a 0.70 s rolling mean (diff_drive_controller velocity_rolling_window_size 10): the
+# "0.5 s late" base of the v9 real runs was this filter, not the base.
+BASE_DELAY = (.10, .16)           # s
+BASE_TAU = (.04, .10)             # s
+BASE_STICK = ((.008, .012), (.015, .025))   # m/s, rad/s
+BASE_GAIN = (1., .94)
+ODOM_WINDOW = .70                 # s
 
-    def __init__(self, rng, dt, gain=.2, delay=.15, stick=((.004, .008), (.012, .03)), tau=(.25, .45),
-                 deadband=True):
+
+class CarpetBase:
+    """Executed twist of the real base for a commanded one (call once per physics frame).
+
+    Per trial: delay U(BASE_DELAY) + U(0, delay) (the extra: Wi-Fi / ROS latency of the command), lag U(BASE_TAU),
+    breakaway U(BASE_STICK), gain BASE_GAIN x U(1 -+ gain). `odom` is what the robot's own code would read (rolling
+    mean of the executed twist), and it is what real_arm.BaseDeadband sees."""
+
+    def __init__(self, rng, dt, gain=.2, delay=.15, stick=BASE_STICK, tau=BASE_TAU, deadband=True, base_delay=BASE_DELAY):
         self.dt = dt
-        self.gain = rng.uniform(1 - gain, 1 + gain, 2) if gain else np.ones(2)
-        self.queue = [np.zeros(2)]*int(round(rng.uniform(0, delay)/dt)) if delay else []
+        self.gain = np.array(BASE_GAIN)*(rng.uniform(1 - gain, 1 + gain, 2) if gain else np.ones(2))
+        lag = (rng.uniform(*base_delay) if base_delay else 0.) + (rng.uniform(0, delay) if delay else 0.)
+        self.queue = [np.zeros(2)]*int(round(lag/dt))
         self.stick = np.array([rng.uniform(*stick[0]), rng.uniform(*stick[1])])
         self.tau = float(rng.uniform(*tau))
         self.v = np.zeros(2)
+        self.history = [np.zeros(2)]*max(1, int(round(ODOM_WINDOW/dt)))
+        self.odom = np.zeros(2)
         self.guard = BaseDeadband() if deadband else None
         self.sent = np.zeros(2)
 
     def info(self):
         return dict(actuation_gain=self.gain.tolist(), actuation_delay_s=len(self.queue)*self.dt,
-                    breakaway=self.stick.tolist(), lag_s=self.tau, deadband_code=self.guard is not None)
+                    breakaway=self.stick.tolist(), lag_s=self.tau, deadband_code=self.guard is not None,
+                    odom_window_s=ODOM_WINDOW)
 
     def step(self, command):
         command = np.clip(np.asarray(command, float), [-V_MAX, -W_MAX], [V_MAX, W_MAX])
-        # The code on the real robot sees the odometry (the base's own speed) and the student's command.
-        self.sent = self.guard.step(command, self.v, self.dt)[0] if self.guard is not None else command
+        # The code on the real robot sees the odometry twist (a rolling mean, late) and the student's command.
+        self.sent = self.guard.step(command, self.odom, self.dt)[0] if self.guard is not None else command
         self.queue.append(self.sent*self.gain)
         target = self.queue.pop(0)
         # Static friction: a base at rest does not start below its breakaway speed.
         target = np.where((np.abs(self.v) < 1e-4) & (np.abs(target) < self.stick), 0., target)
         self.v = self.v + (target - self.v)*(1 - math.exp(-self.dt/self.tau))
         self.v = np.where((np.abs(target) < 1e-9) & (np.abs(self.v) < self.stick/4), 0., self.v)
+        self.history.append(self.v.copy()); self.history.pop(0)
+        self.odom = np.mean(self.history, 0)
         return self.v.copy()
 
 

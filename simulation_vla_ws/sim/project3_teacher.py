@@ -36,6 +36,9 @@ parser.add_argument('--soft-items', type=float, nargs=2, metavar=('CAN_N_M', 'CA
                          '48 mm carton at ~38-40 mm). With the sim finger drive (600 N/m, 6 N), 250 (can) and 600 (carton) give 47 and 40 mm '
                          '(convexHull: several contact points share the force, so k is far below force / squeeze). '
                          'PET stays rigid (48.7 -> 48 mm at that current). --randomize scales them by U(0.7, 1.4)')
+parser.add_argument('--camera-look', action='store_true',
+                    help='Real camera look on the saved wrist and Pi frames (sim/camera_look.py: noise, sharpening, '
+                         'colour, JPEG; Pi cast, bloom, vignetting), new parameters per trial')
 parser.add_argument('--v11-sensors', action='store_true',
                     help='v11 (scene from robot/project3_full.urdf, simulation/project3_v11): record the real streams -- '
                          'wrist colour at the scene camera size (640x360, real camera_info), the aligned depth with the '
@@ -208,6 +211,7 @@ import upright_clearance as UC   # D435 collider and item outlines for the camer
 import item_locator as L
 import paired_targets as P
 import depth_look
+import camera_look
 import approach_v10 as A10
 from build_usd import CAN_H, WALL_SEGMENTS, WALL_T
 from draw_round import draw, HEIGHT as ITEM_LENGTH
@@ -579,6 +583,8 @@ def run():
 
     look_rng = np.random.default_rng(seeds[0] if seeds else 0)
 
+    cam_look = dict(look=None, rng=None)
+
     def save_v11_streams(rgb_path):
         """v11: aligned depth (real D435 look, u16 mm PNG) and Pi frame (JPEG) next to the wrist frame rgb_path.
         Returns {'depth': path, 'pi': path} or None when a stream has no frame yet."""
@@ -591,8 +597,12 @@ def run():
         mm = np.clip(np.round(depth*1000), 0, 65535).astype('<u2')
         out = dict(depth=rgb_path.with_name(rgb_path.stem + '_depth.png'), pi=rgb_path.with_name(rgb_path.stem + '_pi.jpg'))
         Image.fromarray(mm).save(out['depth'])
-        Image.fromarray(pi[:, :, :3]).save(out['pi'], quality=90)
+        pi = cam_look['look'].pi(pi, cam_look['rng']) if cam_look['look'] else pi[:, :, :3]
+        Image.fromarray(pi).save(out['pi'], quality=90)
         return out
+
+    def look_wrist(rgb):
+        return cam_look['look'].wrist(rgb, cam_look['rng']) if cam_look['look'] else rgb[:, :, :3]
 
     def perceive_and_dock(actual, plan, ideal, item_pose_now, target, r):
         """Observation stop -> measured item -> docking pose. Returns ([(xy, heading, clearance)], info)."""
@@ -867,6 +877,10 @@ def run():
             masses[n] = float(item_mass[n]*r.uniform(.8, 1.3))
             UsdPhysics.MassAPI(stage.GetPrimAtPath(f'/World/Project3/Items/{prim_name}')).GetMassAttr().Set(masses[n])
         out.update(item_friction_scale=scale, item_mass_kg=masses)
+        if args.camera_look:
+            cam_look['look'] = camera_look.Look.draw(r)
+            cam_look['rng'] = np.random.default_rng(int(r.integers(1 << 31)))
+            out['camera_look'] = cam_look['look'].params()
         return out
     summary = []
     step_frames = round(FRAME_RATE/args.hz)
@@ -1245,7 +1259,7 @@ def run():
                 if rgb.shape[:2] != (IMG[1], IMG[0]):
                     return
                 image = f'{state["count"]:07d}.jpg'
-                Image.fromarray(rgb[:, :, :3]).save(trial/image, quality=90)
+                Image.fromarray(look_wrist(rgb)).save(trial/image, quality=90)
                 extra = {}
                 if args.v11_sensors:
                     extra = save_v11_streams(trial/image)
@@ -1424,7 +1438,7 @@ def run():
                                 grip_points = {n: grasp_point(records[n], plans[n], *pose_of(items[n]))[0] for n in items}
                                 pair['approached_item'], pair['approach_errors_m'] = P.approach_choice(bp[:2], hb, grip_points, plans)
                     rgb = np.asarray(sensors['sensor_color'].get_data())
-                    Image.fromarray(rgb[:, :, :3]).save(observation, quality=95)
+                    Image.fromarray(look_wrist(rgb)).save(observation, quality=95)
                     extra_obs = {k: str(v) for k, v in (save_v11_streams(observation) or {}).items()} if args.v11_sensors else {}
                     q = arm_state()
                     lin, ang = body.get_velocities()

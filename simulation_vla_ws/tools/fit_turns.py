@@ -12,12 +12,23 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 
-def points(stop):
-    s = stop['scans'][0]
-    r = np.median(np.array([x['ranges'] for x in stop['scans']]), 0)
-    a = s['angle_min'] + s['angle_increment']*np.arange(len(r))
-    ok = (r > max(s['range_min'], .15)) & (r < min(s['range_max'], 3.5))
-    return np.stack([r[ok]*np.cos(a[ok]), r[ok]*np.sin(a[ok])], 1)
+def points(stop, bin_deg=.5):
+    """Median range per 0.5 deg bin over the stop's scans (the LDS scans differ in length) -> (N, 2) points."""
+    angles, ranges = [], []
+    for x in stop['scans']:
+        r = np.asarray(x['ranges'], float)
+        a = x['angle_min'] + x['angle_increment']*np.arange(len(r))
+        ok = (r > max(x['range_min'], .15)) & (r < min(x['range_max'], 3.5))
+        angles.append(a[ok]); ranges.append(r[ok])
+    a, r = np.concatenate(angles), np.concatenate(ranges)
+    k = np.floor(np.degrees(a % math.tau)/bin_deg).astype(int)
+    out = []
+    for b in np.unique(k):
+        m = k == b
+        if m.sum() >= len(stop['scans'])//2:
+            rr, aa = np.median(r[m]), np.radians((b + .5)*bin_deg)
+            out.append([rr*math.cos(aa), rr*math.sin(aa)])
+    return np.array(out)
 
 
 def icp(src, dst, theta0, iters=60):

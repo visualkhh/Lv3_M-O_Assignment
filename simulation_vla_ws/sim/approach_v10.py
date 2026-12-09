@@ -41,7 +41,7 @@ def wrap(a):
 BASE_DELAY = (.10, .16)           # s
 BASE_TAU = (.04, .10)             # s
 BASE_STICK = ((.008, .012), (.015, .025))   # m/s, rad/s
-BASE_GAIN = (1., .94)
+BASE_GAIN = (1., .94)             # turns: lidar ICP 2026-12-09 (tools/fit_turns.py) 0.91-0.98 x command, odom says 0.96-1.03
 ODOM_WINDOW = .70                 # s
 
 

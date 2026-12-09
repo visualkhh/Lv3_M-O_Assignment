@@ -1,0 +1,65 @@
+{
+ "schema": "crushed_index_rules_v1",
+ "written": "2026-12-09 13:05:58",
+ "rules": {
+  "I1": "one capture folder = one lap (never split into laps)",
+  "I2": {
+   "counts": "rgb == depth == frames, every PNG opens",
+   "camera": [
+    640,
+    480
+   ],
+   "min_lap_deg": 360.0,
+   "bad_reason_prefix": [
+    "arm_moved",
+    "sensor_",
+    "save_error",
+    "error"
+   ],
+   "partial": "reason != lap_complete",
+   "use": "every folder that passes (C3)"
+  },
+  "I3": "same folder name in two runs: same content -> one, different content -> stop",
+  "I4": {
+   "step_deg": 3.0,
+   "phase": "orbit",
+   "by": "angle only, never replaced by a neighbour (C2)"
+  },
+  "I5": {
+   "box": "find_roi -> box_v2, 12-07 gripper mask",
+   "cover_min": 0.95,
+   "iou_min": 0.7,
+   "frame_step": 12,
+   "fail": "stop and report, no new mask, no lower limit (C9)"
+  },
+  "I6": {
+   "auto_none": "excluded and counted",
+   "stop_fraction": 0.05
+  },
+  "I7": {
+   "schema": "index_v1c fields + base_item, shape_id, run, partial, exclude_reason",
+   "split": "crushed_eval",
+   "view": null
+  },
+  "I8": "capture_notes.json; date and floor stated separately; floor not given -> not environment independent",
+  "I9": "every picked frame reviewed, input and output SHA recorded, no overwrite",
+  "C4": "auto condition also scored with auto_none counted as wrong (report step)",
+  "C5": "a type with < 2 shape_ids -> \"(참고: 모양 1개)\" whatever the number of laps"
+ },
+ "files": {
+  "lessons/13-react/CRUSHED_INDEX_REQUEST.md": "48f7e591a14e4a6de6ddbb878537976e6ada1b0c8445ca2ff93a7825549edde9",
+  "lessons/13-react/crushed_index_v1.py": "2ddfd31e6824516ec9c5f8c8d3a8ae0ca3bfc47f60917da26cd3d8073ab35b95",
+  "lessons/13-react/crushed_box_review.py": "1b4ce781208265a78d3d2c5530cb69d7037ed5cae8a96709f6f82bf061d29cd8",
+  "lessons/13-react/orbit_box_review.py": "ed8216b9764f32dca916ab8bbf3ec523cd0dea997125454a97646c643ab25991",
+  "lessons/13-react/orbit_box_v2.py": "6a98178a495771e8665d3df3a42e0e0b1d7dad4c6f1212cba429326f3bdadf59",
+  "lessons/13-react/orbit_auto_roi.py": "1d2875a6bfd29798dbf684977eeb3e7f36bc81c80b786f8fd3da36828aa29f5b",
+  "lessons/13-react/camera_scale.py": "230a8bdd59ce3861b16c54674a7834082ca4b7ee393f5bec91d4412bb2436d53",
+  "artifacts/orbit_train_v1/gripper_mask.png": "469e1a4d69d23994ebf0444acdf3542e986b9504583f9c915364f17d217f90c5"
+ },
+ "versions": {
+  "python": "3.12.3",
+  "numpy": "1.26.4",
+  "pillow": "10.2.0",
+  "scipy": "1.11.4"
+ }
+}

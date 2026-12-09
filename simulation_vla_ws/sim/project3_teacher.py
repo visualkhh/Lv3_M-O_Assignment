@@ -36,6 +36,11 @@ parser.add_argument('--soft-items', type=float, nargs=2, metavar=('CAN_N_M', 'CA
                          '48 mm carton at ~38-40 mm). With the sim finger drive (600 N/m, 6 N), 250 (can) and 600 (carton) give 47 and 40 mm '
                          '(convexHull: several contact points share the force, so k is far below force / squeeze). '
                          'PET stays rigid (48.7 -> 48 mm at that current). --randomize scales them by U(0.7, 1.4)')
+parser.add_argument('--shake', type=float, nargs=2, default=None, metavar=('WRIST_DEG', 'PI_DEG'),
+                    help='Camera shake while the base drives (2026-12-09, user: real frames wobble when moving): per '
+                         'physics frame a correlated random rotation (tau 0.08 s) of std DEG x U(0.5, 1.5) per trial, '
+                         'scaled by the base speed (1 at 0.05 m/s or 0.3 rad/s, at most 1.5). PROVISIONAL amplitudes '
+                         '(not yet measured on the real robot); 0.4 0.2 suggested')
 parser.add_argument('--camera-look', action='store_true',
                     help='Real camera look on the saved wrist and Pi frames (sim/camera_look.py: noise, sharpening, '
                          'colour, JPEG; Pi cast, bloom, vignetting), new parameters per trial')
@@ -582,6 +587,7 @@ def run():
         return np.array(m), fx, fy, cx, cy
 
     look_rng = np.random.default_rng(seeds[0] if seeds else 0)
+    shake_rng = np.random.default_rng((seeds[0] if seeds else 0) + 7919)
 
     cam_look = dict(look=None, rng=None)
 
@@ -594,6 +600,9 @@ def run():
             return None
         _, fx, _, _, _ = camera_to_world()
         depth = depth_look.realsense_aligned(wide, fx, look_rng, width=IMG[0])
+        colour = np.asarray(sensors['sensor_color'].get_data())
+        if colour.shape[:2] == depth.shape:
+            depth = depth_look.dark_near_holes(depth, colour)
         mm = np.clip(np.round(depth*1000), 0, 65535).astype('<u2')
         out = dict(depth=rgb_path.with_name(rgb_path.stem + '_depth.png'), pi=rgb_path.with_name(rgb_path.stem + '_pi.jpg'))
         Image.fromarray(mm).save(out['depth'])
@@ -601,8 +610,8 @@ def run():
         Image.fromarray(pi).save(out['pi'], quality=90)
         return out
 
-    def look_wrist(rgb):
-        return cam_look['look'].wrist(rgb, cam_look['rng']) if cam_look['look'] else rgb[:, :, :3]
+    def look_wrist(rgb, blur=(0., 0.)):
+        return cam_look['look'].wrist(rgb, cam_look['rng'], blur) if cam_look['look'] else rgb[:, :, :3]
 
     def perceive_and_dock(actual, plan, ideal, item_pose_now, target, r):
         """Observation stop -> measured item -> docking pose. Returns ([(xy, heading, clearance)], info)."""
@@ -714,8 +723,15 @@ def run():
         print('Student:', args.student, flush=True)
 
     # ---------------------------------------------------------------- domain randomisation
-    cameras = [next(p for p in prims if p.GetName() == n) for n in ('sensor_color', 'sensor_depth')]
+    # sensor_color_depth_wide (v11) is the same D435 as sensor_color: it must get the same mount error, or the aligned
+    # depth is off the colour frame by the mount rotation (1.2 deg std, ~12 px)
+    cameras = [p for p in prims if p.GetName() in ('sensor_color', 'sensor_depth', 'sensor_color_depth_wide')]
     camera_base = {c.GetPath(): UsdGeom.Xformable(c).GetLocalTransformation() for c in cameras}
+    camera_mount = dict(camera_base)                 # with this trial's mount error (shake is applied on top)
+    pi_cams = [p for p in prims if p.GetName() == 'sensor_pi']
+    for c in pi_cams:
+        camera_mount[c.GetPath()] = UsdGeom.Xformable(c).GetLocalTransformation()
+    shake = dict(amp=None, x=np.zeros((2, 3)))
     shaders = {str(p.GetPath()): p for p in stage.Traverse() if p.IsA(UsdShade.Shader)
                and UsdShade.Shader(p).GetInput('diffuseColor') and UsdShade.Shader(p).GetInput('diffuseColor').Get() is not None}
     base_colors = {k: Gf.Vec3f(UsdShade.Shader(p).GetInput('diffuseColor').Get()) for k, p in shaders.items()}
@@ -864,8 +880,12 @@ def run():
         delta.SetTranslateOnly(Gf.Vec3d(*shift))
         for cam in cameras:
             op = UsdGeom.Xformable(cam).GetOrderedXformOps()[0]
-            op.Set(delta * camera_base[cam.GetPath()])
+            camera_mount[cam.GetPath()] = delta * camera_base[cam.GetPath()]
+            op.Set(camera_mount[cam.GetPath()])
         out.update(camera_rot_deg=angles.tolist(), camera_shift_m=shift.tolist())
+        if args.shake:
+            shake['amp'] = np.array(args.shake)*r.uniform(.5, 1.5)
+            out['shake_deg'] = shake['amp'].tolist()
         scale = float(r.uniform(.8, 1.2))
         for path, (fs, fd) in physics_mats.items():
             api = UsdPhysics.MaterialAPI(stage.GetPrimAtPath(path))
@@ -1249,6 +1269,17 @@ def run():
                     centre = tip.mean(axis=0)
                     state['carried'].append((float(pos[target][2]-ref[2]),
                                              float(np.linalg.norm(grasp_point(record, plan, pos[target], pose_of(items[target])[1])[0] - centre[:2]))))
+                if shake['amp'] is not None:
+                    lin_s, ang_s = body.get_velocities()
+                    speed = min(1.5, float(np.hypot(*lin_s.numpy()[0][:2]))/.05 + abs(float(ang_s.numpy()[0][2]))/.3)
+                    rho = math.exp(-1/(FRAME_RATE*.08))
+                    shake['x'] = rho*shake['x'] + math.sqrt(1 - rho*rho)*shake_rng.standard_normal((2, 3))
+                    for row, group in ((0, cameras), (1, pi_cams)):
+                        a = shake['amp'][row]*speed*shake['x'][row]
+                        jolt = Gf.Matrix4d().SetRotate(Gf.Rotation(Gf.Vec3d(1, 0, 0), a[0]) * Gf.Rotation(Gf.Vec3d(0, 1, 0), a[1])
+                                                       * Gf.Rotation(Gf.Vec3d(0, 0, 1), a[2]))
+                        for cam in group:
+                            UsdGeom.Xformable(cam).GetOrderedXformOps()[0].Set(jolt * camera_mount[cam.GetPath()])
                 if state['frame'] % step_frames:
                     return
                 q = arm_state()
@@ -1259,7 +1290,8 @@ def run():
                 if rgb.shape[:2] != (IMG[1], IMG[0]):
                     return
                 image = f'{state["count"]:07d}.jpg'
-                Image.fromarray(look_wrist(rgb)).save(trial/image, quality=90)
+                # motion blur of a turning base: yaw rate x ~15 ms exposure x fx (~600 px), sideways in the image
+                Image.fromarray(look_wrist(rgb, (float(ang.numpy()[0][2])*.015*600., 0.))).save(trial/image, quality=90)
                 extra = {}
                 if args.v11_sensors:
                     extra = save_v11_streams(trial/image)

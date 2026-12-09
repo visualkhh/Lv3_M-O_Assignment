@@ -147,6 +147,8 @@ def main():
     behind = np.where(np.isfinite(behind) & (behind > 0), behind, 0.)[:, :W_]
     grip_mask = np.abs(behind - clean) > .005
     looked = depth_look.realsense_aligned(clean_wide, FX, np.random.default_rng(args.seed), width=W_)
+    if sim_rgb.shape[:2] == looked.shape:
+        looked = depth_look.dark_near_holes(looked, sim_rgb)
 
     reals = [np.asarray(Image.open(f), np.float32)/1000. for f in sorted(G.glob('aligned_depth_*.png'))]
     real = np.median(np.stack(reals), 0) if reals else np.zeros_like(clean)

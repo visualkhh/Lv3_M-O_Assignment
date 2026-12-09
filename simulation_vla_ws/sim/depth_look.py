@@ -59,6 +59,14 @@ def extended_film(width, fx, cx, aperture=20.):
     return wide, aperture*wide/width, (wide/2 - cx)*aperture/width
 
 
+def dark_near_holes(depth, rgb, near=.14, dark=50):
+    """No depth on dark surfaces close to the camera: the real aligned depth has none on the black gripper fingers
+    (camcheck-20261209-155609: 0 valid px on them, the sim kept 10-12 cm on 15 % of their pixels). depth (H, W) m
+    on the colour grid, rgb (H, W, 3) uint8 colour frame of the same view."""
+    lum = rgb[:, :, :3].astype(np.float32) @ np.array([.299, .587, .114], np.float32)
+    return np.where((depth > 0) & (depth < near) & (lum < dark), 0., depth).astype(np.float32)
+
+
 def realsense_aligned(depth, fx, rng=None, *, width=None, fx_depth=FX_DEPTH, min_z=MIN_Z, subpixel=SUBPIXEL):
     """Clean depth on the colour grid (metres; 0, nan, inf = none) -> what the real aligned depth would show.
 

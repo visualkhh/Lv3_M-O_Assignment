@@ -42,6 +42,11 @@ PI = (400, 300)                    # front Pi camera stream
 EYE_W, EYE_H = 96, 54              # wrist eye input (16:9 like the stream)
 PI_W, PI_H = 80, 60                # Pi eye input
 NEAR, FAR = .07, 1.0               # depth range coded in the eye (m); 0 = no depth
+# Depth the policy is allowed to trust (2026-12-09, user: the D435 depth breaks below some distance; it must not mislead
+# the policy). Real: nothing valid under 10 cm, and the black fingers read wrong far values (0.34-0.46 m behind them,
+# camcheck-20261209-155609). Same rule for sim and real frames: no depth under TRUST_NEAR, none on dark pixels.
+TRUST_NEAR, DARK = .12, 40
+DEPTH_DROP = .15                   # training: whole depth channel dropped in this share of samples (RGB alone must do)
 PI_JPEG = 80                       # tools/pi_camera_node.py default
 
 
@@ -59,7 +64,10 @@ def wrist_small(image, depth_m, quality=0):
     if depth_m is None:
         code = np.zeros((EYE_H, EYE_W), np.uint8)
     else:
-        code = np.asarray(Image.fromarray(depth_code(depth_m)).resize((EYE_W, EYE_H), Image.NEAREST), np.uint8)
+        d = np.asarray(depth_m, np.float32)
+        full = np.asarray(image.convert('L').resize((d.shape[1], d.shape[0]), Image.BILINEAR), np.float32)
+        d = np.where((d < TRUST_NEAR) | (full < DARK), 0., d)
+        code = np.asarray(Image.fromarray(depth_code(d)).resize((EYE_W, EYE_H), Image.NEAREST), np.uint8)
     return np.concatenate([rgb.transpose(2, 0, 1), code[None]], 0)
 
 
@@ -236,6 +244,7 @@ def jitter_wrist(raw, gen):
         & (xs < x0 + (.1 + .3 * c[:, 3]).view(n, 1, 1, 1) * w)
     hole &= (torch.rand(n, 1, 1, 1, device=dev, generator=gen) < .3)
     valid &= ~hole
+    valid &= torch.rand(n, 1, 1, 1, device=dev, generator=gen) >= DEPTH_DROP
     depth = torch.where(valid, ((metres - NEAR) / (FAR - NEAR)).clamp(0, 1), torch.zeros_like(metres))
     return torch.cat([rgb - .5, depth, valid.to(rgb.dtype)], 1)
 
@@ -339,7 +348,7 @@ def main():
         return hidden
 
     def eye_paths(episode):
-        key = hashlib.sha1(f'v11eye{EYE_W}x{EYE_H}+pi{PI_W}x{PI_H}:{NEAR}-{FAR}:{episode.resolve()}:'
+        key = hashlib.sha1(f'v11eye{EYE_W}x{EYE_H}+pi{PI_W}x{PI_H}:{NEAR}-{FAR}:trust{TRUST_NEAR}/{DARK}:{episode.resolve()}:'
                            f'{(episode/"frames.jsonl").stat().st_size}:{args.jpeg_quality}:{PI_JPEG}'.encode()).hexdigest()[:20]
         return args.cache/f'{key}.eye11.npy', args.cache/f'{key}.pi11.npy'
 

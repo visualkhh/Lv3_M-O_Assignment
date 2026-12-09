@@ -1,0 +1,6 @@
+PASS: deadline ahead: sent once, call <= deadline, reply after call
+PASS: deadline passed: not sent, not locked
+PASS: mutex held 150 ms, deadline 60 ms ahead: late, nothing sent
+PASS: tx failure: refused, locked, not late
+PASS: locked bus: second call refused before the clock check
+ALL PASS

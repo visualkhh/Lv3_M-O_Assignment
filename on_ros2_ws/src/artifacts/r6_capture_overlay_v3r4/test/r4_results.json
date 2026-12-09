@@ -5,9 +5,9 @@
    "pass_": true,
    "why": {
     "activated": true,
-    "commit_count": 21,
+    "commit_count": 22,
     "all_accepted": true,
-    "t_first_hb": 1.337,
+    "t_first_hb": 1.212,
     "shutdown_errors": {
      "n": 0,
      "first": null,
@@ -18,12 +18,12 @@
   "T1 wheels moving at restart (v3r4)": {
    "pass_": true,
    "why": {
-    "goal_nonzero_s": 0.503,
-    "limit_s": 0.515,
-    "last_hb_age_s": 0.025,
+    "goal_nonzero_s": 0.461,
+    "limit_s": 0.486,
+    "last_hb_age_s": 0.054,
     "t_wheels_still_pass": [
-     2.047,
-     8.035
+     1.924,
+     7.884
     ],
     "imu_wheel_goal": [
      [
@@ -43,9 +43,9 @@
   "T2 old order hazard (v3, must reproduce)": {
    "pass_": true,
    "why": {
-    "goal_nonzero_s": 5.06,
-    "limit_s": 0.52,
-    "last_hb_age_s": 0.02,
+    "goal_nonzero_s": 5.058,
+    "limit_s": 0.48,
+    "last_hb_age_s": 0.06,
     "t_wheels_still_pass": [],
     "imu_wheel_goal": [
      [
@@ -58,7 +58,7 @@
     "shutdown_errors": {
      "n": 0,
      "first": null,
-     "split": "harness SIGINT +0.001 s"
+     "split": "harness SIGINT +0.002 s"
     }
    }
   },
@@ -69,7 +69,7 @@
     "heartbeats": 0,
     "writes": [],
     "fatal": [
-     "P3_R4 P2 millis step 1: fw 4022 ms vs host 114.3 ms (allowed -30/+30, rising=1): stale or out-of-step reply -> initialis"
+     "P3_R4 P2 millis step 1: fw 3891 ms vs host 110.9 ms (allowed -30/+30, rising=1): stale or out-of-step reply -> initialis"
     ],
     "shutdown_errors": {
      "n": 0,
@@ -85,12 +85,12 @@
     "heartbeats": 0,
     "writes": [],
     "fatal": [
-     "P3_R4 P2 millis step 2: fw 4294963280 ms vs host 111.2 ms (allowed -30/+30, rising=0): stale or out-of-step reply -> ini"
+     "P3_R4 P2 millis step 2: fw 4294963415 ms vs host 110.2 ms (allowed -30/+30, rising=0): stale or out-of-step reply -> ini"
     ],
     "shutdown_errors": {
      "n": 0,
      "first": null,
-     "split": "harness SIGINT +0.003 s"
+     "split": "harness SIGINT +0.002 s"
     }
    }
   },
@@ -104,7 +104,7 @@
     "shutdown_errors": {
      "n": 0,
      "first": null,
-     "split": "harness SIGINT +0.003 s"
+     "split": "harness SIGINT +0.001 s"
     }
    }
   },
@@ -133,9 +133,9 @@
      "P3_R4 P4 pre arm torque ON with an unfinished goal 80 ticks from present (> 60): refused"
     ],
     "shutdown_errors": {
-     "n": 1,
-     "first": "'/opt/ros/lyrical/lib/robot_state_publisher/robot_state_publisher --ros-args --params-file /tmp/launch_params_okjqdcnl --params-file /tmp/launch_params_gcjr_8uc -r /joint_states:=/joint_states_urdf'].",
-     "split": "harness SIGINT +0.002 s"
+     "n": 0,
+     "first": null,
+     "split": "harness SIGINT +0.001 s"
     }
    }
   },
@@ -168,7 +168,7 @@
     "shutdown_errors": {
      "n": 0,
      "first": null,
-     "split": "harness SIGINT +0.002 s"
+     "split": "harness SIGINT +0.001 s"
     }
    }
   },
@@ -184,7 +184,7 @@
     "shutdown_errors": {
      "n": 0,
      "first": null,
-     "split": "harness SIGINT +0.005 s"
+     "split": "harness SIGINT +0.002 s"
     }
    }
   },
@@ -196,7 +196,7 @@
     "shutdown_errors": {
      "n": 0,
      "first": null,
-     "split": "harness SIGINT +0.006 s"
+     "split": "harness SIGINT +0.001 s"
     }
    }
   },
@@ -228,7 +228,7 @@
     "shutdown_errors": {
      "n": 0,
      "first": null,
-     "split": "harness SIGINT +0.003 s"
+     "split": "harness SIGINT +0.002 s"
     }
    }
   },
@@ -243,7 +243,7 @@
     "shutdown_errors": {
      "n": 0,
      "first": null,
-     "split": "harness SIGINT +0.005 s"
+     "split": "harness SIGINT +0.002 s"
     }
    }
   },
@@ -269,7 +269,7 @@
     "r4_passed": true,
     "activated": false,
     "fail": [
-     "[ros2_control_node-2] [FATAL] [1796705286.961034575] [p3_capture_hardware]: Refuse activation: joint1 present 0.00000 outside capture limits [1.82750, 2.35110]"
+     "[ros2_control_node-2] [FATAL] [1796790196.308425225] [p3_capture_hardware]: Refuse activation: joint1 present 0.00000 outside capture limits [1.82750, 2.35110]"
     ],
     "shutdown_errors": {
      "n": 0,
@@ -283,7 +283,7 @@
    "why": {
     "activated": true,
     "r4": [
-     "P3_R4 P2 sync ok: millis -150,-29,83 model 400"
+     "P3_R4 P2 sync ok: millis -150,-42,69 model 400"
     ],
     "shutdown_errors": {
      "n": 0,
@@ -298,10 +298,10 @@
     "activated": false,
     "heartbeats": 0,
     "fatal": [
-     "P3_R4 P2 millis step 1: fw 4064 ms vs host 113.7 ms (allowed -30/+30, rising=1): stale or out-of-step reply -> initialisation FAILED"
+     "P3_R4 P2 millis step 1: fw 3870 ms vs host 110.6 ms (allowed -30/+30, rising=1): stale or out-of-step reply -> initialisation FAILED"
     ],
     "r4": [
-     "P3_R4 P2 millis step 1: fw 4064 ms vs host 113.7 ms (allowed -30/+30, rising=1): stale or out-of-step reply -> initialis"
+     "P3_R4 P2 millis step 1: fw 3870 ms vs host 110.6 ms (allowed -30/+30, rising=1): stale or out-of-step reply -> initialis"
     ],
     "shutdown_errors": {
      "n": 0,
@@ -316,12 +316,12 @@
     "activated": false,
     "commits": 0,
     "fatal": [
-     "P3_R4 P5 pre arm hold not sent: 506 ms since the heartbeat send (> 400, 500 ms window): refused"
+     "P3_R4 P5 pre arm hold not sent: 497 ms since the heartbeat send (> 400, 500 ms window): refused"
     ],
     "shutdown_errors": {
      "n": 0,
      "first": null,
-     "split": "harness SIGINT +0.008 s"
+     "split": "harness SIGINT +0.001 s"
     }
    }
   },
@@ -336,7 +336,7 @@
     "shutdown_errors": {
      "n": 0,
      "first": null,
-     "split": "harness SIGINT +0.002 s"
+     "split": "harness SIGINT +0.001 s"
     }
    }
   },
@@ -354,7 +354,15 @@
     "bad_pid": 1,
     "empty_pid": 1,
     "fuser_error": 1,
-    "explicit_no_pid": 0
+    "explicit_no_pid": 0,
+    "d2_single": 0,
+    "d2_newline": 0,
+    "d2_spaces": 0,
+    "d2_live_then_9": 1,
+    "d2_two_lines": 1,
+    "d2_inner_space": 1,
+    "d2_newline_only": 1,
+    "d2_leading_zero": 1
    }
   }
  }

@@ -46,6 +46,60 @@ if _m is not None and _t_sig is not None:
 def ros_t(l):
     m_ = re.search(r'\] \[(\d{9,}\.\d+)\]', l)
     return float(m_.group(1)) if m_ else None
+# Codex R4 recheck 2 E2 (12-09): a valid marker only says WHERE the harness SIGINT shows in the merged output. Every
+# FATAL/ERROR line is now judged on its own:
+#  - with a ROS time: fatal if that time is before the signal reached its process. Per process ([name-N] prefix) the
+#    threshold is max(harness SIGINT instant, that process's own first signal_handler(signum=2) time). Print order is
+#    not used. Codex R4 recheck 3 E3 (12-09): if the line's process cannot be identified, or that process has no own
+#    signal_handler line, the signal time of that process is UNKNOWN -> fatal ('signal_time_unknown'); another
+#    process's handler is never used in its place.
+#  - without a ROS time: fatal, except the narrow expected end of a process by the signal itself:
+#    launch "[ERROR] [<name>-N]: process has died [pid N, exit code -2|-15, ...]" printed after the marker.
+#  - activation / profile / controller evidence counts only from lines before the marker (inside the run).
+# The fatal list is split: startup = before the controllers were reported active (by time, or by position for a line
+# without time before the marker), running = after that.
+FATAL_KEYS = ('FATAL', 'ERROR]')
+is_err = lambda l: any(k in l for k in FATAL_KEYS)
+proc_of = lambda l: (re.match(r'^\[([\w.-]+-\d+)\] ', l) or [None, None])[1]
+EXPECTED_END = re.compile(r'^\[ERROR\] \[[\w.-]+-\d+\]: process has died \[pid \d+, exit code -(2|15), ')
+valid_marker = shut < len(lines)
+handler_t = {}
+if valid_marker:
+    for l in lines[shut:]:
+        if 'signal_handler(signum=2)' in l and ros_t(l) is not None:
+            handler_t.setdefault(proc_of(l), ros_t(l))
+first_h = min(handler_t.values()) if handler_t else None
+def threshold(l):
+    """max(harness SIGINT, own handler) or None when the process or its own handler is unknown (E3)."""
+    pr = proc_of(l)
+    own = handler_t.get(pr) if pr is not None else None
+    if own is None or _t_sig is None:
+        return None
+    return max(_t_sig, own)
+pre = lines[:shut]
+act_i = next((i for i, l in enumerate(pre) if 'Configured and activated' in l), None)
+act_t = ros_t(pre[act_i]) if act_i is not None else None
+fatal_rows, shutdown_rows = [], []
+for i, l in enumerate(lines):
+    if not is_err(l):
+        continue
+    t = ros_t(l)
+    if i < shut:      # inside the run (or no valid marker: everything is inside, fail-closed)
+        kind = 'in_run'
+    elif t is not None:
+        th = threshold(l)
+        kind = 'signal_time_unknown' if th is None else ('pre_signal_late_print' if t < th else 'after_signal')
+    else:
+        kind = 'expected_signal_exit' if EXPECTED_END.match(l) else 'untimed_after_marker'
+    if kind in ('after_signal', 'expected_signal_exit'):
+        shutdown_rows.append((kind, l)); continue
+    if act_i is None:
+        phase = 'startup'
+    elif t is not None and act_t is not None:
+        phase = 'startup' if t < act_t else 'running'
+    else:
+        phase = 'startup' if i < act_i else 'running'
+    fatal_rows.append((kind, phase, l))
 r = dict(
     case=o,
     t_first_packet=round(t_first_pkt - t_launch, 3) if t_first_pkt else None,
@@ -63,22 +117,25 @@ r = dict(
     writes_before_first_hb=sorted({x['addr'] for x in w if not hb or x['t'] < hb[0]['t']}),
     stale=ev('stale_reply_injected'), loop_blocked=[(x.get('why'), x.get('s')) for x in ev('loop_blocked')],
     r4_lines=[l[l.find('P3_R4'):][:260] for l in lines if 'P3_R4' in l][:24],
-    # 12-08: FATAL/ERROR lines AFTER the run's own end signal ('user interrupted with ctrl-c', sent by timeout -s INT
-    # in run_r4_case.sh) are shutdown noise (e.g. robot_state_publisher exit -2) and are reported apart; without that
-    # marker every line counts (fail-closed). Activation evidence lines all come before the marker.
-    fatal=[l[-260:] for l in lines[:shut] if 'FATAL' in l or 'ERROR]' in l][:6],
-    shutdown_errors=[l[-200:] for l in lines[shut:] if 'FATAL' in l or 'ERROR]' in l][:6],
-    shutdown_errors_count=sum(1 for l in lines[shut:] if 'FATAL' in l or 'ERROR]' in l), shutdown_split=shut_why,
+    fatal=[l[-260:] for _, _, l in fatal_rows][:6], fatal_count=len(fatal_rows),
+    fatal_startup=[l[-200:] for _, ph, l in fatal_rows if ph == 'startup'][:4],
+    fatal_running=[l[-200:] for _, ph, l in fatal_rows if ph == 'running'][:4],
+    fatal_kinds=sorted({k for k, _, _ in fatal_rows}),
+    fatal_late_printed=[l[-200:] for k, _, l in fatal_rows if k != 'in_run'][:4],
+    shutdown_errors=[l[-200:] for _, l in shutdown_rows][:6], shutdown_errors_count=len(shutdown_rows),
+    shutdown_kinds=sorted({k for k, _ in shutdown_rows}), shutdown_split=shut_why,
+    # Lv3 (12-09): a hold refused for a late 220 reply may still have applied the 220 (goal = present)
+    hold_220_applied_unknown=any('220 applied state unknown' in l for l in lines),
     # Codex R4-E (12-08): "R4 checks passed" is NOT activation. Activated = the plugin's last on_activate line
     # ("System starting") AND the profile read-back verified AND the spawner reports every controller active AND no
     # hardware activation failure / refusal line anywhere.
     r4_passed=any('P3_R4 recovery checks passed' in l for l in lines),
-    profile_verified=any('verified=1' in l and 'P3_CAPTURE_V3 profile' in l for l in lines),
-    controllers_active=any('Configured and activated' in l for l in lines),
+    profile_verified=any('verified=1' in l and 'P3_CAPTURE_V3 profile' in l for l in pre),
+    controllers_active=any('Configured and activated' in l for l in pre),
     activation_failure_lines=[l[-200:] for l in lines if any(k in l for k in ('Failed to activate', 'Refuse activation', 'activation refused', 'initialisation FAILED'))][:4],
     activated=None,
     launch_exit=[l for l in lines if l.startswith('launch_exit')],
     end=dict((k, L[-1].get(k)) for k in ('wheel_goal', 'connected', 'torque_joints', 'torque_wheels')))
-r['activated'] = (any('System starting' in l for l in lines) and r['profile_verified'] and r['controllers_active']
+r['activated'] = (any('System starting' in l for l in pre) and r['profile_verified'] and r['controllers_active']
                   and not r['activation_failure_lines'])
 json.dump(r, open(o + '/summary.json', 'w'), indent=1); print(json.dumps(r, indent=1, ensure_ascii=False))

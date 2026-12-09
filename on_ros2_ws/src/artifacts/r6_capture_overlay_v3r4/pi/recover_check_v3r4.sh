@@ -3,7 +3,8 @@
 # Reads only, sends nothing, starts nothing, kills nothing.
 # usage: recover_check_v3r4.sh <old_pid_file|-> <opencr_port> <launch_file> [launch_file...]
 #  1) the old PID recorded in <old_pid_file> must be gone (/proc/<pid>); no name search, nothing is killed.
-#     The file must hold exactly one decimal PID ("-" = no previous process recorded, said explicitly).
+#     The file must hold exactly one decimal PID ("-" = no previous process recorded, said explicitly); white space
+#     is allowed only before and after it (D2: "3\n9" or "3 9" is refused, never joined into 39).
 #  2) nobody may hold <opencr_port>: fuser when installed, else /proc/*/fd (Lv3 S1: Pi may lack psmisc).
 #     "nobody found" and "could not check" are different: a fuser error (exit >1 or any stderr except the
 #     no-match case) or a /proc scan error refuses. Unreadable /proc/<pid>/fd of OTHER users is a visibility limit
@@ -20,8 +21,11 @@ if [ "$PIDF" = "-" ]; then
 elif [ ! -f "$PIDF" ] || [ ! -r "$PIDF" ]; then
   say "REFUSE pid file missing/unreadable: $PIDF"; FAIL=1
 else
-  P=$(tr -d ' \t\r\n' < "$PIDF")
-  if ! [[ "$P" =~ ^[1-9][0-9]{0,9}$ ]]; then say "REFUSE pid file content is not one PID: '$(head -c 40 "$PIDF")'"; FAIL=1
+  # Codex R4 recheck 2 D2 (12-09): the WHOLE file must be one decimal token with only leading/trailing white space
+  # (a final newline included). Inner white space / a second line = several values -> refuse (never join them).
+  RAW=$(cat -- "$PIDF"; printf x); RAW=${RAW%x}
+  if [[ "$RAW" =~ ^[[:space:]]*([1-9][0-9]{0,9})[[:space:]]*$ ]]; then P=${BASH_REMATCH[1]}; else P=; fi
+  if [ -z "$P" ]; then say "REFUSE pid file content is not one PID: '$(head -c 40 "$PIDF" | tr '\n' '|')'"; FAIL=1
   elif [ -e "/proc/$P" ]; then say "REFUSE old PID $P still alive"; FAIL=1
   else say "ok old PID $P gone"; fi
 fi

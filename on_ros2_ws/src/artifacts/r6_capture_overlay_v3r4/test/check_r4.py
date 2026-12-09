@@ -67,6 +67,7 @@ dropped = [e for e in fw if e.get('event') == 'commit_joints' and e.get('reason'
 add('T16 firmware drops the hold 220 -> read-back mismatch refused', not s['activated'] and len(dropped) == 1 and not s['arm_torque_writes']
     and not any(e.get('event') == 'commit_joints' and e.get('accepted') for e in fw) and any('hold = present not verified' in l for l in s['fatal']),
     dict(activated=s['activated'], dropped=len(dropped), fatal=[l[l.find('P3'):][:120] for l in s['fatal'] if 'P3' in l][:1]))
-t7 = [json.loads(x) for x in open('t7_results.jsonl')]; want = dict(live_pid=1, port_held_fuser=1, port_held_proc=1, respawn=1, clean=0, clean_proc=0, no_launch_arg=2, missing_launch=1, bad_pid=1, empty_pid=1, fuser_error=1, explicit_no_pid=0)
+t7 = [json.loads(x) for x in open('t7_results.jsonl')]; want = dict(live_pid=1, port_held_fuser=1, port_held_proc=1, respawn=1, clean=0, clean_proc=0, no_launch_arg=2, missing_launch=1, bad_pid=1, empty_pid=1, fuser_error=1, explicit_no_pid=0,
+            d2_single=0, d2_newline=0, d2_spaces=0, d2_live_then_9=1, d2_two_lines=1, d2_inner_space=1, d2_newline_only=1, d2_leading_zero=1)   # D2 12-09
 add('T7 P0 pre-launch check', {d['case']: d['rc'] for d in t7} == want, {d['case']: d['rc'] for d in t7}, sd=False)
 print(json.dumps(dict(all_pass=all(v['pass_'] for v in res.values()), cases=res), indent=1, ensure_ascii=False))

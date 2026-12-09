@@ -1,0 +1,165 @@
+{
+ "all_pass": true,
+ "cases": {
+  "codex_pre_fault_copy": {
+   "pass_": true,
+   "t8": false,
+   "activated": true,
+   "fatal_kinds": [
+    "signal_time_unknown"
+   ],
+   "startup": 0,
+   "running": 1,
+   "shutdown": 0,
+   "split": "harness SIGINT +0.005 s"
+  },
+  "late_printed_pre_signal_fatal": {
+   "pass_": true,
+   "t8": false,
+   "activated": true,
+   "fatal_kinds": [
+    "pre_signal_late_print"
+   ],
+   "startup": 0,
+   "running": 1,
+   "shutdown": 0,
+   "split": "harness SIGINT +0.005 s"
+  },
+  "own_process_not_yet_signalled": {
+   "pass_": true,
+   "t8": false,
+   "activated": true,
+   "fatal_kinds": [
+    "pre_signal_late_print"
+   ],
+   "startup": 0,
+   "running": 1,
+   "shutdown": 0,
+   "split": "harness SIGINT +0.005 s"
+  },
+  "untimed_hw_error_after_marker": {
+   "pass_": true,
+   "t8": false,
+   "activated": true,
+   "fatal_kinds": [
+    "untimed_after_marker"
+   ],
+   "startup": 0,
+   "running": 1,
+   "shutdown": 0,
+   "split": "harness SIGINT +0.005 s"
+  },
+  "crash_exit_after_marker": {
+   "pass_": true,
+   "t8": false,
+   "activated": true,
+   "fatal_kinds": [
+    "untimed_after_marker"
+   ],
+   "startup": 0,
+   "running": 1,
+   "shutdown": 0,
+   "split": "harness SIGINT +0.005 s"
+  },
+  "normal_signal_exit": {
+   "pass_": true,
+   "t8": true,
+   "activated": true,
+   "fatal_kinds": [],
+   "startup": 0,
+   "running": 0,
+   "shutdown": 2,
+   "split": "harness SIGINT +0.005 s"
+  },
+  "running_fatal_before_marker": {
+   "pass_": true,
+   "t8": false,
+   "activated": true,
+   "fatal_kinds": [
+    "in_run"
+   ],
+   "startup": 0,
+   "running": 1,
+   "shutdown": 0,
+   "split": "harness SIGINT +0.005 s"
+  },
+  "evidence_only_after_marker": {
+   "pass_": true,
+   "t8": false,
+   "activated": false,
+   "fatal_kinds": [],
+   "startup": 0,
+   "running": 0,
+   "shutdown": 0,
+   "split": "harness SIGINT +0.005 s"
+  },
+  "no_harness_file_rsp_exit_counts": {
+   "pass_": true,
+   "t8": false,
+   "activated": true,
+   "fatal_kinds": [
+    "in_run"
+   ],
+   "startup": 0,
+   "running": 1,
+   "shutdown": 0,
+   "split": "no harness_sigint_after_s"
+  },
+  "codex_missing_own_handler_copy": {
+   "pass_": true,
+   "t8": false,
+   "activated": true,
+   "fatal_kinds": [
+    "signal_time_unknown"
+   ],
+   "startup": 0,
+   "running": 1,
+   "shutdown": 0,
+   "split": "harness SIGINT +0.005 s"
+  },
+  "own_handler_missing_other_has": {
+   "pass_": true,
+   "t8": false,
+   "activated": true,
+   "fatal_kinds": [
+    "signal_time_unknown"
+   ],
+   "startup": 0,
+   "running": 1,
+   "shutdown": 0,
+   "split": "harness SIGINT +0.005 s"
+  },
+  "own_handler_later_after_signal": {
+   "pass_": true,
+   "t8": true,
+   "activated": true,
+   "fatal_kinds": [],
+   "startup": 0,
+   "running": 0,
+   "shutdown": 1,
+   "split": "harness SIGINT +0.005 s"
+  },
+  "no_process_prefix_timed_error": {
+   "pass_": true,
+   "t8": false,
+   "activated": true,
+   "fatal_kinds": [
+    "signal_time_unknown"
+   ],
+   "startup": 0,
+   "running": 1,
+   "shutdown": 0,
+   "split": "harness SIGINT +0.005 s"
+  },
+  "normal_signal_exit_only": {
+   "pass_": true,
+   "t8": true,
+   "activated": true,
+   "fatal_kinds": [],
+   "startup": 0,
+   "running": 0,
+   "shutdown": 1,
+   "split": "harness SIGINT +0.005 s"
+  }
+ }
+}

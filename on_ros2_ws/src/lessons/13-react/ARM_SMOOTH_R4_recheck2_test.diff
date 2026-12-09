@@ -1,0 +1,436 @@
+--- a/test/summarize_r4.py
++++ b/test/summarize_r4.py
+@@ -46,6 +46,60 @@
+ def ros_t(l):
+     m_ = re.search(r'\] \[(\d{9,}\.\d+)\]', l)
+     return float(m_.group(1)) if m_ else None
++# Codex R4 recheck 2 E2 (12-09): a valid marker only says WHERE the harness SIGINT shows in the merged output. Every
++# FATAL/ERROR line is now judged on its own:
++#  - with a ROS time: fatal if that time is before the signal reached its process. Per process ([name-N] prefix) the
++#    threshold is max(harness SIGINT instant, that process's own first signal_handler(signum=2) time). Print order is
++#    not used. Codex R4 recheck 3 E3 (12-09): if the line's process cannot be identified, or that process has no own
++#    signal_handler line, the signal time of that process is UNKNOWN -> fatal ('signal_time_unknown'); another
++#    process's handler is never used in its place.
++#  - without a ROS time: fatal, except the narrow expected end of a process by the signal itself:
++#    launch "[ERROR] [<name>-N]: process has died [pid N, exit code -2|-15, ...]" printed after the marker.
++#  - activation / profile / controller evidence counts only from lines before the marker (inside the run).
++# The fatal list is split: startup = before the controllers were reported active (by time, or by position for a line
++# without time before the marker), running = after that.
++FATAL_KEYS = ('FATAL', 'ERROR]')
++is_err = lambda l: any(k in l for k in FATAL_KEYS)
++proc_of = lambda l: (re.match(r'^\[([\w.-]+-\d+)\] ', l) or [None, None])[1]
++EXPECTED_END = re.compile(r'^\[ERROR\] \[[\w.-]+-\d+\]: process has died \[pid \d+, exit code -(2|15), ')
++valid_marker = shut < len(lines)
++handler_t = {}
++if valid_marker:
++    for l in lines[shut:]:
++        if 'signal_handler(signum=2)' in l and ros_t(l) is not None:
++            handler_t.setdefault(proc_of(l), ros_t(l))
++first_h = min(handler_t.values()) if handler_t else None
++def threshold(l):
++    """max(harness SIGINT, own handler) or None when the process or its own handler is unknown (E3)."""
++    pr = proc_of(l)
++    own = handler_t.get(pr) if pr is not None else None
++    if own is None or _t_sig is None:
++        return None
++    return max(_t_sig, own)
++pre = lines[:shut]
++act_i = next((i for i, l in enumerate(pre) if 'Configured and activated' in l), None)
++act_t = ros_t(pre[act_i]) if act_i is not None else None
++fatal_rows, shutdown_rows = [], []
++for i, l in enumerate(lines):
++    if not is_err(l):
++        continue
++    t = ros_t(l)
++    if i < shut:      # inside the run (or no valid marker: everything is inside, fail-closed)
++        kind = 'in_run'
++    elif t is not None:
++        th = threshold(l)
++        kind = 'signal_time_unknown' if th is None else ('pre_signal_late_print' if t < th else 'after_signal')
++    else:
++        kind = 'expected_signal_exit' if EXPECTED_END.match(l) else 'untimed_after_marker'
++    if kind in ('after_signal', 'expected_signal_exit'):
++        shutdown_rows.append((kind, l)); continue
++    if act_i is None:
++        phase = 'startup'
++    elif t is not None and act_t is not None:
++        phase = 'startup' if t < act_t else 'running'
++    else:
++        phase = 'startup' if i < act_i else 'running'
++    fatal_rows.append((kind, phase, l))
+ r = dict(
+     case=o,
+     t_first_packet=round(t_first_pkt - t_launch, 3) if t_first_pkt else None,
+@@ -63,22 +117,25 @@
+     writes_before_first_hb=sorted({x['addr'] for x in w if not hb or x['t'] < hb[0]['t']}),
+     stale=ev('stale_reply_injected'), loop_blocked=[(x.get('why'), x.get('s')) for x in ev('loop_blocked')],
+     r4_lines=[l[l.find('P3_R4'):][:260] for l in lines if 'P3_R4' in l][:24],
+-    # 12-08: FATAL/ERROR lines AFTER the run's own end signal ('user interrupted with ctrl-c', sent by timeout -s INT
+-    # in run_r4_case.sh) are shutdown noise (e.g. robot_state_publisher exit -2) and are reported apart; without that
+-    # marker every line counts (fail-closed). Activation evidence lines all come before the marker.
+-    fatal=[l[-260:] for l in lines[:shut] if 'FATAL' in l or 'ERROR]' in l][:6],
+-    shutdown_errors=[l[-200:] for l in lines[shut:] if 'FATAL' in l or 'ERROR]' in l][:6],
+-    shutdown_errors_count=sum(1 for l in lines[shut:] if 'FATAL' in l or 'ERROR]' in l), shutdown_split=shut_why,
++    fatal=[l[-260:] for _, _, l in fatal_rows][:6], fatal_count=len(fatal_rows),
++    fatal_startup=[l[-200:] for _, ph, l in fatal_rows if ph == 'startup'][:4],
++    fatal_running=[l[-200:] for _, ph, l in fatal_rows if ph == 'running'][:4],
++    fatal_kinds=sorted({k for k, _, _ in fatal_rows}),
++    fatal_late_printed=[l[-200:] for k, _, l in fatal_rows if k != 'in_run'][:4],
++    shutdown_errors=[l[-200:] for _, l in shutdown_rows][:6], shutdown_errors_count=len(shutdown_rows),
++    shutdown_kinds=sorted({k for k, _ in shutdown_rows}), shutdown_split=shut_why,
++    # Lv3 (12-09): a hold refused for a late 220 reply may still have applied the 220 (goal = present)
++    hold_220_applied_unknown=any('220 applied state unknown' in l for l in lines),
+     # Codex R4-E (12-08): "R4 checks passed" is NOT activation. Activated = the plugin's last on_activate line
+     # ("System starting") AND the profile read-back verified AND the spawner reports every controller active AND no
+     # hardware activation failure / refusal line anywhere.
+     r4_passed=any('P3_R4 recovery checks passed' in l for l in lines),
+-    profile_verified=any('verified=1' in l and 'P3_CAPTURE_V3 profile' in l for l in lines),
+-    controllers_active=any('Configured and activated' in l for l in lines),
++    profile_verified=any('verified=1' in l and 'P3_CAPTURE_V3 profile' in l for l in pre),
++    controllers_active=any('Configured and activated' in l for l in pre),
+     activation_failure_lines=[l[-200:] for l in lines if any(k in l for k in ('Failed to activate', 'Refuse activation', 'activation refused', 'initialisation FAILED'))][:4],
+     activated=None,
+     launch_exit=[l for l in lines if l.startswith('launch_exit')],
+     end=dict((k, L[-1].get(k)) for k in ('wheel_goal', 'connected', 'torque_joints', 'torque_wheels')))
+-r['activated'] = (any('System starting' in l for l in lines) and r['profile_verified'] and r['controllers_active']
++r['activated'] = (any('System starting' in l for l in pre) and r['profile_verified'] and r['controllers_active']
+                   and not r['activation_failure_lines'])
+ json.dump(r, open(o + '/summary.json', 'w'), indent=1); print(json.dumps(r, indent=1, ensure_ascii=False))
+--- a/test/check_r4.py
++++ b/test/check_r4.py
+@@ -67,6 +67,7 @@
+ add('T16 firmware drops the hold 220 -> read-back mismatch refused', not s['activated'] and len(dropped) == 1 and not s['arm_torque_writes']
+     and not any(e.get('event') == 'commit_joints' and e.get('accepted') for e in fw) and any('hold = present not verified' in l for l in s['fatal']),
+     dict(activated=s['activated'], dropped=len(dropped), fatal=[l[l.find('P3'):][:120] for l in s['fatal'] if 'P3' in l][:1]))
+-t7 = [json.loads(x) for x in open('t7_results.jsonl')]; want = dict(live_pid=1, port_held_fuser=1, port_held_proc=1, respawn=1, clean=0, clean_proc=0, no_launch_arg=2, missing_launch=1, bad_pid=1, empty_pid=1, fuser_error=1, explicit_no_pid=0)
++t7 = [json.loads(x) for x in open('t7_results.jsonl')]; want = dict(live_pid=1, port_held_fuser=1, port_held_proc=1, respawn=1, clean=0, clean_proc=0, no_launch_arg=2, missing_launch=1, bad_pid=1, empty_pid=1, fuser_error=1, explicit_no_pid=0,
++            d2_single=0, d2_newline=0, d2_spaces=0, d2_live_then_9=1, d2_two_lines=1, d2_inner_space=1, d2_newline_only=1, d2_leading_zero=1)   # D2 12-09
+ add('T7 P0 pre-launch check', {d['case']: d['rc'] for d in t7} == want, {d['case']: d['rc'] for d in t7}, sd=False)
+ print(json.dumps(dict(all_pass=all(v['pass_'] for v in res.values()), cases=res), indent=1, ensure_ascii=False))
+--- a/test/t7_p0_check.sh
++++ b/test/t7_p0_check.sh
+@@ -26,4 +26,10 @@
+ CASE=empty_pid res $C empty.pid port2 $LAUNCH
+ CASE=fuser_error res env PATH=$D/fakebin:$PATH $C dead.pid port2 $LAUNCH
+ CASE=explicit_no_pid res $C - port2 $LAUNCH
++# Codex R4 recheck 2 D2 (12-09): the whole file must be ONE decimal token (white space only around it)
++printf '999999' > d2_single.pid; printf '999999\n' > d2_newline.pid; printf '  999999 \n\n' > d2_spaces.pid
++printf '%s\n9\n' "$(cat live.pid)" > d2_live_then_9.pid   # Codex: live PID + next line 9 was joined into one dead PID
++printf '9999\n9999\n' > d2_two_lines.pid; printf '9999 9999' > d2_inner_space.pid; printf '\n' > d2_newline_only.pid
++printf '0999' > d2_leading_zero.pid
++for k in single newline spaces live_then_9 two_lines inner_space newline_only leading_zero; do CASE=d2_$k res $C d2_$k.pid port2 $LAUNCH; done
+ kill %2 2>/dev/null; kill $HP2 2>/dev/null; wait 2>/dev/null
+--- a/test/run_after_window.sh
++++ b/test/run_after_window.sh
+@@ -6,5 +6,5 @@
+   python3 -c "
+ import json,re;s=json.load(open('out_lat26_cold_$i/summary.json'))
+ L=open('out_lat26_cold_$i/launch.log',errors='replace').read()
+-print($i, s['activated'], [l[l.find('P3'):][:90] for l in s['fatal'] if 'P3' in l][:1], s['commit_count'], re.findall(r'(\w+ [\w-]+) arm hold = present verified \[[^]]*\] \(220 sent (\d+) ms', L))"; done > lat26_results.txt
++print($i, s['activated'], [l[l.find('P3'):][:90] for l in s['fatal'] if 'P3' in l][:1], s['commit_count'], re.findall(r'(\w+ [\w-]+) arm hold = present verified \[[^]]*\] \(220 call (\d+) ms, 220 reply (\d+) ms', L))"; done > lat26_results.txt
+ echo all-after-window-done
+--- /dev/null
++++ b/test/r4_recheck2/gen_hold_test.py
+@@ -0,0 +1,132 @@
++#!/usr/bin/env python3
++"""Codex R4 recheck 2 F (12-09): boundary test of the SUBMITTED r4_arm_hold / r4_heartbeat_connect / r4_arm_check.
++The method definitions and R4 constants are copied out of the real .cpp at test time (no hand copy); OpenCR, readback
++and logging are memory stubs. A firmware model applies 220 only if it is handled < 500 ms after the heartbeat send.
++Not ROS, not firmware, not a physical test.   usage: python3 gen_hold_test.py && ./hold_test
++"""
++import re, subprocess, sys
++from pathlib import Path
++H = Path(__file__).resolve().parent
++src = (H / '../../src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp').read_text()
++
++
++def block(start):
++    i = src.index(start)
++    j = src.index('{', i)
++    d = 0
++    for k in range(j, len(src)):
++        d += {'{': 1, '}': -1}.get(src[k], 0)
++        if d == 0:
++            return src[i:k + 1]
++
++
++consts = src[src.index('constexpr uint16_t kR4AddrModel'):src.index('using R4Clock')]
++extra = '\n'.join(l for l in src.splitlines() if re.match(r'constexpr (int32_t kGoalSentinel|uint16_t kAddrGoalRead)', l))
++methods = [block(f'bool TurtleBot3ManipulationSystemHardware::{m}(') if m != 'r4_arm_check' else
++           block('int TurtleBot3ManipulationSystemHardware::r4_arm_check(')
++           for m in ('r4_read_u8', 'r4_read_i32', 'r4_arm_check', 'r4_arm_hold', 'r4_heartbeat_connect')]
++prelude = r'''
++#include <algorithm>
++#include <array>
++#include <chrono>
++#include <cmath>
++#include <cstdint>
++#include <cstdio>
++#include <cstring>
++#include <memory>
++#include <string>
++#include <thread>
++static std::string LOG;
++#define RCLCPP_FATAL(log, ...) do {char b_[512]; snprintf(b_, sizeof b_, __VA_ARGS__); LOG += std::string("FATAL ") + b_ + "\n";} while (0)
++#define RCLCPP_WARN(log, ...) do {char b_[512]; snprintf(b_, sizeof b_, __VA_ARGS__); LOG += std::string("WARN ") + b_ + "\n";} while (0)
++static int logger = 0;
++using R4Clock = std::chrono::steady_clock;
++static void put_i32(uint8_t * p, int32_t v) {std::memcpy(p, &v, 4);}
++static double ms_since(R4Clock::time_point a) {return std::chrono::duration<double, std::milli>(R4Clock::now() - a).count();}
++static void sleep_ms(double m) {std::this_thread::sleep_for(std::chrono::microseconds((int64_t)(m * 1000)));}
++struct FakeOpenCR {
++  std::array<uint8_t, 512> t{};
++  std::array<int32_t, 5> goal{1500, 1800, 2500, 1800, 2000};
++  R4Clock::time_point hb_send;          // host time just before the heartbeat write (set by send_heartbeat)
++  double mailbox_stall_ms = 0, pre_check_wait_ms = 0, tx_ms = 2, reply_ms = 3;
++  int triggers = 0, mailbox_writes = 0; double handled_ms = -1; bool applied = false;
++  FakeOpenCR() {for (int k = 0; k < 4; k++) {put_i32(t.data() + 224 + 4 * k, goal[k]);} put_i32(t.data() + 240, 2000); t[199] = 1;}
++  bool read_block(uint16_t a, uint16_t n, uint8_t * b) {std::memcpy(b, t.data() + a, n); return true;}
++  bool write_block(uint16_t a, uint16_t n, uint8_t * b) {
++    if (a == 200 && n == 16) {mailbox_writes++; sleep_ms(mailbox_stall_ms);}
++    std::memcpy(t.data() + a, b, n);
++    if (a == 222) {for (int k = 0; k < 5; k++) {put_i32(t.data() + 200 + 4 * k, goal[k]);}}
++    return true;
++  }
++  // same contract as DynamixelSDKWrapper::write_before: the wait (mutex) is spent before the deadline check
++  bool write_block_before(uint16_t a, uint16_t n, uint8_t * b, R4Clock::time_point dl, R4Clock::time_point & call,
++                          R4Clock::time_point & ret, bool & late) {
++    sleep_ms(pre_check_wait_ms);
++    late = false; call = R4Clock::now(); ret = call;
++    if (call > dl) {late = true; return false;}
++    triggers++; sleep_ms(tx_ms);
++    std::memcpy(t.data() + a, b, n);
++    handled_ms = ms_since(hb_send);                        // firmware handles the write, then replies
++    if (a == 220 && t[15] && handled_ms < 500.0) {applied = true; for (int k = 0; k < 4; k++) {std::memcpy(&goal[k], t.data() + 200 + 4 * k, 4);}}
++    sleep_ms(reply_ms); ret = R4Clock::now();
++    return true;
++  }
++  bool bus_locked() const {return false;}
++  void send_heartbeat(uint8_t b) {hb_send = R4Clock::now(); t[19] = b; t[15] = 1;}
++};
++struct TurtleBot3ManipulationSystemHardware {
++  std::unique_ptr<FakeOpenCR> opencr_ = std::make_unique<FakeOpenCR>();
++  uint8_t heartbeat_ = 0; R4Clock::time_point last_heartbeat_t_;
++  bool r4_read_u8(uint16_t, uint8_t &); bool r4_read_i32(uint16_t, int32_t &);
++  int r4_arm_check(const char *, std::array<int32_t, 4> &, uint8_t &);
++  bool r4_arm_hold(const std::array<int32_t, 4> &, const char *); bool r4_heartbeat_connect(const char *);
++  int readback_goals(const std::array<int32_t, 4> & p, std::array<int32_t, 4> & g) {std::copy_n(opencr_->goal.begin(), 4, g.begin()); return g == p ? 0 : 1;}
++};
++double r4_ms(R4Clock::time_point a, R4Clock::time_point b) {return std::chrono::duration<double, std::milli>(b - a).count();}
++'''
++cases = r'''
++struct Case {const char * name; double age_ms, mailbox, pre, reply; int goal_off; bool want_ok, want_sent; const char * want_msg;};
++int main() {
++  const Case C[] = {
++    {"normal: heartbeat 50 ms ago", 50, 0, 0, 3, 0, true, true, "220 call"},
++    {"Codex F: precheck 350 ms passes, mailbox stall 200 ms -> 220 not sent", 350, 200, 0, 3, 0, false, false, "would go"},
++    {"stall BEFORE the check (mutex wait 150 ms) at 300 ms -> not sent", 300, 0, 150, 3, 0, false, false, "would go"},
++    {"stall after the mailbox write, 80 ms at 340 ms -> not sent", 340, 80, 0, 3, 0, false, false, "would go"},
++    {"220 called ~300 ms, reply 250 ms later (> 500) -> refused although applied", 300, 0, 0, 250, 0, false, true, "reply came"},
++    {"entry check: 450 ms -> nothing written", 450, 0, 0, 3, 0, false, false, "since the heartbeat send"},
++    {"old goal 80 ticks off, applied hold -> verified", 100, 0, 0, 3, 80, true, true, "220 call"},
++  };
++  int fails = 0;
++  for (const auto & c : C) {
++    TurtleBot3ManipulationSystemHardware h; LOG.clear();
++    auto & o = *h.opencr_;
++    o.mailbox_stall_ms = c.mailbox; o.pre_check_wait_ms = c.pre; o.reply_ms = c.reply; o.goal[0] += c.goal_off;
++    std::array<int32_t, 4> p{1500, 1800, 2500, 1800};
++    o.hb_send = R4Clock::now() - std::chrono::microseconds((int64_t)(c.age_ms * 1000));
++    h.last_heartbeat_t_ = o.hb_send; o.t[15] = 1;
++    const bool ok = h.r4_arm_hold(p, c.name);
++    const bool sent = o.triggers > 0;
++    const bool pass = ok == c.want_ok && sent == c.want_sent && LOG.find(c.want_msg) != std::string::npos &&
++                      (!sent || o.handled_ms >= 0) && (!ok || (o.applied && o.handled_ms < 500.0));
++    printf("%s | %s | ok=%d sent=%d handled=%.1f ms applied=%d mailbox_writes=%d\n  %s", pass ? "PASS" : "FAIL", c.name, ok, sent,
++           o.handled_ms, o.applied, o.mailbox_writes, LOG.c_str());
++    fails += !pass;
++  }
++  // full order with the real heartbeat helper: heartbeat -> hold, normal timing
++  {
++    TurtleBot3ManipulationSystemHardware h; LOG.clear(); std::array<int32_t, 4> p{1500, 1800, 2500, 1800};
++    const bool ok = h.r4_heartbeat_connect("seq") && h.r4_arm_hold(p, "seq");
++    const bool pass = ok && h.opencr_->applied && h.opencr_->handled_ms < 400.0;
++    printf("%s | heartbeat_connect -> arm_hold (real helpers) | handled %.1f ms\n  %s", pass ? "PASS" : "FAIL", h.opencr_->handled_ms, LOG.c_str());
++    fails += !pass;
++  }
++  printf("%s\n", fails ? "SOME FAILED" : "ALL PASS");
++  return fails != 0;
++}
++'''
++out = H / 'hold_test.cpp'
++out.write_text(prelude + consts + extra + '\n' + '\n\n'.join(methods) + '\n' + cases)
++r = subprocess.run(['g++', '-std=c++17', '-O1', '-g', '-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-Wall',
++                    '-Wno-unused-function', '-Wno-unused-variable', '-o', str(H / 'hold_test'), str(out)], capture_output=True, text=True)
++print(r.stdout + r.stderr or 'build ok')
++sys.exit(r.returncode)
+--- /dev/null
++++ b/test/r4_recheck2/wrapper_deadline_test.cpp
+@@ -0,0 +1,102 @@
++// Codex R4 recheck 2 F (12-09): DynamixelSDKWrapper::write_before with the real wrapper + SDK and a fake port.
++// FakePort/status() copied from ../wrapper/wrapper_fake_test.cpp.
++#include <algorithm>
++#include <cstdio>
++#include <cstring>
++#include <string>
++#include <vector>
++#include <mutex>
++#include <chrono>
++#include <thread>
++#define private public
++#include "p3_capture_hardware/dynamixel_sdk_wrapper.hpp"
++#undef private
++#include "p3_dxl_sdk/protocol2_packet_handler.h"
++using namespace p3dxl;
++using robotis::p3_capture_hardware::DynamixelSDKWrapper;
++static uint16_t crc16(const uint8_t * d, size_t n)
++{  // Dynamixel Protocol 2.0 CRC-16 (poly 0x8005, init 0, MSB first)
++  uint16_t c = 0;
++  for (size_t i = 0; i < n; i++) {
++    c ^= (uint16_t)d[i] << 8;
++    for (int b = 0; b < 8; b++) {c = (c & 0x8000) ? (uint16_t)((c << 1) ^ 0x8005) : (uint16_t)(c << 1);}
++  }
++  return c;
++}
++static std::vector<uint8_t> status(uint8_t id, std::vector<uint8_t> params, uint8_t err = 0)
++{  // already stuffed params are passed as they go on the wire
++  std::vector<uint8_t> p{0xFF, 0xFF, 0xFD, 0x00, id, 0, 0, 0x55, err};
++  p.insert(p.end(), params.begin(), params.end());
++  uint16_t len = (uint16_t)(params.size() + 4); p[5] = len & 0xFF; p[6] = len >> 8;
++  uint16_t c = crc16(p.data(), p.size()); p.push_back(c & 0xFF); p.push_back(c >> 8);
++  return p;
++}
++
++
++class FakePort : public PortHandler {
++public:
++ std::vector<uint8_t> bytes;size_t at=0;int writes=0;std::string mode;bool failtx=false;
++ FakePort(){is_using_=false;}
++ bool openPort()override{return true;} void closePort()override{} void clearPort()override{at=bytes.size();}
++ void setPortName(const char*)override{} char* getPortName()override{return nullptr;}
++ bool setBaudRate(int)override{return true;} int getBaudRate()override{return 1000000;}
++ int getBytesAvailable()override{return bytes.size()-at;}
++ int readPort(uint8_t*p,int n)override{int k=std::min(n,(int)(bytes.size()-at));if(k)memcpy(p,bytes.data()+at,k);at+=k;return k;}
++ int writePort(uint8_t*p,int n)override{
++  writes++;if(failtx)return 0;
++  uint8_t ins=p[7];bytes.clear();at=0;
++  if(ins==1)bytes=status(200,{0x90,1,1});
++  if(ins==2){
++   int len=p[10]+256*p[11];
++   if(mode=="timeout"){}
++   else if(mode=="late_write")bytes=status(200,{});
++   else if(mode=="wrong_model")bytes=status(200,{0x91,1});
++   else if(mode=="status_error")bytes=status(200,std::vector<uint8_t>(len),7);
++   else if(mode=="old_same_len")bytes=status(200,std::vector<uint8_t>(len,77));
++   else {std::vector<uint8_t>d(len);if(p[8]==0){d[0]=0x90;if(len>1)d[1]=1;}bytes=status(200,d);}
++  }
++  if(ins==3)bytes=status(200,{});
++  return n;
++ }
++ void setPacketTimeout(uint16_t)override{}void setPacketTimeout(double)override{}bool isPacketTimeout()override{return true;}
++};
++
++using clk = std::chrono::steady_clock;
++int main() {
++  int fail = 0;
++  auto check = [&](const char * n, bool ok) {printf("%s: %s\n", ok ? "PASS" : "FAIL", n); fail += !ok;};
++  auto mk = [](DynamixelSDKWrapper & w) {auto * p = new FakePort; w.port_handler_ = p; w.packet_handler_ = Protocol2PacketHandler::getInstance(); return p;};
++  uint8_t one = 1;
++  {  // deadline ahead -> one packet, call <= deadline <= ..., ret >= call
++    DynamixelSDKWrapper w(200); auto * p = mk(w); clk::time_point c, r; bool late = true;
++    auto dl = clk::now() + std::chrono::milliseconds(100);
++    bool ok = w.write_before(220, 1, &one, dl, c, r, late);
++    check("deadline ahead: sent once, call <= deadline, reply after call", ok && !late && p->writes == 1 && c <= dl && r >= c && !w.is_locked());
++  }
++  {  // deadline passed -> nothing on the wire, bus NOT locked, later writes still work
++    DynamixelSDKWrapper w(200); auto * p = mk(w); clk::time_point c, r; bool late = false;
++    bool ok = w.write_before(220, 1, &one, clk::now() - std::chrono::milliseconds(1), c, r, late);
++    check("deadline passed: not sent, not locked", !ok && late && p->writes == 0 && !w.is_locked() && w.write_byte(19, 1) && p->writes == 1);
++  }
++  {  // another thread holds the bus mutex 150 ms: the wait counts BEFORE the check -> late, nothing sent
++    DynamixelSDKWrapper w(200); auto * p = mk(w); clk::time_point c, r; bool late = false;
++    std::thread t([&] {std::lock_guard<std::mutex> g(w.sdk_handler_m_); std::this_thread::sleep_for(std::chrono::milliseconds(150));});
++    std::this_thread::sleep_for(std::chrono::milliseconds(20));
++    auto dl = clk::now() + std::chrono::milliseconds(60);
++    bool ok = w.write_before(220, 1, &one, dl, c, r, late);
++    t.join();
++    check("mutex held 150 ms, deadline 60 ms ahead: late, nothing sent", !ok && late && p->writes == 0 && c > dl);
++  }
++  {  // no status reply -> comm failure, bus locked (as write()), not 'late'
++    DynamixelSDKWrapper w(200); auto * p = mk(w); p->mode = "timeout"; clk::time_point c, r; bool late = true;
++    p->bytes.clear();
++    struct NoReply : FakePort {};
++    p->failtx = true;
++    bool ok = w.write_before(220, 1, &one, clk::now() + std::chrono::milliseconds(100), c, r, late);
++    check("tx failure: refused, locked, not late", !ok && !late && w.is_locked());
++    bool again = w.write_before(220, 1, &one, clk::now() + std::chrono::milliseconds(100), c, r, late);
++    check("locked bus: second call refused before the clock check", !again && !late && p->writes == 1);
++  }
++  printf("%s\n", fail ? "SOME FAILED" : "ALL PASS");
++  return fail != 0;
++}
+--- /dev/null
++++ b/test/r4_recheck2/e2_fixture_test.py
+@@ -0,0 +1,62 @@
++#!/usr/bin/env python3
++"""Codex R4 recheck 2 E2 (12-09): judge (summarize_r4.py + check_r4.t8_ok) on small hand-made launch logs.
++Codex's fixtures are COPIED (its evidence folder is never written). Writes only under ./e2_fixtures/."""
++import json, re, shutil, subprocess, sys
++from pathlib import Path
++H = Path(__file__).resolve().parent; T = H.parent
++CODEX = H.parents[2] / 'codex_arm_smooth_r4_recheck2_20261209/shutdown_pre_fault_fixture'
++CODEX3 = H.parents[2] / 'codex_arm_smooth_r4_recheck3_20261209/missing_own_handler_fixture'
++src = (T / 'check_r4.py').read_text()
++ns = {}; exec(re.search(r'^def t8_ok\(s\):.*?\n(?=\S)', src, re.S | re.M).group(0), ns); t8_ok = ns['t8_ok']
++D = H / 'e2_fixtures'; shutil.rmtree(D, ignore_errors=True); D.mkdir()
++GOOD = ["[ros2_control_node-2] [WARN] [1800000001.900] [p3_capture_hardware]: P3_CAPTURE_V3 profile after verified=1",
++        "[ros2_control_node-2] [INFO] [1800000002.000] [p3_capture_hardware]: System starting",
++        "[spawner-3] [INFO] [1800000002.100] [spawner_arm_controller]: Configured and activated arm_controller"]
++MARK = ["[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)",
++        "[robot_state_publisher-1] [INFO] [1800000030.005] [rclcpp]: signal_handler(signum=2)",
++        "[ros2_control_node-2] [INFO] [1800000030.040] [rclcpp]: signal_handler(signum=2)"]
++RSP_EXIT = "[ERROR] [robot_state_publisher-1]: process has died [pid 1234, exit code -2, cmd '/opt/ros/x -r /joint_states:=/joint_states_urdf']."
++CASES = {  # name: (launch lines, want T8, want fatal kinds, want shutdown count)
++    'codex_pre_fault_copy': (None, False, ['signal_time_unknown'], 0),   # its FATAL line has no [proc-N] prefix (E3: unknown, still fatal)
++    'late_printed_pre_signal_fatal': (GOOD + MARK + ["[ros2_control_node-2] [FATAL] [1800000029.900] [p3_capture_hardware]: Can't control joints"], False, ['pre_signal_late_print'], 0),
++    'own_process_not_yet_signalled': (GOOD + MARK[:2] + ["[ros2_control_node-2] [ERROR] [1800000030.020] [p3_capture_hardware]: write failed"] + MARK[2:], False, ['pre_signal_late_print'], 0),
++    'untimed_hw_error_after_marker': (GOOD + MARK + ["[ros2_control_node-2] [1;31m[ERROR] [DynamixelSDKWrapper] [TxRxResult] There is no status packet![0m"], False, ['untimed_after_marker'], 0),
++    'crash_exit_after_marker': (GOOD + MARK + ["[ERROR] [ros2_control_node-2]: process has died [pid 99, exit code -11, cmd 'x']."], False, ['untimed_after_marker'], 0),
++    'normal_signal_exit': (GOOD + MARK + [RSP_EXIT, "[ros2_control_node-2] [ERROR] [1800000030.100] [controller_manager]: deactivate on shutdown"], True, [], 2),
++    'running_fatal_before_marker': (GOOD + ["[ros2_control_node-2] [FATAL] [1800000010.000] [p3_capture_hardware]: Can't control joints"] + MARK, False, ['in_run'], 0),
++    'evidence_only_after_marker': (MARK + GOOD, False, [], 0),
++    'no_harness_file_rsp_exit_counts': ('nofile', False, ['in_run'], 0),
++    # Codex R4 recheck 3 E3 (12-09)
++    'codex_missing_own_handler_copy': ('codex3', False, ['signal_time_unknown'], 0),
++    'own_handler_missing_other_has': (GOOD + MARK[:2] + ["[ros2_control_node-2] [FATAL] [1800000030.020] [p3_capture_hardware]: Can't control joints"], False, ['signal_time_unknown'], 0),
++    'own_handler_later_after_signal': (GOOD + MARK + ["[ros2_control_node-2] [ERROR] [1800000030.060] [controller_manager]: deactivate on shutdown"], True, [], 1),
++    'no_process_prefix_timed_error': (GOOD + MARK + ["[FATAL] [1800000030.100] [p3_capture_hardware]: Can't control joints"], False, ['signal_time_unknown'], 0),
++    'normal_signal_exit_only': (GOOD + MARK + [RSP_EXIT], True, [], 1),
++}
++fails = 0; out = {}
++for name, (lines, want_t8, want_kinds, want_shut) in CASES.items():
++    d = D / name
++    if lines is None:
++        shutil.copytree(CODEX, d)
++    elif lines == 'codex3':
++        shutil.copytree(CODEX3, d)
++    else:
++        d.mkdir(); shutil.copy(CODEX / 'fw.jsonl', d); (d / 'launch_t0').write_text('1800000000.0')
++        if lines == 'nofile':
++            lines = GOOD + MARK + [RSP_EXIT]
++        else:
++            (d / 'harness_sigint_after_s').write_text('30')
++        (d / 'launch.log').write_text('\n'.join(lines) + '\n')
++    subprocess.run([sys.executable, str(T / 'summarize_r4.py'), str(d)], check=True, capture_output=True)
++    s = json.load(open(d / 'summary.json'))
++    got = dict(t8=t8_ok(s), activated=s['activated'], fatal_kinds=s['fatal_kinds'], startup=len(s['fatal_startup']),
++               running=len(s['fatal_running']), shutdown=s['shutdown_errors_count'], split=s['shutdown_split'])
++    ok = got['t8'] == want_t8 and got['fatal_kinds'] == want_kinds and got['shutdown'] == want_shut
++    if name == 'running_fatal_before_marker':
++        ok = ok and got['running'] == 1 and got['startup'] == 0
++    if name == 'evidence_only_after_marker':
++        ok = ok and not got['activated']
++    out[name] = dict(pass_=ok, **got); fails += not ok
++    print('PASS' if ok else 'FAIL', name, got)
++json.dump(dict(all_pass=not fails, cases=out), open(H / 'e2_fixture_results.json', 'w'), indent=1)
++print('ALL PASS' if not fails else 'SOME FAILED'); sys.exit(fails != 0)

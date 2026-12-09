@@ -1,0 +1,15 @@
+file: '66469|9|' (first PID alive: yes)
+--- old (pre-fix copy a00f119d)
+ok old PID 664699 gone
+ok port /dev/pts/4: no holder found (method /proc)
+LIMIT unreadable /proc/<pid>/fd: 646 (other users, needs root)
+ok no respawn in /home/pa4/waffle-mpx-lyrical/artifacts/r6_capture_overlay_v3r4/src/p3_capture_bringup/launch/capture_robot.launch.py
+PASS
+rc=0
+--- new
+REFUSE pid file content is not one PID: '66469|9|'
+ok port /dev/pts/4: no holder found (method /proc)
+LIMIT unreadable /proc/<pid>/fd: 646 (other users, needs root)
+ok no respawn in /home/pa4/waffle-mpx-lyrical/artifacts/r6_capture_overlay_v3r4/src/p3_capture_bringup/launch/capture_robot.launch.py
+REFUSED
+rc=1

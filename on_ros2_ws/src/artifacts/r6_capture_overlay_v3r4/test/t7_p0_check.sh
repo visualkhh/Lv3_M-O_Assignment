@@ -26,4 +26,10 @@ CASE=bad_pid res $C bad.pid port2 $LAUNCH
 CASE=empty_pid res $C empty.pid port2 $LAUNCH
 CASE=fuser_error res env PATH=$D/fakebin:$PATH $C dead.pid port2 $LAUNCH
 CASE=explicit_no_pid res $C - port2 $LAUNCH
+# Codex R4 recheck 2 D2 (12-09): the whole file must be ONE decimal token (white space only around it)
+printf '999999' > d2_single.pid; printf '999999\n' > d2_newline.pid; printf '  999999 \n\n' > d2_spaces.pid
+printf '%s\n9\n' "$(cat live.pid)" > d2_live_then_9.pid   # Codex: live PID + next line 9 was joined into one dead PID
+printf '9999\n9999\n' > d2_two_lines.pid; printf '9999 9999' > d2_inner_space.pid; printf '\n' > d2_newline_only.pid
+printf '0999' > d2_leading_zero.pid
+for k in single newline spaces live_then_9 two_lines inner_space newline_only leading_zero; do CASE=d2_$k res $C d2_$k.pid port2 $LAUNCH; done
 kill %2 2>/dev/null; kill $HP2 2>/dev/null; wait 2>/dev/null

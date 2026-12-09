@@ -1,0 +1,86 @@
+--- a/test/summarize_r4.py
++++ b/test/summarize_r4.py
+@@ -49,8 +49,10 @@
+ # Codex R4 recheck 2 E2 (12-09): a valid marker only says WHERE the harness SIGINT shows in the merged output. Every
+ # FATAL/ERROR line is now judged on its own:
+ #  - with a ROS time: fatal if that time is before the signal reached its process. Per process ([name-N] prefix) the
+-#    threshold is max(harness SIGINT instant, that process's own first signal_handler(signum=2) time); a line without
+-#    a process prefix uses max(harness SIGINT, first signal_handler). Print order is not used.
++#    threshold is max(harness SIGINT instant, that process's own first signal_handler(signum=2) time). Print order is
++#    not used. Codex R4 recheck 3 E3 (12-09): if the line's process cannot be identified, or that process has no own
++#    signal_handler line, the signal time of that process is UNKNOWN -> fatal ('signal_time_unknown'); another
++#    process's handler is never used in its place.
+ #  - without a ROS time: fatal, except the narrow expected end of a process by the signal itself:
+ #    launch "[ERROR] [<name>-N]: process has died [pid N, exit code -2|-15, ...]" printed after the marker.
+ #  - activation / profile / controller evidence counts only from lines before the marker (inside the run).
+@@ -68,9 +70,12 @@
+             handler_t.setdefault(proc_of(l), ros_t(l))
+ first_h = min(handler_t.values()) if handler_t else None
+ def threshold(l):
+-    own = handler_t.get(proc_of(l))
+-    base = [x for x in (_t_sig, own if own is not None else first_h) if x is not None]
+-    return max(base) if base else None
++    """max(harness SIGINT, own handler) or None when the process or its own handler is unknown (E3)."""
++    pr = proc_of(l)
++    own = handler_t.get(pr) if pr is not None else None
++    if own is None or _t_sig is None:
++        return None
++    return max(_t_sig, own)
+ pre = lines[:shut]
+ act_i = next((i for i, l in enumerate(pre) if 'Configured and activated' in l), None)
+ act_t = ros_t(pre[act_i]) if act_i is not None else None
+@@ -82,7 +87,8 @@
+     if i < shut:      # inside the run (or no valid marker: everything is inside, fail-closed)
+         kind = 'in_run'
+     elif t is not None:
+-        kind = 'pre_signal_late_print' if (threshold(l) is None or t < threshold(l)) else 'after_signal'
++        th = threshold(l)
++        kind = 'signal_time_unknown' if th is None else ('pre_signal_late_print' if t < th else 'after_signal')
+     else:
+         kind = 'expected_signal_exit' if EXPECTED_END.match(l) else 'untimed_after_marker'
+     if kind in ('after_signal', 'expected_signal_exit'):
+--- a/test/r4_recheck2/e2_fixture_test.py
++++ b/test/r4_recheck2/e2_fixture_test.py
+@@ -1,10 +1,11 @@
+ #!/usr/bin/env python3
+ """Codex R4 recheck 2 E2 (12-09): judge (summarize_r4.py + check_r4.t8_ok) on small hand-made launch logs.
+-Codex's fixture is COPIED (its evidence folder is never written). Writes only under ./e2_fixtures/."""
++Codex's fixtures are COPIED (its evidence folder is never written). Writes only under ./e2_fixtures/."""
+ import json, re, shutil, subprocess, sys
+ from pathlib import Path
+ H = Path(__file__).resolve().parent; T = H.parent
+ CODEX = H.parents[2] / 'codex_arm_smooth_r4_recheck2_20261209/shutdown_pre_fault_fixture'
++CODEX3 = H.parents[2] / 'codex_arm_smooth_r4_recheck3_20261209/missing_own_handler_fixture'
+ src = (T / 'check_r4.py').read_text()
+ ns = {}; exec(re.search(r'^def t8_ok\(s\):.*?\n(?=\S)', src, re.S | re.M).group(0), ns); t8_ok = ns['t8_ok']
+ D = H / 'e2_fixtures'; shutil.rmtree(D, ignore_errors=True); D.mkdir()
+@@ -16,7 +17,7 @@
+         "[ros2_control_node-2] [INFO] [1800000030.040] [rclcpp]: signal_handler(signum=2)"]
+ RSP_EXIT = "[ERROR] [robot_state_publisher-1]: process has died [pid 1234, exit code -2, cmd '/opt/ros/x -r /joint_states:=/joint_states_urdf']."
+ CASES = {  # name: (launch lines, want T8, want fatal kinds, want shutdown count)
+-    'codex_pre_fault_copy': (None, False, ['pre_signal_late_print'], 0),
++    'codex_pre_fault_copy': (None, False, ['signal_time_unknown'], 0),   # its FATAL line has no [proc-N] prefix (E3: unknown, still fatal)
+     'late_printed_pre_signal_fatal': (GOOD + MARK + ["[ros2_control_node-2] [FATAL] [1800000029.900] [p3_capture_hardware]: Can't control joints"], False, ['pre_signal_late_print'], 0),
+     'own_process_not_yet_signalled': (GOOD + MARK[:2] + ["[ros2_control_node-2] [ERROR] [1800000030.020] [p3_capture_hardware]: write failed"] + MARK[2:], False, ['pre_signal_late_print'], 0),
+     'untimed_hw_error_after_marker': (GOOD + MARK + ["[ros2_control_node-2] [1;31m[ERROR] [DynamixelSDKWrapper] [TxRxResult] There is no status packet![0m"], False, ['untimed_after_marker'], 0),
+@@ -25,12 +26,20 @@
+     'running_fatal_before_marker': (GOOD + ["[ros2_control_node-2] [FATAL] [1800000010.000] [p3_capture_hardware]: Can't control joints"] + MARK, False, ['in_run'], 0),
+     'evidence_only_after_marker': (MARK + GOOD, False, [], 0),
+     'no_harness_file_rsp_exit_counts': ('nofile', False, ['in_run'], 0),
++    # Codex R4 recheck 3 E3 (12-09)
++    'codex_missing_own_handler_copy': ('codex3', False, ['signal_time_unknown'], 0),
++    'own_handler_missing_other_has': (GOOD + MARK[:2] + ["[ros2_control_node-2] [FATAL] [1800000030.020] [p3_capture_hardware]: Can't control joints"], False, ['signal_time_unknown'], 0),
++    'own_handler_later_after_signal': (GOOD + MARK + ["[ros2_control_node-2] [ERROR] [1800000030.060] [controller_manager]: deactivate on shutdown"], True, [], 1),
++    'no_process_prefix_timed_error': (GOOD + MARK + ["[FATAL] [1800000030.100] [p3_capture_hardware]: Can't control joints"], False, ['signal_time_unknown'], 0),
++    'normal_signal_exit_only': (GOOD + MARK + [RSP_EXIT], True, [], 1),
+ }
+ fails = 0; out = {}
+ for name, (lines, want_t8, want_kinds, want_shut) in CASES.items():
+     d = D / name
+     if lines is None:
+         shutil.copytree(CODEX, d)
++    elif lines == 'codex3':
++        shutil.copytree(CODEX3, d)
+     else:
+         d.mkdir(); shutil.copy(CODEX / 'fw.jsonl', d); (d / 'launch_t0').write_text('1800000000.0')
+         if lines == 'nofile':

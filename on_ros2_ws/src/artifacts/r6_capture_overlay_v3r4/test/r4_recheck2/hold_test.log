@@ -1,0 +1,18 @@
+PASS | normal: heartbeat 50 ms ago | ok=1 sent=1 handled=52.2 ms applied=1 mailbox_writes=1
+  WARN P3_R4 normal: heartbeat 50 ms ago arm hold = present verified [1500,1800,2500,1800] (220 call 50 ms, 220 reply 55 ms, verified 55 ms after the heartbeat send)
+PASS | Codex F: precheck 350 ms passes, mailbox stall 200 ms -> 220 not sent | ok=0 sent=0 handled=-1.0 ms applied=0 mailbox_writes=1
+  FATAL P3_R4 Codex F: precheck 350 ms passes, mailbox stall 200 ms -> 220 not sent arm hold not sent: the 220 trigger would go 550 ms after the heartbeat send (> 400, checked with the bus held, after the mailbox write): refused
+PASS | stall BEFORE the check (mutex wait 150 ms) at 300 ms -> not sent | ok=0 sent=0 handled=-1.0 ms applied=0 mailbox_writes=1
+  FATAL P3_R4 stall BEFORE the check (mutex wait 150 ms) at 300 ms -> not sent arm hold not sent: the 220 trigger would go 450 ms after the heartbeat send (> 400, checked with the bus held, after the mailbox write): refused
+PASS | stall after the mailbox write, 80 ms at 340 ms -> not sent | ok=0 sent=0 handled=-1.0 ms applied=0 mailbox_writes=1
+  FATAL P3_R4 stall after the mailbox write, 80 ms at 340 ms -> not sent arm hold not sent: the 220 trigger would go 420 ms after the heartbeat send (> 400, checked with the bus held, after the mailbox write): refused
+PASS | 220 called ~300 ms, reply 250 ms later (> 500) -> refused although applied | ok=0 sent=1 handled=302.1 ms applied=1 mailbox_writes=1
+  FATAL P3_R4 220 called ~300 ms, reply 250 ms later (> 500) -> refused although applied arm hold 220 called 300 ms but its reply came 552 ms after the heartbeat send (> 500 window): handled inside the window not established; the 220 may already be applied (220 applied state unknown, its goal = present): refused
+PASS | entry check: 450 ms -> nothing written | ok=0 sent=0 handled=-1.0 ms applied=0 mailbox_writes=0
+  FATAL P3_R4 entry check: 450 ms -> nothing written arm hold not sent: 450 ms since the heartbeat send (> 400, 500 ms window): refused
+PASS | old goal 80 ticks off, applied hold -> verified | ok=1 sent=1 handled=102.1 ms applied=1 mailbox_writes=1
+  WARN P3_R4 old goal 80 ticks off, applied hold -> verified arm hold = present verified [1500,1800,2500,1800] (220 call 100 ms, 220 reply 105 ms, verified 105 ms after the heartbeat send)
+PASS | heartbeat_connect -> arm_hold (real helpers) | handled 2.3 ms
+  WARN P3_R4 seq heartbeat 1 (previous 0) -> connected 0 ms after the heartbeat send
+WARN P3_R4 seq arm hold = present verified [1500,1800,2500,1800] (220 call 0 ms, 220 reply 6 ms, verified 6 ms after the heartbeat send)
+ALL PASS

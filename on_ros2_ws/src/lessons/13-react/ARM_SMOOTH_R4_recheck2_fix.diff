@@ -1,0 +1,192 @@
+--- a/src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp
++++ b/src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp
+@@ -97,6 +97,7 @@
+ constexpr int32_t kR4GoalPresentMax = 60;                          // Lv3 S5 (ticks, joints 1..4)
+ constexpr int32_t kR4GripperGoalPresentMax = 60;                   // Codex R4-B (12-08): gripper 216 vs 240, value for Lv3
+ constexpr double kR4WindowMaxMs = 400.0;                           // Codex R4 (12-08): 220 only inside the 500 ms window
++constexpr double kR4WindowEndMs = 500.0;                           // Codex R4 recheck 2 F (12-09): fw window (fw :956)
+ constexpr uint16_t kR4AddrGoalGripper = 216, kR4AddrPresentGripper = 240;
+ using R4Clock = std::chrono::steady_clock;
+ double r4_ms(R4Clock::time_point a, R4Clock::time_point b)
+@@ -750,25 +751,56 @@
+ 
+ bool TurtleBot3ManipulationSystemHardware::r4_arm_hold(const std::array<int32_t, 4> & present, const char * stage)
+ {
++  // Codex R4 recheck 2 F (12-09). Host-side contract, every time counted from just BEFORE the heartbeat write:
++  //  (1) the 220 trigger is handed to the bus only if, with the bus mutex held and just before writeTxRx, it is
++  //      <= 400 ms (mailbox writes, mutex waits and stalls before it are inside this budget; late -> not sent);
++  //  (2) its status reply must come back <= 500 ms, else refused (did it land inside the window: not established).
++  // (2) bounds the firmware handling time only under two assumptions that are NOT measured here: the firmware window
++  // starts no earlier than the firmware sees the heartbeat (after our send), and the firmware handles the 220 write
++  // before it sends the status reply. Read-back of the goals stays as a third check (it cannot tell an applied hold
++  // from an old goal that already equals present).
+   uint8_t g[16];
+   for (int k = 0; k < 4; k++) {put_i32(g + 4 * k, present[k]);}
+   std::array<int32_t, 4> got{};
+   uint8_t one = 1;
++  const auto deadline = last_heartbeat_t_ + std::chrono::microseconds(static_cast<int64_t>(kR4WindowMaxMs * 1000.0));
+   const double since_hb = r4_ms(last_heartbeat_t_, R4Clock::now());
+   if (since_hb > kR4WindowMaxMs) {
+     RCLCPP_FATAL(logger, "P3_R4 %s arm hold not sent: %.0f ms since the heartbeat send (> %.0f, 500 ms window): refused",
+       stage, since_hb, kR4WindowMaxMs);
+     return false;
+   }
+-  if (!opencr_->write_block(kR4AddrGoal, 16, g) || !opencr_->write_block(220, 1, &one) ||
+-    readback_goals(present, got) != 0)
+-  {
++  if (!opencr_->write_block(kR4AddrGoal, 16, g)) {
++    RCLCPP_FATAL(logger, "P3_R4 %s arm hold mailbox write failed (locked=%d): refused", stage, opencr_->bus_locked());
++    return false;
++  }
++  R4Clock::time_point t_call{}, t_ret{};
++  bool late = false;
++  if (!opencr_->write_block_before(220, 1, &one, deadline, t_call, t_ret, late)) {
++    if (late) {
++      RCLCPP_FATAL(logger, "P3_R4 %s arm hold not sent: the 220 trigger would go %.0f ms after the heartbeat send "
++        "(> %.0f, checked with the bus held, after the mailbox write): refused", stage, r4_ms(last_heartbeat_t_, t_call),
++        kR4WindowMaxMs);
++    } else {
++      RCLCPP_FATAL(logger, "P3_R4 %s arm hold 220 write failed (locked=%d): refused", stage, opencr_->bus_locked());
++    }
++    return false;
++  }
++  const double call_ms = r4_ms(last_heartbeat_t_, t_call), reply_ms = r4_ms(last_heartbeat_t_, t_ret);
++  if (reply_ms > kR4WindowEndMs) {
++    RCLCPP_FATAL(logger, "P3_R4 %s arm hold 220 called %.0f ms but its reply came %.0f ms after the heartbeat send "
++      "(> %.0f window): handled inside the window not established; the 220 may already be applied "
++      "(220 applied state unknown, its goal = present): refused", stage, call_ms, reply_ms, kR4WindowEndMs);
++    return false;
++  }
++  if (readback_goals(present, got) != 0) {
+     RCLCPP_FATAL(logger, "P3_R4 %s arm hold = present not verified (got [%d,%d,%d,%d], locked=%d): refused",
+       stage, got[0], got[1], got[2], got[3], opencr_->bus_locked());
+     return false;
+   }
+-  RCLCPP_WARN(logger, "P3_R4 %s arm hold = present verified [%d,%d,%d,%d] (220 sent %.0f ms, verified %.0f ms after the heartbeat send)",
+-    stage, got[0], got[1], got[2], got[3], since_hb, r4_ms(last_heartbeat_t_, R4Clock::now()));
++  RCLCPP_WARN(logger, "P3_R4 %s arm hold = present verified [%d,%d,%d,%d] (220 call %.0f ms, 220 reply %.0f ms, "
++    "verified %.0f ms after the heartbeat send)", stage, got[0], got[1], got[2], got[3], call_ms, reply_ms,
++    r4_ms(last_heartbeat_t_, R4Clock::now()));
+   return true;
+ }
+ 
+--- a/src/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp
++++ b/src/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp
+@@ -257,6 +257,35 @@
+   return true;
+ }
+ 
++bool DynamixelSDKWrapper::write_before(
++  const uint16_t & address, const uint16_t & length, uint8_t * data,
++  std::chrono::steady_clock::time_point deadline, std::chrono::steady_clock::time_point & call,
++  std::chrono::steady_clock::time_point & ret, bool & late)
++{
++  std::lock_guard<std::mutex> lock(sdk_handler_m_);   // a mutex wait is spent BEFORE the deadline check below
++  late = false;
++  if (refuse_if_locked("write_before")) {return false;}
++  call = std::chrono::steady_clock::now();
++  ret = call;
++  if (call > deadline) {
++    late = true;
++    return false;
++  }
++  uint8_t dxl_error = 0;
++  const int32_t dxl_comm_result = packet_handler_->writeTxRx(
++    port_handler_, id_, address, length, data, &dxl_error);
++  ret = std::chrono::steady_clock::now();
++  note_result(dxl_comm_result);
++  if (dxl_comm_result != COMM_SUCCESS) {
++    error_print(packet_handler_->getTxRxResult(dxl_comm_result));
++    return false;
++  } else if (dxl_error != 0) {
++    error_print(packet_handler_->getRxPacketError(dxl_error));
++    return false;
++  }
++  return true;
++}
++
+ bool DynamixelSDKWrapper::write_byte(const uint16_t & address, uint8_t data)
+ {
+   uint8_t * data_ptr = &data;
+--- a/src/p3_capture_hardware/src/opencr_v3_ext.cpp
++++ b/src/p3_capture_hardware/src/opencr_v3_ext.cpp
+@@ -44,5 +44,14 @@
+ {
+   dxl_sdk_wrapper_->clear_port();
+ }
++
++// Codex R4 recheck 2 F (12-09)
++bool OpenCR::write_block_before(
++  const uint16_t & address, const uint16_t & length, uint8_t * data,
++  std::chrono::steady_clock::time_point deadline, std::chrono::steady_clock::time_point & call,
++  std::chrono::steady_clock::time_point & ret, bool & late)
++{
++  return dxl_sdk_wrapper_->write_before(address, length, data, deadline, call, ret, late);
++}
+ }  // namespace p3_capture_hardware
+ }  // namespace robotis
+--- a/src/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp
++++ b/src/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp
+@@ -18,6 +18,7 @@
+ #define P3_CAPTURE_HARDWARE__DYNAMIXEL_SDK_WRAPPER_HPP_
+ 
+ #include <stdlib.h>
++#include <chrono>
+ #include <mutex>
+ #include <string>
+ 
+@@ -63,6 +64,15 @@
+   static constexpr uint8_t kImuRecalValue = 1;
+   bool write_byte_no_reply(const uint16_t & address, uint8_t data, unsigned int quiet_ms);
+ 
++  // Codex R4 recheck 2 F (12-09): one WRITE that is sent only if, with the bus mutex already held and just before the
++  // packet is built and sent, steady_clock::now() <= deadline. call = that check time (just before writeTxRx),
++  // ret = after writeTxRx returned (status reply received or failed). late = deadline passed: nothing was sent and the
++  // bus is not locked. Any comm failure locks the bus as write() does.
++  bool write_before(
++    const uint16_t & address, const uint16_t & length, uint8_t * data,
++    std::chrono::steady_clock::time_point deadline, std::chrono::steady_clock::time_point & call,
++    std::chrono::steady_clock::time_point & ret, bool & late);
++
+   bool is_locked() const {return locked_;}
+ 
+   // ARM-SMOOTH R4 P1 (Lv3 12-08): extra fd on the same device, flock(LOCK_EX|LOCK_NB) + ioctl(TIOCEXCL).
+--- a/src/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp
++++ b/src/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp
+@@ -134,6 +134,10 @@
+   bool read_block(const uint16_t & address, const uint16_t & length, uint8_t * data);   // R4 (v3r4 ext)
+   bool claim_exclusive(const std::string & usb_port, std::string & why);                // R4 P1 (v3r4 ext)
+   void clear_port();                                                                     // R4 P2 (v3r4 ext)
++  bool write_block_before(                                                               // R4 recheck 2 F (v3r4 ext)
++    const uint16_t & address, const uint16_t & length, uint8_t * data,
++    std::chrono::steady_clock::time_point deadline, std::chrono::steady_clock::time_point & call,
++    std::chrono::steady_clock::time_point & ret, bool & late);
+ 
+ private:
+   bool set_joints_variables(
+--- a/pi/recover_check_v3r4.sh
++++ b/pi/recover_check_v3r4.sh
+@@ -3,7 +3,8 @@
+ # Reads only, sends nothing, starts nothing, kills nothing.
+ # usage: recover_check_v3r4.sh <old_pid_file|-> <opencr_port> <launch_file> [launch_file...]
+ #  1) the old PID recorded in <old_pid_file> must be gone (/proc/<pid>); no name search, nothing is killed.
+-#     The file must hold exactly one decimal PID ("-" = no previous process recorded, said explicitly).
++#     The file must hold exactly one decimal PID ("-" = no previous process recorded, said explicitly); white space
++#     is allowed only before and after it (D2: "3\n9" or "3 9" is refused, never joined into 39).
+ #  2) nobody may hold <opencr_port>: fuser when installed, else /proc/*/fd (Lv3 S1: Pi may lack psmisc).
+ #     "nobody found" and "could not check" are different: a fuser error (exit >1 or any stderr except the
+ #     no-match case) or a /proc scan error refuses. Unreadable /proc/<pid>/fd of OTHER users is a visibility limit
+@@ -20,8 +21,11 @@
+ elif [ ! -f "$PIDF" ] || [ ! -r "$PIDF" ]; then
+   say "REFUSE pid file missing/unreadable: $PIDF"; FAIL=1
+ else
+-  P=$(tr -d ' \t\r\n' < "$PIDF")
+-  if ! [[ "$P" =~ ^[1-9][0-9]{0,9}$ ]]; then say "REFUSE pid file content is not one PID: '$(head -c 40 "$PIDF")'"; FAIL=1
++  # Codex R4 recheck 2 D2 (12-09): the WHOLE file must be one decimal token with only leading/trailing white space
++  # (a final newline included). Inner white space / a second line = several values -> refuse (never join them).
++  RAW=$(cat -- "$PIDF"; printf x); RAW=${RAW%x}
++  if [[ "$RAW" =~ ^[[:space:]]*([1-9][0-9]{0,9})[[:space:]]*$ ]]; then P=${BASH_REMATCH[1]}; else P=; fi
++  if [ -z "$P" ]; then say "REFUSE pid file content is not one PID: '$(head -c 40 "$PIDF" | tr '\n' '|')'"; FAIL=1
+   elif [ -e "/proc/$P" ]; then say "REFUSE old PID $P still alive"; FAIL=1
+   else say "ok old PID $P gone"; fi
+ fi

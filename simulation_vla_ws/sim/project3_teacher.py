@@ -137,10 +137,18 @@ parser.add_argument('--none-stop', type=int, default=3, metavar='N',
                          'is still in the drive-in pose (as ros_student.py); 0: off')
 parser.add_argument('--instructions', choices=['v9', 'v10'], default='v9',
                     help='v10: the recorded instruction comes from learning/instructions_v10.paraphrase_v10')
+parser.add_argument('--real-look', action='store_true',
+                    help='v10 (implies --randomize): the real arena look and floor contact from the real wrist frames '
+                         '(sim/real_look.py): real carpet texture only, soft overhead light and carpet brightness / '
+                         'colour cast as measured, measured item colours, linear tone curve, carpet relief patch, '
+                         'floor friction and item rolling damping (provisional ranges)')
+parser.add_argument('--no-relief', action='store_true', help='--real-look without the carpet relief patch')
 parser.add_argument('--randomize', action='store_true',
                     help='Domain randomisation per trial: lighting, floor/wall/item colours, D435 mount error, '
                          'item friction and mass, instruction wording (recorded in episode.json)')
 args = parser.parse_args()
+if args.real_look:
+    args.randomize = True
 if args.limit_upright_can_dart and args.student:
     parser.error('--limit-upright-can-dart applies to teacher demonstrations only')
 if args.paired_targets:
@@ -160,6 +168,10 @@ ROOT = Path(__file__).resolve().parents[1]
 from isaacsim import SimulationApp
 app = SimulationApp({'headless': not args.show, 'width': 640, 'height': 480})
 import carb
+if args.real_look:
+    import real_look as RL
+    for key, value in RL.RENDER_SETTINGS.items():
+        carb.settings.get_settings().set(key, value)
 if args.fast_render:
     # Synchronous rendering: an image is current after the second update (async: the third).
     for key in ('/app/asyncRendering', '/app/asyncRenderingLowLatency', '/omni/replicator/asyncRendering'):
@@ -656,7 +668,7 @@ def run():
     # not specified and the first real trials ran on carpet.
     floor_textures = sorted((ROOT/'textures').glob('floor_*.png'))
     floor_sheet = floor_tex = None
-    if args.randomize and floor_textures:
+    if args.randomize and floor_textures and not args.real_look:
         x0, y0, x1, y1, tile = -.5, -.5, 2.9, 2.5, .5
         floor_sheet = UsdGeom.Mesh.Define(stage, '/World/RandomFloor')
         floor_sheet.CreatePointsAttr([Gf.Vec3f(x0, y0, .0003), Gf.Vec3f(x1, y0, .0003), Gf.Vec3f(x1, y1, .0003), Gf.Vec3f(x0, y1, .0003)])
@@ -683,6 +695,7 @@ def run():
         mat.CreateSurfaceOutput().ConnectToSource(surface.ConnectableAPI(), 'surface')
         UsdShade.MaterialBindingAPI.Apply(floor_sheet.GetPrim()).Bind(mat)
         floor_sheet.MakeInvisible()
+    look = RL.RealLook(stage, dome, sun, bumps=not args.no_relief) if args.real_look else None
     templates = ['{pose} {item}을 집어 들어 올려', '{pose} {item}을 집어 줘', '바닥에 {pose} {item}을 잡아서 들어 올려',
                  '{item}이 {where} 있어. 집어 들어 올려', '{pose} {item} 하나를 들어 올려']
     where = {'upright': '세워져', 'lying': '누워'}
@@ -706,8 +719,9 @@ def run():
                 if part.HasAPI(UsdPhysics.CollisionAPI):
                     UsdPhysics.CollisionAPI(part).CreateCollisionEnabledAttr(on)
 
-    def randomize(r):
-        """Per-trial appearance and contact variation; returns the values for episode.json."""
+    def randomize(r, centre=None):
+        """Per-trial appearance and contact variation; returns the values for episode.json.
+        With --real-look the floor, light and item colours come from sim/real_look.py around `centre` (x, y)."""
         out = {}
         tint = lambda base, spread: Gf.Vec3f(*np.clip(np.array(base) + r.normal(0, spread, 3), 0, 1))
         gray = r.uniform(.35, .78)
@@ -717,43 +731,50 @@ def run():
         # cap and a blue label, or no label at all (stripped: clear bottle); the carton is yellow with brown bands
         # or green and white.
         pet_label = bool(r.random() < .6)
-        carton = ['yellow-brown', 'white-green', 'green-white'][int(r.choice(3, p=[.5, .25, .25]))]
-        carton_colors = {'yellow-brown': ((.96, .80, .08), (.42, .20, .10)), 'white-green': ((.93, .93, .90), (.10, .55, .25)),
-                         'green-white': ((.12, .58, .28), (.93, .93, .90))}[carton]
-        looks = {'CokeRed': ((.80, .04, .05), .02), 'Label': ((.15, .38, .80), .04), 'Cap': ((.85, .08, .10), .03),
-                 'Paper': (carton_colors[0], .03), 'Band': (carton_colors[1], .03)}
-        for path, base in base_colors.items():
-            if '/Items/' in path:
-                name = path.split('/Looks/')[1].split('/')[0] if '/Looks/' in path else ''
-                colors[path] = tint(*looks[name]) if name in looks else tint(base, .03)
         for label in item_labels:
             (UsdGeom.Imageable(label).MakeVisible if pet_label else UsdGeom.Imageable(label).MakeInvisible)()
-        out.update(pet_label=pet_label, carton_colors=carton)
-        for path, color in colors.items():
-            UsdShade.Shader(shaders[path]).GetInput('diffuseColor').Set(color)
-        out['floor_gray'] = gray
-        if floor_sheet is not None:
-            # The course arena floor is carpet-like (user, 2026-12-03): 60 % carpet, 25 % other floors, 15 % plain.
-            carpets = [f for f in floor_textures if 'carpet' in f.stem]
-            others = [f for f in floor_textures if 'carpet' not in f.stem]
-            u = r.random()
-            if u < .15:
-                floor_sheet.MakeInvisible()
-                out['floor_texture'] = None
-            else:
-                pool = carpets if (u < .75 and carpets) or not others else others
-                choice = pool[int(r.integers(len(pool)))]
-                b = float(r.uniform(.7, 1.2))
-                floor_tex.GetInput('file').Set(str(choice))
-                floor_tex.GetInput('scale').Set(Gf.Vec4f(b, b, b, 1))
-                floor_sheet.MakeVisible()
-                out.update(floor_texture=choice.stem, floor_brightness=b)
-        warm = r.uniform(-1, 1)
-        dome.GetIntensityAttr().Set(float(r.uniform(350, 1400)))
-        dome.GetColorAttr().Set(Gf.Vec3f(1., 1. - .08*abs(warm) if warm > 0 else 1., 1. - .2*warm if warm > 0 else 1.))
-        sun.GetIntensityAttr().Set(float(r.choice([0., r.uniform(300, 2500)])))
-        sun_rotate.Set(Gf.Vec3f(float(r.uniform(-60, -15)), float(r.uniform(-40, 40)), float(r.uniform(0, 360))))
-        out.update(dome_intensity=float(dome.GetIntensityAttr().Get()), sun_intensity=float(sun.GetIntensityAttr().Get()), warm=float(warm))
+        out['pet_label'] = pet_label
+        if look is not None:
+            # floor, light, item colours, floor contact: measured on the real robot (sim/real_look.py)
+            UsdShade.Shader(shaders['/World/Project3/CommonMap/Looks/Wall/Surface']).GetInput('diffuseColor').Set(
+                colors['/World/Project3/CommonMap/Looks/Wall/Surface'])
+            out.update(look.apply(r, centre if centre is not None else (1.2, 1.0)))
+        else:
+            carton = ['yellow-brown', 'white-green', 'green-white'][int(r.choice(3, p=[.5, .25, .25]))]
+            carton_colors = {'yellow-brown': ((.96, .80, .08), (.42, .20, .10)), 'white-green': ((.93, .93, .90), (.10, .55, .25)),
+                             'green-white': ((.12, .58, .28), (.93, .93, .90))}[carton]
+            looks = {'CokeRed': ((.80, .04, .05), .02), 'Label': ((.15, .38, .80), .04), 'Cap': ((.85, .08, .10), .03),
+                     'Paper': (carton_colors[0], .03), 'Band': (carton_colors[1], .03)}
+            for path, base in base_colors.items():
+                if '/Items/' in path:
+                    name = path.split('/Looks/')[1].split('/')[0] if '/Looks/' in path else ''
+                    colors[path] = tint(*looks[name]) if name in looks else tint(base, .03)
+            out.update(carton_colors=carton)
+            for path, color in colors.items():
+                UsdShade.Shader(shaders[path]).GetInput('diffuseColor').Set(color)
+            out['floor_gray'] = gray
+            if floor_sheet is not None:
+                # The course arena floor is carpet-like (user, 2026-12-03): 60 % carpet, 25 % other floors, 15 % plain.
+                carpets = [f for f in floor_textures if 'carpet' in f.stem]
+                others = [f for f in floor_textures if 'carpet' not in f.stem]
+                u = r.random()
+                if u < .15:
+                    floor_sheet.MakeInvisible()
+                    out['floor_texture'] = None
+                else:
+                    pool = carpets if (u < .75 and carpets) or not others else others
+                    choice = pool[int(r.integers(len(pool)))]
+                    b = float(r.uniform(.7, 1.2))
+                    floor_tex.GetInput('file').Set(str(choice))
+                    floor_tex.GetInput('scale').Set(Gf.Vec4f(b, b, b, 1))
+                    floor_sheet.MakeVisible()
+                    out.update(floor_texture=choice.stem, floor_brightness=b)
+            warm = r.uniform(-1, 1)
+            dome.GetIntensityAttr().Set(float(r.uniform(350, 1400)))
+            dome.GetColorAttr().Set(Gf.Vec3f(1., 1. - .08*abs(warm) if warm > 0 else 1., 1. - .2*warm if warm > 0 else 1.))
+            sun.GetIntensityAttr().Set(float(r.choice([0., r.uniform(300, 2500)])))
+            sun_rotate.Set(Gf.Vec3f(float(r.uniform(-60, -15)), float(r.uniform(-40, 40)), float(r.uniform(0, 360))))
+            out.update(dome_intensity=float(dome.GetIntensityAttr().Get()), sun_intensity=float(sun.GetIntensityAttr().Get()), warm=float(warm))
         # D435 mount error: the printed bracket and screws place the camera within a few mm and degrees.
         angles = r.normal(0, 1.2, 3); shift = r.normal(0, .002, 3)
         delta = Gf.Matrix4d().SetRotate(Gf.Rotation(Gf.Vec3d(1, 0, 0), angles[0]) * Gf.Rotation(Gf.Vec3d(0, 1, 0), angles[1])
@@ -813,7 +834,9 @@ def run():
                 domain['height_m'] = height
                 advance(1/FRAME_RATE)
             if args.randomize:
-                domain.update(randomize(scene_rng))
+                around = [target] if not in_pair else [scene_pair['anchor'], scene_pair['partner']]
+                centre = np.mean([[records[n]['x_m'], records[n]['y_m']] for n in around], 0)
+                domain.update(randomize(scene_rng, centre))
             # Drop the items at the drawn poses with the robot parked in the start zone, then plan from where they
             # actually settle: a crushed can, about as long as it is wide, may roll a few cm or stand on its end.
             for n, prim in items.items():

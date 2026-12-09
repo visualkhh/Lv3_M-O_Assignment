@@ -11,7 +11,11 @@ Changes from v9:
     (the jaws hold it 60 mm from the bottom, so the two ends need different motions), and none (the named item is
     not in view: the robot stays). The classifier reads the VLM feature, the eye feature and the named item;
   - absent demos (10 % of the trials) are short, so their frames are drawn more often (--absent-share);
-  - VLM cache key includes the instruction text (v10 variants are new sentences).
+  - VLM cache key includes the instruction text (v10 variants are new sentences);
+  - --max-still N (2026-12-09): the teacher stands still 1-2 s (median 16 frames lying, 12 upright) between the end of
+    the drive and the arm start. With a 10-frame chunk the early still frames are labelled "stay", and a stopped
+    student sees exactly those frames again, so it waited forever (sim eval: lying 5/36, arm never left the drive
+    pose). Only the last N still frames before 'ready' are trained on (their chunks always contain the arm start).
 
   ~/IsaacLab-course/.venv/bin/python learning/train_v10.py ~/waffle_mpx/learning_runs/p3-v10 \
       ~/waffle_mpx/learning_runs/p3-student-v10.pt --eval-seeds 280 299 440 449 --jpeg-quality 60 --variants 3
@@ -164,6 +168,8 @@ def main():
     p.add_argument('--batch-size', type=int, default=512)
     p.add_argument('--lr', type=float, default=1e-3)
     p.add_argument('--state-noise', type=float, default=.02)
+    p.add_argument('--max-still', type=int, default=0,
+                   help='Train on only the last N zero-twist drive frames before the arm starts (0 = keep all)')
     p.add_argument('--encode-batch', type=int, default=12)
     p.add_argument('--jpeg-quality', type=int, default=0)
     p.add_argument('--variants', type=int, default=1)
@@ -265,7 +271,7 @@ def main():
                     print(f'eye images {n}/{len(todo)} episodes ({time.time()-start:.0f} s)', flush=True)
 
     cols = {k: [] for k in ('state', 'vlm', 'eye', 'y', 'mode', 'item', 'pixel', 'variant', 'phase', 'split', 'frame')}
-    images, n_images = [], 0
+    images, n_images, dropped_still = [], 0, 0
     for n, episode in enumerate(episodes, 1):
         rows = [json.loads(line) for line in (episode/'frames.jsonl').read_text().splitlines()]
         teacher = meta[episode]['teacher']
@@ -285,6 +291,14 @@ def main():
         future = np.minimum(np.arange(len(rows))[:, None] + np.arange(1, args.chunk + 1)[None], len(rows) - 1)
         y = np.concatenate([c_norm[future][..., 0:2], c_norm[future][..., 2:6] - s_norm[:, None, 2:6], c_norm[future][..., 6:7]], -1).astype(np.float32)
         phase = np.array([PHASES.index(r['phase']) if r['phase'] in PHASES else -1 for r in rows])
+        keep = np.ones(len(rows), bool)
+        if args.max_still and (phase == PHASES.index('ready')).any():
+            j = int(np.argmax(phase == PHASES.index('ready')))
+            still = j
+            while still > 0 and phase[still - 1] == PHASES.index('drive') and np.abs(commands[still - 1, :2]).max() < 1e-4:
+                still -= 1
+            keep[still:max(still, j - args.max_still)] = False
+            dropped_still += int((~keep).sum())
         # Pixel label of the named item: (x, y) in [-1, 1], in view (0/1); NaN where the demo has no pixels.
         pixel = np.full((len(rows), 3), np.nan, np.float32)
         name = named_item(teacher)
@@ -294,17 +308,20 @@ def main():
             px = r['item_pixels'].get(name)
             inside = px is not None and 0 <= px[0] <= 640 and 0 <= px[1] <= 480
             pixel[i] = [px[0]/320 - 1, px[1]/240 - 1, 1.] if inside else [0., 0., 0.]
+        k, m = keep, int(keep.sum())
         for variant in range(args.variants):
             hidden = encode(episode, rows, instruction_of(episode, variant), variant)
-            cols['state'].append(s_norm.astype(np.float32)); cols['vlm'].append(hidden)
-            cols['eye'].append(n_images + np.arange(len(rows))); cols['y'].append(y)
-            cols['mode'].append(np.full(len(rows), mode)); cols['item'].append(np.full(len(rows), item))
-            cols['pixel'].append(pixel); cols['variant'].append(np.full(len(rows), variant))
-            cols['phase'].append(phase); cols['split'].append(np.full(len(rows), ('train', 'val', 'eval').index(split[episode])))
-            cols['frame'].append(np.arange(len(rows)))
+            cols['state'].append(s_norm.astype(np.float32)[k]); cols['vlm'].append(hidden[k])
+            cols['eye'].append((n_images + np.arange(len(rows)))[k]); cols['y'].append(y[k])
+            cols['mode'].append(np.full(m, mode)); cols['item'].append(np.full(m, item))
+            cols['pixel'].append(pixel[k]); cols['variant'].append(np.full(m, variant))
+            cols['phase'].append(phase[k]); cols['split'].append(np.full(m, ('train', 'val', 'eval').index(split[episode])))
+            cols['frame'].append(np.arange(len(rows))[k])
         n_images += len(rows)
         if n % 100 == 0 or n == len(episodes):
             print(f'loaded {n}/{len(episodes)} episodes ({time.time()-start:.0f} s)', flush=True)
+    if args.max_still:
+        print(f'--max-still {args.max_still}: dropped {dropped_still} early still frames before the arm start', flush=True)
     if args.encode_only:
         print('encode-only: done', flush=True)
         return

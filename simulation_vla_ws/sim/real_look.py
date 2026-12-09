@@ -1,0 +1,324 @@
+"""The real arena look and floor contact for the teacher (sim/project3_teacher.py --real-look, v10).
+
+Everything here comes from the real wrist D435 frames (tools/measure_real_look.py -> textures/real_look.json):
+  - floor: always the real grey carpet (textures/realcarpet_*.png, top-down patches of the real carpet, seamless),
+    random tile, offset and rotation;
+  - light: soft overhead lamps + dome (the real frames show no hard shadows), brightness and colour cast of the carpet
+    drawn from the real per-image carpet colours (lighting, auto exposure and white balance together);
+  - items: albedo of each printed part from the real item / carpet colour ratio (quartiles), times a renderer gain
+    measured by tools/calibrate_real_look.py (textures/real_look_gains.json);
+  - contact: carpet relief as a triangle-mesh patch around the target (std and correlation length from the real
+    depth residuals, an upper bound since they include D435 error), floor friction and item rolling damping.
+    Friction and rolling ranges are PROVISIONAL until measured on the real carpet (FRICTION, ROLLING below).
+"""
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from pxr import Gf, PhysxSchema, Sdf, Usd, UsdGeom, UsdLux, UsdPhysics, UsdShade, Vt
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT/'textures/real_look.json'
+GAINS = ROOT/'textures/real_look_gains.json'
+
+CARPET_ALBEDO = .10             # sim carpet albedo (any value works: the lights are set for the measured image colour)
+TILE = .20                      # m per texture tile (the patches are 200 mm at 1 mm/px)
+FRICTION = (.6, 1.0)            # PROVISIONAL static friction of the floor material (combined with the item's by average)
+DYNAMIC_RATIO = (.80, .95)      # dynamic / static
+ROLLING = (.05, 1.5)            # PROVISIONAL item angular damping (1/s): carpet pile stops a lying can rolling
+RELIEF_STD_MM = (.3, 1.2)       # measured residual p05-p95 0.46-1.59 mm incl. ~0.4 mm D435 noise
+RELIEF_CORR_MM = (6., 9., 12., 16.)   # one patch per correlation length (measured p05-p95 4-16 mm, 3 mm grid)
+PATCH_SIZE, PATCH_GRID = .70, .003
+LAMPS = 3
+ROBOT = '/World/Robot'
+COLOUR_EXPONENT = .77
+# Renderer settings for real-look runs (teacher and calibration set them right after SimulationApp starts):
+# the default tone curve squeezed white/yellow items to half their real contrast against the carpet (calibration
+# 2026-12-08); the real D435 output is close to plain sRGB. Fractional opacity lets the clear PET show the carpet.
+RENDER_SETTINGS = {'/rtx/post/tonemap/op': 1, '/rtx/raytracing/fractionalCutoutOpacity': True}
+
+# part -> (item prim, material, kind): 'diffuse' sets diffuseColor, 'texture' scales the colour texture
+PARTS = {'can_red': ('Item1', 'CokeRed', 'texture'), 'can_silver': ('Item1', 'Aluminium', 'diffuse'),
+         'can_rim': ('Item1', 'DomeRing', 'diffuse'), 'pet_cap': ('Item2', 'Cap', 'diffuse'),
+         'pet_label': ('Item2', 'Label', 'texture'), 'pet_clear': ('Item2', 'PetClear', 'diffuse')}
+SAME_AS = {'can_rim': 'can_silver'}     # measured together (the real rim and lid are one silver)
+CARTON = {'yellow-brown': ('paper_yellow', 'paper_brown'), 'green-white': ('paper_green', 'paper_white'),
+          'white-green': ('paper_white', 'paper_green')}
+TEXTURE_MEDIAN = {'can_red': 'can_body.png', 'pet_label': 'pet_label.png'}
+
+
+def linear(img):
+    a = np.asarray(img, float)/255.
+    return np.where(a <= .04045, a/12.92, ((a + .055)/1.055)**2.4)
+
+
+def unit_relief(rng, n, corr_px):
+    """n x n heights, zero mean, std 1, Gaussian correlation of about corr_px samples (1/e)."""
+    f = np.fft.fftfreq(n)
+    r2 = f[:, None]**2 + f[None, :]**2
+    h = np.real(np.fft.ifft2(np.fft.fft2(rng.normal(size=(n, n)))*np.exp(-r2*(math.pi*corr_px)**2/2)))
+    return (h - h.mean())/h.std()
+
+
+class RealLook:
+    def __init__(self, stage, dome, sun, bumps=True):
+        self.stage, self.dome, self.sun = stage, dome, sun
+        self.data = json.loads(DATA.read_text())
+        self.gains = json.loads(GAINS.read_text()) if GAINS.exists() else {}
+        self.carpet_targets = np.array(self.data['carpet_linear'])
+        self.textures = sorted((ROOT/'textures').glob('realcarpet_*.png'))
+        if not self.textures:
+            raise RuntimeError('No textures/realcarpet_*.png: run tools/measure_real_look.py and tools/make_real_carpet.py')
+        self.tex_median = {p: np.median(linear(Image.open(ROOT/'textures'/f).convert('RGB')).reshape(-1, 3), 0)
+                           for p, f in TEXTURE_MEDIAN.items()}
+        self.material = self._carpet_material()
+        self.sheet = self._sheet()
+        self.lamps = []
+        for k in range(LAMPS):
+            lamp = UsdLux.SphereLight.Define(stage, f'/World/RealLook/Lamp{k}')
+            lamp.CreateIntensityAttr(0.); lamp.CreateRadiusAttr(.3); lamp.CreateColorAttr(Gf.Vec3f(1, 1, 1))
+            lamp.CreateEnableColorTemperatureAttr(False)
+            self.lamps.append((lamp, UsdGeom.Xformable(lamp).AddTranslateOp()))
+        floor = stage.GetPrimAtPath('/World/Project3/CommonMap/Looks/FloorPhysics')
+        self.floor_physics = UsdPhysics.MaterialAPI(floor) if floor else None
+        self.item_bodies = {n: stage.GetPrimAtPath(f'/World/Project3/Items/{n}') for n in ('Item1', 'Item2', 'Item3')}
+        self.shader = {}
+        for prim in stage.Traverse():
+            path = str(prim.GetPath())
+            if '/Items/' in path and '/Looks/' in path and prim.IsA(UsdShade.Shader):
+                item = path.split('/Items/')[1].split('/')[0]
+                tail = path.split('/Looks/')[1].split('/')
+                if len(tail) < 2:
+                    continue
+                mat, name = tail[:2]
+                self.shader[(item, mat, name)] = UsdShade.Shader(prim)
+        self._real_materials()
+        # The arena's translucent blue start-zone plates are a viewer aid (not on the real floor); under the carpet
+        # sheet they z-fight into blue patches with holes.
+        for prim in stage.Traverse():
+            if prim.IsA(UsdGeom.Gprim) and '/CommonMap/' in str(prim.GetPath()):
+                mat, _ = UsdShade.MaterialBindingAPI(prim).ComputeBoundMaterial()
+                if mat and mat.GetPrim().GetName() == 'StartZone':
+                    UsdGeom.Imageable(prim).MakeInvisible()
+        self.patches = self._patches() if bumps else []
+
+    # ---- construction -------------------------------------------------------------------------------------------
+    def _real_materials(self):
+        """Material changes the real frames ask for: the can lid and rim are bright satin silver (sim: dark mirror-like
+        metal, purple rim), and the clear PET bottle is light with the carpet showing through (sim OmniGlass rendered
+        it nearly black in the real-time renderer)."""
+        for mat in ('Aluminium', 'DomeRing'):
+            s = self.shader.get(('Item1', mat, 'Surface'))
+            if s is not None:
+                s.GetInput('metallic').Set(.25); s.GetInput('roughness').Set(.3)
+        look = UsdShade.Material.Define(self.stage, '/World/RealLook/PetClear')
+        surface = UsdShade.Shader.Define(self.stage, '/World/RealLook/PetClear/Surface')
+        surface.CreateIdAttr('UsdPreviewSurface')
+        surface.CreateInput('diffuseColor', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(.4, .42, .43))
+        surface.CreateInput('roughness', Sdf.ValueTypeNames.Float).Set(.15)
+        surface.CreateInput('opacity', Sdf.ValueTypeNames.Float).Set(.4)
+        surface.CreateInput('ior', Sdf.ValueTypeNames.Float).Set(1.0)
+        look.CreateSurfaceOutput().ConnectToSource(surface.ConnectableAPI(), 'surface')
+        self.shader[('Item2', 'PetClear', 'Surface')] = surface
+        self.pet_clear = surface
+        item2 = self.stage.GetPrimAtPath('/World/Project3/Items/Item2')
+        for prim in (Usd.PrimRange(item2) if item2 else []):
+            if prim.IsA(UsdGeom.Gprim):
+                mat, _ = UsdShade.MaterialBindingAPI(prim).ComputeBoundMaterial()
+                if mat and mat.GetPrim().GetName() in ('Plastic', 'Nozzle'):
+                    UsdShade.MaterialBindingAPI.Apply(prim).Bind(look, UsdShade.Tokens.strongerThanDescendants)
+
+    def _carpet_material(self):
+        st = self.stage
+        mat = UsdShade.Material.Define(st, '/World/RealLook/CarpetLook')
+        surface = UsdShade.Shader.Define(st, '/World/RealLook/CarpetLook/Surface')
+        surface.CreateIdAttr('UsdPreviewSurface')
+        surface.CreateInput('roughness', Sdf.ValueTypeNames.Float).Set(.95)
+        reader = UsdShade.Shader.Define(st, '/World/RealLook/CarpetLook/ST')
+        reader.CreateIdAttr('UsdPrimvarReader_float2')
+        reader.CreateInput('varname', Sdf.ValueTypeNames.Token).Set('st')
+        tex = UsdShade.Shader.Define(st, '/World/RealLook/CarpetLook/Texture')
+        tex.CreateIdAttr('UsdUVTexture')
+        tex.CreateInput('file', Sdf.ValueTypeNames.Asset).Set(str(self.textures[0]))
+        tex.CreateInput('sourceColorSpace', Sdf.ValueTypeNames.Token).Set('raw')     # detail map: 128 = 1.0
+        for k in ('wrapS', 'wrapT'):
+            tex.CreateInput(k, Sdf.ValueTypeNames.Token).Set('repeat')
+        tex.CreateInput('scale', Sdf.ValueTypeNames.Float4).Set(Gf.Vec4f(1, 1, 1, 1))
+        tex.CreateInput('st', Sdf.ValueTypeNames.Float2).ConnectToSource(reader.ConnectableAPI(), 'result')
+        surface.CreateInput('diffuseColor', Sdf.ValueTypeNames.Color3f).ConnectToSource(tex.ConnectableAPI(), 'rgb')
+        mat.CreateSurfaceOutput().ConnectToSource(surface.ConnectableAPI(), 'surface')
+        self.carpet_tex = tex
+        return mat
+
+    def _sheet(self):
+        """Visual carpet over the whole arena floor, 0.3 mm up (below the boundary tape)."""
+        x0, y0, x1, y1 = -.5, -.5, 2.9, 2.5
+        sheet = UsdGeom.Mesh.Define(self.stage, '/World/RealLook/Carpet')
+        self.sheet_xy = np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])
+        sheet.CreatePointsAttr([Gf.Vec3f(float(x), float(y), .0003) for x, y in self.sheet_xy])
+        sheet.CreateFaceVertexCountsAttr([4]); sheet.CreateFaceVertexIndicesAttr([0, 1, 2, 3])
+        sheet.CreateNormalsAttr([Gf.Vec3f(0, 0, 1)]*4); sheet.SetNormalsInterpolation(UsdGeom.Tokens.vertex)
+        sheet.CreateExtentAttr([Gf.Vec3f(x0, y0, 0), Gf.Vec3f(x1, y1, .001)])
+        self.sheet_st = UsdGeom.PrimvarsAPI(sheet).CreatePrimvar('st', Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.vertex)
+        UsdShade.MaterialBindingAPI.Apply(sheet.GetPrim()).Bind(self.material)
+        return sheet
+
+    def _patches(self):
+        """One relief patch per correlation length: unit std heights (1 mm), z scale = std in mm per trial."""
+        rng = np.random.default_rng(8)
+        n = int(round(PATCH_SIZE/PATCH_GRID)) + 1
+        a = (np.arange(n) - (n - 1)/2)*PATCH_GRID
+        gx, gy = np.meshgrid(a, a)
+        quads = np.arange((n - 1)*(n - 1))
+        r, c = quads//(n - 1), quads % (n - 1)
+        i0 = r*n + c
+        tris = np.stack([i0, i0 + 1, i0 + n + 1, i0, i0 + n + 1, i0 + n], 1).reshape(-1)
+        out = []
+        floor_mat = self.stage.GetPrimAtPath('/World/Project3/CommonMap/Looks/FloorPhysics')
+        for k, corr in enumerate(RELIEF_CORR_MM):
+            h = unit_relief(rng, n, corr/1000/PATCH_GRID)*.001
+            # fade to 0 over the outer 3 cm so the patch meets the flat floor without a step
+            edge = np.minimum.reduce([gx - a[0], a[-1] - gx, gy - a[0], a[-1] - gy])
+            h *= np.clip(edge/.03, 0, 1)
+            mesh = UsdGeom.Mesh.Define(self.stage, f'/World/RealLook/Relief{k}')
+            pts = np.stack([gx.ravel(), gy.ravel(), h.ravel()], 1)
+            mesh.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(pts.astype(np.float32)))
+            mesh.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(tris)//3, 3, np.int32)))
+            mesh.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(tris.astype(np.int32)))
+            mesh.CreateExtentAttr([Gf.Vec3f(a[0], a[0], float(h.min())), Gf.Vec3f(a[-1], a[-1], float(h.max()))])
+            mesh.CreateSubdivisionSchemeAttr('none')
+            st = UsdGeom.PrimvarsAPI(mesh).CreatePrimvar('st', Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.vertex)
+            prim = mesh.GetPrim()
+            UsdPhysics.CollisionAPI.Apply(prim)
+            UsdPhysics.MeshCollisionAPI.Apply(prim).CreateApproximationAttr('none')
+            # Items rest on the relief, the robot does not: real fingertips press into the pile instead of stopping
+            # on 1-3 mm hard ridges (with robot contact, 2 of 3 lying grasps slipped in the 2026-12-08 smoke run).
+            if self.stage.GetPrimAtPath(ROBOT):
+                UsdPhysics.FilteredPairsAPI.Apply(prim).CreateFilteredPairsRel().AddTarget(ROBOT)
+            if floor_mat:
+                UsdShade.MaterialBindingAPI.Apply(prim).Bind(UsdShade.Material(floor_mat), UsdShade.Tokens.weakerThanDescendants,
+                                                             'physics')
+            UsdShade.MaterialBindingAPI.Apply(prim).Bind(self.material)
+            xf = UsdGeom.Xformable(prim)
+            ops = (xf.AddTranslateOp(), xf.AddRotateZOp(), xf.AddScaleOp())
+            out.append(dict(mesh=mesh, st=st, local=pts[:, :2], ops=ops, corr=corr))
+            self._enable(out[-1], False)
+        return out
+
+    def _enable(self, patch, on):
+        UsdPhysics.CollisionAPI(patch['mesh'].GetPrim()).CreateCollisionEnabledAttr(bool(on))
+        image = UsdGeom.Imageable(patch['mesh'])
+        image.MakeVisible() if on else image.MakeInvisible()
+
+    # ---- per trial ------------------------------------------------------------------------------------------------
+    def apply(self, r, centre):
+        """Draw one real-like look around `centre` (x, y of the target item). Returns values for episode.json."""
+        out = {}
+        # carpet texture: tile, offset, rotation (st = rotated world xy / TILE, same mapping on the relief patch)
+        tex = self.textures[int(r.integers(len(self.textures)))]
+        self.carpet_tex.GetInput('file').Set(str(tex))
+        rot, off = float(r.uniform(0, 2*math.pi)), r.uniform(0, 1, 2)
+        R = np.array([[math.cos(rot), -math.sin(rot)], [math.sin(rot), math.cos(rot)]])
+        to_st = lambda xy: (xy @ R.T)/TILE + off      # noqa: E731
+        self.sheet_st.Set(Vt.Vec2fArray.FromNumpy(to_st(self.sheet_xy).astype(np.float32)))
+
+        # target colour of the carpet in the image: one real frame's carpet (lighting + exposure + white balance)
+        target = self.carpet_targets[int(r.integers(len(self.carpet_targets)))]*np.exp(r.normal(0, .03, 3))
+        # Fine contrast: real raw frames 0.042-0.117 (p50 0.075, std/mean in 9 px windows); the renderer's texture
+        # filtering left 0.028 at texture contrast x1 (smoke 2026-12-08), so the texture contrast is raised 2.2-3.2x.
+        detail = float(r.uniform(2.2, 3.2))
+        # albedo = scale * texel + bias: mean CARPET_ALBEDO, fine contrast times `detail`
+        self.carpet_tex.GetInput('scale').Set(Gf.Vec4f(*(detail*CARPET_ALBEDO/.502,)*3, 1.))
+        self.carpet_tex.CreateInput('bias', Sdf.ValueTypeNames.Float4).Set(Gf.Vec4f(*((1 - detail)*CARPET_ALBEDO,)*3, 0.))
+        # Overhead lamps around the item (soft: 0.25-0.5 m spheres 2.2-3 m up) + dome. Irradiance at the item from the
+        # lamps (sphere: I * pi R^2 cos / d^2) and the dome are scaled to the target with the calibrated gains.
+        lamp_irr, positions = [], []
+        for lamp, op in self.lamps:
+            d = r.uniform(.3, 2.5); ang = r.uniform(0, 2*math.pi)
+            pos = np.array([centre[0] + d*math.cos(ang), centre[1] + d*math.sin(ang), r.uniform(2.2, 3.0)])
+            rad = float(r.uniform(.25, .5))
+            vec = pos - np.array([centre[0], centre[1], 0.])
+            dist = np.linalg.norm(vec)
+            weight = float(r.uniform(.3, 1.))
+            lamp_irr.append(weight*math.pi*rad**2*(vec[2]/dist)/dist**2)
+            positions.append((lamp, op, pos, rad, weight))
+        dome_share = float(r.uniform(.55, .85))   # real office light is diffuse: item sides lit almost like the floor
+        g_dome, g_lamp = self.gains.get('dome', 1/800), self.gains.get('lamp', 1/800)
+        lum = float(target @ np.array([.2126, .7152, .0722]))
+        rel = lum/CARPET_ALBEDO                      # irradiance the carpet needs (renderer units via gains)
+        # light colour: the carpet's colour cast, with the exponent undoing the renderer's amplification of it
+        # (bounces between the tinted carpet, walls and items: rendered r/g, b/g = target^1.25-1.34, calibration 12-08)
+        colour = (target/lum)**COLOUR_EXPONENT
+        colour = colour/colour.max()
+        self.dome.GetIntensityAttr().Set(float(dome_share*rel/g_dome))
+        self.dome.GetColorAttr().Set(Gf.Vec3f(*colour.tolist()))
+        k_lamp = (1 - dome_share)*rel/g_lamp/max(sum(lamp_irr), 1e-9)
+        for lamp, op, pos, rad, weight in positions:
+            op.Set(Gf.Vec3d(*pos.tolist()))
+            lamp.GetRadiusAttr().Set(rad)
+            lamp.GetIntensityAttr().Set(float(k_lamp*weight))
+            lamp.GetColorAttr().Set(Gf.Vec3f(*colour.tolist()))
+        if self.sun is not None:
+            self.sun.GetIntensityAttr().Set(0.)
+        out.update(carpet_texture=tex.stem, carpet_target_linear=target.round(4).tolist(), dome_share=dome_share,
+                   lamps=[dict(xyz=p.round(3).tolist(), radius=rd, weight=w) for _, _, p, rd, w in positions])
+
+        # item parts: real item/carpet ratio between the quartiles (same draw for all channels: hue kept)
+        parts = self.data['item_parts']
+        carton = ['yellow-brown', 'green-white', 'white-green'][int(r.choice(3, p=[.5, .3, .2]))]
+        chosen = dict(PARTS)
+        chosen['paper_a'], chosen['paper_b'] = ('Item3', 'Paper', 'diffuse'), ('Item3', 'Band', 'diffuse')
+        names = dict(zip(PARTS, PARTS)); names['paper_a'], names['paper_b'] = CARTON[carton]
+        albedo = {}
+        for key, (item, mat, kind) in chosen.items():
+            part = names[key]
+            q = parts[SAME_AS.get(part, part)]
+            u = r.uniform()
+            ratio = np.exp((1 - u)*np.log(q['p25']) + u*np.log(q['p75']))
+            want = np.clip(ratio*CARPET_ALBEDO*np.array(self.gains.get(part, [1, 1, 1])), .005, .95)
+            albedo[part] = want.round(4).tolist()
+            if kind == 'texture':
+                s = self.shader.get((item, mat, 'Texture'))
+                if s is not None:
+                    # one brightness factor + a mild tint: per-channel ratios to a pure red would blow the white
+                    # logo and rims up to cyan (G, B of the red are ~0.01)
+                    med = self.tex_median[part]
+                    lum = lambda c: float(np.dot(c, [.2126, .7152, .0722]))   # noqa: E731
+                    tint = np.clip((want/max(lum(want), 1e-4))/np.maximum(med/max(lum(med), 1e-4), 1e-3), .7, 1.4)
+                    scale = lum(want)/max(lum(med), 1e-4)*tint
+                    s.CreateInput('scale', Sdf.ValueTypeNames.Float4).Set(Gf.Vec4f(*scale.tolist(), 1.))
+            else:
+                s = self.shader.get((item, mat, 'Surface'))
+                if s is not None:
+                    s.GetInput('diffuseColor').Set(Gf.Vec3f(*want.tolist()))
+        opacity = float(r.uniform(.3, .5))
+        self.pet_clear.GetInput('opacity').Set(opacity)
+        out.update(carton_colors=carton, item_albedo=albedo, pet_opacity=opacity)
+
+        # contact: floor friction, rolling damping, relief patch
+        if self.floor_physics is not None:
+            fs = float(r.uniform(*FRICTION)); fd = fs*float(r.uniform(*DYNAMIC_RATIO))
+            self.floor_physics.GetStaticFrictionAttr().Set(fs); self.floor_physics.GetDynamicFrictionAttr().Set(fd)
+            out.update(floor_friction=[fs, fd])
+        rolling = float(np.exp(r.uniform(np.log(ROLLING[0]), np.log(ROLLING[1]))))
+        for prim in self.item_bodies.values():
+            if prim:
+                PhysxSchema.PhysxRigidBodyAPI.Apply(prim).CreateAngularDampingAttr(rolling)
+        out['item_angular_damping'] = rolling
+        if self.patches:
+            k = int(r.integers(len(self.patches)))
+            std_mm = float(r.uniform(*RELIEF_STD_MM))
+            yaw = float(r.uniform(0, 360))
+            for j, p in enumerate(self.patches):
+                self._enable(p, j == k)
+            p = self.patches[k]
+            t, rz, sc = p['ops']
+            t.Set(Gf.Vec3d(float(centre[0]), float(centre[1]), 0.)); rz.Set(yaw); sc.Set(Gf.Vec3f(1, 1, std_mm))
+            c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+            world = p['local'] @ np.array([[c, s], [-s, c]]) + np.asarray(centre[:2])
+            p['st'].Set(Vt.Vec2fArray.FromNumpy(to_st(world).astype(np.float32)))
+            out.update(relief_std_mm=std_mm, relief_corr_mm=p['corr'], relief_yaw_deg=yaw)
+        out['carpet_detail'] = detail
+        return out

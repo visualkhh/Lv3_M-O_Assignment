@@ -15,6 +15,9 @@
 # Writes ~/waffle_mpx/learning_runs/p3-v10, p3-student-v10.pt, p3-v10/SUMMARY.txt. Finished stages are skipped.
 #   tools/run_v10_pipeline.sh                 # everything
 #   tools/run_v10_pipeline.sh --seeds A B     # small end-to-end check: teacher seeds A..B, eval on the usual seeds
+# Deadlines (optional env, any `date -d` time): TEACH_UNTIL = start no teacher chunk after it (train on what is done);
+#   TEST_UNTIL = start no test after it; TEST_KILL = stop a running test at it (its per-trial lines stay in the log).
+#   TEACH_UNTIL='05:45' TEST_UNTIL='08:00' TEST_KILL='08:50' tools/run_v10_pipeline.sh
 {   # whole script in one block: bash parses it before running, so editing the file while it runs is safe
 set -uo pipefail
 A=$(cd "$(dirname "$0")/.." && pwd)
@@ -37,10 +40,13 @@ ISAAC=$HOME/isaacsim6_venv/bin/python
 LEARN=$HOME/IsaacLab-course/.venv/bin/python
 LEARN_ENV=(env PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True PYTHONPATH="$HOME/waffle_mpx/.learning-deps" HF_HUB_OFFLINE=1)
 START=(--dock-noise 0 0 --approach .10 .25 --approach-noise .06 20 --approach-max-deg 45 --strict-start
-       --carpet-base --axis-drive --base-actuation .2 .15 --no-depth --dark-gripper --instructions v10 --fast-render)
+       --carpet-base --axis-drive --base-actuation .2 .15 --no-depth --dark-gripper --instructions v10 --fast-render
+       --real-look)   # 2026-12-08 (user): real carpet only, measured light / item colours / relief (sim/real_look.py)
 DART=(--stop-tolerance .015 6 --base-dart .02 .15 --dart-noise .03 --dart-joint1 .07 --dart-approach .3)
-TRAIN_ARGS=(--jpeg-quality 60 --variants 3)
+TRAIN_ARGS=(--jpeg-quality 60 --variants 3 --max-still 4)   # 2026-12-09: without it the student stalled before the arm start
 mkdir -p "$OUT"
+at() { [ -n "${1:-}" ] && date -d "$1" +%s || echo 9999999999; }
+TEACH_END=$(at "${TEACH_UNTIL:-}"); TEST_END=$(at "${TEST_UNTIL:-}"); KILL_AT=$(at "${TEST_KILL:-}")
 log() { echo "[$(date '+%m-%d %H:%M:%S')] $*" | tee -a "$OUT/pipeline.log"; }
 
 encode() {   # chunk folder: VLM / eye features into the shared cache (one encoder at a time)
@@ -54,6 +60,7 @@ encode() {   # chunk folder: VLM / eye features into the shared cache (one encod
 teach() {   # name first last extra-args...
   local name=$1 first=$2 last=$3; shift 3
   if [ -f "$OUT/$name/results.json" ]; then log "skip $name (done)"; return; fi
+  if [ "$(date +%s)" -ge "$TEACH_END" ]; then log "skip $name (past TEACH_UNTIL $TEACH_UNTIL)"; return; fi
   rm -rf "$OUT/$name"
   log "teacher $name seeds $first-$last $*"
   "$ISAAC" "$A/sim/project3_teacher.py" "$SCENE" "$OUT/$name" --seed-range "$first" "$last" --seeds --randomize \
@@ -65,9 +72,10 @@ teach() {   # name first last extra-args...
 test_run() {   # name first last extra-args... (scored trials, never training data)
   local name=$1 first=$2 last=$3; shift 3
   if [ -f "$R/$name/results.json" ]; then log "skip $name (done)"; return; fi
+  if [ "$(date +%s)" -ge "$TEST_END" ]; then log "skip $name (past TEST_UNTIL $TEST_UNTIL)"; return; fi
   rm -rf "$R/$name"
   log "test $name seeds $first-$last $*"
-  "$ISAAC" "$A/sim/project3_teacher.py" "$SCENE" "$R/$name" --seed-range "$first" "$last" --seeds --randomize \
+  timeout -s INT --kill-after 60 $(( KILL_AT - $(date +%s) )) "$ISAAC" "$A/sim/project3_teacher.py" "$SCENE" "$R/$name" --seed-range "$first" "$last" --seeds --randomize \
     "${START[@]}" "$@" > "$R/$name.log" 2>&1
   log "test $name: $(grep -E '^TEACHER_RESULT' "$R/$name.log" || echo 'no result (see log)')"
 }

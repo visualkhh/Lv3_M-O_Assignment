@@ -6,29 +6,32 @@
 <!-- TurtleBot3 Manipulation -->
 <robot name="turtlebot3_manipulation">
   <!-- Includes -->
+  <!-- Pi camera (2026-12-09, measured on the robot): lens centre 67 mm above the floor (base_link is 10 mm up),
+         lens front 5 mm ahead of the chassis plate teeth (base.stl front edge x 68.8 mm), on the centre line, level.
+         pi_camera_link is the lens front centre; the box is the board + lens (5 mm deep) right behind it. -->
   <joint name="pi_mount_joint" type="fixed">
     <parent link="base_link"/>
     <child link="pi_camera_link"/>
-    <origin xyz="0.073 -0.011 0.084"/>
+    <origin rpy="0 0 0" xyz="0.0738 0 0.057"/>
   </joint>
   <link name="pi_camera_link">
     <visual>
-      <origin xyz="0.005 0.011 0.013"/>
+      <origin xyz="-0.0025 0 0"/>
       <geometry>
-        <box size="0.015 0.030 0.027"/>
+        <box size="0.005 0.030 0.027"/>
       </geometry>
     </visual>
     <collision>
-      <origin xyz="0.005 0.011 0.013"/>
+      <origin xyz="-0.0025 0 0"/>
       <geometry>
-        <box size="0.015 0.030 0.027"/>
+        <box size="0.005 0.030 0.027"/>
       </geometry>
     </collision>
   </link>
   <joint name="pi_optical_joint" type="fixed">
     <parent link="pi_camera_link"/>
     <child link="pi_camera_optical_frame"/>
-    <origin rpy="-1.5707963268 0 -1.5707963268" xyz="0.003 0.011 0.009"/>
+    <origin rpy="-1.5707963268 0 -1.5707963268" xyz="0 0 0"/>
   </joint>
   <link name="pi_camera_optical_frame"/>
   <joint name="wrist_bracket_joint" type="fixed">

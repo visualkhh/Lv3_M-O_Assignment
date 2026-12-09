@@ -106,7 +106,9 @@ def camera_reader(stage, base, stream, stop=None):
     cam.CreateClippingRangeAttr(Gf.Vec2f(.01, 100.0))
     cam.CreateHorizontalApertureAttr(20.0)
     cam.CreateVerticalApertureAttr(15.0)
-    cam.CreateFocalLengthAttr(14.3 if stream in ('pi','color') else 10.5)
+    cam.CreateFocalLengthAttr(14.3 if stream == 'color' else 16.55 if stream == 'pi' else 10.5)
+    # Pi: Raspberry Pi Camera v2 (IMX219: 3.04 mm lens, 1.12 um pixels, 3280 px wide) read at 640x480 over the full
+    # sensor: fx = 3.04/0.00112 * 640/3280 = 529.6 px = 16.55 mm on the 20 mm aperture, 62.2 x 48.8 deg.
     if stream == 'color' and args.color_fx:
         # Match the real 640x480 colour stream (camera_info): fx = focal * 640 / 20 and fy = focal * 480 / vertical
         # aperture. The principal point offset (a few pixels) is not modelled.

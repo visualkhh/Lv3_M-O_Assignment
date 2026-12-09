@@ -7,12 +7,14 @@
 <robot name="turtlebot3_manipulation">
   <!-- Includes -->
   <!-- Pi camera (2026-12-09, measured on the robot): lens centre 67 mm above the floor (base_link is 10 mm up),
-         lens front 5 mm ahead of the chassis plate teeth (base.stl front edge x 68.8 mm), on the centre line, level.
+         lens front 5 mm ahead of the chassis plate teeth (base.stl front edge x 68.8 mm), on the centre line.
+         Pitch: the real camera looks 5.66 deg UP (tools/camera_check_render.py: a can at 30 cm sits 52 px lower than in
+         the level sim view with the base level within 0.5 deg), so rpy pitch -0.0988.
          pi_camera_link is the lens front centre; the box is the board + lens (5 mm deep) right behind it. -->
   <joint name="pi_mount_joint" type="fixed">
     <parent link="base_link"/>
     <child link="pi_camera_link"/>
-    <origin rpy="0 0 0" xyz="0.0738 0 0.057"/>
+    <origin rpy="0 -0.0988 0" xyz="0.0738 0 0.057"/>
   </joint>
   <link name="pi_camera_link">
     <visual>
@@ -67,7 +69,7 @@
   </link>
   <!-- camera body, with origin at bottom screw mount -->
   <joint name="camera_joint" type="fixed">
-    <origin rpy="0 0.523598776 0" xyz="0.03254423 0 0.05809733"/>
+    <origin rpy="-0.00253 0.53232 -0.00506" xyz="0.03178 0.00405 0.06327"/>
     <parent link="wrist_bracket"/>
     <child link="camera_bottom_screw_frame"/>
   </joint>

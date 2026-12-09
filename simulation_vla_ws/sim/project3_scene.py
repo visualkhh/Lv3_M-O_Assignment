@@ -97,6 +97,9 @@ def bind_contacts(stage, prims, base):
         UsdShade.MaterialBindingAPI.Apply(prim).Bind(material, UsdShade.Tokens.weakerThanDescendants, 'physics')
 
 
+PI_SIZE = (400, 300)     # real Pi camera stream (2026-12-09)
+
+
 def camera_reader(stage, base, stream, stop=None):
     frame = 'pi_camera_optical_frame' if stream == 'pi' else f'camera_{stream}_optical_frame'
     cam = UsdGeom.Camera.Define(stage, base+'/sensor_'+stream)
@@ -107,18 +110,20 @@ def camera_reader(stage, base, stream, stop=None):
     cam.CreateHorizontalApertureAttr(20.0)
     cam.CreateVerticalApertureAttr(15.0)
     cam.CreateFocalLengthAttr(14.3 if stream == 'color' else 16.55 if stream == 'pi' else 10.5)
-    # Pi: Raspberry Pi Camera v2 (IMX219: 3.04 mm lens, 1.12 um pixels, 3280 px wide) read at 640x480 over the full
-    # sensor: fx = 3.04/0.00112 * 640/3280 = 529.6 px = 16.55 mm on the 20 mm aperture, 62.2 x 48.8 deg.
+    # Pi: Raspberry Pi Camera v2 (IMX219: 3.04 mm lens, 1.12 um pixels, 3280 px wide) read at 400x300 over the full
+    # sensor (1640x1232 binned mode): fx = 3.04/0.00112 * 400/3280 = 331.0 px = 16.55 mm on the 20 mm aperture,
+    # 62.2 x 48.8 deg. Rendered at the real stream size (PI_SIZE).
     if stream == 'color' and args.color_fx:
         # Match the real 640x480 colour stream (camera_info): fx = focal * 640 / 20 and fy = focal * 480 / vertical
         # aperture. The principal point offset (a few pixels) is not modelled.
         focal = args.color_fx * 20.0 / 640
         cam.GetFocalLengthAttr().Set(focal)
         cam.GetVerticalApertureAttr().Set(focal * 480 / (args.color_fy or args.color_fx))
-    product = rep.create.render_product(str(cam.GetPath()), (640,480))
+    size = PI_SIZE if stream == 'pi' else (640, 480)
+    product = rep.create.render_product(str(cam.GetPath()), size)
     annotator = rep.AnnotatorRegistry.get_annotator('distance_to_image_plane' if stream=='depth' else 'rgb')
     annotator.attach(product)
-    return product, annotator, float(cam.GetFocalLengthAttr().Get())*640/20
+    return product, annotator, float(cam.GetFocalLengthAttr().Get())*size[0]/20
 
 
 def build():

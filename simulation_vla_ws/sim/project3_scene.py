@@ -17,14 +17,15 @@ parser.add_argument('--fix-base', action='store_true',
                     help='Pin base_footprint to the world (parked-base grasp demonstrations; the teacher teleports it)')
 parser.add_argument('--no-pi-camera', action='store_true',
                     help='Do not render or publish the optional front Pi camera (the URDF keeps its link)')
-parser.add_argument('--color-fx', type=float, metavar='PX',
-                    help='Wrist D435 colour focal length in pixels at 640x480 (real camera_info k[0], e.g. 607.94). '
-                         'Default: the course scene (14.3 mm on a 20 mm aperture = 457.6 px, about 70 deg wide)')
-parser.add_argument('--color-fy', type=float, metavar='PX', help='k[4] of the real camera_info (default: --color-fx)')
-parser.add_argument('--color-size', type=int, nargs=2, default=(640, 480), metavar=('W', 'H'),
-                    help='Wrist colour (and aligned depth) stream size; the 2026-12-09 team I/O uses 640 360')
-parser.add_argument('--color-cx', type=float, metavar='PX', help='k[2] of the real camera_info (default: centre)')
-parser.add_argument('--color-cy', type=float, metavar='PX', help='k[5] of the real camera_info (default: centre)')
+# Defaults: the real wrist D435 colour camera_info at 640x360 @ 30 (team I/O, measured on the robot 2026-12-09).
+# At 640x480 the real values were fx 607.94 fy 607.75 cx 327.51 cy 241.67. --color-fx 0: the course scene's 14.3 mm lens.
+parser.add_argument('--color-fx', type=float, default=455.956, metavar='PX',
+                    help='Wrist D435 colour focal length in pixels at --color-size (real camera_info k[0])')
+parser.add_argument('--color-fy', type=float, default=455.812, metavar='PX', help='k[4] of the real camera_info')
+parser.add_argument('--color-size', type=int, nargs=2, default=(640, 360), metavar=('W', 'H'),
+                    help='Wrist colour (and aligned depth) stream size')
+parser.add_argument('--color-cx', type=float, default=325.629, metavar='PX', help='k[2] of the real camera_info')
+parser.add_argument('--color-cy', type=float, default=181.250, metavar='PX', help='k[5] of the real camera_info')
 parser.add_argument('--clean-depth', action='store_true',
                     help='Publish the clean rendered aligned depth (default: the real D435 424x240 look, sim/depth_look.py)')
 parser.add_argument('--finger-collision', choices=['hull', 'decomposition'], default='hull',
@@ -50,6 +51,7 @@ from pxr import Gf, PhysxSchema, Sdf, Usd, UsdGeom, UsdLux, UsdPhysics, UsdShade
 from isaacsim.asset.importer.urdf import URDFImporter, URDFImporterConfig
 from isaacsim.core.experimental.prims import Articulation
 from ros_io import RosIO
+import depth_look
 from project3_scene_tools import set_finger_collision, set_item_collision
 
 
@@ -227,15 +229,32 @@ def build():
     print('Cameras:', ', '.join(cameras), '(D435 on the wrist)' if on_wrist else '(D435 on the base)', flush=True)
     color_product,_,f = cameras['color']
     aligned = rep.AnnotatorRegistry.get_annotator('distance_to_image_plane')
-    aligned.attach(color_product)
-    cameras['aligned_depth_to_color'] = (color_product,aligned,f)
+    if args.clean_depth:
+        aligned.attach(color_product)
+        cameras['aligned_depth_to_color'] = (color_product,aligned,f)
+    else:
+        # Real D435 look (sim/depth_look.py): the depth is rendered from the colour camera with the film widened to the
+        # right, because the right imager sees (and is shaded by) the gripper right of the colour frame. RosIO cuts the
+        # colour frame back out after the shadows are computed.
+        color_cam = UsdGeom.Camera(stage.GetPrimAtPath((str(wrist.GetPath()) if on_wrist else base)+'/sensor_color'))
+        wide, wide_aperture, wide_offset = depth_look.extended_film(args.color_size[0], f[0], f[2])
+        deep = UsdGeom.Camera.Define(stage, str(color_cam.GetPath())+'_depth_wide')
+        deep.AddTransformOp().Set(color_cam.GetLocalTransformation())     # sibling under the same link
+        deep.CreateClippingRangeAttr(Gf.Vec2f(.01, 100.0))
+        for name in ('FocalLength', 'VerticalAperture', 'VerticalApertureOffset'):
+            getattr(deep, f'Create{name}Attr')(getattr(color_cam, f'Get{name}Attr')().Get())
+        deep.CreateHorizontalApertureAttr(wide_aperture); deep.CreateHorizontalApertureOffsetAttr(wide_offset)
+        deep_product = rep.create.render_product(str(deep.GetPath()), (wide, args.color_size[1]))
+        aligned.attach(deep_product)
+        cameras['aligned_depth_to_color'] = (deep_product,aligned,f)
     stage.GetRootLayer().Export(str(args.output.resolve()/'scene.usda'))
     timeline = omni.timeline.get_timeline_interface()
     timeline.play()
     for _ in range(5):
         app.update()
     body = Articulation(str(root.GetPath()))
-    bridge = RosIO(body, cameras, fixed_transform('base_scan'), real_depth=not args.clean_depth)
+    bridge = RosIO(body, cameras, fixed_transform('base_scan'), real_depth=not args.clean_depth,
+                   depth_width=args.color_size[0])
     count = 0
     try:
         while app.is_running() and (args.steps == 0 or count < args.steps):

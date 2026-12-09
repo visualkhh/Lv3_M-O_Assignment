@@ -2,27 +2,32 @@
 
 The renderer gives a clean depth on the colour grid. The real aligned depth carries only what the depth module
 measured at 424x240, re-projected onto the colour grid, so it differs in three ways that this reproduces:
-  - resolution: one depth pixel covers ~2 x 2 colour pixels (fx 456 / 223), so edges come out blocky;
+  - resolution: one depth pixel covers ~2 x 2 colour pixels (fx 456 / 214), so edges come out blocky;
   - stereo shadow: background next to a near object (to its LEFT in the image) is not seen by the right imager and
     has no depth -- the wide no-depth band left of the fingers in the real frames (learning/precise_dock.py);
-  - near limit: the 126 px disparity search ends at fx_depth * B / 126 ~ 9 cm at 424 wide;
+  - near limit: no depth closer than 10 cm (the 126 px disparity search ends at fx_depth * B / 126 = 8.5 cm at
+    424 wide; the nearest real depth in camcheck-20261209-155609 is 10.1 cm and the fingers have none);
 plus disparity noise (0.08 px RMS subpixel, depth error ~ z^2).
 
-Depth intrinsics are nominal (87 deg wide over 424 px, 50 mm baseline) until a real depth camera_info is taken.
+Depth intrinsics: the real /camera/depth/camera_info at 424x240 (2026-12-09: fx 214.14, 89.4 deg wide); the 50 mm
+baseline is the D435 nominal.
 The colour/depth imager offset (~15 mm) is ignored: shadows are computed as if the depth origin were the colour lens.
 
   d = realsense_aligned(clean_m, fx_colour, rng)   # H x W metres, 0 = no depth
+
+The right imager also sees things right of the colour frame (the gripper's right finger and bracket), which shade
+the frame's lower right. So render the depth RIGHT_MARGIN px wider to the right (extended_film) and pass
+width = the colour width: the shadows are computed on the wide image and the colour frame is cut out of it.
 """
 import math
 
 import numpy as np
 
-DEPTH_WIDTH = 424
-DEPTH_HFOV = math.radians(87.)
-FX_DEPTH = DEPTH_WIDTH/2/math.tan(DEPTH_HFOV/2)     # 223.4 px
+FX_DEPTH = 214.14                                  # px at 424 x 240 (real camera_info k[0])
 BASELINE = .050                                    # m between the IR imagers
 DISPARITY_SEARCH = 126                             # px (librealsense default, disparity shift 0)
-MIN_Z = FX_DEPTH*BASELINE/DISPARITY_SEARCH         # 0.089 m
+MIN_Z = .10                                        # m (measured; fx_depth*B/126 = 0.085 is the stereo limit)
+NEAREST_OCCLUDER = .045                            # m: the fingers' nearest parts (sim clean depth 4.7 cm)
 SUBPIXEL = .08                                     # px RMS disparity noise
 SHADOW_TOLERANCE = .5                              # px: slanted surfaces (floor) are not their own shadow
 
@@ -41,10 +46,24 @@ def stereo_shadow(depth, fx, baseline=BASELINE, tolerance=SHADOW_TOLERANCE):
     return valid & (beyond < key - tolerance)
 
 
-def realsense_aligned(depth, fx, rng=None, *, fx_depth=FX_DEPTH, min_z=MIN_Z, subpixel=SUBPIXEL):
+def right_margin(fx):
+    """Extra colour px to render right of the frame: the widest shadow the nearest occluder can cast."""
+    return int(math.ceil(fx*BASELINE/NEAREST_OCCLUDER/8.))*8
+
+
+def extended_film(width, fx, cx, aperture=20.):
+    """USD film for the colour camera widened to the right by right_margin(fx) px, same pixels on the left:
+    (render width, horizontal aperture, horizontal aperture offset) with the focal length unchanged."""
+    wide = width + right_margin(fx)
+    # USD: cx = W/2 - offset * W / A, with A = aperture * W / width (same mm per px as the colour film)
+    return wide, aperture*wide/width, (wide/2 - cx)*aperture/width
+
+
+def realsense_aligned(depth, fx, rng=None, *, width=None, fx_depth=FX_DEPTH, min_z=MIN_Z, subpixel=SUBPIXEL):
     """Clean depth on the colour grid (metres; 0, nan, inf = none) -> what the real aligned depth would show.
 
-    fx: colour focal length in px (camera_info k[0]). rng: numpy Generator for the noise (None = no noise)."""
+    fx: colour focal length in px (camera_info k[0]). rng: numpy Generator for the noise (None = no noise).
+    width: the colour width when depth was rendered wider to the right (extended_film); the result is cut to it."""
     d = np.asarray(depth, np.float32)
     d = np.where(np.isfinite(d) & (d > 0), d, 0.).astype(np.float32)
     h, w = d.shape
@@ -63,7 +82,7 @@ def realsense_aligned(depth, fx, rng=None, *, fx_depth=FX_DEPTH, min_z=MIN_Z, su
         valid = out > 0
         out[valid] += (rng.standard_normal(int(valid.sum()))*subpixel*out[valid]**2/(f_lo*BASELINE)).astype(np.float32)
     if lo is d:
-        return out
+        return out[:, :width]
     up_r = np.minimum((np.arange(h)*lo.shape[0]/h).astype(int), lo.shape[0] - 1)
     up_c = np.minimum((np.arange(w)*lo.shape[1]/w).astype(int), lo.shape[1] - 1)
-    return out[up_r][:, up_c]
+    return out[up_r][:, up_c][:, :width]

@@ -3,7 +3,7 @@ import numpy as np
 
 import depth_look as D
 
-FX = 455.9            # colour 640 x 360 (estimate from 640 x 480, 2026-12-09)
+FX = 455.956          # real colour camera_info at 640 x 360 (2026-12-09)
 
 
 def scene(near=None, near_z=.12, far=.30):
@@ -33,7 +33,7 @@ def test_shadow_left_of_near_object():
 def test_too_near_is_dropped():
     out = D.realsense_aligned(scene(near=(300, 340), near_z=.06), FX)
     assert (out[180, 305:335] == 0).all()
-    assert .085 < D.MIN_Z < .092
+    assert D.MIN_Z == .10
 
 
 def test_blocky_edges():
@@ -59,3 +59,22 @@ def test_nan_inf_are_no_depth():
     d[10:20] = np.nan
     out = D.realsense_aligned(d, FX)
     assert (out[:18] == 0).all() and np.isfinite(out).all()
+
+
+def test_occluder_right_of_frame_shades_it():
+    w, M = 640, D.right_margin(FX)
+    d = np.full((360, w + M), .30, np.float32)
+    d[:, w + 20:w + 80] = .06                                    # a finger just right of the colour frame
+    out = D.realsense_aligned(d, FX, width=w)
+    assert out.shape == (360, w)
+    width = FX*D.BASELINE*(1/.06 - 1/.30)                        # ~304 px of shadow reaching into the frame
+    gap = np.flatnonzero(out[180] == 0)
+    assert abs(gap.min() - (w + 20 - width)) < 6 and gap.max() == w - 1
+
+
+def test_extended_film_keeps_the_colour_pixels():
+    wide, aperture, offset = D.extended_film(640, FX, 325.63)
+    assert wide == 640 + D.right_margin(FX)
+    focal = FX*20./640
+    assert abs(focal*wide/aperture - FX) < 1e-6                  # same fx
+    assert abs((wide/2 - offset*wide/aperture) - 325.63) < 1e-6  # same cx

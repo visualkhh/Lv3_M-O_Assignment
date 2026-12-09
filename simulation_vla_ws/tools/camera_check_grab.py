@@ -8,6 +8,8 @@ with its centre D m ahead of the chassis front edge (the plate teeth at the fron
   source /opt/ros/lyrical/setup.bash       # domain 51 + the Fast DDS peer file, as for every real run
   python3 tools/camera_check_grab.py [--distance .30] [--wait 15]
       -> learning_runs/camcheck-YYYYmmdd-HHMMSS/{<topic>.jpg, <topic>.camera_info.json, joints.json, setup.json}
+         + aligned_depth_<i>.png (uint16 mm, --depth-frames of them; the robot publishes the aligned depth as PNG,
+           config/d435_team.yaml) for tools/depth_check_render.py
 """
 import argparse
 import json
@@ -29,6 +31,7 @@ def main():
     p.add_argument('--item', default='can_slim')
     p.add_argument('--wait', type=float, default=15., help='seconds to wait for every stream')
     p.add_argument('--out', type=Path)
+    p.add_argument('--depth-frames', type=int, default=5, help='aligned depth frames to save (0 = none)')
     args = p.parse_args()
     rclpy.init()
     node = Node('camera_check_grab')
@@ -47,9 +50,14 @@ def main():
     subs = [node.create_subscription(CompressedImage, t, keep(t), qos_profile_sensor_data) for t in images]
     subs += [node.create_subscription(CameraInfo, t, keep(t), qos_profile_sensor_data) for t in infos]
     subs.append(node.create_subscription(JointState, '/joint_states', keep('joints'), 10))
+    depths = []
+    if args.depth_frames:
+        subs.append(node.create_subscription(CompressedImage, '/camera/aligned_depth_to_color/image_raw/compressed',
+                                             lambda m: len(depths) < args.depth_frames and depths.append(m),
+                                             qos_profile_sensor_data))
     end = time.time() + args.wait
     wanted = set(images) | set(infos) | {'joints'}
-    while time.time() < end and not wanted <= set(got):
+    while time.time() < end and not (wanted <= set(got) and len(depths) >= args.depth_frames):
         rclpy.spin_once(node, timeout_sec=.1)
     out = args.out or RUNS/f'camcheck-{datetime.now():%Y%m%d-%H%M%S}'
     out.mkdir(parents=True, exist_ok=True)
@@ -68,6 +76,12 @@ def main():
             print('saved', t, f'{m.width}x{m.height} fx {m.k[0]:.1f} fy {m.k[4]:.1f} cx {m.k[2]:.1f} cy {m.k[5]:.1f}')
         else:
             print('MISSING camera_info', t)
+    for i, m in enumerate(depths):
+        raw = bytes(m.data); k = raw.find(b'\x89PNG')
+        if k < 0:
+            print('aligned depth is not PNG (format', m.format, '): set config/d435_team.yaml'); break
+        (out/f'aligned_depth_{i}.png').write_bytes(raw[k:])
+    print('saved', len(depths), 'aligned depth frames')
     if 'joints' in got:
         j = got['joints']
         (out/'joints.json').write_text(json.dumps(dict(zip(j.name, map(float, j.position))), indent=1))

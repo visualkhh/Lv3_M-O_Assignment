@@ -13,10 +13,11 @@ import depth_look
 
 
 class RosIO:
-    def __init__(self, body, cameras, scan_transform, robot_path='/World/Robot', real_depth=True):
+    def __init__(self, body, cameras, scan_transform, robot_path='/World/Robot', real_depth=True, depth_width=None):
         self.body, self.cameras, self.scan_transform = body, cameras, scan_transform
         # aligned depth as the real D435 gives it at 424x240 (sim/depth_look.py); False = the clean render
-        self.real_depth, self.rng = real_depth, np.random.default_rng()
+        # depth_width: the colour width; the aligned depth may be rendered wider to the right (depth_look.extended_film)
+        self.real_depth, self.depth_width, self.rng = real_depth, depth_width, np.random.default_rng()
         self.robot_path = robot_path.rstrip('/')+'/'
         rclpy.init()
         self.node = rclpy.create_node('isaac_waffle')
@@ -98,7 +99,7 @@ class RosIO:
             pixels,encoding = np.ascontiguousarray(gray),'mono8'
         elif stream=='aligned_depth_to_color':
             if self.real_depth:
-                data = depth_look.realsense_aligned(data,fx,self.rng)
+                data = depth_look.realsense_aligned(data,fx,self.rng,width=self.depth_width)
             valid = np.isfinite(data) & (data>0) & (data<65.535)
             pixels,encoding = np.ascontiguousarray(np.where(valid,data,0)*1000,dtype='<u2'),'16UC1'
         else:

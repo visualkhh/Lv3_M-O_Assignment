@@ -25,6 +25,8 @@ parser.add_argument('--color-size', type=int, nargs=2, default=(640, 480), metav
                     help='Wrist colour (and aligned depth) stream size; the 2026-12-09 team I/O uses 640 360')
 parser.add_argument('--color-cx', type=float, metavar='PX', help='k[2] of the real camera_info (default: centre)')
 parser.add_argument('--color-cy', type=float, metavar='PX', help='k[5] of the real camera_info (default: centre)')
+parser.add_argument('--clean-depth', action='store_true',
+                    help='Publish the clean rendered aligned depth (default: the real D435 424x240 look, sim/depth_look.py)')
 parser.add_argument('--finger-collision', choices=['hull', 'decomposition'], default='hull',
                     help='hull: the importer default, one convex hull per finger that touches items deep in the jaws '
                          '4-9 mm before the pad; decomposition: follows the pad (tools/finger_contact_test.py)')
@@ -233,7 +235,7 @@ def build():
     for _ in range(5):
         app.update()
     body = Articulation(str(root.GetPath()))
-    bridge = RosIO(body, cameras, fixed_transform('base_scan'))
+    bridge = RosIO(body, cameras, fixed_transform('base_scan'), real_depth=not args.clean_depth)
     count = 0
     try:
         while app.is_running() and (args.steps == 0 or count < args.steps):

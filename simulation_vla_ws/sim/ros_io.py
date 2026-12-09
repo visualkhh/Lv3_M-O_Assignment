@@ -9,10 +9,14 @@ from rclpy.qos import qos_profile_sensor_data
 from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import CameraInfo, Image, JointState, LaserScan
 
+import depth_look
+
 
 class RosIO:
-    def __init__(self, body, cameras, scan_transform, robot_path='/World/Robot'):
+    def __init__(self, body, cameras, scan_transform, robot_path='/World/Robot', real_depth=True):
         self.body, self.cameras, self.scan_transform = body, cameras, scan_transform
+        # aligned depth as the real D435 gives it at 424x240 (sim/depth_look.py); False = the clean render
+        self.real_depth, self.rng = real_depth, np.random.default_rng()
         self.robot_path = robot_path.rstrip('/')+'/'
         rclpy.init()
         self.node = rclpy.create_node('isaac_waffle')
@@ -93,6 +97,8 @@ class RosIO:
             gray = np.mean(data[:,:,:3],axis=2).astype(np.uint8)
             pixels,encoding = np.ascontiguousarray(gray),'mono8'
         elif stream=='aligned_depth_to_color':
+            if self.real_depth:
+                data = depth_look.realsense_aligned(data,fx,self.rng)
             valid = np.isfinite(data) & (data>0) & (data<65.535)
             pixels,encoding = np.ascontiguousarray(np.where(valid,data,0)*1000,dtype='<u2'),'16UC1'
         else:

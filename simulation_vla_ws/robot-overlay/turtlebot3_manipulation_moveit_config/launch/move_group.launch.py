@@ -55,7 +55,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('use_sim_time', default_value='false'),
         DeclareLaunchArgument('rviz', default_value='true'),
-        DeclareLaunchArgument('project3_cameras', default_value='false'),
+        # true: wrist D435 + front Pi camera (robot.launch.py default since 2026-12-09); false: old base D435
+        DeclareLaunchArgument('project3_cameras', default_value='true'),
         DeclareLaunchArgument('cumotion', default_value='false'),
         OpaqueFunction(function=start),
     ])

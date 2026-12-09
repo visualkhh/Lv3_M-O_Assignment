@@ -83,7 +83,7 @@ class RosIO:
         self.scan.publish(scan)
 
     def camera(self,stream,stamp):
-        _,annotator,f = self.cameras[stream]
+        _,annotator,(fx,fy,cx,cy) = self.cameras[stream]   # camera_info k values from project3_scene.camera_reader
         data = annotator.get_data()
         if data is None or not data.size:
             return
@@ -103,9 +103,9 @@ class RosIO:
         if stream == 'pi':
             image.header.frame_id = 'pi_camera_optical_frame'
         info = CameraInfo(header=image.header,width=w,height=h,distortion_model='plumb_bob',
-                          d=[0.]*5,k=[f,0.,w/2,0.,f,h/2,0.,0.,1.],
+                          d=[0.]*5,k=[fx,0.,cx,0.,fy,cy,0.,0.,1.],
                           r=[1.,0.,0.,0.,1.,0.,0.,0.,1.],
-                          p=[f,0.,w/2,-.05*f if stream=='infra2' else 0.,0.,f,h/2,0.,0.,0.,1.,0.])
+                          p=[fx,0.,cx,-.05*fx if stream=='infra2' else 0.,0.,fy,cy,0.,0.,0.,1.,0.])
         self.images[stream].publish(image)
         self.infos[stream].publish(info)
 

@@ -21,6 +21,10 @@ parser.add_argument('--color-fx', type=float, metavar='PX',
                     help='Wrist D435 colour focal length in pixels at 640x480 (real camera_info k[0], e.g. 607.94). '
                          'Default: the course scene (14.3 mm on a 20 mm aperture = 457.6 px, about 70 deg wide)')
 parser.add_argument('--color-fy', type=float, metavar='PX', help='k[4] of the real camera_info (default: --color-fx)')
+parser.add_argument('--color-size', type=int, nargs=2, default=(640, 480), metavar=('W', 'H'),
+                    help='Wrist colour (and aligned depth) stream size; the 2026-12-09 team I/O uses 640 360')
+parser.add_argument('--color-cx', type=float, metavar='PX', help='k[2] of the real camera_info (default: centre)')
+parser.add_argument('--color-cy', type=float, metavar='PX', help='k[5] of the real camera_info (default: centre)')
 parser.add_argument('--finger-collision', choices=['hull', 'decomposition'], default='hull',
                     help='hull: the importer default, one convex hull per finger that touches items deep in the jaws '
                          '4-9 mm before the pad; decomposition: follows the pad (tools/finger_contact_test.py)')
@@ -113,17 +117,30 @@ def camera_reader(stage, base, stream, stop=None):
     # Pi: Raspberry Pi Camera v2 (IMX219: 3.04 mm lens, 1.12 um pixels, 3280 px wide) read at 400x300 over the full
     # sensor (1640x1232 binned mode): fx = 3.04/0.00112 * 400/3280 = 331.0 px = 16.55 mm on the 20 mm aperture,
     # 62.2 x 48.8 deg. Rendered at the real stream size (PI_SIZE).
+    size = PI_SIZE if stream == 'pi' else tuple(args.color_size)
+    w, h = size
+    if stream != 'pi':
+        cam.GetVerticalApertureAttr().Set(20.0*h/w)          # square pixels for any stream size
     if stream == 'color' and args.color_fx:
-        # Match the real 640x480 colour stream (camera_info): fx = focal * 640 / 20 and fy = focal * 480 / vertical
-        # aperture. The principal point offset (a few pixels) is not modelled.
-        focal = args.color_fx * 20.0 / 640
+        # Match the real colour stream (camera_info k): fx = focal * w / 20, fy = focal * h / vertical aperture, and
+        # the principal point through the film offsets (USD: cx = w/2 - offset_x * w / 20, cy = h/2 + offset_y * h / Va).
+        focal = args.color_fx * 20.0 / w
         cam.GetFocalLengthAttr().Set(focal)
-        cam.GetVerticalApertureAttr().Set(focal * 480 / (args.color_fy or args.color_fx))
-    size = PI_SIZE if stream == 'pi' else (640, 480)
+        vertical = focal * h / (args.color_fy or args.color_fx)
+        cam.GetVerticalApertureAttr().Set(vertical)
+        if args.color_cx is not None:
+            cam.CreateHorizontalApertureOffsetAttr((w/2 - args.color_cx) * 20.0 / w)
+        if args.color_cy is not None:
+            cam.CreateVerticalApertureOffsetAttr((args.color_cy - h/2) * vertical / h)
     product = rep.create.render_product(str(cam.GetPath()), size)
     annotator = rep.AnnotatorRegistry.get_annotator('distance_to_image_plane' if stream=='depth' else 'rgb')
     annotator.attach(product)
-    return product, annotator, float(cam.GetFocalLengthAttr().Get())*size[0]/20
+    focal = float(cam.GetFocalLengthAttr().Get())
+    va = float(cam.GetVerticalApertureAttr().Get())
+    ox = float(cam.GetHorizontalApertureOffsetAttr().Get() or 0.)
+    oy = float(cam.GetVerticalApertureOffsetAttr().Get() or 0.)
+    # intrinsics as camera_info k: (fx, fy, cx, cy)
+    return product, annotator, (focal*w/20, focal*h/va, w/2 - ox*w/20, h/2 + oy*h/va)
 
 
 def build():

@@ -30,6 +30,12 @@ parser.add_argument('--hz', type=float, default=10., help='Recording rate')
 parser.add_argument('--dock-noise', type=float, nargs=2, default=[.008, 2.], metavar=('M', 'DEG'),
                     help='Standard deviation of the docking position (m) and heading (deg)')
 parser.add_argument('--no-depth', action='store_true', help='Do not save the aligned depth images')
+parser.add_argument('--soft-items', type=float, nargs=2, metavar=('CAN_N_M', 'CARTON_N_M'),
+                    help='Compliant item contacts (N/m per contact): the real empty can and carton give under the gripper '
+                         '(tools/grip_probe.py 2026-12-09: holding at 0.12-0.30 A leaves a 52 mm can at ~46 mm and the '
+                         '48 mm carton at ~38-40 mm). With the sim finger drive (600 N/m, 6 N), 250 (can) and 600 (carton) give 47 and 40 mm '
+                         '(convexHull: several contact points share the force, so k is far below force / squeeze). '
+                         'PET stays rigid (48.7 -> 48 mm at that current). --randomize scales them by U(0.7, 1.4)')
 parser.add_argument('--v11-sensors', action='store_true',
                     help='v11 (scene from robot/project3_full.urdf, simulation/project3_v11): record the real streams -- '
                          'wrist colour at the scene camera size (640x360, real camera_info), the aligned depth with the '
@@ -710,6 +716,21 @@ def run():
                     for p in stage.Traverse() if p.HasAPI(UsdPhysics.MaterialAPI) and '/Items/' in str(p.GetPath())}
     item_mass = {n: UsdPhysics.MassAPI(stage.GetPrimAtPath(f'/World/Project3/Items/{p}')).GetMassAttr().Get()
                  for n, p in ITEM_PRIM.items()}
+
+    def set_softness(scale=1.):
+        """Compliant contact on the can and carton materials (--soft-items); returns {item: N/m}."""
+        out = {}
+        for n, k in zip(('can_slim', 'paper_pack'), args.soft_items):
+            for path in physics_mats:
+                if f"/Items/{ITEM_PRIM[n]}/" not in path:
+                    continue
+                api = PhysxSchema.PhysxMaterialAPI.Apply(stage.GetPrimAtPath(path))
+                api.CreateCompliantContactStiffnessAttr().Set(float(k*scale))
+                api.CreateCompliantContactDampingAttr().Set(.3)
+                out[n] = float(k*scale)
+        return out
+    if args.soft_items:
+        print('Soft items:', set_softness(), flush=True)
     dome = UsdLux.DomeLight(stage.GetPrimAtPath('/World/Light'))
     sun = UsdLux.DistantLight.Define(stage, '/World/RandomSun')
     sun.CreateIntensityAttr(0.)
@@ -839,6 +860,8 @@ def run():
         for path, (fs, fd) in physics_mats.items():
             api = UsdPhysics.MaterialAPI(stage.GetPrimAtPath(path))
             api.GetStaticFrictionAttr().Set(fs*scale); api.GetDynamicFrictionAttr().Set(fd*scale)
+        if args.soft_items:
+            out['item_contact_stiffness'] = set_softness(float(r.uniform(.7, 1.4)))
         masses = {}
         for n, prim_name in ITEM_PRIM.items():
             masses[n] = float(item_mass[n]*r.uniform(.8, 1.3))

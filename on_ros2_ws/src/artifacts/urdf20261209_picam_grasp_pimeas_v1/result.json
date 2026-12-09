@@ -1,0 +1,2951 @@
+{
+ "schema": "urdf20261209_picam_grasp_fcl_v1",
+ "execution_allowed": false,
+ "zip_sha256": "4f86395c8fd5576121b5da14289a176de33aff6e4a6b7a25b49ad54a2e959fb2",
+ "base_sha256": "3a44bb96b4945636adc9c04b6097ad224365164564eabcaf1bfaf9eec055503b",
+ "arm_ik_sha256": "75fe011c90119a1c2f49bed119a9f55953e507b791ead6c6b741addfe173212f",
+ "source_sha256": "7ffaa25ca166b329fd1466f88883c931ed91565d43389b83a08d5bc251ce1cf5",
+ "floor_z_link1": -0.10099999999999999,
+ "n_grasp_poses": 151,
+ "n_ik_targets": 53,
+ "pi_min_over_grasp_m": 0.089,
+ "n_pi_below_10mm": 0,
+ "pi_below_10mm": [],
+ "min_x_reached": 0.27,
+ "grid_worst_recheck": [
+  {
+   "item": "grid_worst",
+   "tag": "grid",
+   "q": [
+    -0.4,
+    0.8554,
+    0.25,
+    0.35
+   ],
+   "pi_min_m": 0.0076,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": -1,
+   "other_pair": "base_link~link5"
+  },
+  {
+   "item": "grid_worst",
+   "tag": "grid",
+   "q": [
+    0.0,
+    0.8554,
+    0.25,
+    0.35
+   ],
+   "pi_min_m": 0.0067,
+   "pi_pair": "link5~pi_camera_board",
+   "other_min_m": -1,
+   "other_pair": "base_link~gripper_left_link"
+  },
+  {
+   "item": "grid_worst",
+   "tag": "grid",
+   "q": [
+    0.0,
+    1.12,
+    0.0796,
+    0.35
+   ],
+   "pi_min_m": 0.0059,
+   "pi_pair": "link5~pi_camera_board",
+   "other_min_m": -1,
+   "other_pair": "base_link~link4"
+  },
+  {
+   "item": "grid_worst",
+   "tag": "grid",
+   "q": [
+    0.0,
+    1.12,
+    0.25,
+    -1.3
+   ],
+   "pi_min_m": 0.0014,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": -1,
+   "other_pair": "base_link~link4"
+  },
+  {
+   "item": "grid_worst",
+   "tag": "grid",
+   "q": [
+    0.0,
+    1.12,
+    0.25,
+    -1.0643
+   ],
+   "pi_min_m": 0.0014,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": -1,
+   "other_pair": "base_link~link4"
+  },
+  {
+   "item": "grid_worst",
+   "tag": "grid",
+   "q": [
+    0.0,
+    1.12,
+    0.25,
+    -0.8286
+   ],
+   "pi_min_m": 0.0014,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": -1,
+   "other_pair": "base_link~link4"
+  },
+  {
+   "item": "grid_worst",
+   "tag": "grid",
+   "q": [
+    0.0,
+    1.12,
+    0.25,
+    -0.5929
+   ],
+   "pi_min_m": 0.0014,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": -1,
+   "other_pair": "base_link~link4"
+  },
+  {
+   "item": "grid_worst",
+   "tag": "grid",
+   "q": [
+    0.0,
+    1.12,
+    0.25,
+    -0.3571
+   ],
+   "pi_min_m": 0.0014,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": -1,
+   "other_pair": "base_link~link4"
+  },
+  {
+   "item": "grid_worst",
+   "tag": "grid",
+   "q": [
+    0.0,
+    1.12,
+    0.25,
+    -0.1214
+   ],
+   "pi_min_m": 0.0014,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": -1,
+   "other_pair": "base_link~link4"
+  },
+  {
+   "item": "grid_worst",
+   "tag": "grid",
+   "q": [
+    0.0,
+    1.12,
+    0.25,
+    0.1143
+   ],
+   "pi_min_m": -1,
+   "pi_pair": "link5~pi_camera_board",
+   "other_min_m": -1,
+   "other_pair": "base_link~link4"
+  },
+  {
+   "item": "grid_worst",
+   "tag": "grid",
+   "q": [
+    0.0,
+    1.12,
+    0.25,
+    0.35
+   ],
+   "pi_min_m": -1,
+   "pi_pair": "link5~pi_camera_board",
+   "other_min_m": -1,
+   "other_pair": "base_link~link4"
+  },
+  {
+   "item": "grid_worst",
+   "tag": "grid",
+   "q": [
+    0.4,
+    0.8554,
+    0.25,
+    0.35
+   ],
+   "pi_min_m": 0.0076,
+   "pi_pair": "gripper_right_link~pi_camera_board",
+   "other_min_m": -1,
+   "other_pair": "base_link~link5"
+  },
+  {
+   "item": "grid_worst",
+   "tag": "grid",
+   "q": [
+    0.0,
+    1.12,
+    0.0796,
+    -1.3
+   ],
+   "pi_min_m": 0.0157,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": -1,
+   "other_pair": "base_link~link4"
+  },
+  {
+   "item": "grid_worst",
+   "tag": "grid",
+   "q": [
+    0.0,
+    1.12,
+    0.0796,
+    -1.0643
+   ],
+   "pi_min_m": 0.0157,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": -1,
+   "other_pair": "base_link~link4"
+  },
+  {
+   "item": "grid_worst",
+   "tag": "grid",
+   "q": [
+    0.0,
+    1.12,
+    0.0796,
+    -0.8286
+   ],
+   "pi_min_m": 0.0157,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": -1,
+   "other_pair": "base_link~link4"
+  }
+ ],
+ "rows": [
+  {
+   "item": "coke250",
+   "x": 0.27,
+   "y": -0.1,
+   "z": 0.02,
+   "tag": "grasp",
+   "phi": 0.8,
+   "q": [
+    -0.36977,
+    0.44632,
+    0.10316,
+    0.25052
+   ],
+   "pi_min_m": 0.1065,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.27,
+   "y": -0.1,
+   "z": 0.08,
+   "tag": "pre",
+   "phi": 0.8,
+   "q": [
+    -0.36977,
+    0.19484,
+    0.1439,
+    0.26126
+   ],
+   "pi_min_m": 0.1409,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.27,
+   "y": -0.1,
+   "z": 0.1,
+   "tag": "lift",
+   "phi": 0.8,
+   "q": [
+    -0.36977,
+    0.12304,
+    0.17038,
+    0.20658
+   ],
+   "pi_min_m": 0.1409,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.27,
+   "y": -0.05,
+   "z": 0.02,
+   "tag": "grasp",
+   "phi": 0.85,
+   "q": [
+    -0.19143,
+    0.36934,
+    0.18985,
+    0.29081
+   ],
+   "pi_min_m": 0.0974,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.27,
+   "y": 0.05,
+   "z": 0.02,
+   "tag": "grasp",
+   "phi": 0.85,
+   "q": [
+    0.19143,
+    0.36934,
+    0.18985,
+    0.29081
+   ],
+   "pi_min_m": 0.0974,
+   "pi_pair": "gripper_right_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.27,
+   "y": 0.1,
+   "z": 0.02,
+   "tag": "grasp",
+   "phi": 0.8,
+   "q": [
+    0.36977,
+    0.44632,
+    0.10316,
+    0.25052
+   ],
+   "pi_min_m": 0.1065,
+   "pi_pair": "gripper_right_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.27,
+   "y": 0.1,
+   "z": 0.08,
+   "tag": "pre",
+   "phi": 0.8,
+   "q": [
+    0.36977,
+    0.19484,
+    0.1439,
+    0.26126
+   ],
+   "pi_min_m": 0.1409,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.27,
+   "y": 0.1,
+   "z": 0.1,
+   "tag": "lift",
+   "phi": 0.8,
+   "q": [
+    0.36977,
+    0.12304,
+    0.17038,
+    0.20658
+   ],
+   "pi_min_m": 0.1409,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.3,
+   "y": -0.1,
+   "z": 0.02,
+   "tag": "grasp",
+   "phi": 0.75,
+   "q": [
+    -0.3342,
+    0.62666,
+    -0.17535,
+    0.29868
+   ],
+   "pi_min_m": 0.1226,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.3,
+   "y": -0.1,
+   "z": 0.08,
+   "tag": "pre",
+   "phi": 0.75,
+   "q": [
+    -0.3342,
+    0.39012,
+    -0.10236,
+    0.26223
+   ],
+   "pi_min_m": 0.1413,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.3,
+   "y": -0.1,
+   "z": 0.1,
+   "tag": "lift",
+   "phi": 0.75,
+   "q": [
+    -0.3342,
+    0.33615,
+    -0.13564,
+    0.29949
+   ],
+   "pi_min_m": 0.1413,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.3,
+   "y": -0.05,
+   "z": 0.02,
+   "tag": "grasp",
+   "phi": 0.75,
+   "q": [
+    -0.1719,
+    0.538,
+    -0.01349,
+    0.22548
+   ],
+   "pi_min_m": 0.1129,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.3,
+   "y": -0.05,
+   "z": 0.08,
+   "tag": "pre",
+   "phi": 0.75,
+   "q": [
+    -0.1719,
+    0.29621,
+    0.04383,
+    0.20996
+   ],
+   "pi_min_m": 0.1432,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.3,
+   "y": -0.05,
+   "z": 0.1,
+   "tag": "lift",
+   "phi": 0.75,
+   "q": [
+    -0.1719,
+    0.2391,
+    0.00901,
+    0.25188
+   ],
+   "pi_min_m": 0.1432,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.3,
+   "y": 0.0,
+   "z": 0.02,
+   "tag": "grasp",
+   "phi": 0.75,
+   "q": [
+    0.0,
+    0.50913,
+    0.03834,
+    0.20252
+   ],
+   "pi_min_m": 0.1094,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.3,
+   "y": 0.0,
+   "z": 0.08,
+   "tag": "pre",
+   "phi": 0.75,
+   "q": [
+    0.0,
+    0.27764,
+    0.02362,
+    0.29874
+   ],
+   "pi_min_m": 0.1455,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.3,
+   "y": 0.0,
+   "z": 0.1,
+   "tag": "lift",
+   "phi": 0.75,
+   "q": [
+    0.0,
+    0.20671,
+    0.05536,
+    0.23792
+   ],
+   "pi_min_m": 0.1455,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.3,
+   "y": 0.05,
+   "z": 0.02,
+   "tag": "grasp",
+   "phi": 0.75,
+   "q": [
+    0.1719,
+    0.538,
+    -0.01349,
+    0.22548
+   ],
+   "pi_min_m": 0.1129,
+   "pi_pair": "gripper_right_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.3,
+   "y": 0.05,
+   "z": 0.08,
+   "tag": "pre",
+   "phi": 0.75,
+   "q": [
+    0.1719,
+    0.29621,
+    0.04383,
+    0.20996
+   ],
+   "pi_min_m": 0.1432,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.3,
+   "y": 0.05,
+   "z": 0.1,
+   "tag": "lift",
+   "phi": 0.75,
+   "q": [
+    0.1719,
+    0.2391,
+    0.00901,
+    0.25188
+   ],
+   "pi_min_m": 0.1432,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.3,
+   "y": 0.1,
+   "z": 0.02,
+   "tag": "grasp",
+   "phi": 0.75,
+   "q": [
+    0.3342,
+    0.62666,
+    -0.17535,
+    0.29868
+   ],
+   "pi_min_m": 0.1226,
+   "pi_pair": "gripper_right_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.3,
+   "y": 0.1,
+   "z": 0.08,
+   "tag": "pre",
+   "phi": 0.75,
+   "q": [
+    0.3342,
+    0.39012,
+    -0.10236,
+    0.26223
+   ],
+   "pi_min_m": 0.1413,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.3,
+   "y": 0.1,
+   "z": 0.1,
+   "tag": "lift",
+   "phi": 0.75,
+   "q": [
+    0.3342,
+    0.33615,
+    -0.13564,
+    0.29949
+   ],
+   "pi_min_m": 0.1413,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.33,
+   "y": -0.1,
+   "z": 0.02,
+   "tag": "grasp",
+   "phi": 0.65,
+   "q": [
+    -0.30467,
+    0.82188,
+    -0.45595,
+    0.28407
+   ],
+   "pi_min_m": 0.1371,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.33,
+   "y": -0.1,
+   "z": 0.08,
+   "tag": "pre",
+   "phi": 0.65,
+   "q": [
+    -0.30467,
+    0.59447,
+    -0.34695,
+    0.20249
+   ],
+   "pi_min_m": 0.1416,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.33,
+   "y": -0.1,
+   "z": 0.1,
+   "tag": "lift",
+   "phi": 0.65,
+   "q": [
+    -0.30467,
+    0.5442,
+    -0.37392,
+    0.22972
+   ],
+   "pi_min_m": 0.1416,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.33,
+   "y": -0.05,
+   "z": 0.02,
+   "tag": "grasp",
+   "phi": 0.65,
+   "q": [
+    -0.15596,
+    0.72733,
+    -0.2727,
+    0.19537
+   ],
+   "pi_min_m": 0.1293,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.33,
+   "y": -0.05,
+   "z": 0.08,
+   "tag": "pre",
+   "phi": 0.65,
+   "q": [
+    -0.15596,
+    0.51115,
+    -0.25283,
+    0.24168
+   ],
+   "pi_min_m": 0.1434,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.33,
+   "y": -0.05,
+   "z": 0.1,
+   "tag": "lift",
+   "phi": 0.65,
+   "q": [
+    -0.15596,
+    0.45958,
+    -0.28243,
+    0.27285
+   ],
+   "pi_min_m": 0.1434,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.33,
+   "y": 0.0,
+   "z": 0.02,
+   "tag": "grasp",
+   "phi": 0.7,
+   "q": [
+    0.0,
+    0.71051,
+    -0.28748,
+    0.27697
+   ],
+   "pi_min_m": 0.1288,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.33,
+   "y": 0.0,
+   "z": 0.08,
+   "tag": "pre",
+   "phi": 0.7,
+   "q": [
+    0.0,
+    0.47959,
+    -0.19964,
+    0.22004
+   ],
+   "pi_min_m": 0.1455,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.33,
+   "y": 0.0,
+   "z": 0.1,
+   "tag": "lift",
+   "phi": 0.7,
+   "q": [
+    0.0,
+    0.42698,
+    -0.22934,
+    0.25236
+   ],
+   "pi_min_m": 0.1455,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.33,
+   "y": 0.05,
+   "z": 0.02,
+   "tag": "grasp",
+   "phi": 0.65,
+   "q": [
+    0.15596,
+    0.72733,
+    -0.2727,
+    0.19537
+   ],
+   "pi_min_m": 0.1293,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.33,
+   "y": 0.05,
+   "z": 0.08,
+   "tag": "pre",
+   "phi": 0.65,
+   "q": [
+    0.15596,
+    0.51115,
+    -0.25283,
+    0.24168
+   ],
+   "pi_min_m": 0.1434,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.33,
+   "y": 0.05,
+   "z": 0.1,
+   "tag": "lift",
+   "phi": 0.65,
+   "q": [
+    0.15596,
+    0.45958,
+    -0.28243,
+    0.27285
+   ],
+   "pi_min_m": 0.1434,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.33,
+   "y": 0.1,
+   "z": 0.02,
+   "tag": "grasp",
+   "phi": 0.65,
+   "q": [
+    0.30467,
+    0.82188,
+    -0.45595,
+    0.28407
+   ],
+   "pi_min_m": 0.1371,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.33,
+   "y": 0.1,
+   "z": 0.08,
+   "tag": "pre",
+   "phi": 0.65,
+   "q": [
+    0.30467,
+    0.59447,
+    -0.34695,
+    0.20249
+   ],
+   "pi_min_m": 0.1416,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.33,
+   "y": 0.1,
+   "z": 0.1,
+   "tag": "lift",
+   "phi": 0.65,
+   "q": [
+    0.30467,
+    0.5442,
+    -0.37392,
+    0.22972
+   ],
+   "pi_min_m": 0.1416,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.36,
+   "y": -0.1,
+   "z": 0.02,
+   "tag": "grasp",
+   "phi": 0.45,
+   "q": [
+    -0.27982,
+    1.05475,
+    -0.72573,
+    0.12098
+   ],
+   "pi_min_m": 0.1259,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.36,
+   "y": -0.1,
+   "z": 0.08,
+   "tag": "pre",
+   "phi": 0.45,
+   "q": [
+    -0.27982,
+    0.85478,
+    -0.72441,
+    0.21963
+   ],
+   "pi_min_m": 0.1419,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.36,
+   "y": -0.1,
+   "z": 0.1,
+   "tag": "lift",
+   "phi": 0.45,
+   "q": [
+    -0.27982,
+    0.81105,
+    -0.75164,
+    0.24059
+   ],
+   "pi_min_m": 0.1419,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.36,
+   "y": -0.05,
+   "z": 0.02,
+   "tag": "grasp",
+   "phi": 0.55,
+   "q": [
+    -0.1427,
+    0.96412,
+    -0.64249,
+    0.22837
+   ],
+   "pi_min_m": 0.1311,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.36,
+   "y": -0.05,
+   "z": 0.08,
+   "tag": "pre",
+   "phi": 0.55,
+   "q": [
+    -0.1427,
+    0.75263,
+    -0.58286,
+    0.23024
+   ],
+   "pi_min_m": 0.1435,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.36,
+   "y": -0.05,
+   "z": 0.1,
+   "tag": "lift",
+   "phi": 0.55,
+   "q": [
+    -0.1427,
+    0.70639,
+    -0.60945,
+    0.25306
+   ],
+   "pi_min_m": 0.1435,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.36,
+   "y": 0.0,
+   "z": 0.02,
+   "tag": "grasp",
+   "phi": 0.55,
+   "q": [
+    0.0,
+    0.92733,
+    -0.56861,
+    0.19128
+   ],
+   "pi_min_m": 0.1294,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.36,
+   "y": 0.0,
+   "z": 0.08,
+   "tag": "pre",
+   "phi": 0.55,
+   "q": [
+    0.0,
+    0.71628,
+    -0.51562,
+    0.19934
+   ],
+   "pi_min_m": 0.1455,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.36,
+   "y": 0.0,
+   "z": 0.1,
+   "tag": "lift",
+   "phi": 0.55,
+   "q": [
+    0.0,
+    0.66874,
+    -0.54131,
+    0.22257
+   ],
+   "pi_min_m": 0.1455,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.36,
+   "y": 0.05,
+   "z": 0.02,
+   "tag": "grasp",
+   "phi": 0.55,
+   "q": [
+    0.1427,
+    0.96412,
+    -0.64249,
+    0.22837
+   ],
+   "pi_min_m": 0.1311,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.36,
+   "y": 0.05,
+   "z": 0.08,
+   "tag": "pre",
+   "phi": 0.55,
+   "q": [
+    0.1427,
+    0.75263,
+    -0.58286,
+    0.23024
+   ],
+   "pi_min_m": 0.1435,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.36,
+   "y": 0.05,
+   "z": 0.1,
+   "tag": "lift",
+   "phi": 0.55,
+   "q": [
+    0.1427,
+    0.70639,
+    -0.60945,
+    0.25306
+   ],
+   "pi_min_m": 0.1435,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.36,
+   "y": 0.1,
+   "z": 0.02,
+   "tag": "grasp",
+   "phi": 0.45,
+   "q": [
+    0.27982,
+    1.05475,
+    -0.72573,
+    0.12098
+   ],
+   "pi_min_m": 0.1259,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.36,
+   "y": 0.1,
+   "z": 0.08,
+   "tag": "pre",
+   "phi": 0.45,
+   "q": [
+    0.27982,
+    0.85478,
+    -0.72441,
+    0.21963
+   ],
+   "pi_min_m": 0.1419,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "coke250",
+   "x": 0.36,
+   "y": 0.1,
+   "z": 0.1,
+   "tag": "lift",
+   "phi": 0.45,
+   "q": [
+    0.27982,
+    0.81105,
+    -0.75164,
+    0.24059
+   ],
+   "pi_min_m": 0.1419,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.27,
+   "y": -0.1,
+   "z": 0.057,
+   "tag": "grasp",
+   "phi": 0.7,
+   "q": [
+    -0.36977,
+    0.28753,
+    0.11406,
+    0.29841
+   ],
+   "pi_min_m": 0.1289,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.27,
+   "y": -0.1,
+   "z": 0.117,
+   "tag": "pre",
+   "phi": 0.7,
+   "q": [
+    -0.36977,
+    0.07883,
+    0.13648,
+    0.23469
+   ],
+   "pi_min_m": 0.1409,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.27,
+   "y": -0.1,
+   "z": 0.137,
+   "tag": "lift",
+   "phi": 0.7,
+   "q": [
+    -0.36977,
+    0.04028,
+    0.07171,
+    0.28801
+   ],
+   "pi_min_m": 0.1409,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.27,
+   "y": 0.1,
+   "z": 0.057,
+   "tag": "grasp",
+   "phi": 0.7,
+   "q": [
+    0.36977,
+    0.28753,
+    0.11406,
+    0.29841
+   ],
+   "pi_min_m": 0.1289,
+   "pi_pair": "gripper_right_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.27,
+   "y": 0.1,
+   "z": 0.117,
+   "tag": "pre",
+   "phi": 0.7,
+   "q": [
+    0.36977,
+    0.07883,
+    0.13648,
+    0.23469
+   ],
+   "pi_min_m": 0.1409,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.27,
+   "y": 0.1,
+   "z": 0.137,
+   "tag": "lift",
+   "phi": 0.7,
+   "q": [
+    0.36977,
+    0.04028,
+    0.07171,
+    0.28801
+   ],
+   "pi_min_m": 0.1409,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.3,
+   "y": -0.1,
+   "z": 0.057,
+   "tag": "grasp",
+   "phi": 0.6,
+   "q": [
+    -0.3342,
+    0.46365,
+    -0.07467,
+    0.21102
+   ],
+   "pi_min_m": 0.1393,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.3,
+   "y": -0.1,
+   "z": 0.117,
+   "tag": "pre",
+   "phi": 0.6,
+   "q": [
+    -0.3342,
+    0.28232,
+    -0.09432,
+    0.212
+   ],
+   "pi_min_m": 0.1413,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.3,
+   "y": -0.1,
+   "z": 0.137,
+   "tag": "lift",
+   "phi": 0.6,
+   "q": [
+    -0.3342,
+    0.24712,
+    -0.15466,
+    0.25753
+   ],
+   "pi_min_m": 0.1413,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.3,
+   "y": -0.05,
+   "z": 0.057,
+   "tag": "grasp",
+   "phi": 0.65,
+   "q": [
+    -0.1719,
+    0.38461,
+    0.00801,
+    0.25738
+   ],
+   "pi_min_m": 0.1339,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.3,
+   "y": -0.05,
+   "z": 0.117,
+   "tag": "pre",
+   "phi": 0.65,
+   "q": [
+    -0.1719,
+    0.19743,
+    -0.02246,
+    0.27503
+   ],
+   "pi_min_m": 0.1432,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.3,
+   "y": -0.05,
+   "z": 0.137,
+   "tag": "lift",
+   "phi": 0.65,
+   "q": [
+    -0.1719,
+    0.14763,
+    -0.01591,
+    0.21828
+   ],
+   "pi_min_m": 0.1432,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.3,
+   "y": 0.0,
+   "z": 0.057,
+   "tag": "grasp",
+   "phi": 0.65,
+   "q": [
+    0.0,
+    0.35381,
+    0.05733,
+    0.23887
+   ],
+   "pi_min_m": 0.1311,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.3,
+   "y": 0.0,
+   "z": 0.117,
+   "tag": "pre",
+   "phi": 0.65,
+   "q": [
+    0.0,
+    0.16433,
+    0.0233,
+    0.26237
+   ],
+   "pi_min_m": 0.1455,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.3,
+   "y": 0.0,
+   "z": 0.137,
+   "tag": "lift",
+   "phi": 0.65,
+   "q": [
+    0.0,
+    0.11433,
+    0.02838,
+    0.2073
+   ],
+   "pi_min_m": 0.1455,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.3,
+   "y": 0.05,
+   "z": 0.057,
+   "tag": "grasp",
+   "phi": 0.65,
+   "q": [
+    0.1719,
+    0.38461,
+    0.00801,
+    0.25738
+   ],
+   "pi_min_m": 0.1339,
+   "pi_pair": "gripper_right_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.3,
+   "y": 0.05,
+   "z": 0.117,
+   "tag": "pre",
+   "phi": 0.65,
+   "q": [
+    0.1719,
+    0.19743,
+    -0.02246,
+    0.27503
+   ],
+   "pi_min_m": 0.1432,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.3,
+   "y": 0.05,
+   "z": 0.137,
+   "tag": "lift",
+   "phi": 0.65,
+   "q": [
+    0.1719,
+    0.14763,
+    -0.01591,
+    0.21828
+   ],
+   "pi_min_m": 0.1432,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.3,
+   "y": 0.1,
+   "z": 0.057,
+   "tag": "grasp",
+   "phi": 0.6,
+   "q": [
+    0.3342,
+    0.46365,
+    -0.07467,
+    0.21102
+   ],
+   "pi_min_m": 0.1393,
+   "pi_pair": "gripper_right_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.3,
+   "y": 0.1,
+   "z": 0.117,
+   "tag": "pre",
+   "phi": 0.6,
+   "q": [
+    0.3342,
+    0.28232,
+    -0.09432,
+    0.212
+   ],
+   "pi_min_m": 0.1413,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.3,
+   "y": 0.1,
+   "z": 0.137,
+   "tag": "lift",
+   "phi": 0.6,
+   "q": [
+    0.3342,
+    0.24712,
+    -0.15466,
+    0.25753
+   ],
+   "pi_min_m": 0.1413,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.33,
+   "y": -0.1,
+   "z": 0.057,
+   "tag": "grasp",
+   "phi": 0.55,
+   "q": [
+    -0.30467,
+    0.67725,
+    -0.40245,
+    0.2752
+   ],
+   "pi_min_m": 0.1416,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.33,
+   "y": -0.1,
+   "z": 0.117,
+   "tag": "pre",
+   "phi": 0.55,
+   "q": [
+    -0.30467,
+    0.50826,
+    -0.40039,
+    0.24214
+   ],
+   "pi_min_m": 0.1416,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.33,
+   "y": -0.1,
+   "z": 0.137,
+   "tag": "lift",
+   "phi": 0.55,
+   "q": [
+    -0.30467,
+    0.48004,
+    -0.46347,
+    0.28343
+   ],
+   "pi_min_m": 0.1416,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.33,
+   "y": -0.05,
+   "z": 0.057,
+   "tag": "grasp",
+   "phi": 0.55,
+   "q": [
+    -0.15596,
+    0.58184,
+    -0.23041,
+    0.19857
+   ],
+   "pi_min_m": 0.1434,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.33,
+   "y": -0.05,
+   "z": 0.117,
+   "tag": "pre",
+   "phi": 0.55,
+   "q": [
+    -0.15596,
+    0.42217,
+    -0.3102,
+    0.28802
+   ],
+   "pi_min_m": 0.1434,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.33,
+   "y": -0.05,
+   "z": 0.137,
+   "tag": "lift",
+   "phi": 0.55,
+   "q": [
+    -0.15596,
+    0.37602,
+    -0.29652,
+    0.2205
+   ],
+   "pi_min_m": 0.1434,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.33,
+   "y": 0.0,
+   "z": 0.057,
+   "tag": "grasp",
+   "phi": 0.6,
+   "q": [
+    0.0,
+    0.56431,
+    -0.24783,
+    0.28352
+   ],
+   "pi_min_m": 0.1455,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.33,
+   "y": 0.0,
+   "z": 0.117,
+   "tag": "pre",
+   "phi": 0.6,
+   "q": [
+    0.0,
+    0.38879,
+    -0.25714,
+    0.26835
+   ],
+   "pi_min_m": 0.1455,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.33,
+   "y": 0.0,
+   "z": 0.137,
+   "tag": "lift",
+   "phi": 0.6,
+   "q": [
+    0.0,
+    0.34274,
+    -0.24505,
+    0.20231
+   ],
+   "pi_min_m": 0.1455,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.33,
+   "y": 0.05,
+   "z": 0.057,
+   "tag": "grasp",
+   "phi": 0.55,
+   "q": [
+    0.15596,
+    0.58184,
+    -0.23041,
+    0.19857
+   ],
+   "pi_min_m": 0.1434,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.33,
+   "y": 0.05,
+   "z": 0.117,
+   "tag": "pre",
+   "phi": 0.55,
+   "q": [
+    0.15596,
+    0.42217,
+    -0.3102,
+    0.28802
+   ],
+   "pi_min_m": 0.1434,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.33,
+   "y": 0.05,
+   "z": 0.137,
+   "tag": "lift",
+   "phi": 0.55,
+   "q": [
+    0.15596,
+    0.37602,
+    -0.29652,
+    0.2205
+   ],
+   "pi_min_m": 0.1434,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.33,
+   "y": 0.1,
+   "z": 0.057,
+   "tag": "grasp",
+   "phi": 0.55,
+   "q": [
+    0.30467,
+    0.67725,
+    -0.40245,
+    0.2752
+   ],
+   "pi_min_m": 0.1416,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.33,
+   "y": 0.1,
+   "z": 0.117,
+   "tag": "pre",
+   "phi": 0.55,
+   "q": [
+    0.30467,
+    0.50826,
+    -0.40039,
+    0.24214
+   ],
+   "pi_min_m": 0.1416,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.33,
+   "y": 0.1,
+   "z": 0.137,
+   "tag": "lift",
+   "phi": 0.55,
+   "q": [
+    0.30467,
+    0.48004,
+    -0.46347,
+    0.28343
+   ],
+   "pi_min_m": 0.1416,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.36,
+   "y": -0.1,
+   "z": 0.057,
+   "tag": "grasp",
+   "phi": 0.4,
+   "q": [
+    -0.27982,
+    0.91985,
+    -0.71359,
+    0.19373
+   ],
+   "pi_min_m": 0.1419,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.36,
+   "y": -0.1,
+   "z": 0.117,
+   "tag": "pre",
+   "phi": 0.4,
+   "q": [
+    -0.27982,
+    0.78268,
+    -0.78323,
+    0.25055
+   ],
+   "pi_min_m": 0.1419,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.36,
+   "y": -0.1,
+   "z": 0.137,
+   "tag": "lift",
+   "phi": 0.4,
+   "q": [
+    -0.27982,
+    0.77052,
+    -0.869,
+    0.29847
+   ],
+   "pi_min_m": 0.1419,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.36,
+   "y": -0.05,
+   "z": 0.057,
+   "tag": "grasp",
+   "phi": 0.45,
+   "q": [
+    -0.1427,
+    0.81874,
+    -0.56861,
+    0.19986
+   ],
+   "pi_min_m": 0.1435,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.36,
+   "y": -0.05,
+   "z": 0.117,
+   "tag": "pre",
+   "phi": 0.45,
+   "q": [
+    -0.1427,
+    0.67458,
+    -0.63763,
+    0.26306
+   ],
+   "pi_min_m": 0.1435,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.36,
+   "y": -0.05,
+   "z": 0.137,
+   "tag": "lift",
+   "phi": 0.45,
+   "q": [
+    -0.1427,
+    0.63528,
+    -0.62346,
+    0.18818
+   ],
+   "pi_min_m": 0.1435,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.36,
+   "y": 0.0,
+   "z": 0.057,
+   "tag": "grasp",
+   "phi": 0.5,
+   "q": [
+    0.0,
+    0.79897,
+    -0.5807,
+    0.28173
+   ],
+   "pi_min_m": 0.1455,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.36,
+   "y": 0.0,
+   "z": 0.117,
+   "tag": "pre",
+   "phi": 0.5,
+   "q": [
+    0.0,
+    0.63571,
+    -0.56831,
+    0.23261
+   ],
+   "pi_min_m": 0.1455,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.36,
+   "y": 0.0,
+   "z": 0.137,
+   "tag": "lift",
+   "phi": 0.5,
+   "q": [
+    0.0,
+    0.61257,
+    -0.63654,
+    0.27397
+   ],
+   "pi_min_m": 0.1455,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.36,
+   "y": 0.05,
+   "z": 0.057,
+   "tag": "grasp",
+   "phi": 0.45,
+   "q": [
+    0.1427,
+    0.81874,
+    -0.56861,
+    0.19986
+   ],
+   "pi_min_m": 0.1435,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.36,
+   "y": 0.05,
+   "z": 0.117,
+   "tag": "pre",
+   "phi": 0.45,
+   "q": [
+    0.1427,
+    0.67458,
+    -0.63763,
+    0.26306
+   ],
+   "pi_min_m": 0.1435,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.36,
+   "y": 0.05,
+   "z": 0.137,
+   "tag": "lift",
+   "phi": 0.45,
+   "q": [
+    0.1427,
+    0.63528,
+    -0.62346,
+    0.18818
+   ],
+   "pi_min_m": 0.1435,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.36,
+   "y": 0.1,
+   "z": 0.057,
+   "tag": "grasp",
+   "phi": 0.4,
+   "q": [
+    0.27982,
+    0.91985,
+    -0.71359,
+    0.19373
+   ],
+   "pi_min_m": 0.1419,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.36,
+   "y": 0.1,
+   "z": 0.117,
+   "tag": "pre",
+   "phi": 0.4,
+   "q": [
+    0.27982,
+    0.78268,
+    -0.78323,
+    0.25055
+   ],
+   "pi_min_m": 0.1419,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "pokeball_soda220",
+   "x": 0.36,
+   "y": 0.1,
+   "z": 0.137,
+   "tag": "lift",
+   "phi": 0.4,
+   "q": [
+    0.27982,
+    0.77052,
+    -0.869,
+    0.29847
+   ],
+   "pi_min_m": 0.1419,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.27,
+   "y": -0.1,
+   "z": 0.005,
+   "tag": "grasp",
+   "phi": 0.85,
+   "q": [
+    -0.36977,
+    0.52195,
+    0.06883,
+    0.25923
+   ],
+   "pi_min_m": 0.0991,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.27,
+   "y": -0.1,
+   "z": 0.065,
+   "tag": "pre",
+   "phi": 0.85,
+   "q": [
+    -0.36977,
+    0.24948,
+    0.14722,
+    0.2533
+   ],
+   "pi_min_m": 0.1327,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.27,
+   "y": -0.1,
+   "z": 0.085,
+   "tag": "lift",
+   "phi": 0.85,
+   "q": [
+    -0.36977,
+    0.18275,
+    0.1184,
+    0.29885
+   ],
+   "pi_min_m": 0.1409,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.27,
+   "y": -0.05,
+   "z": 0.005,
+   "tag": "grasp",
+   "phi": 0.9,
+   "q": [
+    -0.19143,
+    0.4477,
+    0.15946,
+    0.29284
+   ],
+   "pi_min_m": 0.089,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.27,
+   "y": 0.05,
+   "z": 0.005,
+   "tag": "grasp",
+   "phi": 0.9,
+   "q": [
+    0.19143,
+    0.4477,
+    0.15946,
+    0.29284
+   ],
+   "pi_min_m": 0.089,
+   "pi_pair": "gripper_right_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.27,
+   "y": 0.1,
+   "z": 0.005,
+   "tag": "grasp",
+   "phi": 0.85,
+   "q": [
+    0.36977,
+    0.52195,
+    0.06883,
+    0.25923
+   ],
+   "pi_min_m": 0.0991,
+   "pi_pair": "gripper_right_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.27,
+   "y": 0.1,
+   "z": 0.065,
+   "tag": "pre",
+   "phi": 0.85,
+   "q": [
+    0.36977,
+    0.24948,
+    0.14722,
+    0.2533
+   ],
+   "pi_min_m": 0.1327,
+   "pi_pair": "gripper_right_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.27,
+   "y": 0.1,
+   "z": 0.085,
+   "tag": "lift",
+   "phi": 0.85,
+   "q": [
+    0.36977,
+    0.18275,
+    0.1184,
+    0.29885
+   ],
+   "pi_min_m": 0.1409,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.3,
+   "y": -0.1,
+   "z": 0.005,
+   "tag": "grasp",
+   "phi": 0.75,
+   "q": [
+    -0.3342,
+    0.68477,
+    -0.14767,
+    0.21291
+   ],
+   "pi_min_m": 0.1133,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.3,
+   "y": -0.1,
+   "z": 0.065,
+   "tag": "pre",
+   "phi": 0.75,
+   "q": [
+    -0.3342,
+    0.44104,
+    -0.10594,
+    0.2649
+   ],
+   "pi_min_m": 0.1413,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.3,
+   "y": -0.1,
+   "z": 0.085,
+   "tag": "lift",
+   "phi": 0.75,
+   "q": [
+    -0.3342,
+    0.3794,
+    -0.12717,
+    0.29777
+   ],
+   "pi_min_m": 0.1413,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.3,
+   "y": -0.05,
+   "z": 0.005,
+   "tag": "grasp",
+   "phi": 0.8,
+   "q": [
+    -0.1719,
+    0.61112,
+    -0.05253,
+    0.24141
+   ],
+   "pi_min_m": 0.1061,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.3,
+   "y": -0.05,
+   "z": 0.065,
+   "tag": "pre",
+   "phi": 0.8,
+   "q": [
+    -0.1719,
+    0.34872,
+    0.04325,
+    0.20803
+   ],
+   "pi_min_m": 0.1375,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.3,
+   "y": -0.05,
+   "z": 0.085,
+   "tag": "lift",
+   "phi": 0.8,
+   "q": [
+    -0.1719,
+    0.28392,
+    0.01985,
+    0.24624
+   ],
+   "pi_min_m": 0.1432,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.3,
+   "y": 0.0,
+   "z": 0.005,
+   "tag": "grasp",
+   "phi": 0.8,
+   "q": [
+    0.0,
+    0.58265,
+    0.00098,
+    0.21636
+   ],
+   "pi_min_m": 0.1025,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.3,
+   "y": 0.0,
+   "z": 0.065,
+   "tag": "pre",
+   "phi": 0.8,
+   "q": [
+    0.0,
+    0.33061,
+    0.02418,
+    0.29521
+   ],
+   "pi_min_m": 0.1374,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.3,
+   "y": 0.0,
+   "z": 0.085,
+   "tag": "lift",
+   "phi": 0.8,
+   "q": [
+    0.0,
+    0.25211,
+    0.06703,
+    0.23087
+   ],
+   "pi_min_m": 0.1455,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.3,
+   "y": 0.05,
+   "z": 0.005,
+   "tag": "grasp",
+   "phi": 0.8,
+   "q": [
+    0.1719,
+    0.61112,
+    -0.05253,
+    0.24141
+   ],
+   "pi_min_m": 0.1061,
+   "pi_pair": "gripper_right_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.3,
+   "y": 0.05,
+   "z": 0.065,
+   "tag": "pre",
+   "phi": 0.8,
+   "q": [
+    0.1719,
+    0.34872,
+    0.04325,
+    0.20803
+   ],
+   "pi_min_m": 0.1375,
+   "pi_pair": "gripper_right_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.3,
+   "y": 0.05,
+   "z": 0.085,
+   "tag": "lift",
+   "phi": 0.8,
+   "q": [
+    0.1719,
+    0.28392,
+    0.01985,
+    0.24624
+   ],
+   "pi_min_m": 0.1432,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.3,
+   "y": 0.1,
+   "z": 0.005,
+   "tag": "grasp",
+   "phi": 0.75,
+   "q": [
+    0.3342,
+    0.68477,
+    -0.14767,
+    0.21291
+   ],
+   "pi_min_m": 0.1133,
+   "pi_pair": "gripper_right_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.3,
+   "y": 0.1,
+   "z": 0.065,
+   "tag": "pre",
+   "phi": 0.75,
+   "q": [
+    0.3342,
+    0.44104,
+    -0.10594,
+    0.2649
+   ],
+   "pi_min_m": 0.1413,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.3,
+   "y": 0.1,
+   "z": 0.085,
+   "tag": "lift",
+   "phi": 0.75,
+   "q": [
+    0.3342,
+    0.3794,
+    -0.12717,
+    0.29777
+   ],
+   "pi_min_m": 0.1413,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.33,
+   "y": -0.1,
+   "z": 0.005,
+   "tag": "grasp",
+   "phi": 0.65,
+   "q": [
+    -0.30467,
+    0.87799,
+    -0.43559,
+    0.2076
+   ],
+   "pi_min_m": 0.1245,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.33,
+   "y": -0.1,
+   "z": 0.065,
+   "tag": "pre",
+   "phi": 0.65,
+   "q": [
+    -0.30467,
+    0.64226,
+    -0.35698,
+    0.21472
+   ],
+   "pi_min_m": 0.1416,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.33,
+   "y": -0.1,
+   "z": 0.085,
+   "tag": "lift",
+   "phi": 0.65,
+   "q": [
+    -0.30467,
+    0.58421,
+    -0.37037,
+    0.23617
+   ],
+   "pi_min_m": 0.1416,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.33,
+   "y": -0.05,
+   "z": 0.005,
+   "tag": "grasp",
+   "phi": 0.7,
+   "q": [
+    -0.15596,
+    0.79786,
+    -0.32273,
+    0.22487
+   ],
+   "pi_min_m": 0.1227,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.33,
+   "y": -0.05,
+   "z": 0.065,
+   "tag": "pre",
+   "phi": 0.7,
+   "q": [
+    -0.15596,
+    0.56021,
+    -0.26043,
+    0.25022
+   ],
+   "pi_min_m": 0.1434,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.33,
+   "y": -0.05,
+   "z": 0.085,
+   "tag": "lift",
+   "phi": 0.7,
+   "q": [
+    -0.15596,
+    0.50097,
+    -0.27715,
+    0.27618
+   ],
+   "pi_min_m": 0.1434,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.33,
+   "y": 0.0,
+   "z": 0.005,
+   "tag": "grasp",
+   "phi": 0.7,
+   "q": [
+    0.0,
+    0.76804,
+    -0.26366,
+    0.19562
+   ],
+   "pi_min_m": 0.1205,
+   "pi_pair": "gripper_left_link~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.33,
+   "y": 0.0,
+   "z": 0.065,
+   "tag": "pre",
+   "phi": 0.7,
+   "q": [
+    0.0,
+    0.52895,
+    -0.20618,
+    0.22722
+   ],
+   "pi_min_m": 0.1455,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.33,
+   "y": 0.0,
+   "z": 0.085,
+   "tag": "lift",
+   "phi": 0.7,
+   "q": [
+    0.0,
+    0.46878,
+    -0.22338,
+    0.2546
+   ],
+   "pi_min_m": 0.1455,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.33,
+   "y": 0.05,
+   "z": 0.005,
+   "tag": "grasp",
+   "phi": 0.7,
+   "q": [
+    0.15596,
+    0.79786,
+    -0.32273,
+    0.22487
+   ],
+   "pi_min_m": 0.1227,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.33,
+   "y": 0.05,
+   "z": 0.065,
+   "tag": "pre",
+   "phi": 0.7,
+   "q": [
+    0.15596,
+    0.56021,
+    -0.26043,
+    0.25022
+   ],
+   "pi_min_m": 0.1434,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.33,
+   "y": 0.05,
+   "z": 0.085,
+   "tag": "lift",
+   "phi": 0.7,
+   "q": [
+    0.15596,
+    0.50097,
+    -0.27715,
+    0.27618
+   ],
+   "pi_min_m": 0.1434,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.33,
+   "y": 0.1,
+   "z": 0.005,
+   "tag": "grasp",
+   "phi": 0.65,
+   "q": [
+    0.30467,
+    0.87799,
+    -0.43559,
+    0.2076
+   ],
+   "pi_min_m": 0.1245,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.33,
+   "y": 0.1,
+   "z": 0.065,
+   "tag": "pre",
+   "phi": 0.65,
+   "q": [
+    0.30467,
+    0.64226,
+    -0.35698,
+    0.21472
+   ],
+   "pi_min_m": 0.1416,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.33,
+   "y": 0.1,
+   "z": 0.085,
+   "tag": "lift",
+   "phi": 0.65,
+   "q": [
+    0.30467,
+    0.58421,
+    -0.37037,
+    0.23617
+   ],
+   "pi_min_m": 0.1416,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.36,
+   "y": -0.05,
+   "z": 0.005,
+   "tag": "grasp",
+   "phi": 0.6,
+   "q": [
+    -0.1427,
+    1.04039,
+    -0.71768,
+    0.2773
+   ],
+   "pi_min_m": 0.1258,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.36,
+   "y": -0.05,
+   "z": 0.065,
+   "tag": "pre",
+   "phi": 0.6,
+   "q": [
+    -0.1427,
+    0.79962,
+    -0.5984,
+    0.24878
+   ],
+   "pi_min_m": 0.1435,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.36,
+   "y": -0.05,
+   "z": 0.085,
+   "tag": "lift",
+   "phi": 0.6,
+   "q": [
+    -0.1427,
+    0.74439,
+    -0.6084,
+    0.264
+   ],
+   "pi_min_m": 0.1435,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.36,
+   "y": 0.0,
+   "z": 0.005,
+   "tag": "grasp",
+   "phi": 0.6,
+   "q": [
+    0.0,
+    1.00067,
+    -0.63658,
+    0.23591
+   ],
+   "pi_min_m": 0.124,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.36,
+   "y": 0.0,
+   "z": 0.065,
+   "tag": "pre",
+   "phi": 0.6,
+   "q": [
+    0.0,
+    0.76302,
+    -0.52941,
+    0.21639
+   ],
+   "pi_min_m": 0.1455,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.36,
+   "y": 0.0,
+   "z": 0.085,
+   "tag": "lift",
+   "phi": 0.6,
+   "q": [
+    0.0,
+    0.70699,
+    -0.5396,
+    0.2326
+   ],
+   "pi_min_m": 0.1455,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.36,
+   "y": 0.05,
+   "z": 0.005,
+   "tag": "grasp",
+   "phi": 0.6,
+   "q": [
+    0.1427,
+    1.04039,
+    -0.71768,
+    0.2773
+   ],
+   "pi_min_m": 0.1258,
+   "pi_pair": "link4~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.36,
+   "y": 0.05,
+   "z": 0.065,
+   "tag": "pre",
+   "phi": 0.6,
+   "q": [
+    0.1427,
+    0.79962,
+    -0.5984,
+    0.24878
+   ],
+   "pi_min_m": 0.1435,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  },
+  {
+   "item": "chocoemong190",
+   "x": 0.36,
+   "y": 0.05,
+   "z": 0.085,
+   "tag": "lift",
+   "phi": 0.6,
+   "q": [
+    0.1427,
+    0.74439,
+    -0.6084,
+    0.264
+   ],
+   "pi_min_m": 0.1435,
+   "pi_pair": "link2~pi_camera_board",
+   "other_min_m": 0.0181,
+   "other_pair": "link4~wrist_bracket"
+  }
+ ],
+ "limitations": [
+  "Pi camera bracket not in URDF (board box only)",
+  "IK grid only; real pose error/sag not added"
+ ]
+}

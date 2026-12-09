@@ -1,0 +1,116 @@
+{
+ "schema": "picam_blind_fit_v1",
+ "execution_allowed": false,
+ "image": "artifacts/picam_blind_2612091725/tape_C.jpg",
+ "image_sha256": "f67eb16565b1b1a9b818a42c6fa23559fc6224c35ccdc5a45c0c31ef43c7817b",
+ "calib_sha256": "58937d4b13a845d4edbe9ca62b6643e31032939c98e538becca00f1bda2265a0",
+ "source_sha256": "16e66a713c3b7eb7ab8976b4de170f30f3d60f75293005350baf1597999cadc6",
+ "points": [
+  [
+   0.11,
+   1163
+  ],
+  [
+   0.12,
+   1110
+  ],
+  [
+   0.13,
+   1067
+  ],
+  [
+   0.14,
+   1030
+  ],
+  [
+   0.15,
+   997
+  ],
+  [
+   0.16,
+   967
+  ],
+  [
+   0.17,
+   945
+  ],
+  [
+   0.18,
+   925
+  ],
+  [
+   0.19,
+   903
+  ],
+  [
+   0.2,
+   885
+  ],
+  [
+   0.3,
+   773
+  ],
+  [
+   0.4,
+   717
+  ],
+  [
+   0.5,
+   681
+  ],
+  [
+   0.6,
+   657
+  ]
+ ],
+ "lens_height_m": 0.0523,
+ "lens_height_sd_m": 0.0006,
+ "pitch_down_deg": 4.31,
+ "pitch_down_sd_deg": 0.09,
+ "lens_to_tape0_m": -0.0033,
+ "lens_to_tape0_sd_m": 0.001,
+ "rms_px": 1.26,
+ "residuals_px": [
+  -1.3,
+  0.5,
+  0.2,
+  0.1,
+  0.9,
+  2.7,
+  -0.2,
+  -2.3,
+  -0.1,
+  0.1,
+  -1.0,
+  -1.7,
+  0.3,
+  1.7
+ ],
+ "horizon_row_fit": 545.1,
+ "horizon_row_from_tape_width": 556.8,
+ "tape_width_m_implied": 0.02,
+ "tape_vanish_x": 813.0,
+ "cx": 820.7663384244493,
+ "yaw_deg_approx": -0.34,
+ "floor_blind_tape_m": 0.1007,
+ "first_seen_tape_m": {
+  "0.0": 0.1007,
+  "0.01": 0.0821,
+  "0.03": 0.0448,
+  "0.035": 0.0355,
+  "0.037": 0.0317,
+  "0.0525": 0.0
+ },
+ "urdf20261209": {
+  "lens_height_m": 0.067,
+  "pitch_down_deg": -5.66,
+  "lens_x_base": 0.0738
+ },
+ "limitations": [
+  "carpet floor; tape on carpet surface (same plane as cube)",
+  "label rows read by eye on undistorted image (±3 px)",
+  "tape line aligned to robot centre by eye (yaw/lateral ±1°/±5 mm)",
+  "roll not measured (single line)",
+  "number-centre vs tick offset ~+4 mm absorbed in s"
+ ]
+}

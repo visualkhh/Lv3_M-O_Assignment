@@ -1,0 +1,444 @@
+{
+ "schema": "urdf20261209_fcl_recheck_v1",
+ "execution_allowed": false,
+ "physical_pose_certified": false,
+ "zip_sha256": "4f86395c8fd5576121b5da14289a176de33aff6e4a6b7a25b49ad54a2e959fb2",
+ "new_urdf_sha256": "dc147ee1221d33ac1a7623b3c89d578922ce3978a3d69a4364ca2a1b62242cda",
+ "old_base_sha256": "7185a9f46218d196e962219c27dfef5ff4671dd9d80cffac8d595de1bf0a636c",
+ "new_base_sha256": "3a44bb96b4945636adc9c04b6097ad224365164564eabcaf1bfaf9eec055503b",
+ "source_sha256": "9243232fb069a8cbb4e6ea1f3474219f1a25784910bf5a8a1724de29d836f722",
+ "front_smooth_fcl_sha256": "efd9859af4b3437daea639b3aaab8d8a41762364c6aabe9116ac113dd8f429af",
+ "smooth_arm_move_sha256": "fa4717b31b7a036f0ac3ab7375389ea6ec6dc674715a589c85d6e7bbef186dff",
+ "changed": [
+  "camera_joint",
+  "camera_color_joint",
+  "pi_mount_joint",
+  "pi_optical_joint",
+  "pi_camera_link collision (link renamed pi_camera_board to be exported)"
+ ],
+ "lidar": "user-measured 83 mm ±8 variants (75/83/91), not the new URDF scan_joint (-.024 = 68 mm, excluded by Lv3 12-04)",
+ "starts": {
+  "fold_0812": [
+   2969,
+   966,
+   3361,
+   1553
+  ],
+  "fold_0EQ": [
+   3501,
+   945,
+   3557,
+   2374
+  ],
+  "fold_1208": [
+   3411,
+   709,
+   3497,
+   2553
+  ],
+  "fold_1209": [
+   2716,
+   690,
+   3532,
+   2513
+  ]
+ },
+ "targets_ticks": {
+  "front": [
+   2541,
+   1886,
+   3178,
+   1540
+  ],
+  "capture": [
+   3410,
+   1886,
+   3178,
+   1540
+  ]
+ },
+ "poses_logical": {
+  "front": [
+   -5e-05,
+   -0.273,
+   1.1091,
+   -0.80686
+  ],
+  "capture": [
+   1.33298,
+   -0.273,
+   1.1091,
+   -0.80686
+  ],
+  "B": [
+   1.333,
+   -0.27303,
+   1.10982,
+   -0.80752
+  ],
+  "drive_v2": [
+   -0.1112,
+   -0.7407,
+   -0.7125,
+   1.9293
+  ],
+  "fold_0812": [
+   0.6565,
+   -1.68427,
+   1.38982,
+   -0.78692
+  ],
+  "fold_0EQ": [
+   1.47257,
+   -1.71648,
+   1.69048,
+   0.47248
+  ],
+  "fold_1208": [
+   1.33452,
+   -2.0785,
+   1.59844,
+   0.74706
+  ],
+  "fold_1209": [
+   0.2684,
+   -2.10765,
+   1.65213,
+   0.6857
+  ]
+ },
+ "limitations": [
+  "Pi camera bracket not in URDF (board box only)",
+  "nominal meshes; no cable/tolerance/payload",
+  "D435 mount values were fitted by the URDF author on their robot video; our robot not verified"
+ ],
+ "cases": {},
+ "poses": {
+  "front": {
+   "old": {
+    "min_m": 0.0179,
+    "worst": "link4~wrist_bracket",
+    "pi_min_m": null,
+    "pi_worst": null,
+    "camera_link_min_m": 0.0307,
+    "camera_link_worst": "camera_link~gripper_left_link"
+   },
+   "new": {
+    "min_m": 0.0179,
+    "worst": "link4~wrist_bracket",
+    "pi_min_m": 0.1189,
+    "pi_worst": "gripper_left_link~pi_camera_board",
+    "camera_link_min_m": 0.0348,
+    "camera_link_worst": "camera_link~gripper_left_link"
+   }
+  },
+  "capture": {
+   "old": {
+    "min_m": 0.0179,
+    "worst": "link4~wrist_bracket",
+    "pi_min_m": null,
+    "pi_worst": null,
+    "camera_link_min_m": 0.0307,
+    "camera_link_worst": "camera_link~gripper_left_link"
+   },
+   "new": {
+    "min_m": 0.0179,
+    "worst": "link4~wrist_bracket",
+    "pi_min_m": 0.1399,
+    "pi_worst": "link2~pi_camera_board",
+    "camera_link_min_m": 0.0348,
+    "camera_link_worst": "camera_link~gripper_left_link"
+   }
+  },
+  "B": {
+   "old": {
+    "min_m": 0.0179,
+    "worst": "link4~wrist_bracket",
+    "pi_min_m": null,
+    "pi_worst": null,
+    "camera_link_min_m": 0.0307,
+    "camera_link_worst": "camera_link~gripper_left_link"
+   },
+   "new": {
+    "min_m": 0.0179,
+    "worst": "link4~wrist_bracket",
+    "pi_min_m": 0.1399,
+    "pi_worst": "link2~pi_camera_board",
+    "camera_link_min_m": 0.0348,
+    "camera_link_worst": "camera_link~gripper_left_link"
+   }
+  },
+  "drive_v2": {
+   "old": {
+    "min_m": 0.0181,
+    "worst": "link4~wrist_bracket",
+    "pi_min_m": null,
+    "pi_worst": null,
+    "camera_link_min_m": 0.0307,
+    "camera_link_worst": "camera_link~gripper_left_link"
+   },
+   "new": {
+    "min_m": 0.0181,
+    "worst": "link4~wrist_bracket",
+    "pi_min_m": 0.1439,
+    "pi_worst": "link2~pi_camera_board",
+    "camera_link_min_m": 0.0348,
+    "camera_link_worst": "camera_link~gripper_left_link"
+   }
+  },
+  "fold_0812": {
+   "old": {
+    "min_m": 0,
+    "worst": "link2~link4",
+    "pi_min_m": null,
+    "pi_worst": null,
+    "camera_link_min_m": 0.0307,
+    "camera_link_worst": "camera_link~gripper_left_link"
+   },
+   "new": {
+    "min_m": 0,
+    "worst": "link2~link4",
+    "pi_min_m": 0.1389,
+    "pi_worst": "link2~pi_camera_board",
+    "camera_link_min_m": 0.0348,
+    "camera_link_worst": "camera_link~gripper_left_link"
+   }
+  },
+  "fold_0EQ": {
+   "old": {
+    "min_m": 0,
+    "worst": "link2~link4",
+    "pi_min_m": null,
+    "pi_worst": null,
+    "camera_link_min_m": 0.0307,
+    "camera_link_worst": "camera_link~gripper_left_link"
+   },
+   "new": {
+    "min_m": 0,
+    "worst": "link2~link4",
+    "pi_min_m": 0.1078,
+    "pi_worst": "gripper_right_link~pi_camera_board",
+    "camera_link_min_m": 0.0348,
+    "camera_link_worst": "camera_link~gripper_left_link"
+   }
+  },
+  "fold_1208": {
+   "old": {
+    "min_m": -1,
+    "worst": "base_link~link3",
+    "pi_min_m": null,
+    "pi_worst": null,
+    "camera_link_min_m": 0.0307,
+    "camera_link_worst": "camera_link~gripper_left_link"
+   },
+   "new": {
+    "min_m": -1,
+    "worst": "base_link~link3",
+    "pi_min_m": 0.1139,
+    "pi_worst": "gripper_right_link~pi_camera_board",
+    "camera_link_min_m": 0.0348,
+    "camera_link_worst": "camera_link~gripper_left_link"
+   }
+  },
+  "fold_1209": {
+   "old": {
+    "min_m": -1,
+    "worst": "base_link~link3",
+    "pi_min_m": null,
+    "pi_worst": null,
+    "camera_link_min_m": 0.0307,
+    "camera_link_worst": "camera_link~gripper_left_link"
+   },
+   "new": {
+    "min_m": -1,
+    "worst": "base_link~link3",
+    "pi_min_m": 0.0771,
+    "pi_worst": "gripper_right_link~pi_camera_board",
+    "camera_link_min_m": 0.0348,
+    "camera_link_worst": "camera_link~gripper_left_link"
+   }
+  }
+ },
+ "pi_grid": {
+  "n": 2304,
+  "j1": [
+   -0.4,
+   0,
+   0.4
+  ],
+  "limits": {
+   "joint2": [
+    -1.790707812546182,
+    1.12
+   ],
+   "joint3": [
+    -0.9424777960769379,
+    0.25
+   ],
+   "joint4": [
+    -1.3,
+    0.35
+   ]
+  },
+  "steps": [
+   12,
+   8,
+   8
+  ],
+  "min_m": -1,
+  "worst": [
+   {
+    "d": -1,
+    "pair": "link5~pi_camera_board",
+    "q": [
+     0.0,
+     1.12,
+     0.25,
+     0.1143
+    ]
+   },
+   {
+    "d": -1,
+    "pair": "link5~pi_camera_board",
+    "q": [
+     0.0,
+     1.12,
+     0.25,
+     0.35
+    ]
+   },
+   {
+    "d": 0.0,
+    "pair": "link5~pi_camera_board",
+    "q": [
+     -0.4,
+     1.12,
+     0.25,
+     0.35
+    ]
+   },
+   {
+    "d": 0.0,
+    "pair": "link5~pi_camera_board",
+    "q": [
+     0.4,
+     1.12,
+     0.25,
+     0.35
+    ]
+   },
+   {
+    "d": 0.0014,
+    "pair": "link4~pi_camera_board",
+    "q": [
+     0.0,
+     1.12,
+     0.25,
+     -1.3
+    ]
+   },
+   {
+    "d": 0.0014,
+    "pair": "link4~pi_camera_board",
+    "q": [
+     0.0,
+     1.12,
+     0.25,
+     -1.0643
+    ]
+   },
+   {
+    "d": 0.0014,
+    "pair": "link4~pi_camera_board",
+    "q": [
+     0.0,
+     1.12,
+     0.25,
+     -0.8286
+    ]
+   },
+   {
+    "d": 0.0014,
+    "pair": "link4~pi_camera_board",
+    "q": [
+     0.0,
+     1.12,
+     0.25,
+     -0.5929
+    ]
+   },
+   {
+    "d": 0.0014,
+    "pair": "link4~pi_camera_board",
+    "q": [
+     0.0,
+     1.12,
+     0.25,
+     -0.3571
+    ]
+   },
+   {
+    "d": 0.0014,
+    "pair": "link4~pi_camera_board",
+    "q": [
+     0.0,
+     1.12,
+     0.25,
+     -0.1214
+    ]
+   },
+   {
+    "d": 0.0044,
+    "pair": "link5~pi_camera_board",
+    "q": [
+     -0.4,
+     1.12,
+     0.25,
+     0.1143
+    ]
+   },
+   {
+    "d": 0.0044,
+    "pair": "link5~pi_camera_board",
+    "q": [
+     0.4,
+     1.12,
+     0.25,
+     0.1143
+    ]
+   },
+   {
+    "d": 0.0059,
+    "pair": "link5~pi_camera_board",
+    "q": [
+     0.0,
+     1.12,
+     0.0796,
+     0.35
+    ]
+   },
+   {
+    "d": 0.0067,
+    "pair": "link5~pi_camera_board",
+    "q": [
+     0.0,
+     0.8554,
+     0.25,
+     0.35
+    ]
+   },
+   {
+    "d": 0.0076,
+    "pair": "gripper_left_link~pi_camera_board",
+    "q": [
+     -0.4,
+     0.8554,
+     0.25,
+     0.35
+    ]
+   }
+  ],
+  "n_below_10mm": 16
+ },
+ "elapsed_s": 360.5
+}

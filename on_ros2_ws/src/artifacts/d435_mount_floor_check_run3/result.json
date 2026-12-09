@@ -1,0 +1,776 @@
+{
+ "schema": "d435_mount_floor_check_v1",
+ "execution_allowed": false,
+ "zip_sha256": "4f86395c8fd5576121b5da14289a176de33aff6e4a6b7a25b49ad54a2e959fb2",
+ "new_base_sha256": "a0c6e745c28cd8ff410e1828c09988f53e260d2bf2bbde410ff5b840c14baebc",
+ "old_base_sha256": "7185a9f46218d196e962219c27dfef5ff4671dd9d80cffac8d595de1bf0a636c",
+ "source_sha256": "e89c347d8c992afa632a1a7f0c9274a88dde6bd3ffa4d4d2cebf5fc1865c6377",
+ "offsets": [
+  0.7563,
+  0.0245,
+  0.6243,
+  0.0276
+ ],
+ "n_photos": 18,
+ "summary": {
+  "old": {
+   "floor_z_mm_mean": -21.1,
+   "floor_z_mm_absmean": 21.3,
+   "pitch_deg_mean": 2.51,
+   "pitch_deg_absmean": 2.51,
+   "roll_deg_mean": -0.22
+  },
+  "new": {
+   "floor_z_mm_mean": -19.5,
+   "floor_z_mm_absmean": 20.3,
+   "pitch_deg_mean": 3.01,
+   "pitch_deg_absmean": 3.01,
+   "roll_deg_mean": -0.03
+  }
+ },
+ "rows": [
+  {
+   "name": "chocoafter_2612081547",
+   "tag": "after",
+   "q": [
+    0.003,
+    -0.184,
+    1.1628,
+    -0.7762
+   ],
+   "n_pts": 42704,
+   "cam_z": {
+    "old": 0.2576,
+    "new": 0.2626
+   },
+   "cam_pitch_deg": {
+    "old": 41.97,
+    "new": 42.47
+   },
+   "old": {
+    "floor_z_at_centroid_mm": -26.6,
+    "centroid_xy": [
+     0.429,
+     -0.03
+    ],
+    "tilt_deg": 3.02,
+    "pitch_comp_deg": 3.02,
+    "roll_comp_deg": -0.13,
+    "inlier": 0.54
+   },
+   "new": {
+    "floor_z_at_centroid_mm": -24.7,
+    "centroid_xy": [
+     0.427,
+     -0.028
+    ],
+    "tilt_deg": 3.52,
+    "pitch_comp_deg": 3.52,
+    "roll_comp_deg": 0.02,
+    "inlier": 0.54
+   }
+  },
+  {
+   "name": "chocofound_2612081545",
+   "tag": "found",
+   "q": [
+    0.0015,
+    -0.2116,
+    1.1551,
+    -0.7854
+   ],
+   "n_pts": 53221,
+   "cam_z": {
+    "old": 0.2626,
+    "new": 0.2676
+   },
+   "cam_pitch_deg": {
+    "old": 39.42,
+    "new": 39.93
+   },
+   "old": {
+    "floor_z_at_centroid_mm": -34.4,
+    "centroid_xy": [
+     0.539,
+     0.019
+    ],
+    "tilt_deg": 2.84,
+    "pitch_comp_deg": 2.84,
+    "roll_comp_deg": -0.16,
+    "inlier": 0.92
+   },
+   "new": {
+    "floor_z_at_centroid_mm": -33.7,
+    "centroid_xy": [
+     0.537,
+     0.02
+    ],
+    "tilt_deg": 3.34,
+    "pitch_comp_deg": 3.34,
+    "roll_comp_deg": -0.02,
+    "inlier": 0.92
+   }
+  },
+  {
+   "name": "chocograsp_2612081546",
+   "tag": "grasp",
+   "q": [
+    0.0245,
+    0.6121,
+    -0.0322,
+    0.2731
+   ],
+   "n_pts": 30257,
+   "cam_z": {
+    "old": 0.2064,
+    "new": 0.2101
+   },
+   "cam_pitch_deg": {
+    "old": 79.24,
+    "new": 79.74
+   },
+   "old": {
+    "floor_z_at_centroid_mm": 1.9,
+    "centroid_xy": [
+     0.281,
+     0.07
+    ],
+    "tilt_deg": 2.07,
+    "pitch_comp_deg": 2.05,
+    "roll_comp_deg": 0.27,
+    "inlier": 1.0
+   },
+   "new": {
+    "floor_z_at_centroid_mm": 4.7,
+    "centroid_xy": [
+     0.282,
+     0.073
+    ],
+    "tilt_deg": 2.6,
+    "pitch_comp_deg": 2.55,
+    "roll_comp_deg": 0.52,
+    "inlier": 1.0
+   }
+  },
+  {
+   "name": "chocopick_2612081546",
+   "tag": "pick",
+   "q": [
+    0.0245,
+    0.3298,
+    0.0,
+    0.2853
+   ],
+   "n_pts": 44772,
+   "cam_z": {
+    "old": 0.2751,
+    "new": 0.2795
+   },
+   "cam_pitch_deg": {
+    "old": 65.61,
+    "new": 66.11
+   },
+   "old": {
+    "floor_z_at_centroid_mm": -5.4,
+    "centroid_xy": [
+     0.361,
+     0.02
+    ],
+    "tilt_deg": 2.09,
+    "pitch_comp_deg": 2.09,
+    "roll_comp_deg": 0.19,
+    "inlier": 0.79
+   },
+   "new": {
+    "floor_z_at_centroid_mm": -2.5,
+    "centroid_xy": [
+     0.361,
+     0.023
+    ],
+    "tilt_deg": 2.62,
+    "pitch_comp_deg": 2.58,
+    "roll_comp_deg": 0.42,
+    "inlier": 0.79
+   }
+  },
+  {
+   "name": "chocopickend_2612081546",
+   "tag": "pickend",
+   "q": [
+    0.0245,
+    0.3298,
+    0.0,
+    0.2838
+   ],
+   "n_pts": 44713,
+   "cam_z": {
+    "old": 0.2752,
+    "new": 0.2796
+   },
+   "cam_pitch_deg": {
+    "old": 65.52,
+    "new": 66.02
+   },
+   "old": {
+    "floor_z_at_centroid_mm": -4.8,
+    "centroid_xy": [
+     0.361,
+     0.021
+    ],
+    "tilt_deg": 1.98,
+    "pitch_comp_deg": 1.98,
+    "roll_comp_deg": 0.14,
+    "inlier": 0.8
+   },
+   "new": {
+    "floor_z_at_centroid_mm": -1.9,
+    "centroid_xy": [
+     0.361,
+     0.023
+    ],
+    "tilt_deg": 2.5,
+    "pitch_comp_deg": 2.47,
+    "roll_comp_deg": 0.37,
+    "inlier": 0.8
+   }
+  },
+  {
+   "name": "chocoplace_2612081546",
+   "tag": "place",
+   "q": [
+    0.0245,
+    0.3973,
+    0.0322,
+    0.2516
+   ],
+   "n_pts": 41528,
+   "cam_z": {
+    "old": 0.254,
+    "new": 0.2582
+   },
+   "cam_pitch_deg": {
+    "old": 69.39,
+    "new": 69.89
+   },
+   "old": {
+    "floor_z_at_centroid_mm": -3.2,
+    "centroid_xy": [
+     0.332,
+     0.04
+    ],
+    "tilt_deg": 2.02,
+    "pitch_comp_deg": 2.01,
+    "roll_comp_deg": 0.18,
+    "inlier": 0.89
+   },
+   "new": {
+    "floor_z_at_centroid_mm": -0.3,
+    "centroid_xy": [
+     0.333,
+     0.043
+    ],
+    "tilt_deg": 2.54,
+    "pitch_comp_deg": 2.5,
+    "roll_comp_deg": 0.42,
+    "inlier": 0.89
+   }
+  },
+  {
+   "name": "chocoprepick_2612081546",
+   "tag": "prepick",
+   "q": [
+    0.0015,
+    -0.2116,
+    1.1551,
+    -0.7854
+   ],
+   "n_pts": 43604,
+   "cam_z": {
+    "old": 0.2626,
+    "new": 0.2676
+   },
+   "cam_pitch_deg": {
+    "old": 39.42,
+    "new": 39.93
+   },
+   "old": {
+    "floor_z_at_centroid_mm": -28.1,
+    "centroid_xy": [
+     0.433,
+     -0.037
+    ],
+    "tilt_deg": 3.16,
+    "pitch_comp_deg": 3.16,
+    "roll_comp_deg": -0.0,
+    "inlier": 0.51
+   },
+   "new": {
+    "floor_z_at_centroid_mm": -26.3,
+    "centroid_xy": [
+     0.43,
+     -0.036
+    ],
+    "tilt_deg": 3.66,
+    "pitch_comp_deg": 3.66,
+    "roll_comp_deg": 0.14,
+    "inlier": 0.51
+   }
+  },
+  {
+   "name": "chocoremeasure_2612081546",
+   "tag": "remeasure",
+   "q": [
+    0.0015,
+    -0.2116,
+    1.1551,
+    -0.7854
+   ],
+   "n_pts": 50675,
+   "cam_z": {
+    "old": 0.2626,
+    "new": 0.2676
+   },
+   "cam_pitch_deg": {
+    "old": 39.42,
+    "new": 39.93
+   },
+   "old": {
+    "floor_z_at_centroid_mm": -28.4,
+    "centroid_xy": [
+     0.445,
+     -0.023
+    ],
+    "tilt_deg": 3.11,
+    "pitch_comp_deg": 3.11,
+    "roll_comp_deg": -0.06,
+    "inlier": 0.55
+   },
+   "new": {
+    "floor_z_at_centroid_mm": -26.7,
+    "centroid_xy": [
+     0.442,
+     -0.021
+    ],
+    "tilt_deg": 3.61,
+    "pitch_comp_deg": 3.61,
+    "roll_comp_deg": 0.08,
+    "inlier": 0.55
+   }
+  },
+  {
+   "name": "chocosuspect_2612081545",
+   "tag": "suspect",
+   "q": [
+    0.003,
+    -0.2116,
+    1.1551,
+    -0.7854
+   ],
+   "n_pts": 52986,
+   "cam_z": {
+    "old": 0.2626,
+    "new": 0.2676
+   },
+   "cam_pitch_deg": {
+    "old": 39.42,
+    "new": 39.93
+   },
+   "old": {
+    "floor_z_at_centroid_mm": -34.5,
+    "centroid_xy": [
+     0.539,
+     0.02
+    ],
+    "tilt_deg": 2.85,
+    "pitch_comp_deg": 2.85,
+    "roll_comp_deg": -0.16,
+    "inlier": 0.92
+   },
+   "new": {
+    "floor_z_at_centroid_mm": -33.8,
+    "centroid_xy": [
+     0.537,
+     0.021
+    ],
+    "tilt_deg": 3.35,
+    "pitch_comp_deg": 3.35,
+    "roll_comp_deg": -0.02,
+    "inlier": 0.92
+   }
+  },
+  {
+   "name": "cokeafter_2612081543",
+   "tag": "after",
+   "q": [
+    0.003,
+    -0.2101,
+    1.1551,
+    -0.7839
+   ],
+   "n_pts": 46325,
+   "cam_z": {
+    "old": 0.2624,
+    "new": 0.2674
+   },
+   "cam_pitch_deg": {
+    "old": 39.6,
+    "new": 40.1
+   },
+   "old": {
+    "floor_z_at_centroid_mm": -37.0,
+    "centroid_xy": [
+     0.597,
+     0.034
+    ],
+    "tilt_deg": 3.05,
+    "pitch_comp_deg": 3.02,
+    "roll_comp_deg": -0.45,
+    "inlier": 0.99
+   },
+   "new": {
+    "floor_z_at_centroid_mm": -36.8,
+    "centroid_xy": [
+     0.595,
+     0.035
+    ],
+    "tilt_deg": 3.53,
+    "pitch_comp_deg": 3.51,
+    "roll_comp_deg": -0.3,
+    "inlier": 0.99
+   }
+  },
+  {
+   "name": "cokefound_2612081541",
+   "tag": "found",
+   "q": [
+    0.0015,
+    -0.2362,
+    1.149,
+    -0.7931
+   ],
+   "n_pts": 53799,
+   "cam_z": {
+    "old": 0.2669,
+    "new": 0.2719
+   },
+   "cam_pitch_deg": {
+    "old": 37.22,
+    "new": 37.73
+   },
+   "old": {
+    "floor_z_at_centroid_mm": -37.2,
+    "centroid_xy": [
+     0.608,
+     0.049
+    ],
+    "tilt_deg": 2.87,
+    "pitch_comp_deg": 2.8,
+    "roll_comp_deg": -0.63,
+    "inlier": 0.91
+   },
+   "new": {
+    "floor_z_at_centroid_mm": -37.2,
+    "centroid_xy": [
+     0.605,
+     0.05
+    ],
+    "tilt_deg": 3.33,
+    "pitch_comp_deg": 3.29,
+    "roll_comp_deg": -0.5,
+    "inlier": 0.91
+   }
+  },
+  {
+   "name": "cokegrasp_2612081542",
+   "tag": "grasp",
+   "q": [
+    0.0184,
+    0.5247,
+    0.0767,
+    0.2071
+   ],
+   "n_pts": 6743,
+   "cam_z": {
+    "old": 0.2155,
+    "new": 0.2194
+   },
+   "cam_pitch_deg": {
+    "old": 76.69,
+    "new": 77.19
+   },
+   "old": {
+    "floor_z_at_centroid_mm": -0.3,
+    "centroid_xy": [
+     0.276,
+     0.079
+    ],
+    "tilt_deg": 1.9,
+    "pitch_comp_deg": 1.82,
+    "roll_comp_deg": -0.55,
+    "inlier": 0.96
+   },
+   "new": {
+    "floor_z_at_centroid_mm": 2.6,
+    "centroid_xy": [
+     0.278,
+     0.082
+    ],
+    "tilt_deg": 2.33,
+    "pitch_comp_deg": 2.31,
+    "roll_comp_deg": -0.3,
+    "inlier": 0.96
+   }
+  },
+  {
+   "name": "cokepick_2612081542",
+   "tag": "pick",
+   "q": [
+    0.0184,
+    0.2501,
+    0.0875,
+    0.2393
+   ],
+   "n_pts": 43928,
+   "cam_z": {
+    "old": 0.2818,
+    "new": 0.2863
+   },
+   "cam_pitch_deg": {
+    "old": 63.42,
+    "new": 63.92
+   },
+   "old": {
+    "floor_z_at_centroid_mm": -8.5,
+    "centroid_xy": [
+     0.386,
+     0.042
+    ],
+    "tilt_deg": 1.93,
+    "pitch_comp_deg": 1.89,
+    "roll_comp_deg": -0.37,
+    "inlier": 1.0
+   },
+   "new": {
+    "floor_z_at_centroid_mm": -5.9,
+    "centroid_xy": [
+     0.386,
+     0.045
+    ],
+    "tilt_deg": 2.39,
+    "pitch_comp_deg": 2.39,
+    "roll_comp_deg": -0.14,
+    "inlier": 1.0
+   }
+  },
+  {
+   "name": "cokepickend_2612081542",
+   "tag": "pickend",
+   "q": [
+    0.0184,
+    0.2516,
+    0.0875,
+    0.2393
+   ],
+   "n_pts": 43870,
+   "cam_z": {
+    "old": 0.2814,
+    "new": 0.2859
+   },
+   "cam_pitch_deg": {
+    "old": 63.51,
+    "new": 64.01
+   },
+   "old": {
+    "floor_z_at_centroid_mm": -9.1,
+    "centroid_xy": [
+     0.386,
+     0.042
+    ],
+    "tilt_deg": 2.02,
+    "pitch_comp_deg": 1.99,
+    "roll_comp_deg": -0.37,
+    "inlier": 1.0
+   },
+   "new": {
+    "floor_z_at_centroid_mm": -6.5,
+    "centroid_xy": [
+     0.385,
+     0.044
+    ],
+    "tilt_deg": 2.49,
+    "pitch_comp_deg": 2.48,
+    "roll_comp_deg": -0.14,
+    "inlier": 1.0
+   }
+  },
+  {
+   "name": "cokeplace_2612081543",
+   "tag": "place",
+   "q": [
+    0.0184,
+    0.3268,
+    0.046,
+    0.2991
+   ],
+   "n_pts": 39341,
+   "cam_z": {
+    "old": 0.2659,
+    "new": 0.2702
+   },
+   "cam_pitch_deg": {
+    "old": 68.86,
+    "new": 69.36
+   },
+   "old": {
+    "floor_z_at_centroid_mm": -7.0,
+    "centroid_xy": [
+     0.351,
+     0.04
+    ],
+    "tilt_deg": 2.06,
+    "pitch_comp_deg": 2.03,
+    "roll_comp_deg": -0.34,
+    "inlier": 1.0
+   },
+   "new": {
+    "floor_z_at_centroid_mm": -4.2,
+    "centroid_xy": [
+     0.351,
+     0.043
+    ],
+    "tilt_deg": 2.52,
+    "pitch_comp_deg": 2.52,
+    "roll_comp_deg": -0.1,
+    "inlier": 1.0
+   }
+  },
+  {
+   "name": "cokeprepick_2612081542",
+   "tag": "prepick",
+   "q": [
+    0.0015,
+    -0.2362,
+    1.149,
+    -0.7931
+   ],
+   "n_pts": 47953,
+   "cam_z": {
+    "old": 0.2669,
+    "new": 0.2719
+   },
+   "cam_pitch_deg": {
+    "old": 37.22,
+    "new": 37.73
+   },
+   "old": {
+    "floor_z_at_centroid_mm": -41.1,
+    "centroid_xy": [
+     0.659,
+     0.027
+    ],
+    "tilt_deg": 2.9,
+    "pitch_comp_deg": 2.89,
+    "roll_comp_deg": -0.32,
+    "inlier": 0.97
+   },
+   "new": {
+    "floor_z_at_centroid_mm": -41.4,
+    "centroid_xy": [
+     0.657,
+     0.028
+    ],
+    "tilt_deg": 3.39,
+    "pitch_comp_deg": 3.38,
+    "roll_comp_deg": -0.19,
+    "inlier": 0.97
+   }
+  },
+  {
+   "name": "cokeremeasure_2612081542",
+   "tag": "remeasure",
+   "q": [
+    0.0015,
+    -0.2362,
+    1.149,
+    -0.7931
+   ],
+   "n_pts": 52754,
+   "cam_z": {
+    "old": 0.2669,
+    "new": 0.2719
+   },
+   "cam_pitch_deg": {
+    "old": 37.22,
+    "new": 37.73
+   },
+   "old": {
+    "floor_z_at_centroid_mm": -38.2,
+    "centroid_xy": [
+     0.644,
+     0.038
+    ],
+    "tilt_deg": 2.84,
+    "pitch_comp_deg": 2.8,
+    "roll_comp_deg": -0.51,
+    "inlier": 0.88
+   },
+   "new": {
+    "floor_z_at_centroid_mm": -38.4,
+    "centroid_xy": [
+     0.641,
+     0.039
+    ],
+    "tilt_deg": 3.32,
+    "pitch_comp_deg": 3.3,
+    "roll_comp_deg": -0.37,
+    "inlier": 0.88
+   }
+  },
+  {
+   "name": "cokesuspect_2612081541",
+   "tag": "suspect",
+   "q": [
+    0.0015,
+    -0.2362,
+    1.1505,
+    -0.7931
+   ],
+   "n_pts": 53761,
+   "cam_z": {
+    "old": 0.2667,
+    "new": 0.2718
+   },
+   "cam_pitch_deg": {
+    "old": 37.31,
+    "new": 37.81
+   },
+   "old": {
+    "floor_z_at_centroid_mm": -38.4,
+    "centroid_xy": [
+     0.607,
+     0.049
+    ],
+    "tilt_deg": 2.96,
+    "pitch_comp_deg": 2.89,
+    "roll_comp_deg": -0.64,
+    "inlier": 0.91
+   },
+   "new": {
+    "floor_z_at_centroid_mm": -38.3,
+    "centroid_xy": [
+     0.605,
+     0.051
+    ],
+    "tilt_deg": 3.42,
+    "pitch_comp_deg": 3.38,
+    "roll_comp_deg": -0.5,
+    "inlier": 0.91
+   }
+  }
+ ],
+ "limitations": [
+  "floor shows camera height/pitch/roll only, not x/y/yaw",
+  "joint offset/sag and depth scale errors are mixed in",
+  "12-08 photos: few distinct arm poses (search pose and grasp poses)"
+ ]
+}

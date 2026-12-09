@@ -198,5 +198,78 @@ check('hold_wait H1 js 1 s 끊김 → Abort, 내려놓기 없음(끝 사진 없�
 clock[0] = 0; jsdead[0] = None; EFF[0] = False; g = mk(); g['hold_wait'](); r = g['RUNLOG'][-1]
 check('hold_wait H2 effort 없음 → 상한 20 s', r['hold_max_s'] == 20.0 and r['hold_end'] == 'timeout' and 19.9 <= r['hold_s'] <= 20.3, r)
 
+# ── Lv3 MEAS-GRIP-01 (1) 12-09: 고정 A표(SHA)·구간 보간·환산 불가 fail-closed·B 11회 회귀 ──
+import hashlib, json, tempfile
+for n in tree.body:   # 묶음 대입 상수(GRIP_OPEN, GRIP_CLOSED / GAP_OPEN, GAP_CLOSED 등)도 CONST에
+    if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Tuple) and all(isinstance(e, ast.Name) and e.id.isupper() for e in n.targets[0].elts):
+        exec(compile(ast.Module([n], []), str(SRC), 'exec'), {}, CONST)
+GT = dict(math=math, json=json, hashlib=hashlib, Path=Path, **CONST)
+for n in tree.body:
+    if isinstance(n, ast.FunctionDef) and n.name in ('load_grip_table', 'table_gap'):
+        exec(compile(ast.Module([n], []), str(SRC), 'exec'), GT)
+TAB_PATH = SRC.with_name(CONST['GRIP_TABLE_FILE'])
+tab = GT['load_grip_table'](TAB_PATH)
+check('A표 SHA 대조 통과·8점', len(tab) == 8 and hashlib.sha256(TAB_PATH.read_bytes()).hexdigest() == CONST['GRIP_TABLE_SHA256'], len(tab))
+raw = json.loads(TAB_PATH.read_text())
+with tempfile.TemporaryDirectory() as d:
+    q = Path(d) / 'x.json'
+    bad = dict(raw); bad['points'] = [list(x) for x in raw['points']]; bad['points'][3][1] += 0.1
+    q.write_text(json.dumps(bad))
+    try:
+        GT['load_grip_table'](q); got = 'loaded'
+    except ValueError as e:
+        got = str(e)
+    check('A표 내용 바뀌면 SHA 불일치로 거부', 'SHA' in got, got)
+    nm = dict(raw); nm['points'] = [list(x) for x in raw['points']]; nm['points'][4][1] = 30.0
+    q.write_text(json.dumps(nm)); sha = hashlib.sha256(q.read_bytes()).hexdigest()
+    try:
+        GT['load_grip_table'](q, sha); got = 'loaded'
+    except ValueError as e:
+        got = str(e)
+    check('단조 증가 아니면(SHA 맞아도) 거부', '단조' in got, got)
+tg = GT['table_gap']
+VG = CONST['GRIP_TABLE_VALID_G']
+check('표 점에서 그대로([-.010, .018] 안의 7점), 끝 점 .01803은 범위 밖이라 None',
+      all(abs(tg(tab, g) - t) < 1e-12 for g, t in tab if VG[0] <= g <= VG[1]) and tg(tab, tab[-1][0]) is None, tab[-1])
+check('구간 선형 보간(-.004 → 30.5 mm 근처)', abs(tg(tab, -0.004) * 1000 - (27.0 + (-0.004 + 0.00598) / 0.004 * 7.0)) < 0.01, tg(tab, -0.004))
+check('범위 밖·None·nan → None(환산 불가)', all(tg(tab, g) is None for g in (-0.0101, -0.009995, 0.0181, None, float('nan'))) and tg(None, 0.0) is None,
+      [tg(tab, g) for g in (-0.0101, -0.009995, 0.0181)])
+# B 11회(12-09 실측, 정정 반영 실제 폭): (이름, 실제 폭 m, 기록된 접촉 여부, 멈춘 g) → 지금 search_spin 판정 = 접촉 ∧ A표 간격 ∈ [폭-6, 폭+2]
+B11 = [('cyl30 가운데', .030, True, -0.00559), ('cyl30 끝', .030, True, -0.00596), ('cyl30 뿌리', .030, True, -0.00541),
+       ('뚜껑30', .030, True, -0.00407), ('페트하단57', .057, True, 0.00693),
+       ('rect30 끝', .030, True, -0.00548), ('rect30 뿌리', .030, True, -0.00518), ('rect30 가운데', .030, True, -0.00513),
+       ('캔 가운데', .0525, False, 0.00458), ('캔 끝', .0525, False, 0.00467), ('캔 뿌리', .0525, True, 0.00614)]
+old = lambda g: CONST['GAP_CLOSED'] + (g - CONST['GRIP_CLOSED']) / (CONST['GRIP_OPEN'] - CONST['GRIP_CLOSED']) * (CONST['GAP_OPEN'] - CONST['GAP_CLOSED'])
+win = lambda w, gap: w - 0.006 <= gap <= w + 0.002
+new_held = [c and win(w, tg(tab, g)) for _, w, c, g in B11]
+old_held = [c and win(w, old(g)) for _, w, c, g in B11]
+check('B11 회귀: A표 창 안 11/11(접촉 무관 창만)', all(win(w, tg(tab, g)) for _, w, c, g in B11))
+check('B11 회귀: 판정(접촉∧창) A표 9/11, 캔 가운데·끝은 timeout이라 그대로 안 잡음(제안 2 보류)',
+      new_held == [True] * 8 + [False, False, True], new_held)
+check('B11 회귀: 옛 2점 직선은 페트 57을 못 잡음 판정(8/11) → A표로 바뀐 것은 페트 1건',
+      old_held == [True] * 4 + [False] + [True] * 3 + [False, False, True], old_held)
+# grip_close_g3 전체(가짜 그리퍼): 30 mm 블록처럼 -.0056에서 멈춤 → 접촉·A표 27.7 mm·잡음 / 표 범위 밖 멈춤 → None
+def run_g3(stop_g, width, start=0.018):
+    clk = [0.0]; st = dict(g=start, tgt=None); pubs = []
+    def spin(dt):
+        clk[0] += dt
+        if st['tgt'] is not None:
+            goal = max(st['tgt'], stop_g)
+            st['g'] = goal if abs(st['g'] - goal) < 0.0006 else st['g'] + math.copysign(0.0006, goal - st['g'])
+    class P:
+        def publish(self, m):
+            pubs.append(m); st['tgt'] = m['points'][0]['positions'][0]
+    env = dict(grip_pub=P(), spin=spin, logical_now=lambda: (None, st['g']), dmsg=lambda s: s,
+               JointTrajectory=lambda **k: k, JointTrajectoryPoint=lambda **k: k,
+               monotonic=lambda: clk[0], grip_table=tab, table_gap=tg, print=lambda *x, **k: None)
+    g = ns_with(['gap_to_joint', 'joint_to_gap', 'grip_close_g3'], **env)
+    g['time'] = types.SimpleNamespace(monotonic=lambda: clk[0])
+    return g['grip_close_g3'](width), g['RUNLOG'][-1]
+ok, r = run_g3(-0.0056, 0.030)
+check('grip_close_g3 30 mm: 접촉·A표 간격·잡음, 옛 직선 함께 기록', ok is True and r['contact'] and abs(r['gap_mm'] - 27.7) <= 0.2 and r['gap_basis'] == 'gripper_tip_table_v1.json' and r['gap_old_line_mm'] is not None, r)
+ok, r = run_g3(0.0185, 0.070)
+check('grip_close_g3 표 범위 밖(.0185) → 환산 불가 None(잡음 아님)', ok is None and r['gap_mm'] is None and r['held'] is None, r)
+check('닫기 목표는 옛 2점 직선 그대로(30 mm → -.0084)', abs(ns_with(['gap_to_joint'])['gap_to_joint'](0.020) - (-0.0084)) < 0.0001)
+
 print('결과:', 'ALL PASS' if not FAILS else f'FAIL {FAILS}')
 sys.exit(1 if FAILS else 0)

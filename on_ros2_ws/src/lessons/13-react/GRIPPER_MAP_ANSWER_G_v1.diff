@@ -1,0 +1,41 @@
+--- /tmp/claude-1000/s/824186502159/scratchpad/gripper_map_61eff117.py	2026-12-09 16:44:29.942259919 +0900
++++ pi/gripper_map.py	2026-12-09 16:44:29.955261662 +0900
+@@ -36,7 +36,8 @@
+ B_MIN_V = 12.0                                   # Lv3 Q1(12-09 완화): 40분 안 OpenCR 42 측정값이 이 미만이면 A만
+ MAX_TRIES = 3                                    # Lv3 Q6: 물체 이름당 닫기 최대
+ SMOOTH_REPORT_MAX_AGE_S = 40 * 60
+-SQUEEZE_M = 0.010                                # G3: 목표 = 폭 − 10 mm
++SQUEEZE_M = 0.010
++SETTLE_MISMATCH = 0.0005   # Lv3 MEAS-GRIP-01 (3): Settle 판정 g와 답한 시각 g가 이보다 다르면 결함 표시(Settle 자체는 안 고침)                                # G3: 목표 = 폭 − 10 mm
+ POSITIONS = ('끝', '가운데', '뿌리')
+ 
+ 
+@@ -197,7 +198,8 @@
+     A = [r for r in rec['A'] if r.get('g') is not None]
+     out = {}
+     for key in ('tip_mm', 'root_mm'):
+-        pts = [(r['g'], r[key]) for r in A if r.get(key) is not None]
++        gk = 'g_tip_answer' if key == 'tip_mm' else 'g_root_answer'   # Lv3 (3): 답한 시각 g 우선(없는 옛 기록은 g)
++        pts = [(r.get(gk, r['g']), r[key]) for r in A if r.get(key) is not None]
+         f = fit_line([p[0] for p in pts], [p[1] for p in pts])
+         if f:
+             f['now_line_diff_mm'] = [dict(g=round(g, 4), measured=y, now_line=round(joint_to_gap(g) * 1000, 1),
+@@ -294,11 +296,17 @@
+         for i, (v, d) in enumerate(seq, 1):
+             cmd, g, r = move(v, f'A {i}/{len(seq)} {"닫는 쪽" if d == "close" else "여는 쪽"}')
+             tip = ask_mm('    손끝 간격 mm (엔터=건너뜀, q=A 끝): ')
++            g_tip = guard()['g']          # Lv3 MEAS-GRIP-01 (3): 답한 시각의 g(Settle 결함 대비)
+             if tip == 'q':
+                 break
+             root = ask_mm('    뿌리 간격 mm (엔터=건너뜀, q=A 끝): ')
++            g_root = guard()['g']
++            mism = abs(g_tip - g) > SETTLE_MISMATCH
++            if mism:   # 알려진 결함: Settle이 이동 중 멈칫을 settled로 판정 → 기록·요약은 답한 시각 g를 씀
++                say(f'    주의: 기록 g {g:+.5f}와 답한 시각 g {g_tip:+.5f}가 다름(Settle 결함) → 답한 시각 값을 씁니다')
+             rec['A'].append(dict(i=i, dir=d, cmd=cmd, g=round(g, 5), settle=r, tip_mm=tip if tip != 'q' else None,
+-                                 root_mm=root if root != 'q' else None, t=time.strftime('%H:%M:%S')))
++                                 root_mm=root if root != 'q' else None, t=time.strftime('%H:%M:%S'),
++                                 g_tip_answer=round(g_tip, 5), g_root_answer=round(g_root, 5), settle_mismatch=mism))
+             save()
+             if root == 'q':
+                 break

@@ -6,7 +6,8 @@
 제자리 회전은 차체 바닥 사각형(+팔 끝)이 그 각도만큼 돌 때 라이다 점과 3 cm 넘게 떨어질 때만(아니면 종료 5).
 --turn DEG / --move M 은 그 동작 하나만 하고 끝. 팔이 움직이거나 센서가 끊기면 정지·종료 4. Ctrl+C=정지.
 """
-import argparse, json, math, os, signal, sys, time
+import argparse, hashlib, json, math, os, signal, sys, time
+from pathlib import Path
 from collections import deque
 RT = os.path.expanduser('~/p3_capture_runtime_v13l')
 sys.path.insert(0, RT)
@@ -28,7 +29,39 @@ ITEM_GRIP_W = {   # 위에서 잡는 높이(꼭대기 −.012)의 물품 폭(m):
 }
 GRIP_OPEN, GRIP_CLOSED = 0.019, -0.010                 # 관절값
 GRIP_OPEN_CMD = 0.018    # 12-08: 실제로 열 때는 URDF 상한 .019보다 .001 안쪽(1222 tick=.01901로 읽혀 다음 launch 활성화 거부됨)
-GAP_OPEN, GAP_CLOSED = 0.0725, 0.017                   # 그 때 손끝 간격(m, 사용자 12-07 실측)
+GAP_OPEN, GAP_CLOSED = 0.0725, 0.017                   # 그 때 손끝 간격(m, 사용자 12-07 실측) — 닫기 목표 계산에만 씀
+# Lv3 MEAS-GRIP-01 (1) 12-09: 잡음 판정의 그리퍼 관절→손끝 간격 환산은 고정 A표(12-09 실측 8점)를 SHA로 대조해 구간 선형 보간.
+#   SHA가 다르거나 단조 증가가 아니면 시작 거부. g가 [-.010, .018]·표 범위 밖이면 환산 불가 → 잡음 판정 안 함(fail-closed).
+#   잡음 창 [폭-6, 폭+2] mm와 닫기 목표(폭 -10 mm, 위 2점 직선)는 그대로.
+GRIP_TABLE_FILE = 'gripper_tip_table_v1.json'
+GRIP_TABLE_SHA256 = '8a361a05d759b7aca8f713090100d58a2570dbbd4f2a49bdc4daf58770360d47'
+GRIP_TABLE_VALID_G = (-0.010, 0.018)
+
+
+def load_grip_table(path, want_sha=GRIP_TABLE_SHA256):
+    """고정 A표 → [(g, 손끝 간격 m)]. SHA 불일치·점 2개 미만·g 또는 간격이 엄격 증가가 아니면 ValueError."""
+    raw = Path(path).read_bytes()
+    sha = hashlib.sha256(raw).hexdigest()
+    if sha != want_sha:
+        raise ValueError(f'그리퍼 표 SHA 불일치 {sha[:12]} ≠ {want_sha[:12]}')
+    pts = [(float(g), float(t) / 1000.0) for g, t in json.loads(raw)['points']]
+    if len(pts) < 2 or not all(all(math.isfinite(v) for v in q) for q in pts):
+        raise ValueError('그리퍼 표 점 부족 또는 숫자 아님')
+    if any(b[0] <= a[0] or b[1] <= a[1] for a, b in zip(pts, pts[1:])):
+        raise ValueError('그리퍼 표가 단조 증가가 아님')
+    return pts
+
+
+def table_gap(table, g):
+    """그리퍼 관절 g → 손끝 간격(m), 구간 선형. None·비유한·[-.010, .018] 밖·표 범위 밖이면 None(환산 불가)."""
+    if table is None or g is None or not math.isfinite(g):
+        return None
+    if not (GRIP_TABLE_VALID_G[0] <= g <= GRIP_TABLE_VALID_G[1]) or not (table[0][0] <= g <= table[-1][0]):
+        return None
+    for (g0, t0), (g1, t1) in zip(table, table[1:]):
+        if g0 <= g <= g1:
+            return t0 + (g - g0) / (g1 - g0) * (t1 - t0)
+    return None
 FOOT = (-0.205, 0.077, -0.155, 0.155)   # waffle 차체 바닥 사각형(base_footprint x 최소·최대, y 최소·최대)
 ITEM_HALF_DEPTH = {'coke250': 0.02625, 'pokeball_soda220_label': 0.0264, 'pokeball_soda220_nolabel': 0.0264,
                    'chocoemong190_choco': 0.0185, 'chocoemong190_matcha': 0.0185}   # 카메라 쪽에서 본 물품 앞면 → 중심까지(반지름·두께 절반)
@@ -72,6 +105,10 @@ def main():
     a = ap.parse_args()
     if a.hold and not (10 <= a.hold_max <= 120 and 300 <= a.hold_ma <= 900):
         print('--hold-max 10..120 s, --hold-ma 300..900 mA만'); return 2
+    try:   # Lv3 MEAS-GRIP-01 (1): 고정 A표를 SHA로 대조, 실패면 아무것도 움직이기 전에 거부
+        grip_table = load_grip_table(Path(__file__).resolve().with_name(GRIP_TABLE_FILE))
+    except Exception as e:  # noqa: BLE001
+        print(f'시작 거부(움직임 0): 그리퍼 표 {GRIP_TABLE_FILE} 확인 실패 — {e}'); return 2
 
     import rclpy
     from rclpy.duration import Duration
@@ -608,7 +645,8 @@ def main():
 
     def grip_close_g3(width):
         """Lv3 G3: 목표 = 물품 폭 −10 mm(닫힘 한계 아래면 닫힘). 닫는 동안 그리퍼 위치가 .4 s 정체 = 접촉 → 그 자리 hold.
-        성공 = 접촉했고 손끝 간격 ∈ [폭−6, 폭+2] mm. 그리퍼 전류는 안 나옴(위치 정체로만 판단)."""
+        성공 = 접촉했고 손끝 간격 ∈ [폭−6, 폭+2] mm. 그리퍼 전류는 안 나옴(위치 정체로만 판단).
+        Lv3 MEAS-GRIP-01 (1): 간격은 고정 A표(grip_table) 구간 보간. 환산 불가면 판정 안 함(None, 잡음으로 보지 않음)."""
         tgt = max(GRIP_CLOSED, gap_to_joint(width - 0.010))
         print(f'  그리퍼 닫기(G3): 물품 폭 {width * 1000:.1f} mm → 목표 간격 {joint_to_gap(tgt) * 1000:.1f} mm (관절 {tgt:.4f}), 2.0 s', flush=True)
         grip_pub.publish(JointTrajectory(joint_names=['gripper_left_joint'], points=[JointTrajectoryPoint(
@@ -629,10 +667,17 @@ def main():
             grip_pub.publish(JointTrajectory(joint_names=['gripper_left_joint'], points=[JointTrajectoryPoint(
                 positions=[g], velocities=[0.0], time_from_start=dmsg(0.2))]))
             spin(0.3)
-        gap = joint_to_gap(g)
-        ok = contact and width - 0.006 <= gap <= width + 0.002
-        print(f'  그리퍼 {g:.4f} (간격 {gap * 1000:.1f} mm), 접촉 {contact} → {"잡음" if ok else "잡음 아님"}', flush=True)
-        RUNLOG.append(dict(grip=round(g, 4), gap_mm=round(gap * 1000, 1), contact=contact, held=ok))
+        gap = table_gap(grip_table, g)
+        gap_old = joint_to_gap(g) if g is not None else None
+        if gap is None:
+            ok = None
+            print(f'  그리퍼 {g}: A표 환산 불가(범위 밖) → 잡음 판정 안 함(잡음으로 보지 않음), 접촉 {contact}', flush=True)
+        else:
+            ok = contact and width - 0.006 <= gap <= width + 0.002
+            print(f'  그리퍼 {g:.4f} (A표 간격 {gap * 1000:.1f} mm, 옛 직선 {gap_old * 1000:.1f}), 접촉 {contact} → {"잡음" if ok else "잡음 아님"}', flush=True)
+        RUNLOG.append(dict(grip=None if g is None else round(g, 4), gap_mm=None if gap is None else round(gap * 1000, 1),
+                           gap_old_line_mm=None if gap_old is None else round(gap_old * 1000, 1), gap_basis=GRIP_TABLE_FILE,
+                           contact=contact, held=ok))
         return ok
 
     def tf_pt(target, source, p):
@@ -780,7 +825,7 @@ def main():
             held = grip_close_g3(ITEM_GRIP_W[a.item])
             save_photo('grasp', 'item', dict(held_reference_only=held))
             arm_to(jl, 2.5, '5/들기', tol=0.25)
-            print('*** 들어 올림(잡음 판정은 참고용, 근거 없음): ' + ('물품 잡음' if held else '빈손') + ' ***', flush=True)
+            print('*** 들어 올림(잡음 판정은 참고용, 근거 없음): ' + ('물품 잡음' if held else ('판정 불가(A표 환산 불가)' if held is None else '빈손')) + ' ***', flush=True)
             spin(1.0)
             if a.hold and bin_front is None:
                 hold_wait()
@@ -801,7 +846,7 @@ def main():
             save_photo('place', 'item')
             go_home(q0, '8/시작 자세 복귀')
             save_photo('after', 'item')
-            print('집기 시도 끝: ' + ('잡았다가 내려놓음' if held else '놓침') + ', 팔 복귀', flush=True)
+            print('집기 시도 끝: ' + ('잡았다가 내려놓음' if held else ('판정 불가(A표 환산 불가)' if held is None else '놓침')) + ', 팔 복귀', flush=True)
             return 0 if held else 9
         except Abort:
             raise

@@ -1,0 +1,58 @@
+PASS clamp
+PASS now line ends
+PASS parse_mm
+PASS parse_mm range
+PASS parse_object
+PASS parse_object reject cube 75
+PASS parse_object reject x 30 옆
+PASS parse_object reject onlyname
+PASS home_of
+PASS fit_line
+PASS watch quiet
+PASS watch js lost
+PASS watch drift
+PASS watch current 2 s
+PASS watch voltage
+PASS watch time cap only
+PASS no time cap by default (사용자 12-09)
+PASS contact
+PASS reached
+PASS no move → timeout
+PASS A records 3
+PASS A sends within range
+PASS A first cmds
+PASS A ends open .018
+PASS B contact
+PASS B gap ≈ 30
+PASS B held by G3 rule
+PASS B target = w-10mm
+PASS B dent→caliper/slip
+PASS B hold ≤ 5 s then open (Lv3 Q6)
+PASS B open right after hold
+PASS B hold cmd after contact
+PASS B ends open
+PASS B max 3 tries
+PASS watch 600 mA <30 s quiet
+PASS watch 600 mA 30 s
+PASS watch 600 mA resets when drops
+PASS gate no report
+PASS gate stopped 12.08 → B ok
+PASS gate skips report without volt
+PASS gate 11.95 → A only
+PASS gate 12.00 → B ok
+PASS gate skips unreadable
+PASS gate older than 40 min → A only
+PASS gate implausible volt → A only
+PASS alarm stops
+PASS no command after alarm
+PASS open_only
+PASS summary fit
+PASS summary hysteresis
+PASS answer-g: Settle 결함 재현(움직인 점만 기록 g가 명령과 다름)
+PASS answer-g: 답한 시각 g는 명령값, 움직인 점만 결함 표시
+PASS answer-g: 요약 적합은 답한 시각 g 사용
+PASS answer-g: 멈칫 없으면 결함 표시 없음
+PASS answer-g: 옛 기록(g만)도 요약 가능
+PASS only gripper publisher
+PASS no arm/wheel topics
+ALL PASS

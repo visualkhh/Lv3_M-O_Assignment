@@ -231,6 +231,23 @@ PYTHONPATH="$PYTHONPATH:/usr/lib/python3/dist-packages" ~/isaacsim6_venv/bin/pyt
 | 종이팩 찌그러짐 누움 | 0.5 | −1.6 |
 | 종이팩 찍힘 세움 | 2.7 | 1.7 |
 
+## 실물 모델로 만든 장면 (v11, 2026-12-09)
+`simulation/project3_v11`은 `robot/project3_full.urdf`로 만듭니다. 이 URDF에는 실물에 맞춘 손목 D435 위치, 전방 Pi 카메라, 리얼센스 드라이버의 컬러 오프셋이 들어 있습니다. 손목 컬러 카메라의 기본값은 실측 640×360 camera_info입니다. 손목 카메라 위치는 실물 사진에 맞춘 값입니다(`tools/fit_wrist_camera.py`, 손가락은 실측 간격). 이 장면의 손목 카메라는 맞춘 자세와 차이가 없습니다(0 mm, 0°).
+
+```bash
+cd ~/waffle_mpx
+mkdir -p simulation/project3_v11
+sed "s|package://turtlebot3_manipulation_description/|$(readlink -f src/turtlebot3_manipulation_description)/|g" \
+  "$ASSETS/robot/project3_full.urdf" > simulation/project3_v11/waffle.urdf
+PYTHONPATH="$PYTHONPATH:/usr/lib/python3/dist-packages" ~/isaacsim6_venv/bin/python "$ASSETS/sim/project3_scene.py" \
+  simulation/project3_v11/waffle.urdf --output simulation/project3_v11 --world "$ASSETS/usd/rounds/round_004.usda" \
+  --headless --steps 5 --fix-base --finger-collision decomposition --item-collision fine
+```
+
+`scene.usda`를 쓴 뒤에도 프로세스가 끝나지 않으면 Ctrl+C로 끕니다. 교사 점검(종이팩·캔, 시드 1~12)은 v6 장면과 같게 23/24였습니다. 실패 1회는 도킹 자세를 찾지 못한 경우입니다.
+
+그리퍼 값은 장면 밖에서는 모두 실물 명령값입니다(`floor_grasp.sim_finger`/`real_gripper`). 실측 손가락 사이는 38.9 mm + 1.636 × 값(mm)입니다. Isaac 손가락 관절은 42.0 mm + 2 × 관절값입니다.
+
 ## v6 학습 준비 (2026-12-03)
 - 바닥 질감: `tools/make_floor_textures.py`가 카펫 3종, 콘크리트, 비닐, 나무, 타일 질감을 만듭니다. `--randomize`일 때 교사가 시행마다 바닥 위에 시각 전용 판(0.3 mm)을 깔고 질감을 바꿉니다. 비율은 카펫 60 %, 그 밖의 바닥 25 %, 기존 회색 15 %입니다. 실제 경기장 바닥은 카펫 같은 재질입니다.
 - JPEG: `train_chunk.py --jpeg-quality 60`이 학습 프레임을 실물 압축 영상과 같은 품질로 다시 압축합니다. 체크포인트에 기록되므로 `student_worker.py`(시뮬레이션 학생 시험)와 `ros_student.py`(Isaac 원본 영상)도 같은 처리를 합니다.

@@ -22,10 +22,11 @@
       <inertial><origin xyz="0.02759856 0.00000000 0.06096450"/><mass value="0.0280990"/><inertia ixx="0.0000153277" ixy="-0.0000000000" ixz="0.0000007129" iyy="0.0000086246" iyz="-0.0000000000" izz="0.0000089612"/></inertial>
     </link>
     <xacro:sensor_d435 parent="${prefix}wrist_bracket" name="${prefix}camera" use_nominal_extrinsics="${nominal}">
-      <!-- fitted to the real wrist view (tools/fit_wrist_camera.py, 2026-12-09): gripper silhouette + a can at 30 cm.
-           CAD value was xyz 0.03254423 0 0.05809733, rpy 0 0.523598776 0 (camera 4 mm further left, 5 mm higher, 0.5 deg
-           more pitch on the real robot) -->
-      <origin xyz="0.03178 0.00405 0.06327" rpy="-0.00253 0.53232 -0.00506"/>
+      <!-- fitted to the real wrist view (tools/fit_wrist_camera.py, camcheck-20261209-140218): gripper silhouette + a can at
+           30 cm, with the sim fingers at the real jaw gap (floor_grasp.sim_finger; the first fit had them 5 mm/side too
+           open and gave xyz 0.03178 0.00405 0.06327, rpy -0.00253 0.53232 -0.00506). IoU 0.798, can 2.5 px.
+           CAD value was xyz 0.03254423 0 0.05809733, rpy 0 0.523598776 0. -->
+      <origin xyz="0.03169 -0.00303 0.06299" rpy="0.01637 0.53216 0.01528"/>
     </xacro:sensor_d435>
   </xacro:macro>
 </robot>

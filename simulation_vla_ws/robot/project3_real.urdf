@@ -57,7 +57,7 @@
     </inertial>
   </link>
   <joint name="camera_joint" type="fixed">
-    <origin rpy="-0.00253 0.53232 -0.00506" xyz="0.03178 0.00405 0.06327"/>
+    <origin xyz="0.03169 -0.00303 0.06299" rpy="0.01637 0.53216 0.01528"/>
     <parent link="wrist_bracket"/>
     <child link="camera_bottom_screw_frame"/>
   </joint>

@@ -230,7 +230,8 @@ class BaseMotionGate:
             if not D2.memory_cover_ok(frame_dt, v): raise Refused('e2_memory_cover')
             mode = 'final' if final is not None else 'forward'
         else:
-            if D2.rotation_decision(seen) != 'rotate': raise Refused('rotation_disk_not_seen_clear')
+            if D2.rotation_decision(seen) != 'rotate':
+                raise Refused('rotation_disk_not_seen_clear', **self._disk_report(seen))   # L3-52 β: 표식만(판단 그대로)
             mode = 'turn'
         dur = self.tick_s + T_STOP_S
         need = G.swept_cells(self.poly, twist_poses(pose, v, w, dur), t['grow_m'])
@@ -261,6 +262,17 @@ class BaseMotionGate:
         out = (body_cells(pose, shrink) | self.body_hist) - set(self.ev.blocked) - set(self.ev.lidar)
         for x in list(self.ev.placed.values()) + list(self.ev.reserved.values()): out -= x
         return out
+
+    @staticmethod
+    def _disk_report(seen):
+        """L3-52 β 보고 전용(판단에 쓰지 않음): E4 회전 원 중 seen_clear가 아닌 칸의 base 좌표·방위(도, 앞 0·왼쪽 +)."""
+        disk = D2.rot_disk_cells(); un = []
+        for x, y in disk:
+            try: ok = seen(x, y) is True
+            except Exception: ok = False
+            if not ok: un.append((round(x, 3), round(y, 3)))
+        un.sort(key=lambda q: math.atan2(q[1], q[0]))
+        return dict(missing=len(un), cells=len(disk), where=un, where_bearing_deg=sorted({round(math.degrees(math.atan2(y, x))) for x, y in un}))
 
     @staticmethod
     def _base_xy(pose, cells, k=8):

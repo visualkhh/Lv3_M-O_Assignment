@@ -27,6 +27,8 @@ import carry_rules_v2 as C
 import drive_pose_contract_v2 as D2
 import grip_monitor
 import look_around_rules_v1 as LA
+import look_waypoint_planner_v1 as LW
+import look_waypoint_planner_v2 as LW2
 import start_zone_rule_v1 as SZ
 import vla_agent
 from arm_frames import PROFILE
@@ -432,7 +434,7 @@ class MissionSimExecutor:
         self.io.twist(v, w); return a
 
     def _refused(self, a, v, w):
-        self.stop_base(); self.raw.mark('base_gate_refused', reason=a['reason'], vx=v, wz=w, missing=a.get('missing'), where=a.get('where'), pose=[round(q, 4) for q in self.led.last_pose])
+        self.stop_base(); self.raw.mark('base_gate_refused', reason=a['reason'], vx=v, wz=w, missing=a.get('missing'), where=a.get('where'), where_bearing_deg=a.get('where_bearing_deg'), pose=[round(q, 4) for q in self.led.last_pose])
 
     def drive_to(self, goal, on_tick=None, final=None):
         """가까운 직선·제자리 회전만. 명령은 base_motion_gate 승인 뒤 GuardedIO.twist(상한·취소·팔 미확인 차단)로만 나간다.
@@ -538,7 +540,7 @@ class MissionSimExecutor:
         holding = self.holding(); self.arm('look', holding=holding); p = self.led.last_pose; c, s = math.cos(p[2]), math.sin(p[2])
         L = LA.LookSession(self.ev, p, self.w.t, holding, lambda x, y: G.cell_of(p[0] + c * x - s * y, p[1] + s * x + c * y), 0)
         if holding: c0 = D2.CENTER_LOGICAL; n = round(2 * LA.HOLDING_J1_MAX / LA.J1_STEP_MAX); q = [dict(arm=[c0[0] - LA.HOLDING_J1_MAX + LA.J1_STEP_MAX * k, *c0[1:]], wheels=C.LOOK_WHEEL_CMD) for k in range(n + 1)]
-        else: q = LA.sweep_steps(False); q = q[::4] + q[-1:]
+        else: q = self._sweep_q()
         for st in q:
             if tuple(st['wheels']) != (0., 0.): raise C.StopOperation('look_wheels')
             self.ev.set_heading_unc(self.w.t, YAW_UNC)
@@ -573,6 +575,10 @@ class MissionSimExecutor:
         self.event('candidate', label=label, quality=.99, threshold=.9, model_approved=True, calibration_approved=True, geometry_valid=True, bin_observed=True, candidate_id=obj)
         if m.state != 'approaching': return self._fail('candidate_not_accepted')
         if self.s.fixture.get('mid_look'): b, g = BIN_POSE[label], PICK_POSE[label]; self.drive_to(((b[0] + g[0]) / 2, (b[1] + g[1]) / 2, 0.), self.see); self.hold(); self.look()
+        if self.s.fixture.get('look_plan') == 'v2':                                       # L3-52 α: 회전 원 합집합·예측 모자라면 접근 전 정지
+            r = self._look_points_v2(label, obj)
+            if r is not None: return r
+        elif self.s.fixture.get('look_plan'): self._look_points(label, obj)                 # K3 v1: 둘러보기 지점 계획(상한 LW.CAP, 이동은 게이트)
         g = PICK_POSE[label]; self.drive_to((g[0] - PRE_ALIGN_M, g[1], g[2]), self.see)      # 물품 앞에서 돌면 차체 모서리가 물품을 친다(L3-46 R6 재판정에서 발견)
         self.drive_to(g, self.see, final=self._target_obs(obj)); self.hold()
         self.ev.placed[obj] = self.w.item_cells(obj); self.led.item_cells = set(self.ev.placed[obj])   # 물품 자리(외곽+.02). 이유는 STATUS/L3-46: EvidenceMap에 "집을 대상" 칸을 다시 여는 길이 없음
@@ -603,6 +609,63 @@ class MissionSimExecutor:
         self.arm('place'); self.s.held = None
         r = self.event('released', release_confirmed=True)
         return 'mission ok' if r['kind'] == 'mission_complete' else self._fail('release_' + r['kind'])
+
+    def _look_points(self, label, obj):
+        """K3(L3-47 F2 (a)): 접근 전에 '집은 자리 → 수거함' 돌아갈 길에 필요한 칸을 예측하고, 모자라면 접근 직선 위 정지 둘러보기
+        지점을 최대 LW.CAP개 들른다. 지점 방향 = 직선 방향(도착 뒤 제자리 회전 없음). 이동은 drive_to → gated_twist만.
+        둘러보기는 look()(look_around_rules_v1 그대로). 판정은 여전히 집기 전 lock_return(예측으로 통과시키지 않음)."""
+        g = PICK_POSE[label]; pre = (g[0] - PRE_ALIGN_M, g[1]); p = self.led.last_pose; t = self.w.t
+        js = [st['arm'][0] for st in self._sweep_q()]
+        def sweep(pose): return set().union(*(seen_map_cells(j, pose) for j in js))
+        infl = self.led.gate.planning_inflation(t, POSE_UNC, CONTRACT, YAW_UNC)
+        def need(path): return self.led.gate._need(G.check_path(path, path[0]), infl)
+        def planner(cells, a, b): return carry_planner.plan_exact(cells, a, b, infl, self.led.gate.poly, goal_yaw_tol=math.radians(30.))
+        bad = set(self.ev.blocked) | set(self.ev.lidar)
+        for s_ in list(self.ev.placed.values()) + list(self.ev.reserved.values()): bad |= s_
+        items = set(self.w.item_cells(obj))                                               # 집기 전 질문과 같게(물품 자리만 허용)
+        h = math.atan2(pre[1] - p[1], pre[0] - p[0]); turn = abs(G.wrap(g[2] - h)) > 1e-3                 # 접근 정렬 자리에서 제자리 회전이 있나
+        ca, sa = math.cos(h), math.sin(h)
+        disk = {G.cell_of(pre[0] + ca * x - sa * y, pre[1] + sa * x + ca * y) for x, y in D2.rot_disk_cells()} if turn else set()   # E4 회전 원(run1 K3_S3 뒤 추가)
+        r = LW.plan(usable=self.ev.carry_cells(t, POSE_UNC), known_bad=bad - items, item_cells=items, pickup=g, goal=BIN_POSE[label],
+                    line_a=p, line_b=pre, predicted_fixed=sweep(g) - items, view_sweep=sweep, need=need, planner=planner, res=C.RES_M,
+                    extra_need=disk, include_b=turn)
+        self.raw.mark('look_plan', planner=LW.PLANNER_ID, cap=LW.CAP, reason=r['reason'], points=[[round(v, 4) for v in q] for q in r['points']],
+                      missing_before=r['missing_before'], missing_after_pred=r['missing_after_pred'], turn_disk_cells=len(disk), note='prediction only; lock_return decides')
+        for k, q in enumerate(r['points'][:LW.CAP]):
+            self.drive_to(q, self.see); self.hold(); d = self.look()
+            self.raw.mark('look_point', k=k, pose=[round(v, 4) for v in self.led.last_pose], decision=d['action'])
+
+    def _look_points_v2(self, label, obj):
+        """L3-52 P2 α(look_waypoint_planner_v2): v1과 같되, 접근 정렬 자리 회전 구간 모든 방향의 E4 회전 원 합집합(그 방향의 줄인 차체 칸
+        제외)을 필요 칸으로 보고, 예측이 approach_allowed가 아니면 지점도 들르지 않고 접근 전에 정지한다(fail-closed). 정지면 결과 문자열."""
+        g = PICK_POSE[label]; pre = (g[0] - PRE_ALIGN_M, g[1]); p = self.led.last_pose; t = self.w.t
+        js = [st['arm'][0] for st in self._sweep_q()]
+        def sweep(pose): return set().union(*(seen_map_cells(j, pose) for j in js))
+        infl = self.led.gate.planning_inflation(t, POSE_UNC, CONTRACT, YAW_UNC)
+        def need(path): return self.led.gate._need(G.check_path(path, path[0]), infl)
+        def planner(cells, a, b): return carry_planner.plan_exact(cells, a, b, infl, self.led.gate.poly, goal_yaw_tol=math.radians(30.))
+        bad = set(self.ev.blocked) | set(self.ev.lidar)
+        for s_ in list(self.ev.placed.values()) + list(self.ev.reserved.values()): bad |= s_
+        items = set(self.w.item_cells(obj))
+        h = math.atan2(pre[1] - p[1], pre[0] - p[0]); turn = abs(G.wrap(g[2] - h)) > 1e-3
+        shrink = BG.body_shrink(POSE_UNC, YAW_UNC)
+        disk = LW2.turn_disk_union(pre, h, g[2], D2.rot_disk_cells(), lambda q: BG.body_cells(q, shrink), G.cell_of) if turn else set()
+        r = LW2.plan(usable=self.ev.carry_cells(t, POSE_UNC), known_bad=bad - items, item_cells=items, pickup=g, goal=BIN_POSE[label],
+                     line_a=p, line_b=pre, predicted_fixed=sweep(g) - items, view_sweep=sweep, need=need, planner=planner, res=C.RES_M,
+                     extra_need=disk, include_b=turn)
+        self.raw.mark('look_plan', planner=LW2.PLANNER_ID, cap=LW2.CAP, reason=r['reason'], points=[[round(v, 4) for v in q] for q in r['points']],
+                      missing_before=r['missing_before'], missing_after_pred=r['missing_after_pred'], turn_disk_cells=len(disk),
+                      approach_allowed=r['approach_allowed'], note='prediction only; lock_return decides')
+        if not r['approach_allowed']:
+            self.raw.mark('look_plan_refused', reason=r['reason'], missing_after_pred=r['missing_after_pred'])
+            return self._fail('look_plan_' + r['reason'])
+        for k, q in enumerate(r['points'][:LW2.CAP]):
+            self.drive_to(q, self.see); self.hold(); d = self.look()
+            self.raw.mark('look_point', k=k, pose=[round(v, 4) for v in self.led.last_pose], decision=d['action'])
+        return None
+
+    def _sweep_q(self):
+        q = LA.sweep_steps(False); return q[::4] + q[-1:]                                # look()의 빈 손 스윕과 같은 j1 목록
 
     def carry(self):
         mon = grip_monitor.CarryMonitor(.004, self.w.t, self.s.th); last = [self.w.t]

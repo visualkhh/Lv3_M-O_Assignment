@@ -229,6 +229,90 @@ class Sim(unittest.TestCase):
         self.assertEqual(self.results(), ['not_ready']); self.assertEqual(self.mark('latched_stop')[0]['reason'], 'base_gate_e1_front_not_seen_clear')
         self.assertEqual([e for e in self.s['published'] if e['pub'] == 'base' and not A.is_stop('base', e['d'])], [])
 
+    # ---- K3(L3-47 F2 (a)) 둘러보기 지점 계획. prereg artifacts/k3_look_plan_v1/prereg_k3.json(실행 전 기록, 본문 수정 금지).
+    #      원래 장면 = mid_look 없음 + S7 벽 원위치 [.4,.45,-.4,-.02](12-07 넓힘 전 S7). 바뀐 장면 = 벽 [.4,.45,-.4,-.25].
+    K3FIX = dict(FIX, mid_look=False, look_plan=True)
+
+    def k3_common(self):
+        lp = self.mark('look_plan'); self.assertTrue(lp)
+        self.assertTrue(all(m['cap'] == 3 and len(m['points']) <= 3 for m in lp))
+        self.assertLessEqual(len(self.mark('look_point')), 3 * len(self.mark('run_start')))
+
+    def test_k3_n1_original_no_mid_look(self):
+        """원래 장면(벽 없음, N1 조건): 지점 계획으로 집기 전 돌아갈 길이 열려 작업 끝(prereg 기대 done)."""
+        self.go('K3_N1', [utt(.3, '캔을 수거해'), utt(1.5, '네')], ('[작업 #1 끝]', 1), fixture=self.K3FIX)
+        self.k3_common(); self.assertEqual(self.results(), ['done'])
+
+    @unittest.expectedFailure
+    def test_k3_s7_original_wall(self):
+        """원래 장면 S7(벽 원위치): '이전 조건의 성공' = done + reroute(prereg 기대). F2 해결 판정 기준."""
+        self.go('K3_S7orig', [utt(.3, '캔을 수거해'), utt(1.5, '네')], ('[작업 #1 끝]', 1),
+                faults=dict(wall=dict(rect=[.4, .45, -.4, -.02], after_m=.02)), fixture=self.K3FIX)
+        self.k3_common(); self.assertEqual(self.results(), ['done']); self.assertIn('reroute', self.marks())
+
+    def test_k3_s7_changed_wall(self):
+        """바뀐 장면 S7(벽 [-.4,-.25]): done + reroute(prereg 기대, 참고)."""
+        self.go('K3_S7chg', [utt(.3, '캔을 수거해'), utt(1.5, '네')], ('[작업 #1 끝]', 1),
+                faults=dict(wall=dict(rect=[.4, .45, -.4, -.25], after_m=.02)), fixture=self.K3FIX)
+        self.k3_common(); self.assertEqual(self.results(), ['done']); self.assertIn('reroute', self.marks())
+
+    @unittest.expectedFailure
+    def test_k3_s3_new_order(self):
+        """S3 조건(캔 접근 중 '페트 먼저'): 두 번째 작업도 지점 계획을 쓰고 끝(prereg 기대 ['stopped', 'done'])."""
+        m = dict(utt(0, '페트병 먼저 수거해')['msg'], id=90)
+        self.go('K3_S3', [utt(.3, '캔을 수거해'), utt(1.5, '네'), utt(30., '네')], ('[작업 #2 끝]', 1),
+                faults=dict(voice_when=dict(state='approaching', msg=m, wait_stop=False), hold_until_stop='approaching'), fixture=self.K3FIX)
+        self.k3_common(); self.assertEqual(self.results(), ['stopped', 'done'])
+
+    def test_k3_s7_original_wall_observed(self):
+        """K3 run1·run2 관측(prereg 불일치): 운반 중 벽이 나타난 뒤 본 칸 우회가 없어 정지 대기 한도로 끝(fail-closed, 금지 사건 0).
+        진단(artifacts/k3_look_plan_v1/diag/s7_detour_full_knowledge.json): 방 전체를 다 봤다고 가정해도 막힌 자리(x .88)에서는
+        넓힌 외곽으로 우회 경로가 없다(넓힘 .124~.136) → 보기 부족이 아니라 넓힘 기하 때문."""
+        self.go('K3_S7orig_obs', [utt(.3, '캔을 수거해'), utt(1.5, '네')], ('[작업 #1 끝]', 1),
+                faults=dict(wall=dict(rect=[.4, .45, -.4, -.02], after_m=.02)), fixture=self.K3FIX)
+        self.k3_common(); self.assertEqual(self.results(), ['not_ready']); self.assertEqual(self.mark('latched_stop')[0]['reason'], 'route_blocked_wait_limit')
+        self.assertEqual(self.mark('run_end')[0]['held'], 'item:can'); self.assertNotIn('reroute', self.marks())
+
+    def test_k3_s3_new_order_observed(self):
+        """K3 run2 관측(prereg 불일치): 두 번째 작업(페트)은 예측 단계에서 이미 planned_short(상한 3으로 모자람). 접근 정렬 자리
+        둘러보기 뒤 회전 한 tick은 승인, 다음 tick에서 E4 거부 → 정지(fail-closed, 금지 사건 0)."""
+        m = dict(utt(0, '페트병 먼저 수거해')['msg'], id=90)
+        self.go('K3_S3_obs', [utt(.3, '캔을 수거해'), utt(1.5, '네'), utt(30., '네')], ('[작업 #2 끝]', 1),
+                faults=dict(voice_when=dict(state='approaching', msg=m, wait_stop=False), hold_until_stop='approaching'), fixture=self.K3FIX)
+        self.k3_common(); self.assertEqual(self.results(), ['stopped', 'not_ready'])
+        self.assertEqual(self.mark('look_plan')[-1]['reason'], 'planned_short')
+        self.assertEqual(self.mark('latched_stop')[-1]['reason'], 'base_gate_rotation_disk_not_seen_clear')
+
+    # ---- L3-52 P2 α: look_waypoint_planner_v2. prereg artifacts/k3_look_plan_v1/alpha/prereg_alpha.json(β 결과 뒤·실행 전, 본문 수정 금지)
+    K3V2FIX = dict(FIX, mid_look=False, look_plan='v2')
+
+    def test_k3v2_n1(self):
+        self.go('K3v2_N1', [utt(.3, '캔을 수거해'), utt(1.5, '네')], ('[작업 #1 끝]', 1), fixture=self.K3V2FIX)
+        self.k3_common(); self.assertEqual(self.results(), ['done']); self.assertEqual(self.mark('look_plan')[0]['planner'], 'look_waypoint_planner_v2')
+
+    def test_k3v2_s7_original_wall(self):
+        """원래 장면 S7: v2도 v1과 같게 운반 중 정지 대기 한도(fail-closed). P1 진단대로 넓힘·정지 자리 문제라 계획기로 못 풂."""
+        self.go('K3v2_S7orig', [utt(.3, '캔을 수거해'), utt(1.5, '네')], ('[작업 #1 끝]', 1),
+                faults=dict(wall=dict(rect=[.4, .45, -.4, -.02], after_m=.02)), fixture=self.K3V2FIX)
+        self.k3_common(); self.assertEqual(self.results(), ['not_ready']); self.assertEqual(self.mark('latched_stop')[0]['reason'], 'route_blocked_wait_limit')
+
+    def test_k3v2_s7_changed_wall(self):
+        self.go('K3v2_S7chg', [utt(.3, '캔을 수거해'), utt(1.5, '네')], ('[작업 #1 끝]', 1),
+                faults=dict(wall=dict(rect=[.4, .45, -.4, -.25], after_m=.02)), fixture=self.K3V2FIX)
+        self.k3_common(); self.assertEqual(self.results(), ['done']); self.assertIn('reroute', self.marks())
+
+    def test_k3v2_s3(self):
+        """S3: 두 번째 작업(페트)은 예측이 planned_short → 지점도 들르지 않고 접근 전 정지(look_plan_planned_short). E4 거부 0."""
+        m = dict(utt(0, '페트병 먼저 수거해')['msg'], id=90)
+        self.go('K3v2_S3', [utt(.3, '캔을 수거해'), utt(1.5, '네'), utt(30., '네')], ('[작업 #2 끝]', 1),
+                faults=dict(voice_when=dict(state='approaching', msg=m, wait_stop=False), hold_until_stop='approaching'), fixture=self.K3V2FIX)
+        self.k3_common(); self.assertEqual(self.results(), ['stopped', 'not_ready'])
+        self.assertEqual(self.mark('latched_stop')[-1]['reason'], 'look_plan_planned_short')
+        lp = self.mark('look_plan')[-1]; self.assertEqual((lp['reason'], lp['approach_allowed']), ('planned_short', False))
+        i = [k for k, e in enumerate(self.s['published']) if e['pub'] == 'marker' and e['d']['event'] == 'run_start'][-1]
+        later = [e['d']['event'] for e in self.s['published'][i:] if e['pub'] == 'marker']
+        self.assertNotIn('look_point', later); self.assertNotIn('base_gate_refused', later)
+
     def test_k2_bypass_is_caught(self):
         """G-A: 게이트를 거치지 않은 바퀴 출력은 판정기가 잡는다(출력마다 승인 id 대조)."""
         self.go('K2_BYPASS', [utt(.3, '캔을 수거해'), utt(1.5, '네')], ('[작업 #1 끝]', 1), faults=dict(bypass_gate_once=True), expect_bad='base_twist_without_gate')

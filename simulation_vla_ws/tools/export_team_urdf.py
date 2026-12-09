@@ -80,7 +80,7 @@ ROS 패키지 경로(package://)가 필요한 도구(RViz 등)에서는 `meshes/
 | base_footprint | - | 바닥 위 차체 중심, 뿌리 링크 |
 | base_link | base_footprint | 차체 |
 | link1 ~ link5 | - | 팔. 관절 joint1 ~ joint4 (rad) |
-| gripper_left_link, gripper_right_link | link5 | 그리퍼. gripper_left_joint (m, -0.003 ~ 0.020). 오른쪽은 왼쪽을 따라간다 (mimic) |
+| gripper_left_link, gripper_right_link | link5 | 그리퍼. gripper_left_joint (m, -0.0055 ~ 0.020). 손가락 사이 실측 = 38.9 mm + 1.636 × 값(mm) (−0.003: 34 mm, 0.019: 70 mm). 모델 메시의 손가락 간격은 실측과 다르다. 오른쪽은 왼쪽을 따라간다 (mimic) |
 | end_effector_link | link5 | 손가락 끝 사이 (link5 기준 x 135.3 mm) |
 | camera_link | link5 → wrist_bracket → camera_bottom_screw_frame | D435 본체 (뎁스 원점) |
 | camera_color_optical_frame | camera_link → camera_color_frame | 손목 컬러 영상과 정렬 뎁스의 좌표계 |

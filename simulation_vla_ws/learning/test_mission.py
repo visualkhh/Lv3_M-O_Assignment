@@ -254,9 +254,10 @@ def test_holding_needs_the_fingers_stopped_part_way():
         def gripper_state(self, seconds):
             return self.state
     assert not M.holding(Fake(F.GRIP_OPEN, 0.))[0]           # never closed
-    assert not M.holding(Fake(-.003, 0.))[0]                 # closed on nothing
+    assert not M.holding(Fake(-.0055, 0.))[0]                # closed on nothing (lower limit since 2026-12-09)
     assert M.holding(Fake(.008, 0.))[0]                      # stopped on a can, current not read
-    assert M.holding(Fake(-.003, .1))[0]                     # current says held
+    assert M.holding(Fake(-.0025, 0.))[0]                    # 35 mm paper pack (contact ~-2.4 mm), current not read
+    assert M.holding(Fake(-.0055, .1))[0]                    # current says held
 
 
 def _drive_trail(poses, step=.005):

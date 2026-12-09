@@ -131,7 +131,9 @@ GRIP_HOLD = (.12, .30)  # A: motor current band kept while holding (~0.2 A is ~1
 GRIP_CONTACT_A = .50    # A: a closing gripper drawing this much has met something
 # The robot's gripper command limits (Pi URDF). A target outside them makes ros2_control log "Command of at least
 # one joint is out of limits" every second (2026-12-05 18:12, squeeze past a -2.4 mm contact).
-GRIP_COMMAND = (-.003, .020)
+# 2026-12-09: lower limit -3 -> -5.5 mm on the Pi. Measured jaw gap: 34 mm at -0.003, 70 mm at 0.019
+# (gap = 38.9 mm + 1.636 mm per mm of command), so -0.0055 closes to 30 mm (35 mm paper packs need the squeeze).
+GRIP_COMMAND = (-.0055, .020)
 
 
 def grip_command(position):

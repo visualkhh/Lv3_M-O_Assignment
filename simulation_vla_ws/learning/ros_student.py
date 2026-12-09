@@ -16,6 +16,13 @@ actually sent (trace.jsonl), which is what the course asks to compare between an
       --trace ~/waffle_mpx/learning_runs/real-001 --execute
   Enter the instruction at the prompt, or pass --instruction for scripted runs.
   (in Isaac add: --ros-args -p use_sim_time:=true)
+
+v11 students (policy.needs = ('depth', 'pi')) also get the wrist aligned depth
+(camera/aligned_depth_to_color/image_raw/compressed, switched to PNG for the run as precise_dock.py does, set back at the
+end) and the front Pi camera (pi_camera/image_raw/compressed, tools/pi_camera_node.py on the Pi). Depth is matched to the
+colour frame by stamp (same camera); a missing or late depth frame is passed as "no depth" (the student was trained with
+the whole depth dropped in 15 % of the samples). The Pi frame is taken by arrival time (the Pi clock is not the robot's);
+with no Pi frame newer than --pi-max-age the decision is skipped.
 """
 import argparse
 import io
@@ -56,6 +63,65 @@ def dock_instruction(max_age=900., path=None):
         return docked[-1]['instruction']
     print('도킹 기록이 없습니다.', flush=True)
     return None
+
+
+DEPTH_FORMAT = 'camera.aligned_depth_to_color.image_raw.compressed.format'
+
+
+def decode_depth(m):
+    """Aligned depth message -> (H, W) float32 metres, 0 = none. Compressed: PNG 16UC1 mm (compressed_image_transport
+    puts a header before the PNG); raw: 16UC1 mm or 32FC1 m."""
+    if hasattr(m, 'format'):
+        raw = bytes(m.data)
+        k = raw.find(b'\x89PNG')
+        if k < 0:
+            raise ValueError(f'aligned depth is not PNG ({m.format})')
+        d = np.asarray(PILImage.open(io.BytesIO(raw[k:])), np.float32) / 1000.
+    elif m.encoding in ('16UC1', 'mono16'):
+        d = np.frombuffer(m.data, np.uint16).reshape(m.height, m.step // 2)[:, :m.width].astype(np.float32) / 1000.
+    elif m.encoding == '32FC1':
+        d = np.frombuffer(m.data, np.float32).reshape(m.height, m.step // 4)[:, :m.width].copy()
+    else:
+        raise ValueError(f'unsupported depth encoding {m.encoding}')
+    return np.nan_to_num(d, nan=0., posinf=0., neginf=0.)
+
+
+def decode_rgb(m):
+    """Colour message (compressed or rgb8/bgr8) -> PIL RGB."""
+    if hasattr(m, 'format'):
+        return PILImage.open(io.BytesIO(bytes(m.data))).convert('RGB')
+    if m.encoding not in ('rgb8', 'bgr8'):
+        raise ValueError(f'unsupported RGB encoding {m.encoding}')
+    rgb = np.frombuffer(m.data, np.uint8).reshape(m.height, m.step)[:, :m.width*3].reshape(m.height, m.width, 3)
+    return PILImage.fromarray(rgb if m.encoding == 'rgb8' else rgb[:, :, ::-1].copy())
+
+
+def depth_format(node, camera_node, value, log):
+    """Set the aligned depth compressed format (png / jpeg); returns the value before (None if unknown)."""
+    import rclpy
+    from rcl_interfaces.msg import Parameter, ParameterType, ParameterValue
+    from rcl_interfaces.srv import GetParameters, SetParameters
+    base = camera_node.rstrip('/')
+    get = node.create_client(GetParameters, f'{base}/get_parameters')
+    before = None
+    if get.wait_for_service(timeout_sec=5.):
+        f = get.call_async(GetParameters.Request(names=[DEPTH_FORMAT]))
+        rclpy.spin_until_future_complete(node, f, timeout_sec=5.)
+        if f.result() and f.result().values:
+            before = f.result().values[0].string_value
+    node.destroy_client(get)
+    if before == value:
+        return before
+    put = node.create_client(SetParameters, f'{base}/set_parameters')
+    ok = False
+    if put.wait_for_service(timeout_sec=5.):
+        f = put.call_async(SetParameters.Request(parameters=[Parameter(name=DEPTH_FORMAT, value=ParameterValue(
+            type=ParameterType.PARAMETER_STRING, string_value=value))]))
+        rclpy.spin_until_future_complete(node, f, timeout_sec=5.)
+        ok = bool(f.result() and f.result().results and f.result().results[0].successful)
+    node.destroy_client(put)
+    (log.info if ok else log.warning)(f'{DEPTH_FORMAT} = {value}' + ('' if ok else ' failed: depth may stay JPEG (decided without depth)'))
+    return before
 
 
 def chime(kind):
@@ -187,6 +253,10 @@ def main():
                              'the gripper is still closing without contact. A run that ended mid-close left the '
                              'gripper target past the PET with no current limit and the gripper motor shut down '
                              '(2026-12-06 15:00)')
+    parser.add_argument('--depth-slop', type=float, default=.10,
+                        help='v11: largest stamp difference (s) between the colour and the aligned depth frame')
+    parser.add_argument('--pi-max-age', type=float, default=.6,
+                        help='v11: oldest Pi camera frame (s since it arrived) a decision may use')
     parser.add_argument('--device', default='cuda')
     args, ros_args = parser.parse_known_args()
 
@@ -218,9 +288,15 @@ def main():
     START = np.array([*F.LOOK, F.GRIP_OPEN]) if getattr(policy, 'start', 'ready') == 'look' else READY
     if args.duration is None:
         args.duration = 30. if getattr(policy, 'start', 'ready') == 'look' else 12.5
+    needs = set(getattr(policy, 'needs', ()))
+    warm = {}
+    if 'depth' in needs:
+        warm['depth'] = np.zeros((360, 640), np.float32)
+    if 'pi' in needs:
+        warm['pi'] = PILImage.new('RGB', (400, 300))
     for _ in range(2):   # warm up CUDA kernels so the first live decision is not dropped as stale
         try:
-            policy.predict(PILImage.new('RGB', (640, 480)), args.instruction, np.zeros(7), 0.)
+            policy.predict(PILImage.new('RGB', (640, 360)), args.instruction, np.zeros(7), 0., **warm)
         except ValueError as exc:   # v10 reads the item from the instruction (instructions_v10.parse_target)
             parser.error(f'지시문을 쓸 수 없습니다: {exc}')
     import message_filters
@@ -253,6 +329,51 @@ def main():
         else:
             log.warning(f'{args.camera_node}/set_parameters not found; set {name} by hand if images do not arrive')
         node.destroy_client(client)
+    depth_before = None
+    if 'depth' in needs and args.compressed:
+        depth_before = depth_format(node, args.camera_node, 'png', log)
+    extra = dict(depth=None, pi=None, pi_rx=None, warned={})
+
+    def warn(key, text, every=3.):
+        now = time.monotonic()
+        if now - extra['warned'].get(key, -1e9) > every:
+            extra['warned'][key] = now
+            log.warning(text)
+
+    if 'depth' in needs:
+        depth_topic = ((CompressedImage, 'camera/aligned_depth_to_color/image_raw/compressed') if args.compressed
+                       else (Image, 'camera/aligned_depth_to_color/image_raw'))
+        node.create_subscription(*depth_topic, lambda m: extra.update(depth=m), qos_profile_sensor_data)
+    if 'pi' in needs:
+        pi_topic = ((CompressedImage, 'pi_camera/image_raw/compressed') if args.compressed
+                    else (Image, 'pi_camera/image_raw'))
+        node.create_subscription(*pi_topic, lambda m: extra.update(pi=m, pi_rx=time.monotonic()), qos_profile_sensor_data)
+
+    def extra_inputs(t):
+        """v11: aligned depth (metres, 0 = none) and Pi frame for the colour frame stamped t; None = skip."""
+        kw = {}
+        if 'depth' in needs:
+            m, depth = extra['depth'], None
+            if m is None:
+                warn('depth', 'no aligned depth frame yet: deciding without depth')
+            elif abs(stamp_s(m.header.stamp) - t) > args.depth_slop:
+                warn('depth', f'aligned depth {stamp_s(m.header.stamp) - t:+.2f} s off the colour frame: deciding without depth')
+            else:
+                try:
+                    depth = decode_depth(m)
+                except ValueError as exc:
+                    warn('depth', f'{exc}: deciding without depth')
+            kw['depth'] = depth if depth is not None else np.zeros((360, 640), np.float32)
+            kw['depth_ok'] = depth is not None
+        if 'pi' in needs:
+            m = extra['pi']
+            if m is None or time.monotonic() - extra['pi_rx'] > args.pi_max_age:
+                warn('pi', 'no Pi camera frame (pi_camera/image_raw/compressed; tools/pi_camera_node.py on the Pi?): '
+                           'decision skipped')
+                return None
+            kw['pi'] = decode_rgb(m)
+        return kw
+
     arm = node.create_publisher(JointTrajectory, 'arm_controller/joint_trajectory', 1)
     grip = node.create_publisher(JointTrajectory, 'gripper_controller/joint_trajectory', 1)
     base = node.create_publisher(TwistStamped, 'cmd_vel', 1)
@@ -489,8 +610,12 @@ def main():
             if policy.jpeg_quality:   # raw frames (Isaac): match the JPEG the student was trained on
                 from train_chunk import recompress
                 image = recompress(image, policy.jpeg_quality)
+        kw = extra_inputs(t) if needs else {}
+        if kw is None:
+            return
+        depth_ok = kw.pop('depth_ok', None)
         tic = time.monotonic()
-        chunk = policy.predict(image, args.instruction, state, elapsed)
+        chunk = policy.predict(image, args.instruction, state, elapsed, **kw)
         latency = time.monotonic() - tic
         # v10: the student says the named item is not in view ("none") -> stop and do nothing, if it says so for
         # --none-stop decisions in a row while the arm is still in the drive-in pose (before any grasp motion).
@@ -606,9 +731,14 @@ def main():
         if trace:
             name = f'{step:05d}.jpg'
             image.save(args.trace/name, quality=90)
+            if 'pi' in kw:
+                kw['pi'].save(args.trace/f'{step:05d}_pi.jpg', quality=90)
+            if depth_ok:
+                PILImage.fromarray(np.clip(kw['depth']*1000, 0, 65535).astype(np.uint16)).save(args.trace/f'{step:05d}_depth.png')
             trace.write(json.dumps(dict(time=t, elapsed=elapsed, real_elapsed=real, clock_rate=rate, floor_guard=guarded, image=name, state=state.tolist(),
                                         arm_bias=arrival_guard.bias.tolist(), arrival=arrival,
                                         stall_close=stall_close.since if stall_close is not None else None,
+                                        depth=bool(depth_ok) if needs else None,
                                         joints_measured=[float(v) for v in measured], chunk=chunk.tolist(),
                                         action=action.tolist(), sent=None if sent is None else sent.tolist(),
                                         base_boost=None if base_boost is None else base_boost.tolist(),   # per axis: 0 off, 1 waiting, 2 raised
@@ -660,6 +790,8 @@ def main():
             stop_base()
         if trace:
             trace.close()
+        if depth_before is not None and depth_before != 'png' and rclpy.ok():
+            depth_format(node, args.camera_node, depth_before, log)
         print(f'{s["count"]} student decisions', flush=True)
         node.destroy_node()
         rclpy.try_shutdown()

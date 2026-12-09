@@ -44,7 +44,9 @@ BINS_MAP = Path.home()/'waffle_mpx/maps/project3_arena_bins.yaml'     # + the th
 KEEPOUT = RUNS/'keepout.yaml'      # Nav2 keepout mask of the zones whose item is still on the floor (run rewrites it;
                                    # filtered_navigation.launch.py profile:=mission starts with all zones)
 VENV_PY = Path.home()/'IsaacLab-course/.venv/bin/python'
-CKPT = {'v8': RUNS/'p3-student-v8.pt', 'v9': RUNS/'p3-student-v9.pt'}
+CKPT = {'v8': RUNS/'p3-student-v8.pt', 'v9': RUNS/'p3-student-v9.pt', 'v11': RUNS/'p3-student-v11.pt'}
+# v11 hands over like v9 (trained from 10-25 cm short of the docking pose) and also reads the aligned depth and the
+# front Pi camera: tools/pi_camera_node.py must run on the Pi
 V9_SHORT = .20         # v9 hand-over: precise_dock stops 20 cm before the docking pose, on its heading (item ~35 cm
                        # ahead of the bumper; v9 learned to drive in from 10-25 cm short, lying items along their axis)
 V9_FENCE = .10         # v9 base may go this far past the docking pose (stop-short + this, ros_student --max-forward):
@@ -250,6 +252,13 @@ class Robot:
         missing = [k for k in keys if not self.fresh(k)]
         if missing:
             raise RuntimeError(f'ROS 데이터 없음: {missing} (Pi bringup, ROS_DOMAIN_ID 51, peer 파일 확인)')
+
+    def watch_tracks(self, topic='/item_detector/tracks'):
+        """Keep the latest track table of learning/detect_node.py in self.s['tracks'] = (time, rows)."""
+        from std_msgs.msg import String
+        self.s['tracks'] = None
+        self.node.create_subscription(String, topic, lambda m: self.s.update(
+            tracks=(time.monotonic(), json.loads(m.data)['tracks'])), 10)
 
     def map_pose(self, frame='base_footprint'):
         from rclpy.time import Time
@@ -517,8 +526,11 @@ class Robot:
         self.spin(.5)
         return ok
 
-    def navigate(self, pose_map, label, timeout=150., tolerance=(.12, math.radians(18.)), trail=None):
-        """Nav2 NavigateToPose. trail: odometry poses appended while Nav2 drives (to reverse out the same way)."""
+    def navigate(self, pose_map, label, timeout=150., tolerance=(.12, math.radians(18.)), trail=None, interrupt=None):
+        """Nav2 NavigateToPose. trail: odometry poses appended while Nav2 drives (to reverse out the same way).
+        interrupt(): checked 4 times a second while driving; a non-empty text cancels the goal, is kept in
+        self.interrupted and the call returns (False, that text)."""
+        self.interrupted = None
         from action_msgs.msg import GoalStatus
         from geometry_msgs.msg import PoseStamped
         if not self.nav.wait_for_server(timeout_sec=10.):
@@ -538,10 +550,22 @@ class Robot:
                                '(확인: ros2 lifecycle get /bt_navigator)')
         result = handle.get_result_async()
         end = time.monotonic() + timeout
+        check = time.monotonic()
         while not result.done() and time.monotonic() < end:
             self.rclpy.spin_once(self.node, timeout_sec=.05)
             if trail is not None and self.s['odom'] is not None:
                 G.trail_add(trail, self.s['odom'][1])
+            if interrupt is not None and time.monotonic() - check > .25:
+                check = time.monotonic()
+                why = interrupt()
+                if why:
+                    handle.cancel_goal_async()
+                    for _ in range(3):
+                        self.drive(0., 0.)
+                        self.spin(.05)
+                    self.spin(1.)
+                    self.interrupted = why
+                    return False, f'멈춤: {why}'
         if not result.done():
             handle.cancel_goal_async()
             self.spin(1.)
@@ -655,7 +679,7 @@ def docked_record(dock_dir):
 def run_precise_dock(args, log_dir, expect):
     cmd = [sys.executable, str(HERE/'precise_dock.py'), '--item', 'auto', '--arm', '--execute', '--yes',
            '--expect-distance', f'{expect:.3f}', '--log', str(log_dir)]
-    if args.student == 'v9':
+    if args.student in ('v9', 'v11'):
         cmd += ['--stop-short', f'{V9_SHORT:.2f}']
     print('  [code] 정밀 접근: ' + ' '.join(cmd[2:]), flush=True)
     return subprocess.call(cmd, stdin=subprocess.DEVNULL)
@@ -1334,8 +1358,8 @@ def main():
     pl.add_argument('--zones', nargs='+')
     pl.add_argument('--out', type=Path, default=RUNS/'mission-plan.png')
     r = sub.add_parser('run', help='the mission')
-    r.add_argument('--student', choices=['v8', 'v9'], default='v9',
-                   help='v9 (default): precise_dock stops 20 cm short (item ~35 cm ahead), the VLA drives in and '
+    r.add_argument('--student', choices=['v8', 'v9', 'v11'], default='v9',
+                   help='v11: as v9, plus the aligned depth and the Pi camera (pi_camera_node on the Pi); v9 (default): precise_dock stops 20 cm short (item ~35 cm ahead), the VLA drives in and '
                         'grasps (real 2026-12-07: 5/10 lifted); v8: precise_dock to the grasp pose, then the VLA '
                         'grasps (real 2026-12-06: 9/13)')
     r.add_argument('--no-survey', dest='survey', action='store_false',
@@ -1350,7 +1374,7 @@ def main():
     r.add_argument('--joint-speed', type=float, default=.6)
     r.add_argument('--log', type=Path)
     pa = sub.add_parser('patrol', help='look round at a few stops over the map, collect every item found into its bin')
-    pa.add_argument('--student', choices=['v8', 'v9'], default='v9')
+    pa.add_argument('--student', choices=['v8', 'v9', 'v11'], default='v9')
     pa.add_argument('--checkpoint', type=Path)
     pa.add_argument('--survey', action='store_true', help='find the bins by their tags first (default: drawing positions)')
     pa.add_argument('--map', type=Path, default=None, help='map Nav2 runs on (default: the bins map)')

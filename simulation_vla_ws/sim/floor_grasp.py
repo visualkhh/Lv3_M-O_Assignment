@@ -125,20 +125,20 @@ def plan(item, pose, roll_deg=0., height=None):
         # the 0.45 rad wrist can reach at r = 0.30 m, so use the steeper lying-grasp wrist.
         grip = np.array([.288, max(.030, .55*height), .72])
         return dict(along=0., grip=grip, home=np.array([.295, .215, .45]), lift=grip + [0, .050, 0],
-                    pre=grip + [0, .055, 0], width={'can_slim': .0525, 'pet_bottle': .0528, 'paper_pack': .037}[item])
+                    pre=grip + [0, .055, 0], width={'can_slim': .0525, 'pet_bottle': .0528, 'paper_pack': .034}[item])
     if not lying:
-        # Upright: side grasp. The carton is held across its 37 mm faces.
+        # Upright: side grasp. The carton is held across its 34 mm faces (48 x 34 x 120 mm, user 2026-12-09).
         z, pitch = UPRIGHT_GRIP[item]
         grip = np.array([.300, z, pitch])
         return dict(along=0., grip=grip, home=np.array([.295, .215, pitch]), lift=grip + [0, .050, 0],
-                    pre=grip + [0, .055, 0], width={'can_slim': .0525, 'pet_bottle': .0528, 'paper_pack': .037}[item])
+                    pre=grip + [0, .055, 0], width={'can_slim': .0525, 'pet_bottle': .0528, 'paper_pack': .034}[item])
     if item == 'paper_pack':
         # Lying carton: a steeper wrist reaches down its side faces instead of pinching the top edges.
-        # Fingertips 20 mm below the top of the 50 mm side, 23 mm below the top of the 37 mm side: with the
+        # Fingertips 20 mm below the top of the 48 mm side, 23 mm below the top of the 34 mm side: with the
         # wrist pitched the jaws first touch with their tips, so they must reach well down the side faces.
-        grip = np.array([.272, .030 if roll_deg == 0 else .014, .90])
-        return dict(along=(height or .118)/2, grip=grip, home=np.array([.295, .215, .45]), lift=grip + [0, .050, 0],
-                    pre=grip + [0, .035, 0], width=.037 if roll_deg == 0 else .050)
+        grip = np.array([.272, .028 if roll_deg == 0 else .012, .90])
+        return dict(along=(height or .120)/2, grip=grip, home=np.array([.295, .215, .45]), lift=grip + [0, .050, 0],
+                    pre=grip + [0, .035, 0], width=.034 if roll_deg == 0 else .048)
     if item == 'can_slim':
         # Lying can: jaws above its axis wedge the round body out while lifting, so reach down to 10 mm
         # below the axis with the steeper wrist used for the carton.

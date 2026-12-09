@@ -334,10 +334,11 @@ def main():
             trace['stages'].append(dict(stage=name, target_sim=q.tolist(), reached_sim=reached.tolist(),
                                         gripper=gap, gripper_current=guard.current, gripper_sent=s['grip_sent'],
                                         grip_peak=guard.peak, seconds=t))
-            if name == 'close' and gap < F.GRIP_CLOSE + .0012:     # empty: -5.5 mm; a 35 mm carton stops at -2.4 mm
+            if name == 'close' and real_arm.empty_close(gap, guard.current, F.GRIP_CLOSE):   # a carton also reaches -5 mm
                 print('그리퍼가 끝까지 닫혔습니다: 물체를 잡지 못했습니다. 그래도 들어 올려 경로를 확인합니다.', flush=True)
                 trace['empty_close'] = True
-        held = guard.contact is not None and not guard.lost and not trace.get('empty_close')
+        held = (guard.contact is not None or (guard.current or 0.) > real_arm.GRIP_EMPTY_A) and not guard.lost \
+            and not trace.get('empty_close')
         trace['held_at_end'] = held
         print('물체를 들고 준비 자세에 있습니다.' if held else '그리퍼가 비어 있습니다.', flush=True)
         if not args.yes and input('Enter: 그대로 유지, open: 그리퍼 열기 > ').strip() == 'open':

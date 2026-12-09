@@ -23,9 +23,9 @@ KOREAN = {'can_slim': '캔', 'pet_bottle': '페트병', 'paper_pack': '종이팩
 
 # Size prototypes (m): standing heights, and (length, height) lying. Tolerances cover the depth error seen on the
 # real carton (+5 mm on the height, the far faces missing from the footprint).
-STANDING = {'can_slim': [.133, .052], 'pet_bottle': [.173], 'paper_pack': [.118, .106, .096]}
+STANDING = {'can_slim': [.133, .052], 'pet_bottle': [.173], 'paper_pack': [.120, .106, .096]}
 LYING = {'can_slim': [(.133, .0525), (.06, .055)], 'pet_bottle': [(.173, .049)],
-         'paper_pack': [(.118, .037), (.118, .050), (.103, .040)]}
+         'paper_pack': [(.120, .034), (.120, .048), (.103, .040)]}
 TOL_H, TOL_L, TOL_LH = .010, .018, .008
 
 

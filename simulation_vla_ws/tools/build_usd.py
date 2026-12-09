@@ -257,8 +257,8 @@ PET_CAP, PET_NOZZLE = (0.128, 0.153, 0.0175), (0.153, 0.173, 0.0115)
 PET_H = PET_NOZZLE[1]
 PET_SEGMENTS = 64                                # ring vertices: 64 hits every octagon corner (22.5 + 45 k deg)
 CAN_R, CAN_H = 0.02625, 0.133
-PACK = (0.050, 0.037, 0.118)
-ITEM_MASS = {'can_slim': 0.011, 'pet_bottle': 0.015, 'paper_pack': 0.010}
+PACK = (0.048, 0.034, 0.120)                     # user, 2026-12-09 (was 50 x 37 x 118)
+ITEM_MASS = {'can_slim': 0.007, 'pet_bottle': 0.034, 'paper_pack': 0.010}   # weighed by the user 2026-12-09 (was 11 / 15 / 10 g)
 
 
 def body_radius(phi):

@@ -258,6 +258,10 @@ def test_holding_needs_the_fingers_stopped_part_way():
     assert M.holding(Fake(.008, 0.))[0]                      # stopped on a can, current not read
     assert M.holding(Fake(-.0025, 0.))[0]                    # 35 mm paper pack (contact ~-2.4 mm), current not read
     assert M.holding(Fake(-.0055, .1))[0]                    # current says held
+    import real_arm as RA
+    assert RA.empty_close(-.0054, .013) and RA.empty_close(-.0054, None)   # grip_probe 2026-12-09: empty close
+    assert not RA.empty_close(-.0051, .24)                   # paper pack squeezed to the closed limit
+    assert not RA.empty_close(-.0025, None)                  # stopped short on an item
 
 
 def _drive_trail(poses, step=.005):

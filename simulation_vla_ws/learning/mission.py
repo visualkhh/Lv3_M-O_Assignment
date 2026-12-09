@@ -55,7 +55,8 @@ V9_NO_DESCENT = 10.    # s at the fence with the arm still up -> stop, back off,
 RETRY_BACK = .20       # after a missed grasp: back off so the item is 30-40 cm ahead again for precise_dock
 CHECK_BACK = .10       # after the release: back off, LOOK pose sees the whole bin floor and the tag
 CLEAR_BACK = .15       # then this much more before Nav2 takes over again
-HOLD_A = .06           # gripper current (A) that means something is held (GripGuard keeps 0.12-0.30 A)
+HOLD_A = .06           # gripper current (A) that means something is held (GripGuard keeps 0.12-0.30 A; empty 0.013 A,
+                       # a carton squeezed to the closed limit 0.24 A: tools/grip_probe.py 2026-12-09)
 HOLD_POS = -.0045      # without current readings: fingers stopped this far open (empty close reaches -5.5 mm;
                        # a 35 mm paper pack touches at -2.4 mm, real_arm.GRIP_COMMAND)
 HOLD_OPEN_GAP = .004   # ... and at least this much closed from GRIP_OPEN (an open gripper holds nothing)

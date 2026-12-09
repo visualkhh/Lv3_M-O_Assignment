@@ -129,6 +129,17 @@ GRIP_SQUEEZE = .0008    # m past the contact point to start with (and to keep wh
 GRIP_LOST = .0025       # m the fingers may spring back open while closed before torque counts as lost
 GRIP_HOLD = (.12, .30)  # A: motor current band kept while holding (~0.2 A is ~10 N at the fingers)
 GRIP_CONTACT_A = .50    # A: a closing gripper drawing this much has met something
+# A: a gripper at its closed limit drawing more than this holds something. tools/grip_probe.py 2026-12-09: empty close
+# 0.013 A; a 34 mm paper pack is squeezed to the closed limit (30.5 mm) at 0.24 A (wide side 0.34 A), so the position
+# alone cannot tell a held carton from an empty close.
+GRIP_EMPTY_A = .06
+
+
+def empty_close(position, current, closed=None, margin=.0012):
+    """Gripper closed on nothing: at its closed limit (default GRIP_COMMAND[0]) and, when the current is reported,
+    drawing next to nothing."""
+    closed = GRIP_COMMAND[0] if closed is None else closed
+    return position < closed + margin and (current is None or current < GRIP_EMPTY_A)
 # The robot's gripper command limits (Pi URDF). A target outside them makes ros2_control log "Command of at least
 # one joint is out of limits" every second (2026-12-05 18:12, squeeze past a -2.4 mm contact).
 # 2026-12-09: lower limit -3 -> -5.5 mm on the Pi. Measured jaw gap: 34 mm at -0.003, 70 mm at 0.019

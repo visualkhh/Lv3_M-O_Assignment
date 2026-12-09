@@ -12,7 +12,7 @@ def Xform "CanSlim" (
     kind = "component"
 )
 {
-    float physics:mass = 0.011
+    float physics:mass = 0.007
 
     def "Looks"
     {

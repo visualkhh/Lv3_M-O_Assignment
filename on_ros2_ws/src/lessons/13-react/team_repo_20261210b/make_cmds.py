@@ -20,7 +20,7 @@ SKIP_EXT = {'.jpg', '.jpeg', '.png', '.zip', '.urdf', '.mcap', '.db3', '.bag', '
 # 12-10 밤 늦게 사용자: "npz차단이 … 우리 규칙이면 … 굳이 막을이유없으면 막지마" → on_ros2_ws/src/.gitignore의 *.npz·*.npy 줄을 뺀다(1단계).
 #   큰 특징 파일은 아래 MAX(1 MiB)가 그대로 막는다. Lv3 확인.
 URDF_OK = ('artifacts/pi_runtime_snapshot_20261210/',)   # Pi 실행에 쓰는 r6.urdf 사본은 올림(다른 URDF 사본은 기록이라 제외)
-HOLD = {'search-spin-1210': '「VLA 261210 1」이 search_spin·nav_seen(--bin 정렬점)을 고치는 중(12-10 밤 늦게). 끝나면 Claude가 다시 만든다'}
+HOLD = {}   # 다른 세션이 고치는 중인 묶음 → {이름: 이유}. 12-10 밤 늦게: search_spin f3536c0f 설치 끝나 비움
 GITIGNORE_SRC = 'lessons/13-react/team_repo_20261210b/on_ros2_ws_src.gitignore'   # 팀 on_ros2_ws/src/.gitignore 새 판
 SECRET_PAT = (r'password\s*[:=]', r'passwd\s*[:=]', r'sshpass\s+-p', r'api[_-]?key\s*[:=]', r'secret\s*[:=]',
               r'begin [a-z ]*private key', r'hf_[a-z0-9]{30,}', r'ghp_[a-z0-9]{30,}', r'sk-[a-z0-9]{30,}', r'aws_secret')
@@ -34,8 +34,8 @@ BUNDLES = [
      'chore(runs): 이미 올린 12-07 실행 기록의 지도 격자 npy 보충(예전 .gitignore 규칙으로 빠졌던 것)',
      [l.strip() for l in open(os.path.join(OUT, 'npy_backfill_list.txt'), encoding='utf-8') if l.strip()]),
     ('search-spin-1210',
-     '집기·수거함 넣기 실행 묶음: search_spin {search_spin}(TEACH-V2 단계 기록 포함)·nav_seen {nav_seen}·auto_teach {auto_teach}·auto_teach_pull(저장소 기준 경로)·bin_tags {bin_tags}·설치 스크립트 {install}·360 launch 생성기, 시험·diff·요청서·명령서, 투명 페트 설계·확인, arm_watch (모두 Lv3 승인본, 12-10 19:00 Pi 설치됨)',
-     'feat(search-spin): 수거함 AprilTag 식별·본 바닥 지도·라이다 정합·CPU 줄이기·자동 집기 교사·대기 정책·360 launch (search_spin {search_spin})',
+     '집기·수거함 넣기 실행 묶음: search_spin {search_spin}(TEACH-V2 단계 기록·SNAPHOME 처짐 누적 수정·CUTLOOK 잘린 물품 확인·BIN-NEAR-FIT 포함, 12-10 밤 Pi 설치본)·nav_seen {nav_seen}·auto_teach {auto_teach}·auto_teach_pull(저장소 기준 경로)·bin_tags {bin_tags}·설치 스크립트 {install}·360 launch 생성기, 시험·diff·요청서·명령서, 투명 페트 설계·확인, arm_watch (모두 Lv3 승인본, 12-10 19:00 Pi 설치됨)',
+     'feat(search-spin): 수거함 AprilTag 식별·본 바닥 지도·라이다 정합·CPU 줄이기·자동 집기 교사·대기 정책·360 launch·처짐 누적 수정·잘린 물품 확인·수거함 가까이 맞춤 (search_spin {search_spin}·nav_seen {nav_seen})',
      [D + 'pi/search_spin.py', D + 'pi/nav_seen.py', D + 'pi/auto_teach.py', D + 'pi/auto_teach_pull.py',
       D + 'pi/bin_tags.json', D + 'pi/install_grip_table_to_pi.sh', D + 'pi/make_demo_launch.py',
       D + 'pi/make_demo_launch_360.py', D + 'DEMO_TONIGHT_COMMANDS.md', D + 'llm_pick_item_test.py',
@@ -48,6 +48,8 @@ BUNDLES = [
       D + 'tests/test_auto_teach_pullpath.log', L + 'TEACH_V2_REQUEST_20261210.md', L + 'LLM_PICK_TEACHV2_*.diff',
       L + 'PET_TRANSPARENT_DESIGN_20261210.md', 'artifacts/pet_floor_check_v1/*',
       L + 'SEARCH_SPIN_SNAPHOME_66da2854_to_aec3f922.diff', D + 'tests/test_snap_home.py',
+      L + 'SEARCH_SPIN_CUTLOOK_c9e04ce3_to_9ffda98c.diff', D + 'tests/test_cut_look.py', L + 'SEARCH_SPIN_BINNEAR_*.diff', L + 'NAV_SEEN_BINNEAR_*.diff', L + 'SEARCH_SPIN_NEARLOOK_*.diff',
+      D + 'tests/test_bin_near_fit.py', L + 'auto_teach_replay_item.py', L + 'floor_pitch_check.py',
       L + 'SEARCH_SPIN_*.diff', L + 'NAV_SEEN_*.diff', L + 'AUTO_TEACH_WAIT_*.diff',
       L + 'INSTALL_GRIP_TABLE_AUTOTEACH2.diff', L + 'MAKE_DEMO_LAUNCH_NORELAY_*.diff', L + 'PHOTO_LOG_*.diff',
       L + 'AUTO_TEACH2_REQUEST_20261210.md', L + 'AUTO_TEACH_COMMANDS_20261210.md',
@@ -145,7 +147,7 @@ BUNDLES = [
       D + 'tests/test_smooth_servo_model.log',
       'artifacts/urdf20261210_fold_*/result.json', 'artifacts/smooth_grip_hotfix_20261210/*',
       D + 'pi/install_smooth_fold_to_pi.sh', D + 'tests/test_fold_stop_f58891af.log',
-      D + 'tests/test_*_250a0110.log']),
+      D + 'tests/test_*_250a0110.log', L + 'SMOOTH_NOBATT_*.diff', D + 'tests/test_smooth_no_battery_check.py']),
     ('plans-20261210',
      '계획·요청 문서(코드 없음): 남은 작업·수거함 태그 요청서·찌그러짐 M3 연결 설계(Lv3 조건부 승인)·VLA V1 prereg 초안 v1(Lv3 범위 승인)·v2(사용자 확인 대기)',
      'docs(plans): 12-10 남은 작업·수거함 태그 요청서·찌그러짐 M3 연결 설계·VLA V1 prereg 초안',
@@ -250,7 +252,7 @@ def write_script(rows, short):
     s = ['#!/bin/bash',
          '# make_cmds.py가 만든다. 팀 저장소 feature/on_ros2_ws에 커밋 %d개를 쌓는다. push는 하지 않는다(사용자가 따로).' % (len(rows) + 1),
          '# 실패(SHA 다름·안 올린 변경·?? 파일)하면 그 자리에서 멈춘다. 이미 올린 묶음은 "바뀐 것 없음"으로 건너뛴다.',
-         'export LC_ALL=C',
+         '# 12-10 밤: LC_ALL=C를 전체에 걸면 git log의 한글이 <EC><8B>처럼 깨져 보여 sha256sum에만 건다(한국어 locale의 "실패" 대신 FAILED)',
          'T=${T:-$HOME/git/team/Lv3_M-O_Assignment}; W=$HOME/waffle-mpx-lyrical; LD=$W/lessons/13-react/team_repo_20261210b',
          'stop() { echo "멈춤: $*"; exit 1; }',
          'cd "$T" || stop "팀 저장소 없음 $T"',
@@ -260,16 +262,18 @@ def write_script(rows, short):
          'one() {  # $1 묶음 이름, $2 커밋 메시지',
          '  local L=$LD/$1.sha256 F',
          '  echo "== $1"',
-         '  (cd "$W" && sha256sum -c --quiet "$L") || stop "$1: waffle 쪽 SHA 다름(Claude에게 make_cmds.py 다시 돌려 달라고)"',
+         '  (cd "$W" && LC_ALL=C sha256sum -c --quiet "$L") || stop "$1: waffle 쪽 SHA 다름(Claude에게 make_cmds.py 다시 돌려 달라고)"',
          '  F=$(awk \'{print $2}\' "$L")',
          '  (cd "$W" && cp --parents $F "$T/on_ros2_ws/src/") || stop "$1: 복사 실패"',
-         '  (cd "$T/on_ros2_ws/src" && sha256sum -c --quiet "$L") || stop "$1: 팀 쪽 SHA 다름"',
+         '  (cd "$T/on_ros2_ws/src" && LC_ALL=C sha256sum -c --quiet "$L") || stop "$1: 팀 쪽 SHA 다름"',
          '  git add $(printf "on_ros2_ws/src/%s " $F) || stop "$1: git add 실패"',
          '  git status --porcelain | grep -q "^??" && stop "$1: 추적 안 되는 파일(??)이 남음"',
-         '  if git diff --cached --quiet; then echo "   바뀐 것 없음 — 건너뜀"; else git commit -q -m "$2" || stop "$1: 커밋 실패"; echo "   커밋 $(git diff --name-only HEAD~1 HEAD | wc -l)개 파일"; fi',
+         '  local M="$2"',
+         '  if git --no-pager log --format=%s | grep -qxF -- "$2"; then M="chore($1): 앞서 올린 묶음의 바뀐 파일 갱신 — $(git diff --cached --name-only | xargs -r -n1 basename | head -3 | paste -sd, -)"; fi',
+         '  if git diff --cached --quiet; then echo "   바뀐 것 없음 — 건너뜀"; else git commit -q -m "$M" || stop "$1: 커밋 실패"; echo "   커밋 $(git diff --name-only HEAD~1 HEAD | wc -l)개 파일: $M"; fi',
          '}',
          'echo "== .gitignore"',
-         'echo "%s  %s" | (cd "$W" && sha256sum -c --quiet) || stop ".gitignore 새 판 SHA 다름"' % (gsha, GITIGNORE_SRC),
+         'echo "%s  %s" | (cd "$W" && LC_ALL=C sha256sum -c --quiet) || stop ".gitignore 새 판 SHA 다름"' % (gsha, GITIGNORE_SRC),
          'cp "$W/%s" "$T/on_ros2_ws/src/.gitignore"' % GITIGNORE_SRC,
          'git add on_ros2_ws/src/.gitignore',
          'if git diff --cached --quiet; then echo "   바뀐 것 없음 — 건너뜀"; else git commit -q -m %s || stop ".gitignore 커밋 실패"; fi'
@@ -281,8 +285,8 @@ def write_script(rows, short):
         s.append('one %s %s' % (name, shlex.quote(msg.format(**short))))
     s += ['echo "== 확인: on_ros2_ws 밖 변경(없어야 함)"',
           'git diff --name-only origin/feature/on_ros2_ws..HEAD | grep -v "^on_ros2_ws/" && stop "on_ros2_ws 밖이 바뀜"',
-          'echo "== 아직 push 안 한 커밋 $(git log --oneline origin/feature/on_ros2_ws..HEAD | wc -l)개(이번 판 기대 %d개, .gitignore 커밋은 12-10 밤 push됨 86660c8)"' % len([r for r in rows if r[0] not in HOLD]),
-          'git log --oneline origin/feature/on_ros2_ws..HEAD',
+          'echo "== 아직 push 안 한 커밋 $(git log --oneline origin/feature/on_ros2_ws..HEAD | wc -l)개(바뀐 묶음 수만큼. 처음 13개는 12-10 밤 push됨 45b54ff)"',
+          'git --no-pager log --oneline origin/feature/on_ros2_ws..HEAD',
           'echo "끝. push는: cd $T && git push origin feature/on_ros2_ws"']
     path = os.path.join(OUT, 'commit_all.sh')
     with open(path, 'w') as fh:
@@ -315,7 +319,7 @@ def write_doc(rows, short):
     o.append('## 한 번에 하기 (권장)\n')
     o.append('아래 0~%d단계(push 빼고)를 `commit_all.sh`가 차례로 한다. 실패하면 그 자리에서 멈추고 이유를 찍는다. push는 하지 않는다.\n' % (len(rows) + 1))
     o.append('```bash\nbash %s/commit_all.sh\n```\n' % LD)
-    o.append('- 마지막에 `아직 push 안 한 커밋 %d개`와 커밋 목록이 나오면 정상이다(.gitignore 커밋은 이미 push됨 86660c8이라 "바뀐 것 없음 — 건너뜀"). 그다음 push:\n' % len([r for r in rows if r[0] not in HOLD]))
+    o.append('- 처음 13개 커밋은 12-10 밤 push됐다(45b54ff). 그 뒤 바뀐 묶음만 새 커밋이 생기고(앞서 올린 묶음이면 제목이 "갱신"), 나머지는 "바뀐 것 없음 — 건너뜀"이다. 마지막에 `아직 push 안 한 커밋 N개`와 목록이 나오면 정상이다. 그다음 push:\n')
     for hn, hw in HOLD.items():
         o.append('- **보류: `%s`** — %s. 이번 실행에서는 건너뛴다.\n' % (hn, hw))
     o.append('```bash\ncd %s && git push origin %s\n```\n' % (T, B))

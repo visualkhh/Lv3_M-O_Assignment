@@ -3,4 +3,5 @@
 # launch가 꺼진 상태에서만. 원래 v13m 촬영 펴기는 unfold_only_v13m.sh 로 보관.
 set -e -o pipefail
 source "$HOME/p3_capture_runtime_v13l/capture_env.bash"
-exec python3 -u -B "$HOME/p3_demo_search/smooth_arm_move.py" --to front "$@"
+# 12-10 밤 사용자 "unfold only 배터리 조건 없애" → --no-battery-check(전압은 기록만, 전류·멈춤·Ctrl+C 정지는 그대로)
+exec python3 -u -B "$HOME/p3_demo_search/smooth_arm_move.py" --to front --no-battery-check "$@"

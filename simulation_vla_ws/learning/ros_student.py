@@ -217,6 +217,11 @@ def main():
     parser.add_argument('--stow-after', type=float, default=3.,
                         help='After carrying to the ready pose, fold the arm to the stow pose in this many seconds '
                              '(item still held; 0: stay at the ready pose)')
+    parser.add_argument('--hold-arm-driving', type=float, default=.006, metavar='M_S',
+                        help='[code] keep the arm at the start pose while the student drives the base faster than this '
+                             '(the teacher never moves the arm while driving). On the real carpet v11 asked joint2 '
+                             '+0.1 rad during the drive, the loaded arm drooped another 0.15 rad, the camera looked from '
+                             'lower and closer than in any demonstration and the drive went astray (2026-12-10). 0: off')
     parser.add_argument('--end-after-grip', type=float, default=5., metavar='S',
                         help='End the student S s (student clock) after GripGuard sees contact; the code then carries '
                              'the item to the ready / stow pose. The teacher lifts within ~1 s of closing and its '
@@ -673,6 +678,14 @@ def main():
             target[:4] = np.clip(ref + np.clip(action[2:6] - ref, -step_limit[:4], step_limit[:4]), F.LIMITS[:, 0], F.LIMITS[:, 1])
             target[4] = np.clip(s['command'][4] + np.clip(action[6] - s['command'][4], -step_limit[4], step_limit[4]),
                                 F.GRIP_CLOSE, F.GRIP_OPEN)
+            if policy.drives_base and args.hold_arm_driving > 0 and abs(action[0]) > args.hold_arm_driving \
+                    and action[6] > F.GRIP_OPEN - .004:
+                if not s.get('hold_arm_logged'):
+                    s['hold_arm_logged'] = True
+                    print(f'  [코드] 주행 중에는 팔을 시작 자세에 둡니다 (VLA 주행 {args.hold_arm_driving*1000:.0f} mm/s 넘을 때)',
+                          flush=True)
+                target[:4] = np.clip(s['command'][:4] + np.clip(START[:4] - s['command'][:4], -step_limit[:4],
+                                                                step_limit[:4]), F.LIMITS[:, 0], F.LIMITS[:, 1])
             # Hold just past where the fingers stopped on the item; the student's -10 mm close target at full current
             # tripped the gripper Dynamixel's overload shutdown on a PET bottle (real_arm.GripGuard).
             if stall_close is not None and stall_close.step(elapsed, q, action[6]):

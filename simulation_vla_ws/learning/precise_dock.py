@@ -952,6 +952,13 @@ def main():
         for round_ in range(args.rounds + 1):
             seen, pose = look(result['grip_xy'], .15, f'look{round_ + 1}', previous=result if target is not None else None)
             if 'error' in seen:
+                # Combo 2026-12-10 16:04: at the verify pose a lying PET lay right behind the near finger, YOLO found
+                # nothing at all and the dock stopped. With nothing else in view there is no other item to mistake
+                # for it, so dock from the first look (the verify move ended within a few mm of its goal).
+                if target is not None and args.detector and seen.get('scene') == []:
+                    print('재관찰에서 YOLO가 아무것도 못 찾았습니다 (그리퍼 손가락에 가렸을 수 있음). '
+                          '다른 물품도 안 보여 첫 관찰 결과로 들어갑니다.', flush=True)
+                    break
                 if target is not None:
                     print(describe_scene(seen['scene'], None, pose), flush=True)
                     raise RuntimeError(f"{seen['error']} 기록: {args.log}")

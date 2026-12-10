@@ -290,3 +290,44 @@ PYTHONPATH=~/waffle_mpx/.detect-deps ~/IsaacLab-course/.venv/bin/python learning
 ```
 
 시험(2026-12-09): 시드 3 한 회차 → 31장, 마스크 정렬 확인, 3 epoch 학습과 ONNX 내보내기(40 MB) 확인. 오프라인 시험: `python3 -m unittest learning/test_detect_dataset.py`.
+
+### 실물 데이터 (박스 그리기 없이)
+`tools/capture_detect.py`로 물품을 놓고 지정한 뒤(`--items can=crushed_lying pet=upright`, 종류마다 하나씩) 로봇을 조금씩 움직이면 화면이 바뀌고 팔이 멈춰 있을 때마다 손목 컬러·정렬 뎁스·카메라 자세(관절 FK)·odom·Pi 프레임을 저장합니다. `learning/label_real.py`가 뎁스 바닥 덩어리 → SAM(박스 프롬프트) 마스크 → 색으로 종류 배정 → 지정한 상태·자세로 라벨을 만들고, 의심스러운 프레임(개수 불일치, 조각, 가장자리의 큰 덩어리, 색·크기 불일치, 마스크 불량)은 `review/bad`로 뺍니다. `sheet_ok_*.jpg`를 보고 틀린 프레임은 `images/<이름>.jpg`를 지우세요.
+
+- **Pi 카메라**: Pi에서 `tools/pi_camera_node.py`를 켜 두면 같은 순간의 Pi 프레임도 저장합니다. Pi에는 뎁스가 없어서, 손목 뎁스로 찾은 물품을 URDF의 Pi 장착값과 Pi 내부값으로 Pi 영상에 투영해 박스를 만들고 SAM으로 마스크를 땁니다(손목 프레임이 모든 물품을 찾은 경우만). Pi에서 물품끼리 가리거나(`pi-overlap`) 그리퍼가 앞을 가리면(`pi-arm`) 그 Pi 프레임은 뺍니다. 시험: 카메라 점검 기록(캔 30 cm)에서 투영 박스·마스크가 캔과 맞음. 시뮬 교사도 `--v11-sensors --seg-labels`면 Pi 프레임 마스크(`seg_pi`)를 저장하고, `detect_dataset.py`가 손목·Pi 프레임을 한 데이터셋에 넣습니다(`--no-pi`로 뺌).
+- **배경 세션**: `--items none`이면 물품이 없는 장면을 찍습니다(상자·케이블·신발·손은 그대로). 손목·Pi 어디에도 물품이 없어야 하고, 물품 색 덩어리가 보이면 그 프레임은 빠집니다. 오탐을 줄이는 빈 라벨 이미지가 됩니다.
+- **판정 기준(2026-12-09 실물 18세션)**: 크기는 바닥에서 15 mm 위 점으로 잽니다(0.5-0.7 m에서는 뎁스가 바닥으로 번져 누운 캔이 1.5배로 잡힘). 종류는 색으로 정하고, 갈색 비율 0.7 이상·빨강 없음은 골판지 상자로 빼고, 남은 덩어리가 물품 색(0.8 이상)이고 20 cm 이하이면 라벨이 빠진 물품이 있다고 보고 프레임을 뺍니다. 찌그러진 캔처럼 옆으로 퍼진 물품은 낮고(9 cm 이하) 짧고 물품 색이 확실하면 폭 15 cm까지 받습니다. Pi는 박스를 30 % 넓혀 SAM을 다시 돌려, 마스크가 박스 끝에 닿은 쪽으로 20 % 넘게 이어지면(`pi-clip`) 투영 박스가 물품을 자른 것으로 보고 뺍니다.
+- **잘 찍는 법**: 물품끼리, 상자에서 10 cm 이상 띄우고 손목 화면 가운데에서 약간 위에 둡니다. 서 있는 페트병은 35-45 cm 앞에 두어야 뚜껑이 화면 위쪽에 잘리지 않습니다. 로봇을 손으로 밀어도 되지만(odom이 안 바뀌어 멈춤 검사는 팔 관절만 봄) 손을 떼고 1초 기다립니다.
+- 같은 종류 두 개(멀쩡한 캔 + 찌그러진 캔)는 색으로 구분할 수 없으니 세션을 나눕니다.
+- **Pi만으로 라벨(`learning/label_real_pi.py`)**: 손목 화면에서 못 찾는 물품(멀리, 상자 옆)도 Pi 프레임은 라벨을 붙입니다. 순서는 다음과 같습니다.
+  1. 지금 탐지기가 물체 후보를 냅니다(점수 0.15 이상, 클래스는 안 씀).
+  2. 후보 개수가 세션 물품 수와 같아야 합니다. 많으면 좌우 가장자리에 걸린 것부터 뺍니다(물품 아닌 금색 신발이 찌그러진 팩으로 잡혔습니다). 이런 프레임은 그 물체를 라벨 없이 둔 배경 예시가 됩니다.
+  3. Pi 높이로 세움/누움을 보고 세션 물품을 배정합니다.
+  4. SAM 마스크가 탐지기 마스크와 IoU 0.6 이상 맞아야 합니다.
+
+  사람이 시트를 보고 뺀 프레임은 `<세션>/rejected.txt`에 적어 두면 다시 라벨링하지 않습니다. 시험(2026-12-10, 끝면 누운 팩 4세션 78장): `label_real.py`는 4장(물품이 손목 화면 위쪽 끝, 상자 옆), `label_real_pi.py`는 72장을 라벨링했습니다(손에 들린 캔 1장은 사람이 뺐습니다). 시트로 확인한 결과 라벨은 다 맞았습니다.
+- 지정하지 않은 물건(줄자, 상자, 신발)은 화면 밖에 둡니다. 가장자리에 크게 걸리면 그 프레임은 빠집니다.
+- 시험(기존 도킹 기록 85장): 37장 통과, 통과 라벨 눈으로 확인. 투명 페트는 뎁스 구멍 때문에 박스가 짧게 잡히는 경우가 있어 시트 확인이 필요합니다.
+
+```bash
+python3 tools/capture_detect.py --items can=crushed_lying pack=upright      # Pi, ROS 2 도메인 51 설정 후 PC에서
+PYTHONPATH=~/waffle_mpx/.detect-deps ~/IsaacLab-course/.venv/bin/python learning/label_real.py /data/detect/real/raw/*
+~/IsaacLab-course/.venv/bin/python learning/detect_dataset.py /data/detect/sim/run-v1-* --every 15 \
+  --real /data/detect/real/labeled/*/ --real-val .2 --real-repeat 4 --out /data/detect/datasets/v1
+```
+
+실물 폴더마다 기록 순서의 마지막 20 %(손목·Pi를 같은 순간끼리)가 val로 가고 `val_real.txt`·`data_real.yaml`에도 적혀서, `train_detector.py`가 학습 뒤 실물 val 점수를 클래스별로 따로 냅니다. 실물 학습 프레임은 `--real-repeat`번 넣습니다.
+
+v1 (2026-12-09): 실물 18세션에서 손목 332·Pi 225 라벨과 배경 48장. 시뮬은 `/data/detect/sim/run_v1.sh`(시드 1000-1149, `--approach .3 .8 --pairs .4 --damage .5 --real-look --camera-look`, 25시드씩)로 녹화하고, `/data/detect/run_v1_after.sh`가 데이터셋 → 학습(50 epoch) → 실물 val → ONNX를 이어서 돌립니다. 시험: 시뮬 14회 + 실물로 1 epoch만 돌려도 실물 val box mAP50 0.71.
+
+v1 결과(2026-12-10)
+- 데이터셋: 시뮬 414회차에서 train 7527장, val 1162장(실물 포함).
+- 학습이 47/50 epoch에서 SIGINT로 멈췄습니다. `best.pt`는 37 epoch입니다(시뮬+실물 val box mAP50 0.95).
+- 실물 val 96장: box mAP50 0.986, mAP50-95 0.932, mask mAP50 0.992. 클래스별 box mAP50은 `can_lying` 0.93, `pet_lying` 0.93이고 나머지는 1.00입니다. 다만 실물 val은 같은 세션의 마지막 20 %라서, 같은 물품과 같은 자리입니다. 실제보다 좋게 나온 값으로 봐야 합니다.
+- ONNX는 `best.onnx`(42 MB)입니다.
+- 마저 학습하려면 GPU가 빌 때 `train_detector.py .../v1/data.yaml --name v1 --resume`을 돌리면 됩니다.
+
+12-07 순찰 기록(손목 116장)에서 확인한 것
+- 물품 종류는 모두 맞았습니다.
+- 멀리 있는 빨간 캔은 멀쩡해도 '찌그러짐'으로 보는 경우가 많았습니다. 같은 물체에 찌그러짐·멀쩡함 두 상자가 같이 나오는 일도 있어서, 마스크가 60 % 이상 겹치면 점수가 높은 하나만 남깁니다.
+- 그래서 순찰에서는 찌그러짐 여부를 참고로만 쓰고, 수거함은 종류로 정합니다.

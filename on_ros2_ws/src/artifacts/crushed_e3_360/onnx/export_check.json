@@ -1,0 +1,119 @@
+{
+ "src_npz": "artifacts/crushed_e3_360/frozen_ridge_m3.npz",
+ "src_npz_sha256": "c20fa6d092af1280487c3532501c0eef4dd18107fdeba937eaa970645b469ddd",
+ "opset": 17,
+ "check_rows_from": "artifacts/crushed_e3_360/new_features.npz",
+ "formula": "scores = x @ W + b, W = coef/std, b = intercept - (mean/std)@coef (float32)",
+ "feature_extractor": "HuggingFaceTB/SmolVLM2-500M-Video-Instruct rev 4cde9d20 vision_model (960차원, 이 파일 밖)",
+ "models": {
+  "rev": {
+   "file": "artifacts/crushed_e3_360/onnx/m3_rev.onnx",
+   "sha256": "b903ee0051c36802dc4253c558d02a7a6abe69e55fcd647462fe30fcb385e091",
+   "bytes": 38845,
+   "classes": {
+    "item": [
+     "chocoemong190_choco",
+     "chocoemong190_matcha",
+     "coke250",
+     "pokeball_soda220_label",
+     "pokeball_soda220_nolabel"
+    ],
+    "pose": [
+     "lying",
+     "standing"
+    ],
+    "type": [
+     "can",
+     "pet",
+     "pack"
+    ]
+   }
+  },
+  "auto": {
+   "file": "artifacts/crushed_e3_360/onnx/m3_auto.onnx",
+   "sha256": "9dbcc4d28e66837dcd9bd4135f3a9d20745a02349a1def20d36447ca59fa5a88",
+   "bytes": 38846,
+   "classes": {
+    "item": [
+     "chocoemong190_choco",
+     "chocoemong190_matcha",
+     "coke250",
+     "pokeball_soda220_label",
+     "pokeball_soda220_nolabel"
+    ],
+    "pose": [
+     "lying",
+     "standing"
+    ],
+    "type": [
+     "can",
+     "pet",
+     "pack"
+    ]
+   }
+  }
+ },
+ "check": {
+  "rev_main_item": {
+   "rows": 968,
+   "argmax_same": 968,
+   "max_abs_diff": 2.137403779522984e-06
+  },
+  "rev_main_pose": {
+   "rows": 968,
+   "argmax_same": 968,
+   "max_abs_diff": 1.1705934355954462e-05
+  },
+  "rev_main_type": {
+   "rows": 968,
+   "argmax_same": 968,
+   "max_abs_diff": 2.047664479087885e-06
+  },
+  "rev_box_only_item": {
+   "rows": 968,
+   "argmax_same": 968,
+   "max_abs_diff": 2.6469049194677297e-06
+  },
+  "rev_box_only_pose": {
+   "rows": 968,
+   "argmax_same": 968,
+   "max_abs_diff": 8.498152940239478e-06
+  },
+  "rev_box_only_type": {
+   "rows": 968,
+   "argmax_same": 968,
+   "max_abs_diff": 1.7846954498690337e-06
+  },
+  "auto_main_item": {
+   "rows": 968,
+   "argmax_same": 968,
+   "max_abs_diff": 9.553140331908239e-06
+  },
+  "auto_main_pose": {
+   "rows": 968,
+   "argmax_same": 968,
+   "max_abs_diff": 8.873553174026938e-06
+  },
+  "auto_main_type": {
+   "rows": 968,
+   "argmax_same": 968,
+   "max_abs_diff": 5.737586327492217e-06
+  },
+  "auto_box_only_item": {
+   "rows": 968,
+   "argmax_same": 968,
+   "max_abs_diff": 9.030737071924477e-06
+  },
+  "auto_box_only_pose": {
+   "rows": 968,
+   "argmax_same": 968,
+   "max_abs_diff": 9.586502825120746e-06
+  },
+  "auto_box_only_type": {
+   "rows": 968,
+   "argmax_same": 968,
+   "max_abs_diff": 5.467217757959553e-06
+  }
+ },
+ "all_argmax_same": true
+}

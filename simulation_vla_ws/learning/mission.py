@@ -691,11 +691,17 @@ def docked_record(dock_dir):
     return None
 
 
-def run_precise_dock(args, log_dir, expect):
-    cmd = [sys.executable, str(HERE/'precise_dock.py'), '--item', 'auto', '--arm', '--execute', '--yes',
+def run_precise_dock(args, log_dir, expect, item=None):
+    """item: what the patrol's detector saw there (with --detector precise_dock then takes the YOLO detection of that
+    item nearest the expected spot; None = whatever it is)."""
+    cmd = [sys.executable, str(HERE/'precise_dock.py'), '--item', item or 'auto', '--arm', '--execute', '--yes',
            '--expect-distance', f'{expect:.3f}', '--log', str(log_dir)]
     if args.student in ('v9', 'v11'):
         cmd += ['--stop-short', f'{V9_SHORT:.2f}']
+    if getattr(args, 'detector', False):
+        # YOLO-seg on the wrist frame names the item and pose and picks its depth points (precise_dock --detector);
+        # the depth size + colour rule took a lying carton for a PET bottle (combo 2026-12-10 15:05).
+        cmd += ['--detector', str(args.detector_weights)]
     if getattr(args, 'guard_map', None):
         cmd += ['--guard-map', args.guard_map, '--guard-wait', f'{args.guard_wait:.0f}']
     print('  [code] 정밀 접근: ' + ' '.join(cmd[2:]), flush=True)
@@ -732,7 +738,7 @@ def grasp_zone(args, robot, arena, zone, zone_dir, events):
                     refuse=lambda seen: G.pick_refusal(arena, zone, seen, bins=args.bins_drawing))
 
 
-def grasp_at(args, robot, arena, centre_map, relook_map, name, item_dir, events, refuse):
+def grasp_at(args, robot, arena, centre_map, relook_map, name, item_dir, events, refuse, item=None):
     """Dock on the item expected at centre_map (map frame), grasp with the VLA, check the grip; after a failed dock
     Nav2 goes back to relook_map once. refuse(xy drawing) -> reason not to grasp, or None.
     Returns the dock record of a held item, or None."""
@@ -742,7 +748,7 @@ def grasp_at(args, robot, arena, centre_map, relook_map, name, item_dir, events,
         ahead = float(rel @ G.unit(pose[2]))
         expect = float(np.clip(ahead, .30, .55))
         dock_dir = item_dir/f'dock-{attempt}'
-        code = run_precise_dock(args, dock_dir, expect)
+        code = run_precise_dock(args, dock_dir, expect, item)
         record = docked_record(dock_dir)
         mission_log(events, step='dock', zone=name, attempt=attempt, code=code,
                     item=record and record['item'], instruction=record and record['instruction'])
@@ -1222,7 +1228,8 @@ def collect_item(args, robot, arena, m, plan, t, known, bins, log):
         t['state'] = 'failed' if t['attempts'] >= P.MAX_ATTEMPTS else 'pending'
         return
     record = grasp_at(args, robot, arena, t['centre'], pose, f"item{t['id']}", item_dir, log,
-                      refuse=lambda seen: P.bin_refusal(arena, args.bins_drawing, seen))
+                      refuse=lambda seen: P.bin_refusal(arena, args.bins_drawing, seen),
+                      item=t.get('item') if getattr(args, 'detector', False) else None)
     if record is None:
         t['state'] = 'failed' if t['attempts'] >= P.MAX_ATTEMPTS else 'pending'
         robot.move_arm(F.STOW, 3., '접힌 자세')
@@ -1406,7 +1413,7 @@ def main():
     r.add_argument('--no-lidar-guard', dest='lidar_guard', action='store_false',
                    help='odometry drives without the lidar corridor check')
     pa = sub.add_parser('patrol', help='look round at a few stops over the map, collect every item found into its bin')
-    pa.add_argument('--student', choices=['v8', 'v9', 'v11'], default='v9')
+    pa.add_argument('--student', choices=['v8', 'v9', 'v11'], default='v11')
     pa.add_argument('--checkpoint', type=Path)
     pa.add_argument('--survey', action='store_true', help='find the bins by their tags first (default: drawing positions)')
     pa.add_argument('--map', type=Path, default=None, help='map Nav2 runs on (default: the bins map)')

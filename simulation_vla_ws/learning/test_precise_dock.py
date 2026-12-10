@@ -109,6 +109,22 @@ class PreciseDockTests(unittest.TestCase):
         second = self.targeted_scene(target, [(neighbour, red)], previous=first)
         self.assertIn('옆 물품', second['error'])
 
+    def test_tracking_keeps_the_pose_depth_and_the_first_look_agree_on(self):
+        # Combo 2026-12-10 16:33: the lying carton read 'pack_upright' at the verify look, depth still said lying.
+        def cand(yolo_pose, depth_pose, x=.40):
+            ident = dict(item='paper_pack', pose=yolo_pose, p=.89, scores={}, size={}, colour={}, fractions={},
+                         sure=yolo_pose == depth_pose, partial=False, instruction='', yolo=f'pack_{yolo_pose}',
+                         depth_pose=depth_pose)
+            return dict(est=dict(pose=depth_pose), identity=ident, centre=np.array([x, 0.]))
+        old = cand('lying', 'lying')
+        previous = dict(selected=old, scene=[old])
+        target = Target('paper_pack', 'lying', None)
+        selected, error = D.select_target([cand('upright', 'lying', .41)], target, previous)
+        self.assertIsNone(error)
+        self.assertEqual(selected['identity']['pose'], 'lying')
+        # Depth disagrees with the first look too: still refused.
+        self.assertIsNotNone(D.select_target([cand('upright', 'upright', .41)], target, previous)[1])
+
     def test_targeted_docking_rejects_an_object_in_the_approach(self):
         target = Target('can_slim', 'upright', 'red')
         can = ((np.array([.47, .02, 0.]), [0, 0, 1], .026, .133), (200, 20, 20))

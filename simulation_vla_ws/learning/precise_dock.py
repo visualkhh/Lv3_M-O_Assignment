@@ -300,6 +300,15 @@ def select_target(scene, target, previous=None):
                          default=np.inf)
     if other_distance < distance + TRACK_MARGIN or (len(distances) > 1 and distances[1][0] < distance + TRACK_MARGIN):
         return None, '재관찰에서 옆 물품과 대상을 구분할 수 없습니다.'
+    ident, old_ident = selected['identity'], old['identity'] or {}
+    if ident and 'yolo' in ident and ident['pose'] != ident['depth_pose'] and ident['p'] >= .5 \
+            and ident['item'] == old_ident.get('item') and ident['depth_pose'] == old['est']['pose'] == old_ident.get('pose'):
+        # Combo 2026-12-10 16:33: from the verify pose a lying carton seen along its axis read 'pack_upright' 0.89
+        # while its depth shape (37 mm high) and the first look both said lying. Same item at the tracked spot:
+        # keep the pose that depth and the first look agree on.
+        selected['identity'] = dict(ident, pose=old_ident['pose'], sure=True,
+                                    instruction=I.instruction(ident['item'], old_ident['pose']),
+                                    yolo=f"{ident['yolo']} (자세는 깊이·첫 관찰)")
     if not matches(selected) or not selected['identity']['sure'] or selected['est']['pose'] != old['est']['pose']:
         return None, '재관찰에서 지정했던 물품의 종류·자세를 확인하지 못했습니다.'
     return selected, None

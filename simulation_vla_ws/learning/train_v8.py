@@ -156,7 +156,7 @@ class V8Policy:
 
 
 def load_policy(path, device):
-    """v10, v9, v8 or v1-v3 chunk checkpoint, same predict(image, task, state, elapsed) interface."""
+    """v12, v11, v10, v9, v8 or v1-v3 chunk checkpoint, same predict(image, task, state, elapsed) interface."""
     kind = torch.load(path, map_location='cpu', weights_only=False)['kind']
     if kind == 'project3-v9':
         from train_v9 import V9Policy
@@ -167,6 +167,9 @@ def load_policy(path, device):
     if kind == 'project3-v11':        # predict(..., depth=, pi=): needs the aligned depth and the Pi frame too
         from train_v11 import V11Policy
         return V11Policy(path, device)
+    if kind == 'project3-v12':        # as v11, plus the pose input (from the instruction or predict(..., pose=))
+        from train_v12 import V12Policy
+        return V12Policy(path, device)
     return V8Policy(path, device) if kind == KIND else ChunkPolicy(path, device)
 
 

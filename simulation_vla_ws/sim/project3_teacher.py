@@ -168,6 +168,33 @@ parser.add_argument('--real-look', action='store_true',
                          'colour cast as measured, measured item colours, linear tone curve, carpet relief patch, '
                          'floor friction and item rolling damping (provisional ranges)')
 parser.add_argument('--no-relief', action='store_true', help='--real-look without the carpet relief patch')
+# ---- v12 (2026-12-10, user "응, 넘겨"; docs/versions/v12-plan.md items 3, 4 and the 12-10 real failures)
+parser.add_argument('--approach-lying', type=float, nargs=2, metavar=('MIN_M', 'MAX_M'),
+                    help='v12: lying items start this far behind the docking pose (default: --approach). The real hand-over '
+                         'of lying items is 5 cm short (next.md 4: lying PET turned the wrong way from 20 cm, worked from 5)')
+parser.add_argument('--approach-noise-lying', type=float, nargs=2, metavar=('LATERAL_M', 'DEG'),
+                    help='v12: --approach-noise for lying items (default: --approach-noise). PROVISIONAL: precise_dock leaves '
+                         'the base close to the docking line, a 3-8 cm start cannot make up a 6 cm offset')
+parser.add_argument('--max-start-turn', type=float, default=0., metavar='DEG',
+                    help='v12: keep only starts from which the teacher drive turns at most DEG (approach_v10.predicted_turn); '
+                         'heading draws beyond --approach-max-deg are drawn again instead of clipped. The real student may '
+                         'turn 20 deg (ros_student --max-turn); v11 starts went to 45 deg (12-10 real failure 3). 0: off')
+parser.add_argument('--fence', type=float, nargs=2, metavar=('EXTRA_M', 'DEG'),
+                    help='v12 student tests: real_arm.BaseFence as on the real robot (mission.py): forward at most the '
+                         'start distance behind the docking pose + EXTRA_M, turn at most DEG either way (real: 0.10 20)')
+parser.add_argument('--student-base-code', action='store_true',
+                    help='v12 student tests: the rest of the code around the real student (approach_v10.StudentBaseCode, '
+                         'ros_student): minimum turn 0.03 rad/s, and no BaseDeadband boost while the arm goes down or at '
+                         'the fence (12-10 real failure 2: the sim pushed a creeping student in while it lowered the arm)')
+parser.add_argument('--upright-pack-heading', type=float, default=0., metavar='DEG',
+                    help='v12: dock to an upright carton U(-DEG, DEG) off its faces, all four quarter turns (real '
+                         'precise_dock misreads the near-square carton yaw by up to 45 deg; 12-10 real failure 3). The '
+                         'base drives to face the grasp point as before. 0: along its faces (v11)')
+parser.add_argument('--short-stop-dart', type=float, nargs=3, metavar=('P', 'MIN_M', 'MAX_M'),
+                    help='v12 teacher, upright items: in P of the trials the base stops U(MIN, MAX) m short of the grasp '
+                         'reach for U(0.6, 1.5) s, then drives in at >= 12 mm/s (the real base does not move below '
+                         '10 mm/s) and only then lowers the arm. The recorded action stays the teacher command (drive '
+                         'in, arm up): "far: do not go down, drive in first" (12-10 real failure 2)')
 parser.add_argument('--randomize', action='store_true',
                     help='Domain randomisation per trial: lighting, floor/wall/item colours, D435 mount error, '
                          'item friction and mass, instruction wording (recorded in episode.json)')
@@ -322,11 +349,15 @@ def segment_distance(p, a, b):
     return float(np.linalg.norm(ap - t*ab))
 
 
-def dock(record, plan, others, rng, pose=None):
+def dock(record, plan, others, rng, pose=None, seed=None):
     """Base pose so the arm points at the grasp point, avoiding walls and the other items."""
     grip_xy, _ = grasp_point(record, plan, *pose) if pose else grasp_point(record, plan)
     best = []
-    for heading in F.headings(record['item'], record['pose'], record['yaw_deg']):
+    headings = F.headings(record['item'], record['pose'], record['yaw_deg'])
+    if args.upright_pack_heading and seed is not None and record['item'] == 'paper_pack' and record['pose'] == 'upright':
+        offset = math.radians(args.upright_pack_heading)*float(np.random.default_rng([seed, 4545]).uniform(-1., 1.))
+        headings = A10.upright_pack_headings(math.radians(record['yaw_deg']), offset)
+    for heading in headings:
         if args.upright_heading_offset and record['item'] == 'paper_pack' and record['pose'] == 'upright':
             heading += math.radians(args.upright_heading_offset)
         u = np.array([math.cos(heading), math.sin(heading)])
@@ -366,7 +397,7 @@ def make_pair(seed, records):
         return None
     a, b = (str(n) for n in r.choice(names, 2, replace=False))
     A = records[a]
-    candidates = dock(A, F.plan(a, A['pose'], A['roll_deg']), [], r)
+    candidates = dock(A, F.plan(a, A['pose'], A['roll_deg']), [], r, seed=seed)
     if not candidates:
         return None
     heading = float(candidates[int(r.integers(len(candidates)))][1])
@@ -1005,7 +1036,7 @@ def run():
             result = dict(seed=seed, item=target, pose=record['pose'], roll_deg=record['roll_deg'],
                           yaw_deg=record['yaw_deg'], space=record['space'], settled_pose=pose, settled_roll_deg=roll,
                           settle_m=float(settle))
-            candidates = [] if args.paired_targets else dock(actual, plan, others, rng, settled[target])
+            candidates = [] if args.paired_targets else dock(actual, plan, others, rng, settled[target], seed=seed)
             if in_pair and target == scene_pair['anchor']:
                 # The anchor docks from the side the partner was placed for.
                 want = math.radians(scene_pair['anchor_heading_deg'])
@@ -1030,7 +1061,7 @@ def run():
             # R6 joint limits. The settled items are left where they are.
             for attempt in range(0 if args.paired_targets else 4):
                 if attempt and attempt % len(candidates) == 0:
-                    candidates = dock(actual, plan, others, rng, settled[target])
+                    candidates = dock(actual, plan, others, rng, settled[target], seed=seed)
                 base_xy, heading, clearance = candidates[attempt % len(candidates)]
                 dock_error = place_robot(base_xy, heading, ready)
                 initial = {n: pose_of(prim) for n, prim in items.items()}
@@ -1103,9 +1134,15 @@ def run():
                 # drive-in pose. The teacher (or the student) drives the base the rest of the way.
                 h0 = yaw_of(base_q)
                 u0, n0 = np.array([math.cos(h0), math.sin(h0)]), np.array([-math.sin(h0), math.cos(h0)])
-                sl, sh = args.approach_noise
+                sl, sh = args.approach_noise_lying if pose == 'lying' and args.approach_noise_lying else args.approach_noise
                 max_dh = args.approach_max_deg if args.approach_max_deg is not None else 2.5*sh
+                back_range = args.approach_lying if pose == 'lying' and args.approach_lying else args.approach
                 grip_point = np.array([*grasp_point(actual, plan, *settled[target])[0], plan['grip'][1]])
+                turn_axis = None
+                if args.axis_drive and pose == 'lying':
+                    turn_axis = np.array(grasp_point(actual, plan, *settled[target])[1][:2], float)
+                    turn_axis /= np.linalg.norm(turn_axis)
+                start_turn = None
                 partner = scene_pair['partner'] if in_pair and target == scene_pair['anchor'] else None
                 partner_point = partner_line = None
                 if partner:
@@ -1148,14 +1185,22 @@ def run():
                 # (otherwise the student cannot know which way to turn). Anchor of a pair: the partner too, 40 px
                 # apart from the target in the image.
                 for _ in range(0 if pixel is not None else 40 if args.strict_start else 20):
-                    back_ = float(trial_rng.uniform(*args.approach))
+                    back_ = float(trial_rng.uniform(*back_range))
                     dl_ = float(np.clip(trial_rng.normal(0, sl), -2.5*sl, 2.5*sl))
-                    dh_ = math.radians(float(np.clip(trial_rng.normal(0, sh), -max_dh, max_dh)))
+                    dh_deg = float(trial_rng.normal(0, sh))
+                    if args.max_start_turn and abs(dh_deg) > max_dh:
+                        continue                     # v12: truncated, not clipped (no pile-up at the limit)
+                    dh_ = math.radians(float(np.clip(dh_deg, -max_dh, max_dh)))
                     if args.start_heading_range:
                         dh_ = math.radians(float(trial_rng.uniform(*args.start_heading_range))*float(trial_rng.choice([-1., 1.])))
                     xy_ = base_p[:2] - back_*u0 + dl_*n0
                     if clear_of_obstacles(xy_, h0 + dh_, others) <= 0:
                         continue
+                    if args.max_start_turn:
+                        turn_ = A10.predicted_turn(xy_, h0 + dh_, grip_point[:2], plan['grip'][0], turn_axis, 1/FRAME_RATE)
+                        if abs(turn_) > math.radians(args.max_start_turn):
+                            continue
+                        start_turn = math.degrees(turn_)
                     px, ppx = view(xy_, h0 + dh_)
                     if px is None:
                         continue
@@ -1182,6 +1227,7 @@ def run():
                 grip_xy, axis = grasp_point(actual, plan, *initial[target])
                 to0 = grip_xy - (start_xy + F.JOINT1_X*np.array([math.cos(h0 + dh), math.sin(h0 + dh)]))
                 approach = dict(start=[*map(float, start_xy), h0 + dh], back_m=back, lateral_m=dl, heading_deg=math.degrees(dh),
+                                predicted_turn_deg=start_turn,
                                 start_pixel=pixel, start_reach_m=float(np.linalg.norm(to0)),
                                 start_bearing_deg=math.degrees((math.atan2(to0[1], to0[0]) - h0 - dh + math.pi) % math.tau - math.pi))
                 if in_pair:
@@ -1209,12 +1255,14 @@ def run():
                 if carpet is not None:
                     approach.update(carpet.info())
 
-                def actuate(twist):
+                def actuate(twist, boost=True, limit=None):
                     """Twist the base really executes: delayed, scaled (per-trial actuation error); with --carpet-base
-                    through real_arm.BaseDeadband and the carpet base (breakaway speed, lag)."""
+                    through real_arm.BaseDeadband (not run with boost False) and the carpet base (breakaway speed, lag).
+                    limit: the fence after the deadband (v12 student tests)."""
                     if carpet is not None:
-                        return carpet.step(twist)
-                    act_queue.append(np.asarray(twist, float))
+                        return carpet.step(twist, boost, limit)
+                    twist = np.asarray(limit(twist) if limit is not None else twist, float)
+                    act_queue.append(twist)
                     return act_queue.pop(0)*act_gain
             align = None
             if args.align_noise and anchor is not None:
@@ -1408,12 +1456,25 @@ def run():
                     lo, hi = reach_window(plan)
                     reach_d = reach + (lo + hi)/2 + .002          # the carpet base rolls ~2 mm on after the stop
                     tol_d = max(.002, min(tol_r, (hi - lo)/2 - .003))
-                for i in range(int((16 if args.axis_drive else 12)*FRAME_RATE)):
+                # v12 --short-stop-dart: the executed drive stops short for a moment, the recorded command keeps
+                # driving in (at least V_FLOOR), then the base goes on; the arm only comes down after the drive.
+                short, exe = None, np.zeros(2)
+                if args.short_stop_dart and drive_axis is None:
+                    r_ss = np.random.default_rng([seed, ITEM_ORDER.index(target), 888])
+                    if r_ss.random() < args.short_stop_dart[0]:
+                        short = dict(at_m=float(r_ss.uniform(*args.short_stop_dart[1:])), pause_s=float(r_ss.uniform(.6, 1.5)),
+                                     stage='drive', paused_frames=0)
+                V_FLOOR = .012
+                for i in range((int((16 if args.axis_drive else 12)*FRAME_RATE)) + (round(3*FRAME_RATE) if short else 0)):
                     err, bearing, mis = A10.errors(xy, h, grip_xy, reach_d, drive_axis)
                     goal = A10.drive_goal(xy, h, grip_xy, reach_d, drive_axis)
                     # Close enough (per-trial tolerance): brake and stay; the arm makes up the rest.
                     if not stopping and abs(err) < tol_d and abs(bearing) < tol_b and (mis is None or mis < math.radians(5)):
                         stopping = reachable()
+                    if short is not None and short['stage'] == 'drive' and not stopping and tol_d < err < short['at_m']:
+                        short.update(stage='pause', stopped_err_m=float(err))
+                    if short is not None and short['stage'] != 'drive' and not stopping and goal[0] > 0:
+                        goal[0] = max(goal[0], V_FLOOR)
                     if stopping:
                         goal[:] = 0.
                     cmd = cmd + np.clip(goal - cmd, -accel, accel)
@@ -1422,7 +1483,15 @@ def run():
                         # Stopped: no DART offset. Through BaseDeadband a leftover offset of a few mm/s became
                         # min-speed pushes, the base never stood still and crept 15 mm back (v10 smoke seed 606).
                         noise[:] = 0.
-                    executed = np.clip(actuate(cmd + noise), [-.08, -.5], [.08, .5])
+                    if short is not None and short['stage'] == 'pause':
+                        noise[:] = 0.
+                        exe = exe + np.clip(-exe, -accel, accel)
+                        short['paused_frames'] += 1
+                        if short['paused_frames'] >= short['pause_s']*FRAME_RATE:
+                            short['stage'] = 'resume'
+                    else:
+                        exe = exe + np.clip(cmd - exe, -accel, accel)
+                    executed = np.clip(actuate(exe + noise), [-.08, -.5], [.08, .5])
                     state['twist_cmd'], state['twist'] = tuple(map(float, cmd)), tuple(map(float, executed))
                     h += executed[1]*dt
                     xy = xy + executed[0]*dt*np.array([math.cos(h), math.sin(h)])
@@ -1437,7 +1506,10 @@ def run():
                 to_grip = grip_xy - (base_p[:2] + F.JOINT1_X*np.array(base_r.TransformDir(Gf.Vec3d(1, 0, 0)))[:2])
                 u = to_grip/np.linalg.norm(to_grip)
                 approach.update(seconds=(i+1)*dt, reach_error_m=float(np.linalg.norm(to_grip)) - reach,
-                                bearing_deg=math.degrees(bearing), converged=still >= .3*FRAME_RATE)
+                                bearing_deg=math.degrees(bearing), converged=still >= .3*FRAME_RATE,
+                                turn_deg=math.degrees(A10.wrap(h - approach['start'][2])))
+                if short is not None:
+                    approach['short_stop'] = {k: v for k, v in short.items() if k != 'paused_frames'}
                 try:
                     targets = [(n, joints_for(w, grip_xy, u, base_p, base_r), s_, g) for n, w, s_, g in waypoints]
                 except ValueError as error:
@@ -1488,6 +1560,18 @@ def run():
                 if align is not None or drives:
                     state['twist'] = (0., 0.)   # parked until the student commands the base
                 base_cmd, base_accel = np.zeros(2), np.array([.25, 2.])/FRAME_RATE
+                base_code, boost, fence_limit = None, True, None
+                if drives and (args.fence or args.student_base_code):
+                    def base_pose3():
+                        bp_, bq_ = pose_of(body)
+                        return (float(bp_[0]), float(bp_[1]), yaw_of(bq_))
+                    base_code = A10.StudentBaseCode(
+                        F.LOOK[1], F.GRIP_OPEN,
+                        max_forward=approach.get('back_m', 0.) + args.fence[0] if args.fence else math.inf,
+                        max_turn=math.radians(args.fence[1]) if args.fence else math.inf,
+                        min_turn=.03 if args.student_base_code else 0.)
+                    base_code.start(base_pose3())
+                    fence_limit = base_code.limit_at(base_pose3)
                 for step in range(steps):
                     if step >= steps - round(args.hz):
                         state['phase'] = 'hold'          # the last second is scored like the teacher's hold
@@ -1562,6 +1646,9 @@ def run():
                     if align is not None or drives:
                         # Student drives the pinned base: integrate its twist (|v| <= 0.08 m/s, |w| <= 0.5 rad/s).
                         twist = (float(np.clip(action[0], -.08, .08)), float(np.clip(action[1], -.5, .5)))
+                        if base_code is not None:
+                            twist, boost = base_code.decide(action, base_pose3(), 1/args.hz, step/args.hz)
+                            boost = boost or not args.student_base_code
                         state['twist'] = twist
                         if args.paired_targets and step == 0:
                             pair['initial_twist'] = list(twist)
@@ -1576,7 +1663,7 @@ def run():
                         if drives:
                             # Like the teacher drive: acceleration-limited, then the per-trial actuation error.
                             base_cmd = base_cmd + np.clip(np.array(state['twist']) - base_cmd, -base_accel, base_accel)
-                            ex = np.clip(actuate(base_cmd), [-.08, -.5], [.08, .5])
+                            ex = np.clip(actuate(base_cmd, boost, fence_limit), [-.08, -.5], [.08, .5])
                             bp, bq = pose_of(body); hh = yaw_of(bq) + ex[1]/FRAME_RATE
                             set_base(bp[:2] + ex[0]/FRAME_RATE*np.array([math.cos(hh), math.sin(hh)]), hh)
                         elif align is not None:
@@ -1584,6 +1671,8 @@ def run():
                             set_base(bp[:2] + state['twist'][0]/FRAME_RATE*np.array([math.cos(hh), math.sin(hh)]), hh)
                         advance(1/FRAME_RATE, None)
                         record_frame()
+                if base_code is not None:
+                    approach['base_code'] = base_code.info()
                 targets = []
             dart = np.zeros(4)
             dart_scale = {'ready': 1., 'pre': 1., 'approach': args.dart_approach}

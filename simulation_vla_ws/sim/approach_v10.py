@@ -13,6 +13,13 @@ drive_goal   the teacher's twist. Upright items: face the grasp point, drive to 
              place first. (A polar pose controller swung past the item from close lateral starts.)
 place_near   two-item scenes: put a second item 5-20 cm from the first, beside, behind or in front of it as seen
              from the first item's docking heading.
+
+v12 (2026-12-10, docs/versions/v12-plan.md items 3 and 4, real failures 2 and 3 of 12-10):
+StudentBaseCode    the code around a driving student on the real robot (learning/ros_student.py with mission.py's
+                   settings): minimum turn, BaseFence, no BaseDeadband boost while the arm goes down or at the fence.
+predicted_turn     how far the teacher drive turns from a start (starts beyond the real 20 deg turn limit are dropped).
+upright_pack_headings  docking headings of an upright carton drawn apart from its faces (real docking misreads the
+                   near-square carton's yaw).
 """
 import math
 import sys
@@ -22,7 +29,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'learning'))
 import floor_grasp as F                # noqa: E402
-from real_arm import BaseDeadband      # noqa: E402
+from real_arm import BaseDeadband, BaseFence      # noqa: E402
 
 V_MAX, W_MAX = .08, .5                 # base twist limits used by the teacher and the student tests
 ACCEL = np.array([.25, 2.])            # m/s^2, rad/s^2 (teacher command ramp)
@@ -70,10 +77,14 @@ class CarpetBase:
                     breakaway=self.stick.tolist(), lag_s=self.tau, deadband_code=self.guard is not None,
                     odom_window_s=ODOM_WINDOW)
 
-    def step(self, command):
+    def step(self, command, boost=True, limit=None):
+        """boost False: the deadband code is not run this frame (ros_student: arm going down, base at its fence);
+        limit: the fence applied after the deadband, sent = limit(sent) (ros_student applies BaseFence again)."""
         command = np.clip(np.asarray(command, float), [-V_MAX, -W_MAX], [V_MAX, W_MAX])
         # The code on the real robot sees the odometry twist (a rolling mean, late) and the student's command.
-        self.sent = self.guard.step(command, self.odom, self.dt)[0] if self.guard is not None else command
+        self.sent = self.guard.step(command, self.odom, self.dt)[0] if self.guard is not None and boost else command
+        if limit is not None:
+            self.sent = np.asarray(limit(self.sent), float)
         self.queue.append(self.sent*self.gain)
         target = self.queue.pop(0)
         # Static friction: a base at rest does not start below its breakaway speed.
@@ -83,6 +94,93 @@ class CarpetBase:
         self.history.append(self.v.copy()); self.history.pop(0)
         self.odom = np.mean(self.history, 0)
         return self.v.copy()
+
+
+class StudentBaseCode:
+    """The code around a driving student on the real robot, for the sim student tests (learning/ros_student.py and
+    the settings mission.py passes it, 2026-12-10). Per decision, decide(action, pose, dt) -> (twist, boost):
+
+      twist   the student's (v, w) clipped to V_MAX / W_MAX;
+              minimum turn (ros_student --min-turn .03 --turn-ask .0015 --turn-window 8): base settled (|v| < 6 mm/s),
+              arm not going down, gripper open, and the mean turn asked over the last 8 decisions beyond 0.0015 rad/s
+              -> at least 0.03 rad/s that way;
+              real_arm.BaseFence (mission: forward at most hand-over distance + 0.10 m, turn at most 20 deg either way).
+      boost   False while the arm goes down (joint2 more than 0.12 rad past its start, or the gripper closing) or the
+              base is at its forward limit: real_arm.BaseDeadband does not lift slow commands then (12-10 real failure
+              2: the sim deadband pushed a creeping student in while it lowered the arm; the real one did not).
+
+    The deadband itself runs per physics frame in CarpetBase.step(command, boost, limit=self.limit_at(pose_fn)).
+    Also counts what the student asked while lowering: descent_forward_m (forward asks while going down, real
+    failure 2: 27 mm; v12 target < 10 mm) and min_turns (decisions lifted by the minimum turn)."""
+
+    def __init__(self, start_joint2, grip_open, max_forward=math.inf, max_turn=math.inf, min_turn=.03, turn_ask=.0015,
+                 turn_window=8):
+        self.start_joint2, self.grip_open = float(start_joint2), float(grip_open)
+        self.fence = BaseFence(max_forward, max_turn) if math.isfinite(max_forward) or math.isfinite(max_turn) else None
+        self.min_turn, self.turn_ask, self.turn_window = min_turn, turn_ask, turn_window
+        self.asks = []
+        self.descent_at = None
+        self.descent_forward_m = 0.
+        self.min_turns = 0
+        self.fence_clipped = [0, 0]
+
+    def descending(self, action):
+        """ros_student.descending: the student has begun the grasp."""
+        return action[3] > self.start_joint2 + .12 or action[6] < self.grip_open - .004
+
+    def start(self, pose):
+        if self.fence is not None:
+            self.fence.start(pose)
+
+    def decide(self, action, pose, dt, elapsed=0.):
+        action = np.asarray(action, float)
+        twist = (float(np.clip(action[0], -V_MAX, V_MAX)), float(np.clip(action[1], -W_MAX, W_MAX)))
+        down = self.descending(action)
+        if down:
+            if self.descent_at is None:
+                self.descent_at = elapsed
+            self.descent_forward_m += max(0., float(action[0]))*dt
+        else:
+            self.descent_at = None
+        self.asks.append(float(action[1])); del self.asks[:-self.turn_window]
+        settled = abs(action[0]) < .006 and not down and action[6] > self.grip_open - .004
+        mean_ask = float(np.mean(self.asks))
+        if self.min_turn > 0 and settled and len(self.asks) == self.turn_window and abs(mean_ask) >= self.turn_ask \
+                and abs(twist[1]) < self.min_turn:
+            twist = (twist[0], math.copysign(self.min_turn, mean_ask))
+            self.min_turns += 1
+        if self.fence is not None:
+            twist = self.fence.limit(twist, pose)
+            self.fence_clipped = [c + int(k) for c, k in zip(self.fence_clipped, self.fence.clipped)]
+        boost = not (down or (self.fence is not None and self.fence.at_limit))
+        return twist, boost
+
+    def limit_at(self, pose_fn):
+        """The fence again after the deadband (pose_fn() -> current (x, y, yaw)), or None without a fence."""
+        if self.fence is None:
+            return None
+        return lambda c: self.fence.limit(c, pose_fn())
+
+    def info(self):
+        out = dict(descent_forward_m=self.descent_forward_m, min_turns=self.min_turns)
+        if self.fence is not None:
+            out.update(fence_forward_m=self.fence.forward, fence_turn_deg=math.degrees(self.fence.turn),
+                       fence_max=[self.fence.max_forward, math.degrees(self.fence.max_turn)],
+                       fence_clipped_decisions=list(self.fence_clipped))
+        return out
+
+
+def upright_pack_headings(yaw, offset):
+    """Docking headings of an upright carton `offset` rad off its faces: all four quarter turns (real precise_dock
+    adds the quarter turns, and its depth yaw of the near-square carton jumped -137..+170 deg between looks, 12-10
+    real failure 3). The teacher's base drives to face the grasp point (the carton centre) from there."""
+    return [yaw + offset + k*math.pi/2 for k in range(4)]
+
+
+def predicted_turn(xy, h, grip_xy, reach, axis=None, dt=1/60):
+    """Turn (rad, signed, total) the teacher drive makes from this start: drive() with a nominal carpet base."""
+    base = CarpetBase(np.random.default_rng(0), dt, gain=0., delay=0., base_delay=None)
+    return float(drive(xy, h, grip_xy, reach, base, axis)['h'] - h)
 
 
 def joint1(xy, h):

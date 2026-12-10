@@ -1,0 +1,142 @@
+{
+ "version": "vla_v0_v1",
+ "created": "2026-12-10 12:49:12",
+ "code_sha256": "2e7a1c50d01cbb016e1fd0cd6de540b2c9d27294ddf9c08bab96780cb01d2ab6",
+ "sha256": {
+  "index": "e782558cc79924478e20650213f352e93751e20310041e349d45565ea9cc1c77",
+  "grip_table": "8a361a05d759b7aca8f713090100d58a2570dbbd4f2a49bdc4daf58770360d47",
+  "teacher": "d4de2aa8a7848d149859a8a0f6bc8f7a55f67c7310597ffc678fd33a6e05c1cb",
+  "teacher2": "e302f7ab0da753ca802348616f52a72efe17b460dceae7631e6d0965ea79e527",
+  "prereg_draft": "d074ad629f27a4e4ab338802ccc455ae2d8d718910f59d3471ff85f476b1c6f1"
+ },
+ "holdout_laps": [
+  "chocoemong190_choco_lying_wide_20261207-161315",
+  "chocoemong190_matcha_lying_narrow_20261207-175219",
+  "coke250_lying_20261207-173430",
+  "pokeball_soda220_label_lying_20261207-164522",
+  "pokeball_soda220_nolabel_standing_20261207-170531"
+ ],
+ "counts": {
+  "chocoemong190_choco|standing": {
+   "train": 236,
+   "val": 27
+  },
+  "chocoemong190_choco|lying_narrow": {
+   "train": 237,
+   "val": 31
+  },
+  "chocoemong190_choco|lying_wide": {
+   "holdout": 317
+  },
+  "pokeball_soda220_label|standing": {
+   "train": 234,
+   "val": 33
+  },
+  "pokeball_soda220_label|lying": {
+   "holdout": 269
+  },
+  "pokeball_soda220_nolabel|lying": {
+   "train": 186,
+   "val": 24
+  },
+  "pokeball_soda220_nolabel|standing": {
+   "holdout": 228
+  },
+  "coke250|standing": {
+   "train": 218,
+   "val": 29
+  },
+  "coke250|lying": {
+   "holdout": 280
+  },
+  "chocoemong190_matcha|standing": {
+   "train": 229,
+   "val": 29
+  },
+  "chocoemong190_matcha|lying_wide": {
+   "train": 192,
+   "val": 28
+  },
+  "chocoemong190_matcha|lying_narrow": {
+   "holdout": 309
+  }
+ },
+ "dpsi_deg": [
+  -15.0,
+  -7.5,
+  0.0,
+  7.5,
+  15.0,
+  22.5,
+  30.0
+ ],
+ "margin_px": 40,
+ "teacher": {
+  "vx_max": 0.06,
+  "wz_max": 0.12,
+  "k_v": 0.6,
+  "v_off": 0.015,
+  "k_w": 1.5,
+  "premeasure_x": 0.42,
+  "grasp_x": 0.3,
+  "stop_tol": 0.005
+ },
+ "grip": {
+  "width_mm": {
+   "coke250|None": 52.5,
+   "pokeball_soda220_label|None": 52.8,
+   "pokeball_soda220_nolabel|None": 52.8,
+   "chocoemong190_choco|standing": 50.0,
+   "chocoemong190_matcha|standing": 50.0,
+   "chocoemong190_choco|lying_wide": 50.0,
+   "chocoemong190_matcha|lying_wide": 50.0,
+   "chocoemong190_choco|lying_narrow": 37.0,
+   "chocoemong190_matcha|lying_narrow": 37.0
+  },
+  "margin_mm": 10.0
+ },
+ "model": {
+  "name": "HuggingFaceTB/SmolVLM2-500M-Video-Instruct",
+  "revision": "4cde9d208e19519c36917aa170fffc7e381aa0ad",
+  "features": "connector tokens 8x8x960 of the full warped 640x360 frame",
+  "primary": "PCA32 per token (fit on train rows) -> 2048 -> ridge",
+  "secondary": "token mean 960 -> ridge",
+  "alphas": [
+   0.1,
+   1.0,
+   10.0,
+   100.0,
+   1000.0,
+   10000.0
+  ],
+  "alpha_by": "val rows (index angle blocks of training laps), per output, MSE"
+ },
+ "metrics": [
+  "wz sign agreement (|teacher wz| >= .01)",
+  "|dvx| |dwz| median p90",
+  "clip-before rate (vx>.06, |wz|>.12)",
+  "grip error mm (A table)",
+  "per item|orientation",
+  "dpsi=0 vs !=0",
+  "is_done: not evaluable (0 positives)"
+ ],
+ "baselines": [
+  "train mean constant",
+  "user box centre bearing (camera ray) -> wz law, vx = train mean"
+ ],
+ "primary": "grid",
+ "secondary": "mean",
+ "dpsi_added": [
+  22.5,
+  30.0
+ ],
+ "dpsi_note": "원래 b가 + 쪽이라 + 쪽으로만 넓힘(비대칭). 근거는 모델 결과가 아니라 라벨 분포(Lv3 F2).",
+ "limits": [
+  "37 mm 그리퍼 값은 학습(choco lying_narrow)에도 있다(초안 Q3 정정).",
+  "holdout coke250 lying·pokeball_soda220_label lying은 학습에 없는 품목×자세 조합(학습 회차는 세움뿐).",
+  "is_done 양성 0(x ≥ .425): 평가 불가.",
+  "원주 거리 .43~.67 m뿐, 장애물·빈 바닥·다른 물품 장면 없음.",
+  "교사가 규칙이라 잘해도 \"규칙 흉내\"까지만 말할 수 있다."
+ ],
+ "wording": "offline teacher imitation only; not a real approach result (V6)"
+}

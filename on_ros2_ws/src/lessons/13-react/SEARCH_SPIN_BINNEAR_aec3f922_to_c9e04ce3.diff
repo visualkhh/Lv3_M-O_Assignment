@@ -1,0 +1,92 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/search_spin_aec3f922.py	2026-12-10 19:27:52.281121698 +0900
++++ demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-10 19:33:30.671552065 +0900
+@@ -2460,7 +2460,7 @@
+             REF[0] = dict(pts=pts, P=P, n_bin=nb, ok=nb >= BIN_REF_MIN and len(pts) >= 100)
+         RUNLOG.append(dict(bin_ref=dict(n_pts=0 if pts is None else len(pts), n_bin=REF[0]['n_bin'], ok=REF[0]['ok'], need=BIN_REF_MIN)))
+         print(f'[수거함] 라이다 기준 scan: 점 {0 if pts is None else len(pts)}개, 수거함 둘레 {REF[0]["n_bin"]}개 '
+-              f'(필요 {BIN_REF_MIN}) → {"재고정 가능" if REF[0]["ok"] else "재고정 불가(운반 안 함)"}', flush=True)
++              f'(필요 {BIN_REF_MIN}) → {"재고정 가능" if REF[0]["ok"] else "모자람 → 정렬점에서 가까이 수거함 맞춤"}', flush=True)
+ 
+     def icp_remote(A, B, init, timeout=6.0):
+         """재고정 정합: 자식 프로세스에서(기다리는 동안 ROS 콜백 계속), 자식이 없으면(--no-lo·시험) 여기서. 실패면 (D, inf, 0)."""
+@@ -2514,6 +2514,37 @@
+         finally:
+             LO['pause'] = False
+ 
++    def bin_near():
++        """12-10 밤 BIN-NEAR-FIT-01: 기준 scan에 수거함 점이 모자랄 때, 정렬점 scan에서 수거함 ㄷ자(안쪽 뒷벽·양옆 벽)를 직접 맞춤.
++        한계는 Q4와 같음(중심 ≤ RELOC_MAX_D, 회전 ≤ RELOC_MAX_TH). 수거함 자리(중심·n·앞 끝)만 고침 — 어긋남이 odom 탓인지 카메라 탓인지
++        모르므로 odom·본 바닥 지도·지나온 길은 안 고침. → ((중심 이동 m, 회전 °), 설명) 또는 (None, 사유)."""
++        lo_quiet()
++        try:
++            pts, P = scan_now()
++            if pts is None:
++                return None, '지금 scan 없음'
++            B = BREF[0]
++            Po = NS.se2_apply_pts(P, pts)
++            t0 = mono()
++            f = NS.bin_fit_near(Po, B['center'], B['n'], max_d=RELOC_MAX_D, max_th=RELOC_MAX_TH)
++            dt = mono() - t0
++            near = [[round(float(q[0]), 3), round(float(q[1]), 3)] for q in Po if math.dist(q, B['center']) < 0.6]
++            RUNLOG.append(dict(bin_near=dict(ok=f['ok'], why=f['why'], before=dict(center=[round(v, 3) for v in B['center']],
++                                                                                   n=[round(v, 3) for v in B['n']]),
++                                             after=dict(center=[round(v, 3) for v in f['center']], n=[round(v, 3) for v in f['n']]),
++                                             shift=f['shift'], rot_deg=f['rot_deg'], n_in=f['n_in'], n_back=f['n_back'],
++                                             n_left=f['n_left'], n_right=f['n_right'], rms=f['rms'], second=f['second'],
++                                             n_roi=f['n_roi'], dt=round(dt, 3), max_d=RELOC_MAX_D,
++                                             max_deg=math.degrees(RELOC_MAX_TH), pts_near=near)))
++            if not f['ok']:
++                return None, f['why']
++            B['center'] = f['center']
++            B['n'] = f['n']
++            B['front'] = (f['center'][0] + f['n'][0] * BIN_HALF_DEPTH, f['center'][1] + f['n'][1] * BIN_HALF_DEPTH)
++            return (f['shift'], f['rot_deg']), f'{f["why"]}, 계산 {dt:.2f} s'
++        finally:
++            LO['pause'] = False
++
+     def seen_save(tag, extra=()):
+         """본 바닥 격자 기록(PNG·npz). 실패해도 동작은 계속."""
+         if SEEN[0] is None or a.no_photo:
+@@ -2558,11 +2589,17 @@
+             save_photo('binputback', 'item', dict(why=why))
+             return code
+ 
+-        # Lv3 Q4: 정렬점 라이다 재고정 기준이 없으면(수거함 둘레 점 부족) 정렬점에서 넣을 수 없으므로 운반하지 않음
++        # Lv3 Q4: 정렬점 라이다 재고정 기준(수거함 본 자리 scan). LO가 꺼졌으면 운반하지 않음(그대로).
++        # 12-10 밤 BIN-NEAR-FIT-01: 기준 scan에 수거함 점이 모자라면(run 190913: 1.59 m에서 빔이 수거함에 안 맞아 0점) 운반하지 않던 것을
++        # → 운반하고 정렬점(수거함 앞 .30~.45 m)에서 라이다로 수거함 ㄷ자를 직접 맞춤(같은 한계 .20 m·10°, 못 맞추면 그 자리에 내려놓음 13).
+         ref = REF[0]
+-        if not LO['on'] or ref is None or not ref['ok']:
+-            why_ref = 'LO 꺼짐' if not LO['on'] else ('기준 scan 없음' if ref is None else f'기준 scan 수거함 둘레 점 {ref["n_bin"]}개 < {BIN_REF_MIN}')
+-            return put_back(f'정렬점 라이다 재고정 불가({why_ref})', 13)
++        if not LO['on']:
++            return put_back('정렬점 라이다 재고정 불가(LO 꺼짐)', 13)
++        near_mode = ref is None or not ref['ok']
++        if near_mode:
++            why_ref = '기준 scan 없음' if ref is None else f'기준 scan 수거함 둘레 점 {ref["n_bin"]}개 < {BIN_REF_MIN}'
++            print(f'[수거함] {why_ref} → 운반하고 정렬점에서 라이다로 수거함 ㄷ자를 직접 맞춤', flush=True)
++            RUNLOG.append(dict(bin_near_mode=why_ref))
+         if PICKED[0] is not None and SEEN[0] is not None:   # Q2 예외: 집은 물품 자리 장애물 지움, 물품이 서 있던 바닥은 빈 칸
+             SEEN[0].clear_disc(PICKED[0], r_item + 0.04, r_item + 0.018)
+         # 1) 운반 자세
+@@ -2641,14 +2678,15 @@
+         # 4) 수거함 정면(LO가 고친 n), 라이다 재고정(Lv3 Q4, C1 카메라 다시 보기 대신 — 운반 자세 카메라는 태그를 못 봄)
+         x, y, yaw = pose()
+         rotate(math.degrees(math.remainder(math.atan2(-B['n'][1], -B['n'][0]) - yaw, 2 * math.pi)))
+-        res_rl, why_rl = bin_reloc()
+-        save_photo('binalign', 'bin', dict(reloc=why_rl))
++        how = '가까이 수거함 맞춤' if near_mode else '라이다 재고정'
++        res_rl, why_rl = bin_near() if near_mode else bin_reloc()
++        save_photo('binalign', 'bin', dict(reloc=why_rl, how=how))
+         if res_rl is None:   # 못 맞추거나 보정이 크면 접근하지 않고 이 자리에 내려놓음(바퀴 0)
+-            return put_back(f'정렬점 라이다 재고정 실패({why_rl})', 13)
++            return put_back(f'정렬점 {how} 실패({why_rl})', 13)
+         center, n = B['center'], B['n']
+         bfr = (center[0] + n[0] * BIN_HALF_DEPTH, center[1] + n[1] * BIN_HALF_DEPTH)
+-        print(f'[수거함] 라이다 재고정({why_rl}) → 수거함 중심 ({center[0]:.3f},{center[1]:.3f})', flush=True)
+-        RUNLOG.append(dict(bin_reloc_used=dict(center=r3(center), front=r3(bfr), n=r3(n))))
++        print(f'[수거함] {how}({why_rl}) → 수거함 중심 ({center[0]:.3f},{center[1]:.3f})', flush=True)
++        RUNLOG.append(dict(bin_reloc_used=dict(center=r3(center), front=r3(bfr), n=r3(n), how=how)))
+         # 5) 앞 끝이 link1 앞 stop_x가 될 때까지 .04 m/s(물품은 턱 위, 입구로 들어감)
+         stop_x = a.bin_front_x if a.bin_front_x is not None else bin_stop_front_x(cx)
+         t0 = mono(); best = (float('inf'), mono())

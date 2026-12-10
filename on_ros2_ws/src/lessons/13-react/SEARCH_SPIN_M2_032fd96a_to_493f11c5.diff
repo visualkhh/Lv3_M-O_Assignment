@@ -1,0 +1,40 @@
+--- /home/pa4/waffle-mpx-lyrical/artifacts/search_spin_b1_20261210/search_spin_032fd96a.py	2026-12-10 00:08:03.619437268 +0900
++++ demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-10 00:12:14.897550822 +0900
+@@ -12,6 +12,19 @@
+ """
+ import argparse, hashlib, json, math, os, signal, sys, time
+ from pathlib import Path
++
++
++def hangup_to_interrupt(signum, frame, report_dir='~/p3_demo_search/reports'):
++    """12-10 Lv3 MISSION-RUN M2(a): ssh 끊김(SIGHUP)·SIGTERM = Ctrl+C와 같은 정지 경로(KeyboardInterrupt → finally stop()).
++    끊긴 터미널에 쓰면 EIO로 정지 경로가 중간에 죽으므로, SIGHUP이면 먼저 stdout·stderr를 파일로 돌린다."""
++    if signum == signal.SIGHUP:
++        try:
++            d = os.path.expanduser(report_dir); os.makedirs(d, exist_ok=True)
++            fd = os.open(os.path.join(d, time.strftime('hangup_%Y%m%dT%H%M%S.log')), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
++            os.dup2(fd, 1); os.dup2(fd, 2); os.close(fd)
++        except OSError:
++            pass
++    raise KeyboardInterrupt
+ from collections import deque
+ RT = os.path.expanduser('~/p3_capture_runtime_v13l')
+ sys.path.insert(0, RT)
+@@ -224,6 +237,8 @@
+     import tf2_ros
+     from rclpy.signals import SignalHandlerOptions
+     signal.signal(signal.SIGINT, signal.default_int_handler)
++    signal.signal(signal.SIGHUP, hangup_to_interrupt)     # 12-10 M2(a): ssh 끊김도 정지 경로로
++    signal.signal(signal.SIGTERM, hangup_to_interrupt)
+     rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+     node = Node('demo_search_spin')
+     buf = tf2_ros.Buffer(cache_time=Duration(seconds=10))
+@@ -1370,7 +1385,7 @@
+     except Abort as e:
+         print('정지:', e); rc = 5 if '회전 안 함' in str(e) else 4; return rc
+     except KeyboardInterrupt:
+-        print('Ctrl+C → 정지'); return 130
++        print('Ctrl+C·연결 끊김·SIGTERM → 정지(바퀴 stop, 팔은 그 자리)'); return 130
+     finally:
+         try:
+             stop()

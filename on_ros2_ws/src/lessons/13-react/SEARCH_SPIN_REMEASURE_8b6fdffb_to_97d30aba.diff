@@ -1,0 +1,31 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/search_spin_8b6fdffb.py	2026-12-10 14:33:40.012514993 +0900
++++ demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-10 14:33:40.021514984 +0900
+@@ -34,6 +34,16 @@
+ import numpy as np  # noqa: E402
+ import orbit_auto_roi as OAR  # noqa: E402
+ from orbit_auto_roi import combine, find_roi  # noqa: E402
++FLOOR_ZMAX = 0.03   # 12-10 14:31 실물(cokeremeasure_2612101431·1352·1358): 패널 가까이서 바닥 후보(z<.10)에 패널 밑단이 섞여
++_fit_floor0 = OAR.fit_floor   # 바닥 비율 .494 < .5 → '바닥 평면을 못 찾음'. 바닥 후보를 모형 높이 .03 아래로만(모자라면 원래대로).
++
++
++def _fit_floor_low(P, rng, *a, **k):
++    P2 = P[P[:, 2] < FLOOR_ZMAX]
++    return _fit_floor0(P2 if len(P2) > 500 else P, rng, *a, **k)
++
++
++OAR.fit_floor = _fit_floor_low   # find_roi가 모듈 전역 fit_floor를 부를 때 이것을 씀(이 프로세스 안에서만)
+ BIN_CUT = [False]          # 12-10 BIN-LOOK 실물: 수거함 찾을 때만 켬(look/with_limits)
+ BIN_CUT_JUMP = 0.06        # 이웃 화소 수평 거리 차가 이보다 크면 덩어리 경계로 끊음(m)
+ try:
+@@ -602,8 +612,9 @@
+             cs = list(f.get('candidates') or [])
+             if avoid is not None:
+                 cs = [c for c in cs if math.dist(c['xy'], avoid[0]) >= avoid[1]]
+-            if allow_grip_zone and near is not None:
+-                cs += [c for c in f.get('rejected', []) if c.get('why') == ['그리퍼 자리'] and math.dist(c['xy'], near) < 0.08]
++            if allow_grip_zone and near is not None:   # 12-10 14:31: 다시 재기(link1 앞 .42 ≈ 차체 중심 .33)는 R_MIN .35 안이라 '거리'로도 빠짐 → 가까워서 빠진 것만 같이 받음
++                cs += [c for c in f.get('rejected', []) if c.get('why') and set(c['why']) <= {'그리퍼 자리', '거리'}
++                       and ('거리' not in c['why'] or c.get('dist', 9) < OAR.R_MIN) and math.dist(c['xy'], near) < 0.08]
+             if near is not None:
+                 cs = [c for c in cs if math.dist(c['xy'], near) < near_r]
+             per.append(cs)

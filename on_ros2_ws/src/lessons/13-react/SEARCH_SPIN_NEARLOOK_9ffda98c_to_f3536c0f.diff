@@ -1,0 +1,101 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/search_spin_9ffda98c.py	2026-12-10 19:53:39.259061139 +0900
++++ demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-10 19:55:24.492214325 +0900
+@@ -518,6 +518,7 @@
+ BIN_REF_MIN = 8               # Lv3 Q4: 수거함 본 자리 기준 scan에 수거함 외곽(+.03) 안 점이 이만큼 없으면 정렬점 재고정 불가 → 운반 안 함
+ RELOC_MAX_D = 0.20            # Lv3 Q4: 정렬점 라이다 재고정 보정이 수거함 중심을 이보다 많이 옮기거나
+ RELOC_MAX_TH = math.radians(10)   # 이보다 많이 돌리면 넣지 않음(13)
++NEAR_LOOK_DEG = 20.0   # 12-10 밤 BIN-NEAR-LOOK-01: 정렬점에서 수거함 정면으로 돌 때 이만큼 덜 돈 자리에서 한 번 더 잼(든 물품 라이다 그림자 비키기)
+ SEEN_SHORTER = 0.10           # 본 바닥 길이 되짚기보다 이만큼 이상 짧을 때만 씀
+ 
+ 
+@@ -2565,17 +2566,40 @@
+         finally:
+             LO['pause'] = False
+ 
+-    def bin_near():
++    def bin_near(turn):
+         """12-10 밤 BIN-NEAR-FIT-01: 기준 scan에 수거함 점이 모자랄 때, 정렬점 scan에서 수거함 ㄷ자(안쪽 뒷벽·양옆 벽)를 직접 맞춤.
+         한계는 Q4와 같음(중심 ≤ RELOC_MAX_D, 회전 ≤ RELOC_MAX_TH). 수거함 자리(중심·n·앞 끝)만 고침 — 어긋남이 odom 탓인지 카메라 탓인지
+-        모르므로 odom·본 바닥 지도·지나온 길은 안 고침. → ((중심 이동 m, 회전 °), 설명) 또는 (None, 사유)."""
++        모르므로 odom·본 바닥 지도·지나온 길은 안 고침. → ((중심 이동 m, 회전 °), 설명) 또는 (None, 사유).
++        12-10 밤 BIN-NEAR-LOOK-01(run 194612: 든 콜라가 라이다 정면을 가려 정면 한 장으로는 뒷벽·왼벽이 안 보임, 사용자 제안
++        "20도를 덜 돌고 맞춘 후에 마저 돌면 되지"): 수거함 정면으로 turn°를 돌 때 NEAR_LOOK_DEG 덜 돈 자리에서 scan A, 마저 돈 정면에서 scan B.
++        A를 B 자리로 점대선 ICP(품질 통과 때만)로 옮겨 합친 점으로 맞춤(콜라 그림자가 두 장에서 다른 곳 → 서로 메움). ICP 실패면 B만.
++        |turn| < NEAR_LOOK_DEG이면 A 자리가 반대쪽이라 그만큼 더 돎. 추가 회전 없음(|turn| ≥ 20)."""
++        B = BREF[0]
++        sgn = 1.0 if turn >= 0 else -1.0
++        first = turn - sgn * NEAR_LOOK_DEG
++        face = lambda: math.atan2(-B['n'][1], -B['n'][0])  # noqa: E731
+         lo_quiet()
+         try:
+-            pts, P = scan_now()
+-            if pts is None:
+-                return None, '지금 scan 없음'
+-            B = BREF[0]
+-            Po = NS.se2_apply_pts(P, pts)
++            rotate(first)
++            ptsA, PA = scan_now()
++            rest = math.degrees(math.remainder(face() - pose()[2], 2 * math.pi))
++            rotate(rest)
++            ptsB, PB = scan_now()
++            if ptsB is None:
++                return None, '정면 scan 없음'
++            view = dict(turn_deg=round(turn, 1), first_deg=round(first, 1), rest_deg=round(rest, 1), n_a=0 if ptsA is None else len(ptsA),
++                        n_b=len(ptsB), merged=False)
++            pts = np.asarray(ptsB, float)
++            if ptsA is not None:
++                D = NS.se2_inv(PB) @ PA
++                T, rms, frac = icp_remote(ptsB, ptsA, NS.se2_xyth(D))
++                ok_i, why_i = NS.icp_ok(T, rms, frac, D, check_odom=False)
++                view.update(icp_ok=ok_i, icp_why=why_i, icp_rms=round(float(rms), 4) if math.isfinite(rms) else None, icp_frac=round(float(frac), 2),
++                            odom_minus_icp_deg=round(math.degrees(NS.se2_xyth(D)[2] - NS.se2_xyth(T)[2]), 2))
++                if ok_i:
++                    pts = np.vstack([pts, NS.se2_apply_pts(T, ptsA)])
++                    view['merged'] = True
++            Po = NS.se2_apply_pts(PB, pts)
+             t0 = mono()
+             f = NS.bin_fit_near(Po, B['center'], B['n'], max_d=RELOC_MAX_D, max_th=RELOC_MAX_TH)
+             dt = mono() - t0
+@@ -2586,13 +2610,14 @@
+                                              shift=f['shift'], rot_deg=f['rot_deg'], n_in=f['n_in'], n_back=f['n_back'],
+                                              n_left=f['n_left'], n_right=f['n_right'], rms=f['rms'], second=f['second'],
+                                              n_roi=f['n_roi'], dt=round(dt, 3), max_d=RELOC_MAX_D,
+-                                             max_deg=math.degrees(RELOC_MAX_TH), pts_near=near)))
++                                             max_deg=math.degrees(RELOC_MAX_TH), views=view, pts_near=near)))
++            two = '두 장 합침' if view['merged'] else '정면 한 장(덜 돈 장 정합 안 됨)'
+             if not f['ok']:
+-                return None, f['why']
++                return None, f'{f["why"]} [{two}]'
+             B['center'] = f['center']
+             B['n'] = f['n']
+             B['front'] = (f['center'][0] + f['n'][0] * BIN_HALF_DEPTH, f['center'][1] + f['n'][1] * BIN_HALF_DEPTH)
+-            return (f['shift'], f['rot_deg']), f'{f["why"]}, 계산 {dt:.2f} s'
++            return (f['shift'], f['rot_deg']), f'{f["why"]}, {two}, 계산 {dt:.2f} s'
+         finally:
+             LO['pause'] = False
+ 
+@@ -2630,7 +2655,7 @@
+         def put_back(why, code):
+             af_end(False, why)   # V2: carry·drop 단계 실패
+             CARRY[0] = None
+-            print(f'[수거함] {why} → 집은 자리에 내려놓고 끝', flush=True)
++            print(f'[수거함] {why} → 지금 자리에 내려놓고 끝', flush=True)   # 12-10 밤: 운반 뒤면 집은 자리가 아님(문구 정정)
+             RUNLOG.append(dict(bin_put_back=why, code=code))
+             arm_to(G['jl'], 2.5, '되돌리기/들기 자세', tol=0.25)
+             arm_to(G['jg'], 2.5, '되돌리기/내려놓기', tol=0.25)
+@@ -2728,9 +2753,13 @@
+         af_begin('drop', goal=lambda: BREF[0]['center'] if BREF[0] else None)
+         # 4) 수거함 정면(LO가 고친 n), 라이다 재고정(Lv3 Q4, C1 카메라 다시 보기 대신 — 운반 자세 카메라는 태그를 못 봄)
+         x, y, yaw = pose()
+-        rotate(math.degrees(math.remainder(math.atan2(-B['n'][1], -B['n'][0]) - yaw, 2 * math.pi)))
++        turn = math.degrees(math.remainder(math.atan2(-B['n'][1], -B['n'][0]) - yaw, 2 * math.pi))
+         how = '가까이 수거함 맞춤' if near_mode else '라이다 재고정'
+-        res_rl, why_rl = bin_near() if near_mode else bin_reloc()
++        if near_mode:          # BIN-NEAR-LOOK-01: 20° 덜 돈 자리 scan + 정면 scan(돌기는 bin_near 안에서)
++            res_rl, why_rl = bin_near(turn)
++        else:
++            rotate(turn)
++            res_rl, why_rl = bin_reloc()
+         save_photo('binalign', 'bin', dict(reloc=why_rl, how=how))
+         if res_rl is None:   # 못 맞추거나 보정이 크면 접근하지 않고 이 자리에 내려놓음(바퀴 0)
+             return put_back(f'정렬점 {how} 실패({why_rl})', 13)

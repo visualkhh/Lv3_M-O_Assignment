@@ -1,0 +1,21 @@
+--- make_demo_launch.py.1af8c30e
++++ make_demo_launch.py.89822576
+@@ -49,12 +49,15 @@
+ for a, b in ((r"sys.path.insert(0, str(Path(__file__).resolve().parent))", f'sys.path.insert(0, "{R}")'),
+              (r"'enforce_command_limits': 'true',", "'enforce_command_limits': 'false',  # DEMO PICK"),
+              ("os.path.join(\n            get_package_share_directory('p3_capture_bringup'), 'launch', 'capture_robot.launch.py')",
+-              f"'{D}/demo_bringup/capture_robot.launch.py'")):
++              f"'{D}/demo_bringup/capture_robot.launch.py'"),
++             # 12-10 16시 사용자: Pi 카메라는 안 씀 → 중계 노드를 띄우지 않음(Pi CPU 약 30 % — run 160756 Pi 포화)
++             ("        script('pi_cam_relay.py', ['width:=', C('cam_width')]),\n",
++              "        # script('pi_cam_relay.py', ['width:=', C('cam_width')]),  # DEMO PICK 12-10: Pi 카메라 안 씀(사용자)\n")):
+     if a in la:
+         la = la.replace(a, b); n += 1
+ la, k = re.subn(r'^SCRIPT_DIR = .*$', f'SCRIPT_DIR = "{R}"', la, flags=re.M)
+-if n != 3 or k != 1:
+-    raise SystemExit(f'pi_capture.launch.py 모양이 예상과 다름(치환 {n}/3, SCRIPT_DIR {k}/1) → 만들지 않음')
++if n != 4 or k != 1:
++    raise SystemExit(f'pi_capture.launch.py 모양이 예상과 다름(치환 {n}/4, SCRIPT_DIR {k}/1) → 만들지 않음')
+ (D / 'pi_pick_demo.launch.py').write_text(la)
+ compile(la, 'pi_pick_demo.launch.py', 'exec'); compile(cu, 'capture_urdf.py', 'exec')
+ (D / 'start_pick_demo.sh').write_text(f'''#!/usr/bin/env bash

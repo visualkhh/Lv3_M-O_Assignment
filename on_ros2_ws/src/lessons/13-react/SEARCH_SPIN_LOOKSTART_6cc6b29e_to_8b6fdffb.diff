@@ -1,0 +1,46 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/search_spin_6cc6b29e.py	2026-12-10 14:14:22.949359539 +0900
++++ pi/search_spin.py	2026-12-10 14:14:22.958359537 +0900
+@@ -626,13 +626,17 @@
+         """12-10 BIN-LOOK-V1(Lv3 V2): 정면 자세에서만 j4를 −.20 들어(수거함 보기 자세) 수거함을 찾고, 찾았든 못 찾았든 정면으로 돌아옴.
+         -> (bres 또는 None, 거부 코드 또는 None). 정면이 아니면 팔을 안 움직이고 (None, 2). 찾는 중 Abort면 팔은 보기 자세 그대로(정지)."""
+         cur, _ = logical_now()
++        look_q = list(FRONT_Q[:3]) + [FRONT_Q[3] + BIN_LOOK_DJ4]
+         off_front = max(abs(c - f) for c, f in zip(cur, FRONT_Q))
+-        if off_front > FRONT_TOL:
+-            print(f'팔이 정면 자세가 아님(최대 차이 {off_front:.3f} rad > {FRONT_TOL}) → 수거함 보기 자세로 안 감(정면에서만 FCL 확인됨)', flush=True)
+-            RUNLOG.append(dict(bin_look_refused=dict(present=[round(v, 4) for v in cur], off_front=round(off_front, 4))))
++        off_look = max(abs(c - f) for c, f in zip(cur, look_q))
++        if off_front > FRONT_TOL and off_look > FRONT_TOL:
++            print(f'팔이 정면도 보기 자세도 아님(정면 차이 {off_front:.3f}, 보기 차이 {off_look:.3f} rad > {FRONT_TOL}) → 수거함 보기 자세로 안 감(정면·보기에서만 FCL 확인됨)', flush=True)
++            RUNLOG.append(dict(bin_look_refused=dict(present=[round(v, 4) for v in cur], off_front=round(off_front, 4), off_look=round(off_look, 4))))
+             return None, 2
+-        look_q = list(FRONT_Q[:3]) + [FRONT_Q[3] + BIN_LOOK_DJ4]
+-        arm_to(look_q, 3.0, '수거함 보기 자세(정면에서 j4 −0.20)', tol=0.10)
++        if off_front <= FRONT_TOL:
++            arm_to(look_q, 3.0, '수거함 보기 자세(정면에서 j4 −0.20)', tol=0.10)
++        else:   # 12-10 14:1x 실물: 앞 실행이 수거함 찾기 중 정지해 팔이 보기 자세에 남음 → 그대로 시작(launch를 끄면 팔 토크 OFF라 정면 복귀 도구 없음)
++            print(f'이미 수거함 보기 자세(차이 {off_look:.3f} rad) → 팔 안 움직이고 찾기 시작', flush=True)
+         ARM0[0] = arm(); ARM_FREE[0] = False       # 보기 자세에서 다시 '팔 안 움직였나' 감시
+         RUNLOG.append(dict(bin_look=dict(q=[round(v, 4) for v in look_q], present=[round(v, 4) for v in logical_now()[0]])))
+         save_photo('binlook', 'bin', dict(q=[round(v, 4) for v in look_q]))   # 12-10 사용자: 보기 자세에서 처음 본 장면
+@@ -645,12 +649,16 @@
+         """12-10 BIN-TAG 거리 시험(사용자 요청): 바퀴 명령 없음. 정면 → 보기 자세(find_bin_with_look과 같은 팔 동작) → secs 동안
+         태그 출력 → 정면. 정면이 아니면 팔을 안 움직이고 2."""
+         cur, _ = logical_now()
++        look_q = list(FRONT_Q[:3]) + [FRONT_Q[3] + BIN_LOOK_DJ4]
+         off_front = max(abs(c - f) for c, f in zip(cur, FRONT_Q))
+-        if off_front > FRONT_TOL:
+-            print(f'팔이 정면 자세가 아님(최대 차이 {off_front:.3f} rad > {FRONT_TOL}) → 보기 자세로 안 감', flush=True)
++        off_look = max(abs(c - f) for c, f in zip(cur, look_q))
++        if off_front > FRONT_TOL and off_look > FRONT_TOL:
++            print(f'팔이 정면도 보기 자세도 아님(정면 차이 {off_front:.3f}, 보기 차이 {off_look:.3f} rad > {FRONT_TOL}) → 팔 안 움직임', flush=True)
+             return 2
+-        look_q = list(FRONT_Q[:3]) + [FRONT_Q[3] + BIN_LOOK_DJ4]
+-        arm_to(look_q, 3.0, '수거함 보기 자세(태그 거리 시험, 바퀴 정지)', tol=0.10)
++        if off_front <= FRONT_TOL:
++            arm_to(look_q, 3.0, '수거함 보기 자세(태그 거리 시험, 바퀴 정지)', tol=0.10)
++        else:   # 12-10 14:1x 실물: 수거함 찾기 중 정지(Abort)로 팔이 보기 자세에 남음 → 그 자리에서 시험(팔 안 움직임)
++            print(f'이미 수거함 보기 자세(차이 {off_look:.3f} rad) → 팔 안 움직이고 태그 시험', flush=True)
+         ARM0[0] = arm(); ARM_FREE[0] = False
+         save_photo('probe', 'bin', dict(q=[round(v, 4) for v in look_q], secs=secs))
+         t0, last, n_f, n_t, best = time.monotonic(), None, 0, 0, None

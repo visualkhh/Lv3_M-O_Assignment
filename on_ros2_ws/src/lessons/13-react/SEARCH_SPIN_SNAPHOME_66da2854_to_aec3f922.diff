@@ -1,0 +1,49 @@
+--- /tmp/claude-1000/s/894921311220/scratchpad/search_spin_66da2854.py	2026-12-10 19:25:24.768486443 +0900
++++ demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-10 19:25:57.003489627 +0900
+@@ -1838,6 +1838,22 @@
+             arm_to([q0[0], q0[1], 0.0, 0.0], 3.0, 'B에서 팔뚝 펴기', tol=0.2)
+             arm_to([0.0, q0[1], 0.0, 0.0], 3.0, '정면으로 돌리기', tol=0.2)
+ 
++    def snap_home(label):
++        """12-10 밤 자동 교사: 집기 뒤 '시작 자세 복귀'가 처진 실제값을 목표로 써서 실행마다 처짐이 쌓임
++        (j2 −.249 → −.221 → −.183, 카메라 7.6° 더 아래) → 코크 윗부분이 화면 밖 → '화면 가장자리에 걸림'으로 2회 다 못 찾음.
++        찾기 전에 정면·B 근처면 설계 자세(FRONT_REF·B_REF)로 다시 맞춘다. 근처가 아니면 그대로 두고 알림."""
++        q, _ = logical_now()
++        h = home_of(q)
++        if h is None:
++            print(f'[팔] {label}: 정면·B 근처가 아님 {[round(v, 3) for v in q]} → 그대로', flush=True)
++            RUNLOG.append(dict(snap_home=label, home=None, q=[round(v, 4) for v in q])); return
++        ref = list(FRONT_REF if h == 'front' else B_REF)
++        err = max(abs(x - y) for x, y in zip(q, ref))
++        RUNLOG.append(dict(snap_home=label, home=h, err=round(err, 4), q=[round(v, 4) for v in q]))
++        if err > 0.01:
++            arm_to(ref, 3.0, f'{label}: 설계 {h} 자세로 다시 맞춤(오차 {err:.3f})', tol=0.10)
++        ARM0[0] = arm(); ARM_FREE[0] = False
++
+     def go_home(q0, label='시작 자세 복귀'):
+         if home_of(q0) == 'B':
+             arm_to([0.0, q0[1], 0.0, 0.0], 2.5, '정면 위로', tol=0.2)
+@@ -2099,6 +2115,7 @@
+         q0, g0 = logical_now()
+         if home_of(q0) is None:
+             print(f'팔이 정면·B 자세가 아님 {[round(v, 3) for v in q0]} → 집기 안 함'); return 7
++        q0 = list(FRONT_REF if home_of(q0) == 'front' else B_REF)   # 12-10 밤: 복귀 목표는 설계 자세(처진 실제값을 쓰면 실행마다 쌓임)
+         def face_center(t, res):
+             """보이는 앞면 중앙값 → 물품 중심(카메라에서 멀어지는 쪽으로 반지름×.8)."""
+             cams = [f['cam_xy'] for f in res if f.get('cam_xy')]
+@@ -2897,6 +2914,7 @@
+             af_end(True)
+             return done(pick(ires, bin_front=B))
+         if not a.step_search:
++            snap_home('물품 찾기 전')
+             af_begin('search')   # V2: 물품 찾기
+             res = search_cont('item')
+             if res is None:
+@@ -2909,6 +2927,7 @@
+                 return done(approach(res))
+             return done(0)
+         steps = max(1, round(360 / a.step_deg))
++        snap_home('물품 찾기 전')
+         af_begin('search')   # V2: 물품 찾기(단계 회전)
+         for rnd in range(a.rounds):
+             for k in range(steps):

@@ -1,0 +1,61 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/search_spin_f0d05b88.py	2026-12-10 14:58:10.039190095 +0900
++++ demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-10 14:58:18.581259847 +0900
+@@ -297,6 +297,16 @@
+     return True if lh is True else grip_held
+ 
+ 
++CORR_AHEAD = 0.35    # 운반 중 앞 통로 검사 길이 상한(범퍼 앞, m)
++CORR_MARGIN = 0.10   # 갈 거리 너머 여유(m)
++
++
++def corridor_len(d, full=CORR_AHEAD, margin=CORR_MARGIN):
++    """12-10 run 145305: 정렬점 10 cm 앞에서 든 캔 가장자리 혼합 점(캔 .2·수거함 .6 사이 .45 m)이 통로 끝(.427)에 걸려 20 s 정지.
++    멈출 자리 너머는 가지 않으므로 통로 검사 길이 = min(상한, 남은 거리 + 여유)."""
++    return min(full, max(0.0, d) + margin)
++
++
+ FINAL_MOVE_MAX = 0.20   # 12-10 Lv3 d98dcc20 조건: 카메라로 마지막 잰 뒤 odom 이동이 이보다 길면 팔 안 내림(설계상 약 .12, 기하 안전 장치)
+ 
+ 
+@@ -1402,7 +1412,7 @@
+ 
+     BLOCK_N = [0]
+ 
+-    def wait_clear(why):
++    def wait_clear(why, ahead=CORR_AHEAD):
+         """앞이 막힘(사용자 결정 0-CW ③: 우회 없이 정지 대기). --bin-wait 안에 앞 .45 m가 비면 다시 감, 아니면 든 채 정지."""
+         stop()
+         print(f'[운반] {why} → 정지 대기(최대 {a.bin_wait:.0f} s)', flush=True)
+@@ -1411,12 +1421,12 @@
+         t0 = time.monotonic()
+         while time.monotonic() - t0 < a.bin_wait:
+             spin(0.2); check_wheels(); carry_watch()
+-            if front() >= 0.45 and corridor_hits() == 0:
++            if front() >= 0.45 and corridor_hits(ahead) == 0:
+                 RUNLOG.append(dict(carry_wait=why, waited_s=round(time.monotonic() - t0, 1), cleared=True))
+                 print('[운반] 앞이 비어 다시 감', flush=True)
+                 return
+         RUNLOG.append(dict(carry_wait=why, waited_s=round(time.monotonic() - t0, 1), cleared=False, front=round(front(), 3)))
+-        raise Abort(f'운반 중 앞 {front():.2f} m·앞 통로 점 {corridor_hits()}개가 {a.bin_wait:.0f} s 동안 안 비킴 → 든 채 정지(팔 아래 받치기)')
++        raise Abort(f'운반 중 앞 {front():.2f} m·앞 통로(범퍼 앞 {ahead:.2f} m) 점 {corridor_hits(ahead)}개가 {a.bin_wait:.0f} s 동안 안 비킴 → 든 채 정지(팔 아래 받치기)')
+ 
+     def carry_goto(wp, label, tol=0.04):
+         """든 채로 odom 점 wp까지(≤ .04 m/s, Lv3 B3). 방향 차이 > 25°면 서서 회전(회전 궤적 검사, 물품 자신은 뺌),
+@@ -1435,13 +1445,14 @@
+                 stop(); spin(0.3)
+                 rotate(math.degrees(err))
+                 best = (float('inf'), time.monotonic()); continue
+-            hits = corridor_hits()
++            ahead = corridor_len(d)
++            hits = corridor_hits(ahead)
+             if front() < 0.35 or hits:
+-                wait_clear(f'{label}: 앞 {front():.2f} m, 앞 통로 점 {hits}개'); best = (float('inf'), time.monotonic()); continue
++                wait_clear(f'{label}: 앞 {front():.2f} m, 앞 통로(범퍼 앞 {ahead:.2f} m) 점 {hits}개', ahead); best = (float('inf'), time.monotonic()); continue
+             if d < best[0] - 0.003:
+                 best = (d, time.monotonic())
+             elif time.monotonic() - best[1] > 3.0:
+-                wait_clear(f'{label}: 3초 동안 안 다가감(Pi 정지로 보임, 앞 {front():.2f} m)'); best = (float('inf'), time.monotonic()); continue
++                wait_clear(f'{label}: 3초 동안 안 다가감(Pi 정지로 보임, 앞 {front():.2f} m)', ahead); best = (float('inf'), time.monotonic()); continue
+             send(min(0.04, 0.6 * d + 0.015), max(-0.15, min(0.15, 1.5 * err)))
+         stop(); spin(0.3)
+ 

@@ -1,0 +1,62 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/search_spin_6abbad2d.py	2026-12-10 15:00:42.917314730 +0900
++++ demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-10 15:01:51.513745053 +0900
+@@ -145,6 +145,20 @@
+ BIN_LIM = dict(H_MAX=0.30, TOP_MIN=0.10, TOP_MAX=0.26, WIDTH_MIN=0.15, WIDTH_MAX=0.45, R_MIN=0.50, R_MAX=1.35)
+ FRONT_Q = (0.0, -0.27303, 1.10982, -0.80752)   # 정면 자세(smooth TARGETS['front'], 논리)
+ BIN_LOOK_DJ4 = -0.20       # 수거함 보기 자세 = 정면에서 j4만 −.20(카메라 아래 20.2°). FCL ≥14.5 mm·410 mA·라이다 가림 정면과 같음
++HOME_FROM = {'운반': (0.0, 0.199, 0.121, 0.28), '들기': (0.011, 0.224, 0.022, 0.254)}   # 12-10 run 145305·144739 실제 명령값
++HOME_TOL = 0.15   # --home: 현재 관절이 위 자세 중 하나에서 이 안일 때만 정면으로
++
++
++def home_plan(cur, front=None, tol=HOME_TOL):
++    """--home 경유점 → (가까운 자세 이름 또는 None, [(이름, 관절)…]). Lv3 8b2d3669 H1: 운반 쪽이면 들기 → 정면 두 단계
++    (운반↔들기 = BIN-V2 C4 운반 전이 역순, 들기→정면 = 정상 종료 복귀), 들기 쪽이면 바로 정면. 둘 다 tol 밖이면 (None, [])."""
++    front = FRONT_Q if front is None else front
++    near = {k: max(abs(c - v) for c, v in zip(cur, q)) for k, q in HOME_FROM.items()}
++    k = min(near, key=near.get)
++    if near[k] > tol:
++        return None, []
++    steps = ([('들기', list(HOME_FROM['들기']))] if k == '운반' else []) + [('정면', list(front))]
++    return k, steps
+ FRONT_TOL = 0.05           # 보기 자세로 가기 전 현재 관절이 정면에서 이 안이어야 함(아니면 시작 거부)
+ SEARCH_TURN_DEG = 400.0    # 12-10 사용자 관찰: odom 360°에 실제 약 330° → 한 바퀴 찾기는 odom 400°(실제 약 367°), Lv3 V3
+ ITEM_TOP = {   # 물품 꼭대기 높이(m) — TRACK_ITEMS_MEASURED / AGENTS 치수
+@@ -428,6 +442,7 @@
+     ap.add_argument('--top-tol', type=float, default=0.035, help='물품 꼭대기 높이 허용 오차(m)')
+     ap.add_argument('--bin-probe', type=float, default=None,
+                     help='12-10 BIN-TAG 시험: 정면에서 수거함 보기 자세로 든 뒤 바퀴는 안 움직이고 이 초 동안 태그(번호·한 변 화소·깊이·범퍼~태그)만 출력 → 정면으로 돌아와 끝')
++    ap.add_argument('--home', action='store_true', help='12-10: 정지(Abort) 뒤 운반·들기 자세에 남은 팔을 정면 자세로만(바퀴 0, 그리퍼 그대로)')
+     ap.add_argument('--turn', type=float, default=None, help='제자리 회전만 하고 끝(도, +왼쪽/−오른쪽)')
+     ap.add_argument('--move', type=float, default=None, help='직진만 하고 끝(m, −는 후진)')
+     ap.add_argument('--sweep-margin', type=float, default=0.05, help='제자리 회전 때 차체·팔 끝과 라이다 점 최소 여유(m)')
+@@ -727,6 +742,21 @@
+         ARM0[0] = arm(); ARM_FREE[0] = False
+         return bres, None
+ 
++    def arm_home():
++        """12-10 run 145305: 운반 중 정지(Abort)로 팔이 운반 자세에 남으면 다음 실행이 시작 거부(정면만). 팔만 정면으로(정상 실행의
++        '시작 자세 복귀'와 같은 동작). 운반·들기 자세에서 HOME_TOL 안이 아니면 안 움직임."""
++        cur, g = logical_now()
++        if max(abs(c - f) for c, f in zip(cur, FRONT_Q)) <= FRONT_TOL:
++            print('이미 정면 자세 → 안 움직임', flush=True); return 0
++        k, steps = home_plan(cur)
++        if k is None:
++            near = {n: round(max(abs(c - v) for c, v in zip(cur, q)), 3) for n, q in HOME_FROM.items()}
++            print(f'팔이 운반·들기 자세가 아님({near} > {HOME_TOL}) → 안 움직임', flush=True); return 2
++        print(f'{k} 자세(그리퍼 {g}) → 팔만 ' + ' → '.join(n for n, _ in steps) + '. 바퀴 0. 팔 아래 받칠 준비, 이상하면 Ctrl+C', flush=True)
++        for n, q in steps:
++            arm_to(q, 2.5 if n == '들기' else 3.3, f'{n} 자세로(--home)', tol=0.10)
++        return 0
++
+     def bin_probe(secs):
+         """12-10 BIN-TAG 거리 시험(사용자 요청): 바퀴 명령 없음. 정면 → 보기 자세(find_bin_with_look과 같은 팔 동작) → secs 동안
+         태그 출력 → 정면. 정면이 아니면 팔을 안 움직이고 2."""
+@@ -1714,6 +1744,8 @@
+             print('OpenCV(cv2)를 못 불러옴 → 수거함 태그를 못 보므로 --bin·--bin-probe 시작 안 함'); return done(2)
+         if a.bin_probe is not None:
+             return done(bin_probe(a.bin_probe))
++        if a.home:
++            return done(arm_home())
+         if a.turn is not None:
+             got = rotate(a.turn)
+             print(f'회전 끝: {got:.1f}° (명령 {a.turn:+.0f}°)'); return done(0)

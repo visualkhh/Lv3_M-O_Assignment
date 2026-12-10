@@ -1,0 +1,104 @@
+--- /tmp/claude-1000/s/552874024658/scratchpad/search_spin_9a4524f3.py	2026-12-09 20:33:14.827747320 +0900
++++ demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-09 20:33:38.170576182 +0900
+@@ -7,7 +7,8 @@
+ --turn DEG / --move M 은 그 동작 하나만 하고 끝. 팔이 움직이거나 센서가 끊기면 정지·종료 4. Ctrl+C=정지.
+ --bin(12-09 v2, 실물 미시험): 수거함 먼저 찾기 → 물품 집기 → 운반 자세(라이다 쪽으로 당김) → 서서 라이다 확인 → 지나온 길 되짚기
+ → 수거함 정면·다시 보기 → 앞 입구로 넣기 → 위로·후진·복귀. 종료 0 넣음, 9 빈손, 11 Pi가 든 물품을 봄/운반 자세 없음(내려놓음),
+-12 운반 길이 상한 넘음(내려놓음), 4 운반 중 막힘·전류·센서(든 채 정지 — 팔 아래 받치기).
++12 운반 길이 상한 넘음(내려놓음), 13 정렬점에서 수거함 다시 보기 실패·20 cm 넘게 다름(내려놓음, Lv3 C1),
++4 운반 중 막힘·전류·센서·놓기 전 옆 오차(Lv3 C2)(든 채 정지 — 팔 아래 받치기). 든 채 회전 ≤ .15 rad/s·전류 감시(Lv3 C3).
+ """
+ import argparse, hashlib, json, math, os, signal, sys, time
+ from pathlib import Path
+@@ -80,6 +81,9 @@
+ CARRY_MIN_DZ = 0.05        # 운반 때 물품 바닥 높이 하한(사용자 실측 앞 턱 .025 + .025)
+ PI_SELF_M, PI_STOP_M = 0.22, 0.30   # pi_exec_cont: .22 m 안 점은 무시, 앞 ±20° 3번째 최소 < .30이면 전진 막음
+ TRAIL_STEP = 0.05
++BIN_HALF_W = 0.12          # 수거함 입구 안쪽 반폭(사용자 실측 폭 240/245) — Lv3 C2 놓기 전 옆 오차 기준
++BIN_RECHECK_MAX = 0.20     # Lv3 C1: 정렬점에서 다시 본 수거함 중심이 기억한 값과 이보다 다르거나 못 보면 넣지 않음
++CARRY_WZ = 0.15            # Lv3 C3: 든 채 회전 속도 상한(rad/s)
+ ITEM_HALF_W = {'coke250': 0.02625, 'pokeball_soda220_label': 0.0264, 'pokeball_soda220_nolabel': 0.0264,
+                'chocoemong190_choco': 0.031, 'chocoemong190_matcha': 0.031}   # 라이다 높이 단면 반폭(초코에몽은 50×37 대각선 절반)
+ 
+@@ -119,6 +123,13 @@
+     return min(hi, max(lo, proj))
+ 
+ 
++def drop_lateral_ok(lat, tip_y, r_item, half_w=BIN_HALF_W, margin=0.02):
++    """Lv3 C2: 놓기 직전 손끝(물품 중심)과 입구 가운데의 옆 차이 |lat − tip_y| ≤ 입구 반폭 − 물품 반폭 − 여유. -> (ok, 차이, 한계)"""
++    lim = half_w - r_item - margin
++    d = abs(lat - tip_y)
++    return d <= lim, d, lim
++
++
+ def bin_stop_front_x(carry_x, inside=BIN_INSIDE, min_front=BIN_MIN_FRONT_X):
+     """다가가 멈출 때 수거함 앞 끝의 link1 x: 물품 중심이 앞 끝 안쪽 inside, 범퍼 여유 하한 min_front."""
+     return max(min_front, carry_x - inside)
+@@ -515,15 +526,18 @@
+         if gap < a.sweep_margin:
+             raise Abort(f'{deg:.0f}° 돌면 {at:.0f}° 지점에서 차체·팔과 라이다 점이 {gap:.2f} m → 제자리 회전 안 함(여유 {a.sweep_margin} m)')
+         goal = math.radians(deg)
++        wz = min(a.wz, CARRY_WZ) if CARRY[0] else a.wz     # Lv3 BIN-V2-01 C3: 든 채 회전 ≤ .15 rad/s
+         tr = Turn()
+         t0 = time.monotonic()
+         while True:
+             spin(0.05); check()
++            if CARRY[0]:
++                carry_watch()                               # C3: 든 채 회전 중에도 팔 전류 900 mA 감시
+             done = tr.done()
+-            if abs(goal - done) < 0.03 or time.monotonic() - t0 > abs(deg) / math.degrees(a.wz) * 2.5 + 2:
++            if abs(goal - done) < 0.03 or time.monotonic() - t0 > abs(deg) / math.degrees(wz) * 2.5 + 2:
+                 break
+             guard_turn(math.degrees(goal - done), done)
+-            send(0, math.copysign(a.wz if abs(goal - done) > 0.15 else max(0.08, a.wz * 0.5), goal - done))
++            send(0, math.copysign(wz if abs(goal - done) > 0.15 else max(0.08, wz * 0.5), goal - done))
+         stop(); spin(0.6)
+         return math.degrees(tr.done())
+ 
+@@ -1100,17 +1114,17 @@
+         x, y, yaw = pose()
+         rotate(math.degrees(math.remainder(math.atan2(-n[1], -n[0]) - yaw, 2 * math.pi)))
+         res, why, _ = confirm('bin', near=center, near_r=0.25)
+-        if res:
+-            c2 = target_of(res)
+-            sh = math.dist(c2, center)
+-            if sh <= 0.20:
+-                center = c2
+-                bfr = (c2[0] + n[0] * BIN_HALF_DEPTH, c2[1] + n[1] * BIN_HALF_DEPTH)
+-            print(f'[수거함] 다시 봄({why}): 중심 {sh * 100:.1f} cm 차이 → ' + ('새 값' if sh <= 0.20 else '20 cm 넘어 기억한 값'), flush=True)
+-        else:
+-            print(f'[수거함] 다시 보기 실패({why}) → 기억한 값으로', flush=True)
+-        RUNLOG.append(dict(bin_recheck=why, ok=bool(res), center=r3(center), front=r3(bfr)))
+-        save_photo('binalign', 'bin', dict(recheck=why))
++        sh = math.dist(target_of(res), center) if res else None
++        RUNLOG.append(dict(bin_recheck=why, ok=bool(res), shift=None if sh is None else round(sh, 3), shift_max=BIN_RECHECK_MAX,
++                           center_before=r3(center)))
++        save_photo('binalign', 'bin', dict(recheck=why, shift=sh))
++        if res is None or sh > BIN_RECHECK_MAX:   # Lv3 C1: 못 보거나 많이 다르면 접근하지 않고 이 자리에 내려놓음(바퀴 0)
++            return put_back('정렬점에서 수거함 다시 보기 ' + (f'실패({why})' if res is None else f'중심이 {sh * 100:.1f} cm 다름(> {BIN_RECHECK_MAX * 100:.0f})'), 13)
++        c2 = target_of(res)
++        center = c2
++        bfr = (c2[0] + n[0] * BIN_HALF_DEPTH, c2[1] + n[1] * BIN_HALF_DEPTH)
++        print(f'[수거함] 다시 봄({why}): 중심 {sh * 100:.1f} cm 차이 → 새 값', flush=True)
++        RUNLOG.append(dict(bin_recheck_used=dict(center=r3(center), front=r3(bfr))))
+         # 5) 앞 끝이 link1 앞 stop_x가 될 때까지 .04 m/s(물품은 턱 위, 입구로 들어감)
+         stop_x = a.bin_front_x if a.bin_front_x is not None else bin_stop_front_x(cx)
+         t0 = time.monotonic(); best = (float('inf'), time.monotonic())
+@@ -1142,9 +1156,16 @@
+                     arm_to(j, 2.5, f'넣기/팔 뻗기(앞 끝 안쪽 {want - p1[0]:.2f} m)', tol=0.25)
+                     inside = want - p1[0]
+                     break
+-        RUNLOG.append(dict(bin_final=dict(front_link1=r3(p1[:2]), inside=round(inside, 3), lateral=round(lat, 3), stop_x=stop_x)))
++        cur, _ = logical_now()
++        tip_y = arm_ik.fk(cur)[0][1]
++        lok, ld, llim = drop_lateral_ok(lat, tip_y, r_item)
++        RUNLOG.append(dict(bin_final=dict(front_link1=r3(p1[:2]), inside=round(inside, 3), lateral=round(lat, 3), tip_y=round(tip_y, 3),
++                                          lateral_diff=round(ld, 3), lateral_limit=round(llim, 3), bin_half_w=BIN_HALF_W, stop_x=stop_x)))
+         if inside < 0.03:
+             raise Abort(f'물품 중심이 앞 끝 안쪽 {inside:.3f} m뿐(팔 더 못 뻗음) → 놓지 않고 든 채 정지(팔 아래 받치기)')
++        if not lok:   # Lv3 C2: 놓기 직전 옆 오차
++            raise Abort(f'놓기 전 옆 오차 |입구 가운데 {lat:+.3f} − 손끝 {tip_y:+.3f}| = {ld:.3f} > {llim:.3f}(입구 반폭 {BIN_HALF_W} − 물품 {r_item} − .02) '
++                        '→ 놓지 않고 든 채 정지(팔 아래 받치기)')
+         # 7) 놓기
+         grip_to(GRIP_OPEN_CMD, '넣기/놓기', wait=1.5)
+         CARRY[0] = None

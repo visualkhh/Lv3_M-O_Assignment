@@ -1,5 +1,19 @@
 # 중간 보고 시연 명령 (12-07 20시, Claude 작성)
 
+> **12-10 낮 정정(Lv3 BIN-LOOK-V1 I2):** search_spin은 42d53743 → **e343a7f4**(수거함 보기 자세 j4 −.20·수거함 중심 .50~1.35 m·odom 400°·팔 전류 없으면 종료 2·RUNLOG 항상). 설치 출력은 `d4de2aa8…`여야 한다(e343a7f4에 사진 기록을 더한 것, Lv3 PHOTO-LOG). --bin 실물은 `../BIN_LOOK_RUN_COMMANDS_20261210.md`를 따른다. 바로 아래 줄의 42d53743은 12-10 오전 기록이다.
+>
+> **12-10 정정(Lv3 GRASP-REMEASURE-B1 G1·G4):**
+> - search_spin.py가 e2bdd361 → **42d53743**으로 바뀌었다(12-10, Lv3 B1·MISSION-RUN N1·N2). 032fd96a·493f11c5는 대체되어 설치하지 않는다.
+>   - 다시 재기와 집는 자리 마지막 재기 중 하나라도 실패하면 **종료 14**(집기 안 함, 팔 안 내림)로 끝난다.
+>   - ssh 끊김(SIGHUP)·SIGTERM은 Ctrl+C와 같은 정지 경로를 탄다(바퀴 stop, 팔은 그 자리). 끊긴 뒤 출력은 Pi `~/p3_demo_search/reports/hangup_*.log`에 남는다.
+> - 종료 코드(미션 실행기 기준, Lv3 N3): 0 넣음 / 3·8·14 건너뜀(팔 안 움직임) / **9 정지(잡음 판정이 참고용이라 그리퍼에 물품이 있을 수 있음, 사람 확인)** / 4·11·12·13 정지 / 255 상태 모름(ssh 실패·끊김, 사람 확인).
+> - 이 판을 Pi에 올릴 때는 아래 D-1의 `install_to_pi.sh`를 쓰지 않는다. 그 스크립트는 smooth_arm_move·make_demo_launch·drive_mode_evidence까지 덮어쓴다.
+> - 대신 사용자가 "로봇 사용 가능"이라고 한 뒤, PC에서 `P3_PI=pa23@pa23.local bash ~/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/install_grip_table_to_pi.sh`를 **1회만** 실행한다.
+> - Pi 출력이 search_spin `42d5374366e7`, 표 `8a361a05d759`, "일치"여야 한다. 다르면 실행하지 말고 보고한다.
+> - 첫 실물 --bin 1회는 search_spin을 직접 실행한다(별도 Lv3 요청, 조건: "로봇 사용 가능", coke 세움 1회, `--bin-max-carry 1.5`, arm_watch 1129ea5f(12-10 aa2b2f18로 바뀜: 시간 알림 끔·Lv3 승인), 재시도 없음, Pi SHA 42d53743 확인 뒤). `mission_run.py --run`은 그 결과 보고와 Lv3 확인 뒤에만 물품 1개로 쓴다.
+> - 종료 14가 나도 기준(near .10/.06·5/10장)을 그 자리에서 풀지 않는다. RUNLOG candidates와 remeasure·finalmeasure 사진으로 원인을 보고한다.
+> - 아래 78행의 Pi SHA와 85행의 "--bin 보류"는 12-08 기록이다. --bin v2는 12-09에 승인됐다(BIN_V2_REQUEST_20261209.md).
+
 실물 집기는 이번 시연에 없다(이유: 접힌 팔→집기 자세 경로·overlay 없음, 오늘 팔 낙하 원인 미확인).
 시연 A = 한 바퀴 전체(모의), 시연 B = 실물 로봇(LLM 대상 선택 → 카메라 depth로 물품 찾기 → 실물 주행).
 

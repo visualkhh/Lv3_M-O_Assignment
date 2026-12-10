@@ -1,0 +1,22 @@
+365a366,367
+> GRIP_LAUNCH_MIN = -0.0095    # URDF 하한 -.010 — 이보다 닫혀 있으면 launch 활성화가 거부됨(12-10 12:07 실물: 2483 tick = -.01001)
+> GRIP_SAFE_CLOSE = -0.009     # 하한보다 .001 안쪽(약 44 tick). 닫힘 끝 = 빈 그리퍼라 조금 여는 것뿐(잡은 물품 없음)
+369c371,372
+<     """12-08: 그리퍼가 열림 한계(.019) 끝이면 .018로 조금 닫아 둠(launch 켤 때 범위 검사 통과용). 닫힘 쪽은 손대지 않음.
+---
+>     """12-08: 그리퍼가 열림 한계(.019) 끝이면 .018로 조금 닫아 둠(launch 켤 때 범위 검사 통과용).
+>     12-10: 닫힘 한계(-.010) 끝(빈 그리퍼를 끝까지 닫음)이면 -.009로 조금 엶 — 같은 이유(실물 12:07 활성화 거부).
+373c376
+<     if m <= GRIP_LAUNCH_MAX:
+---
+>     if GRIP_LAUNCH_MIN <= m <= GRIP_LAUNCH_MAX:
+375c378,379
+<     want = grip_tick(GRIP_SAFE_OPEN)
+---
+>     side = 'open_end' if m > GRIP_LAUNCH_MAX else 'closed_end'
+>     want = grip_tick(GRIP_SAFE_OPEN if side == 'open_end' else GRIP_SAFE_CLOSE)
+387c391,392
+<     log('gripper_closed_to_safe', goal_tick=want, present_tick=t_now, present_m=round(grip_m(t_now), 4))
+---
+>     log('gripper_closed_to_safe' if side == 'open_end' else 'gripper_opened_to_safe', goal_tick=want, present_tick=t_now,
+>         present_m=round(grip_m(t_now), 4))

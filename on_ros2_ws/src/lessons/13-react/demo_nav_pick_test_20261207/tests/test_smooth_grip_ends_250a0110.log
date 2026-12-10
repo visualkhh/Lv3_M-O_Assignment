@@ -1,0 +1,7 @@
+PASS closed end 2483 (-.01001) -> -.009 ('ok', 2439, [2439], ['battery', 'gripper', 'gripper_opened_to_safe', 'start', 'already_at_target'])
+PASS closed side 2461 (-.009504) -> -.009 ('ok', 2439, [2439])
+PASS closed side 2460 (-.009481) inside -> no gripper write ('ok', 2460, [])
+PASS open end .019 -> .018 (unchanged) ('ok', 1266, [1266], ['battery', 'gripper', 'gripper_closed_to_safe', 'start', 'already_at_target'])
+PASS middle 0 -> no gripper write ('ok', 2048, [])
+PASS closed end stuck -> Fault, no arm commit ('Fault: gripper did not reach 2439 (present 2483)', 2483, [2439])
+6/6 passed /home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/smooth_arm_move.py

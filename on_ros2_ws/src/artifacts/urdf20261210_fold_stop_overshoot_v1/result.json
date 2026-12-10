@@ -1,0 +1,547 @@
+{
+ "schema": "urdf20261210_fold_stop_overshoot_v1",
+ "source_sha256": "22e44fb81bc1af9d63d849b880f2ca01102f989f4737a114bf98f01e0b295ac9",
+ "ref_result_sha256": "5e7794f011d4f9a93f58d136a201f4aca78dd7aa4d2802151d1205a9ec965444",
+ "base_sha256": "400726f48833595c1cd9c158578b923a072b271370f080aab26341a8f5284038",
+ "min_clear_m": 0.01,
+ "overshoot_ticks": [
+  0,
+  6,
+  12,
+  18,
+  24,
+  30,
+  40
+ ],
+ "execution_allowed": false,
+ "model": "멈출 지점에서 그 경로가 움직인 관절 하나씩을 접는 방향(멈출 지점까지 움직인 방향)으로 d tick 더 간 자세",
+ "limitations": [
+  "공칭 메시, 케이블·공차·처짐 모형 없음",
+  "두 관절이 동시에 넘치는 경우는 각 관절 단독 값으로 근사"
+ ],
+ "cases": {
+  "fold front->fold_0812|reverse_sequential": {
+   "stop": [
+    2969,
+    966,
+    3284,
+    1540
+   ],
+   "joints": {
+    "joint1": {
+     "dir": 1,
+     "worst_m": [
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144
+     ],
+     "worst_pair": [
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4"
+     ],
+     "ge10mm_up_to_ticks": 40,
+     "contact_free_up_to_ticks": 40
+    },
+    "joint2": {
+     "dir": -1,
+     "worst_m": [
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144
+     ],
+     "worst_pair": [
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4"
+     ],
+     "ge10mm_up_to_ticks": 40,
+     "contact_free_up_to_ticks": 40
+    },
+    "joint3": {
+     "dir": 1,
+     "worst_m": [
+      0.0144,
+      0.0133,
+      0.0122,
+      0.011,
+      0.0099,
+      0.0088,
+      0.0069
+     ],
+     "worst_pair": [
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4"
+     ],
+     "ge10mm_up_to_ticks": 18,
+     "contact_free_up_to_ticks": 40
+    }
+   }
+  },
+  "fold capture->fold_0812|reverse_sequential": {
+   "stop": [
+    2969,
+    966,
+    3284,
+    1540
+   ],
+   "joints": {
+    "joint1": {
+     "dir": -1,
+     "worst_m": [
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144
+     ],
+     "worst_pair": [
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4"
+     ],
+     "ge10mm_up_to_ticks": 40,
+     "contact_free_up_to_ticks": 40
+    },
+    "joint2": {
+     "dir": -1,
+     "worst_m": [
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144
+     ],
+     "worst_pair": [
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4"
+     ],
+     "ge10mm_up_to_ticks": 40,
+     "contact_free_up_to_ticks": 40
+    },
+    "joint3": {
+     "dir": 1,
+     "worst_m": [
+      0.0144,
+      0.0133,
+      0.0122,
+      0.011,
+      0.0099,
+      0.0088,
+      0.0069
+     ],
+     "worst_pair": [
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4"
+     ],
+     "ge10mm_up_to_ticks": 18,
+     "contact_free_up_to_ticks": 40
+    }
+   }
+  },
+  "fold front->fold_0EQ|reverse_sequential": {
+   "stop": [
+    3501,
+    945,
+    3286,
+    1540
+   ],
+   "joints": {
+    "joint1": {
+     "dir": 1,
+     "worst_m": [
+      0.014,
+      0.014,
+      0.014,
+      0.014,
+      0.014,
+      0.014,
+      0.014
+     ],
+     "worst_pair": [
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4"
+     ],
+     "ge10mm_up_to_ticks": 40,
+     "contact_free_up_to_ticks": 40
+    },
+    "joint2": {
+     "dir": -1,
+     "worst_m": [
+      0.014,
+      0.014,
+      0.014,
+      0.014,
+      0.014,
+      0.014,
+      0.014
+     ],
+     "worst_pair": [
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4"
+     ],
+     "ge10mm_up_to_ticks": 40,
+     "contact_free_up_to_ticks": 40
+    },
+    "joint3": {
+     "dir": 1,
+     "worst_m": [
+      0.014,
+      0.0129,
+      0.0118,
+      0.0107,
+      0.0095,
+      0.0084,
+      0.0065
+     ],
+     "worst_pair": [
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4"
+     ],
+     "ge10mm_up_to_ticks": 18,
+     "contact_free_up_to_ticks": 40
+    }
+   }
+  },
+  "fold capture->fold_0EQ|reverse_sequential": {
+   "stop": [
+    3501,
+    945,
+    3284,
+    1540
+   ],
+   "joints": {
+    "joint1": {
+     "dir": 1,
+     "worst_m": [
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144
+     ],
+     "worst_pair": [
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4"
+     ],
+     "ge10mm_up_to_ticks": 40,
+     "contact_free_up_to_ticks": 40
+    },
+    "joint2": {
+     "dir": -1,
+     "worst_m": [
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144,
+      0.0144
+     ],
+     "worst_pair": [
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4"
+     ],
+     "ge10mm_up_to_ticks": 40,
+     "contact_free_up_to_ticks": 40
+    },
+    "joint3": {
+     "dir": 1,
+     "worst_m": [
+      0.0144,
+      0.0133,
+      0.0122,
+      0.011,
+      0.0099,
+      0.0088,
+      0.0069
+     ],
+     "worst_pair": [
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4",
+      "link2~link4"
+     ],
+     "ge10mm_up_to_ticks": 18,
+     "contact_free_up_to_ticks": 40
+    }
+   }
+  },
+  "fold front->fold_1208|reverse_sequential": {
+   "stop": [
+    3411,
+    817,
+    3178,
+    1540
+   ],
+   "joints": {
+    "joint1": {
+     "dir": 1,
+     "worst_m": [
+      0.014,
+      0.014,
+      0.014,
+      0.0141,
+      0.0141,
+      0.0141,
+      0.0142
+     ],
+     "worst_pair": [
+      "base_scan~link3",
+      "base_scan~link3",
+      "base_scan~link3",
+      "base_scan~link3",
+      "base_scan~link3",
+      "base_scan~link3",
+      "base_scan~link3"
+     ],
+     "ge10mm_up_to_ticks": 40,
+     "contact_free_up_to_ticks": 40
+    },
+    "joint2": {
+     "dir": -1,
+     "worst_m": [
+      0.014,
+      0.014,
+      0.0131,
+      0.0119,
+      0.0107,
+      0.0095,
+      0.0074
+     ],
+     "worst_pair": [
+      "base_scan~link3",
+      "base_scan~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3"
+     ],
+     "ge10mm_up_to_ticks": 24,
+     "contact_free_up_to_ticks": 40
+    }
+   }
+  },
+  "fold capture->fold_1208|reverse_sequential": {
+   "stop": [
+    3410,
+    818,
+    3178,
+    1540
+   ],
+   "joints": {
+    "joint2": {
+     "dir": -1,
+     "worst_m": [
+      0.014,
+      0.014,
+      0.0134,
+      0.0121,
+      0.0109,
+      0.0097,
+      0.0076
+     ],
+     "worst_pair": [
+      "base_scan~link3",
+      "base_scan~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3"
+     ],
+     "ge10mm_up_to_ticks": 24,
+     "contact_free_up_to_ticks": 40
+    }
+   }
+  },
+  "fold front->fold_1209|reverse_sequential": {
+   "stop": [
+    2716,
+    818,
+    3178,
+    1540
+   ],
+   "joints": {
+    "joint1": {
+     "dir": 1,
+     "worst_m": [
+      0.0162,
+      0.0162,
+      0.0161,
+      0.0161,
+      0.0161,
+      0.0161,
+      0.0161
+     ],
+     "worst_pair": [
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3"
+     ],
+     "ge10mm_up_to_ticks": 40,
+     "contact_free_up_to_ticks": 40
+    },
+    "joint2": {
+     "dir": -1,
+     "worst_m": [
+      0.0162,
+      0.015,
+      0.0138,
+      0.0126,
+      0.0114,
+      0.0102,
+      0.0083
+     ],
+     "worst_pair": [
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3"
+     ],
+     "ge10mm_up_to_ticks": 30,
+     "contact_free_up_to_ticks": 40
+    }
+   }
+  },
+  "fold capture->fold_1209|reverse_sequential": {
+   "stop": [
+    2716,
+    817,
+    3178,
+    1540
+   ],
+   "joints": {
+    "joint1": {
+     "dir": -1,
+     "worst_m": [
+      0.016,
+      0.0161,
+      0.0162,
+      0.0163,
+      0.0164,
+      0.0165,
+      0.0167
+     ],
+     "worst_pair": [
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3"
+     ],
+     "ge10mm_up_to_ticks": 40,
+     "contact_free_up_to_ticks": 40
+    },
+    "joint2": {
+     "dir": -1,
+     "worst_m": [
+      0.016,
+      0.0148,
+      0.0136,
+      0.0124,
+      0.0112,
+      0.01,
+      0.0081
+     ],
+     "worst_pair": [
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3",
+      "base_link~link3"
+     ],
+     "ge10mm_up_to_ticks": 30,
+     "contact_free_up_to_ticks": 40
+    }
+   }
+  }
+ },
+ "summary": {
+  "min_ge10mm_up_to_ticks": 18,
+  "min_worst_at_12_m": 0.0118,
+  "min_worst_at_30_m": 0.0084
+ },
+ "elapsed_s": 73.6
+}

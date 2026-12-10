@@ -60,10 +60,10 @@ def points_from_fake(monkeypatch):
     monkeypatch.setattr(DG, 'scan_points', lambda msg: msg.pts)
 
 
-def _run(guard, v=.05, remaining=.3):
+def _run(guard, v=.05, remaining=.3, ignore=None):
     stops = []
     spin = lambda s: guard.feed()            # noqa: E731
-    return guard.hold(v, remaining, spin, lambda: stops.append(1), 'test'), stops
+    return guard.hold(v, remaining, spin, lambda: stops.append(1), 'test', ignore), stops
 
 
 def test_clear_corridor_drives_on():
@@ -93,3 +93,15 @@ def test_turning_on_the_spot_is_not_checked():
 def test_reverse_ignores_what_is_ahead():
     box = np.array([[.3, y] for y in np.linspace(-.05, .05, 8)])
     assert _run(FakeGuard([box]), v=-.05)[1] == []
+
+
+def test_the_item_driven_to_does_not_stop_the_base():
+    # Upright PET (taller than the scan plane) 22 cm ahead at the docking pose: its near face is in the corridor.
+    pet = np.array([[.22 - .027*np.cos(a), .027*np.sin(a)] for a in np.linspace(-1., 1., 7)])
+    assert _run(FakeGuard([pet]*1000, wait=.3), remaining=.05, ignore=(.22, 0.)) == (0., [])
+    with pytest.raises(DG.Blocked):
+        _run(FakeGuard([pet]*1000, wait=.3), remaining=.05)
+    # Something else beside it still stops the base.
+    box = np.array([[.25, y] for y in np.linspace(.11, .16, 6)])
+    with pytest.raises(DG.Blocked):
+        _run(FakeGuard([np.vstack([pet, box])]*1000, wait=.3), remaining=.05, ignore=(.22, 0.))

@@ -6,7 +6,8 @@ collision_monitor would not do here anyway: the last bin approach ends 3-5 cm fr
 Check (2026-12-10): lidar points in the corridor the base is about to sweep -- remaining distance + CLEAR_AHEAD in
 the driving direction, footprint half-width + SIDE_MARGIN to each side -- that are farther than MAP_SLACK from any
 occupied cell of the map Nav2 runs on (walls and bins are drawn there; AMCL is a few cm off). Floor items are below
-the scan plane (~13 cm) and the folded arm (STOW fingertips ~0.40 m, OBSERVE / LOOK ~0.22-0.25 m) is above it, so
+the scan plane (~13 cm; but an upright PET, 17 cm, is not -- precise_dock passes the item it drives to as `ignore`)
+and the folded arm (STOW fingertips ~0.40 m, OBSERVE / LOOK ~0.22-0.25 m) is above it, so
 neither shows up. MIN_POINTS or more such points stop the base; it waits up to `wait` s for CLEAR_SCANS clean scans
 in a row and carries on, otherwise Blocked is raised.
 
@@ -31,6 +32,7 @@ FRONT = float(G.FOOTPRINT[:, 0].max())       # 0.125: footprint front (Nav2's, w
 BODY_FRONT = G.FRONT_X                       # 0.069: base front face; the corridor starts here going forward
 REAR = float(-G.FOOTPRINT[:, 0].min())       # 0.205
 HALF_WIDTH = float(G.FOOTPRINT[:, 1].max())  # 0.16
+IGNORE_RADIUS = .10      # m round the item being docked to (PET radius 27 mm + item estimate error, TRACK_RADIUS 8 cm)
 SCAN_IN_BASE = (-.024, 0., 0.)               # URDF scan_joint (base_link = base_footprint + 1 cm up) if TF lacks it
 
 
@@ -93,8 +95,9 @@ class LidarGuard:
         except Exception:   # noqa: BLE001 (tf2 raises several types)
             return None
 
-    def hits(self, direction, remaining):
-        """Unmapped lidar points (base_footprint frame) in the corridor, or None without a fresh scan."""
+    def hits(self, direction, remaining, ignore=None):
+        """Unmapped lidar points (base_footprint frame) in the corridor, or None without a fresh scan. ignore: a
+        base_footprint (x, y) whose IGNORE_RADIUS surroundings do not count (the item being docked to)."""
         if self.scan is None or time.monotonic() - self.scan[0] > SCAN_AGE:
             return None
         msg = self.scan[1]
@@ -107,6 +110,8 @@ class LidarGuard:
             base = G.SE2(SCAN_IN_BASE[2], SCAN_IN_BASE[0], SCAN_IN_BASE[1])
         pb = base.point(pts)
         keep = corridor(pb, direction, remaining)
+        if ignore is not None:
+            keep &= np.hypot(pb[:, 0] - ignore[0], pb[:, 1] - ignore[1]) > IGNORE_RADIUS
         if self.m is not None and keep.any():
             to_map = self._transform('map', msg.header.frame_id)
             if to_map is None:
@@ -116,16 +121,17 @@ class LidarGuard:
                 keep[idx] = unmapped(to_map.point(pts[idx]), self.m, self.field)
         return pb[keep]
 
-    def hold(self, v, remaining, spin, stop, label):
+    def hold(self, v, remaining, spin, stop, label, ignore=None):
         """Call before publishing v (remaining: m left to the target along the heading, either sign). Stops and
-        waits while the corridor is blocked; returns the seconds waited, raises Blocked when it stays blocked."""
+        waits while the corridor is blocked; returns the seconds waited, raises Blocked when it stays blocked.
+        ignore: base_footprint (x, y) of the item being driven to (see hits)."""
         if abs(v) < 1e-4:
             return 0.
         if self.scan is None:
             self._warn('none', '  [라이다 보호] /scan을 아직 못 받음: 라이다 검사 없이 주행')
             return 0.
         direction = 1 if v > 0 else -1
-        p = self.hits(direction, abs(remaining))
+        p = self.hits(direction, abs(remaining), ignore)
         if p is not None and len(p) < MIN_POINTS:
             return 0.
         start = time.monotonic()
@@ -145,7 +151,7 @@ class LidarGuard:
             if self.scan is None or self.scan[1] is last:
                 continue
             last = self.scan[1]
-            p = self.hits(direction, abs(remaining))
+            p = self.hits(direction, abs(remaining), ignore)
             if p is None:
                 continue
             if len(p) < MIN_POINTS:

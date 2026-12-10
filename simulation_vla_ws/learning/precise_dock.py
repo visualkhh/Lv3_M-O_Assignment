@@ -679,7 +679,9 @@ def main():
             f.write(json.dumps(record) + '\n')
         return result, pose
 
-    def go(target, label, timeout=DRIVE_TIMEOUT):
+    def go(target, label, timeout=DRIVE_TIMEOUT, item=None):
+        """item: odom (x, y) of the item driven to; the lidar guard does not stop for it (an upright PET is taller
+        than the scan plane)."""
         ctl = Drive(target, s['odom'][1])
         end = time.monotonic() + timeout
         try:
@@ -704,7 +706,9 @@ def main():
                 if time.monotonic() > end:
                     raise RuntimeError(f'{label}: drive timed out')
                 if guard is not None:
-                    end += guard.hold(v, relative(target, s['odom'][1])[0], spin, lambda: drive(0., 0.), label)
+                    ignore = None if item is None else relative((item[0], item[1], 0.), s['odom'][1])[:2]
+                    end += guard.hold(v, relative(target, s['odom'][1])[0], spin, lambda: drive(0., 0.), label,
+                                      ignore)
                 drive(v, w)
         finally:
             for _ in range(3):
@@ -874,7 +878,7 @@ def main():
             if answer.strip() != '':
                 print('취소했습니다. 차체는 움직이지 않았습니다.', flush=True)
                 return 3
-        go(verify_dock, '확인 위치')
+        go(verify_dock, '확인 위치', item=result.get('grip_xy'))
         for round_ in range(args.rounds + 1):
             seen, pose = look(result['grip_xy'], .15, f'look{round_ + 1}', previous=result if target is not None else None)
             if 'error' in seen:
@@ -897,7 +901,7 @@ def main():
                 break
             if target is not None:
                 check_target_route(result, pose, (back_off(dock, VERIFY_BACK), dock), history)
-            go(back_off(dock, VERIFY_BACK), f'보정 {round_ + 1}')
+            go(back_off(dock, VERIFY_BACK), f'보정 {round_ + 1}', item=result.get('grip_xy'))
         # The base ends up right of where odometry puts it on the carpet: after the 3 deg camera yaw, look0 -> look1
         # still moved the item ~7-10 mm left per 10 cm driven (12 docks, 2026-12-04). Aim left by that much and
         # move the item the same way in the odom frame, so teacher_grasp (item - odom pose) stays right.
@@ -925,9 +929,10 @@ def main():
                 raise RuntimeError('재관찰한 도킹 위치가 너무 멀거나 차체 회전이 너무 큽니다.')
             check_target_route(result, pose, (dock,), history)
         if args.stop_short:
-            go(back_off(dock, args.stop_short), f'도킹 위치 {args.stop_short*100:.0f} cm 앞 (VLA 인계)')
+            go(back_off(dock, args.stop_short), f'도킹 위치 {args.stop_short*100:.0f} cm 앞 (VLA 인계)',
+               item=result.get('grip_xy'))
         else:
-            go(dock, '도킹 위치')
+            go(dock, '도킹 위치', item=result.get('grip_xy'))
         if 'grip_xy' in result:
             result['grip_xy'] = np.asarray(result['grip_xy']) + shift
         est = result.get('est') or {}

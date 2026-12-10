@@ -217,6 +217,11 @@ def main():
     parser.add_argument('--stow-after', type=float, default=3.,
                         help='After carrying to the ready pose, fold the arm to the stow pose in this many seconds '
                              '(item still held; 0: stay at the ready pose)')
+    parser.add_argument('--end-after-grip', type=float, default=5., metavar='S',
+                        help='End the student S s (student clock) after GripGuard sees contact; the code then carries '
+                             'the item to the ready / stow pose. The teacher lifts within ~1 s of closing and its '
+                             'episode ends ~6 s after the close, so later the student is past its demonstrations: '
+                             'v11 held the can stretched out for 40 s and joint2 bobbed (2026-12-10). 0: off')
     parser.add_argument('--finish-ready', type=float, default=3.,
                         help='After --duration, carry the arm back to the ready pose in this many seconds, gripper '
                              'unchanged (0: hold the last command, as before)')
@@ -565,6 +570,12 @@ def main():
         s['last_real'] = real
         elapsed = s['clock']
         over = elapsed > args.duration or real > args.duration * args.max_stretch
+        if grip_guard.contact is not None and 'grip_at' not in s:
+            s['grip_at'] = elapsed
+        if args.end_after_grip > 0 and 'grip_at' in s and elapsed - s['grip_at'] > args.end_after_grip:
+            if not over:
+                print(f'  [코드] 잡은 지 {args.end_after_grip:.0f} s: VLA를 끝내고 준비 자세로 옮깁니다', flush=True)
+            over = True
         if over and args.execute and s['command'] is not None and s.get('latest') is not None:
             # Not while the code is in the middle of a grasp: the arrival guard holding / tracking, or the fingers
             # still closing with no contact yet (GripGuard only limits the squeeze while this loop runs).
@@ -696,8 +707,11 @@ def main():
             twist = (0., 0.)
             if policy.drives_base:
                 # Students trained with docking error also correct the base (diff-drive cmd_vel, 0.5 s timeout).
-                twist = (float(np.clip(action[0], -args.max_linear, args.max_linear)),
-                         float(np.clip(action[1], -args.max_angular, args.max_angular)))
+                # Scaled by the student clock rate: the student plans its base speed per student second, so while
+                # the clock waits for the arm the base must slow with it. Unscaled, v11's slow settling creep at the
+                # end of the drive (5-12 mm/s) ran for twice as long and pushed the can 5 cm (2026-12-10).
+                twist = (float(np.clip(action[0] * rate, -args.max_linear, args.max_linear)),
+                         float(np.clip(action[1] * rate, -args.max_angular, args.max_angular)))
                 if descending(action) and 'descent_at' not in s:
                     s['descent_at'] = elapsed
                 if fence is not None:

@@ -273,3 +273,20 @@ PYTHONPATH="$PYTHONPATH:/usr/lib/python3/dist-packages" ~/isaacsim6_venv/bin/pyt
 | 완료 확인 | 코드 | 10 cm 물러나 LOOK 자세에서 새로 본 깊이로 수거함 안 물체(바닥에서 15 mm 이상, 벽에서 2 cm 안쪽) + 그리퍼 열림을 확인, `bin-check.jpg`로 저장 |
 
 수거함 안(테두리에서 5 cm 이내)이나 해당 구역에서 10 cm 넘게 벗어난 물체는 집지 않습니다. 오프라인 시험: `python3 -m pytest learning/test_mission.py`.
+
+## 물품 검출기 (YOLO-seg, 2026-12-09)
+손목 영상에서 물품 종류·상태·자세를 한 번에 찾는 검출기입니다. 클래스는 10개입니다: `{can, can_crushed, pack, pack_crushed, pet} × {upright, lying}` (페트는 손상 형상이 없습니다). 마스크를 정렬 뎁스와 겹치면 물품 점만 뽑을 수 있어 `item_identity`의 크기 판정과 누운 물품의 축 방향을 그대로 쓸 수 있습니다.
+
+1. **시뮬 기록**: 교사에 `--seg-labels`를 붙이면 손목 프레임마다 `<프레임>_seg.png`(0 배경, 1 캔, 2 페트, 3 종이팩) 인스턴스 마스크와 `frames.jsonl`의 `seg`(물품, 손상 상태, 지금 축 기준 자세, 쥐고 있는지)를 저장합니다. 마스크는 컬러와 같은 render product라 픽셀이 맞고, 그리퍼에 가린 부분은 빠집니다.
+2. **데이터셋**: `learning/detect_dataset.py`가 YOLO-seg 폴더(`images/`, `labels/`, `data.yaml`)를 만듭니다. 시드 단위로 train/val을 나누고, 기본으로 10 Hz 기록 중 5장마다 1장, 물품을 쥔 프레임은 뺍니다. 가볍게 찌그러진 `dented`는 기본으로 멀쩡한 클래스로 둡니다(`--dented crushed|drop`). 실물 라벨 폴더는 `--real`로 합칩니다.
+3. **학습**: `learning/train_detector.py`(Ultralytics, 기본 `yolo26s-seg.pt`) → `/data/detect/runs/<이름>/weights/best.pt`, `best.onnx`.
+
+```bash
+# ultralytics는 학습 venv의 torch를 그대로 쓰고 따로 둔 폴더에서 읽습니다 (설치: uv pip install --python ~/IsaacLab-course/.venv/bin/python --target ~/waffle_mpx/.detect-deps --no-deps ultralytics ultralytics-thop polars polars-runtime-32 onnxslim)
+~/isaacsim6_venv/bin/python sim/project3_teacher.py ~/waffle_mpx/simulation/project3_v11/scene.usda /data/detect/sim/run-01 \
+  --seed-range 1000 1099 --seeds --v11-sensors --seg-labels --damage .5 --randomize --real-look --camera-look --dark-gripper --fast-render
+~/IsaacLab-course/.venv/bin/python learning/detect_dataset.py /data/detect/sim/run-* --out /data/detect/datasets/sim-v1
+PYTHONPATH=~/waffle_mpx/.detect-deps ~/IsaacLab-course/.venv/bin/python learning/train_detector.py /data/detect/datasets/sim-v1/data.yaml --name sim-v1
+```
+
+시험(2026-12-09): 시드 3 한 회차 → 31장, 마스크 정렬 확인, 3 epoch 학습과 ONNX 내보내기(40 MB) 확인. 오프라인 시험: `python3 -m unittest learning/test_detect_dataset.py`.

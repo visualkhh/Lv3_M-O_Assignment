@@ -30,6 +30,12 @@ parser.add_argument('--hz', type=float, default=10., help='Recording rate')
 parser.add_argument('--dock-noise', type=float, nargs=2, default=[.008, 2.], metavar=('M', 'DEG'),
                     help='Standard deviation of the docking position (m) and heading (deg)')
 parser.add_argument('--no-depth', action='store_true', help='Do not save the aligned depth images')
+parser.add_argument('--seg-labels', action='store_true',
+                    help='Object detection labels: per wrist frame an instance mask PNG (<frame>_seg.png, 0 background, '
+                         '1 can, 2 PET, 3 carton as in ITEM_PRIM) and row["seg"] with each visible item, its damage '
+                         'condition, pose (upright/lying from the item axis now) and whether it is held '
+                         '(learning/detect_dataset.py turns these into a YOLO-seg dataset). With --v11-sensors the Pi '
+                         'frame gets the same (<frame>_pi_seg.png, row["seg_pi"])')
 parser.add_argument('--soft-items', type=float, nargs=2, metavar=('CAN_N_M', 'CARTON_N_M'),
                     help='Compliant item contacts (N/m per contact): the real empty can and carton give under the gripper '
                          '(tools/grip_probe.py 2026-12-09: holding at 0.12-0.30 A leaves a 52 mm can at ~46 mm and the '
@@ -458,6 +464,11 @@ def run():
         reader = rep.AnnotatorRegistry.get_annotator(annotator)
         reader.attach(product)
         sensors[name] = reader
+        if name in ('sensor_color', 'sensor_pi') and args.seg_labels:
+            # Same render product as the colour frame, so the mask is pixel-aligned with the saved JPEG.
+            seg = rep.AnnotatorRegistry.get_annotator('instance_id_segmentation_fast')
+            seg.attach(product)
+            sensors['seg' if name == 'sensor_color' else 'seg_pi'] = seg
         if name == 'sensor_color' and args.dock_perception:
             aligned = rep.AnnotatorRegistry.get_annotator('distance_to_image_plane')
             aligned.attach(product)
@@ -612,6 +623,32 @@ def run():
 
     def look_wrist(rgb, blur=(0., 0.)):
         return cam_look['look'].wrist(rgb, cam_look['rng'], blur) if cam_look['look'] else rgb[:, :, :3]
+
+    SEG_ID = {n: i + 1 for i, n in enumerate(ITEM_PRIM)}      # mask values: 1 can, 2 PET, 3 carton
+
+    def save_seg(rgb_path, condition, held, key='seg', size=IMG):
+        """--seg-labels: item instance mask (u8 PNG next to the frame) and the labels of the items in it, or None
+        when the segmentation has no frame of the image size yet."""
+        out = sensors[key].get_data()
+        ids = np.asarray(out['data']).reshape(out['data'].shape[:2]) if out is not None else None
+        if ids is None or ids.shape != (size[1], size[0]):
+            return None
+        mask = np.zeros(ids.shape, np.uint8)
+        for key, path in out['info']['idToLabels'].items():
+            path = path if isinstance(path, str) else str(path)
+            for n, prim_name in ITEM_PRIM.items():
+                if path.startswith(f'/World/Project3/Items/{prim_name}/'):
+                    mask[ids == int(key)] = SEG_ID[n]
+        objects = []
+        for n, value in SEG_ID.items():
+            area = int((mask == value).sum())
+            if area:
+                up = quat_matrix(pose_of(items[n])[1])[:, 2]
+                objects.append(dict(item=n, id=value, area=area, condition=condition.get(n, 'intact'),
+                                    pose='upright' if abs(float(up[2])) > .7 else 'lying', held=n in held))
+        path = rgb_path.with_name(rgb_path.stem + '_seg.png')
+        Image.fromarray(mask).save(path)
+        return dict(mask=path.name, objects=objects)
 
     def perceive_and_dock(actual, plan, ideal, item_pose_now, target, r):
         """Observation stop -> measured item -> docking pose. Returns ([(xy, heading, clearance)], info)."""
@@ -1311,6 +1348,14 @@ def run():
                         p_, q_ = pose_of(items[n])
                         row['item_pixels'][n] = pixel_in([*grasp_point(rec_n, plan_n, p_, q_)[0], p_[2] + dz], projection, None)
                 row.update({k: str(Path(v).name) for k, v in extra.items()})
+                if args.seg_labels:
+                    seg_row = save_seg(trial/image, domain.get('condition', {}), lifted_items)
+                    if seg_row is not None:
+                        row['seg'] = seg_row
+                    if 'seg_pi' in sensors and 'pi' in extra:
+                        seg_row = save_seg(Path(extra['pi']), domain.get('condition', {}), lifted_items, 'seg_pi', PI_SIZE)
+                        if seg_row is not None:
+                            row['seg_pi'] = seg_row
                 if not args.no_depth and not args.v11_sensors:
                     depth = np.asarray(sensors['sensor_depth'].get_data())
                     if depth.shape[:2] == (480, 640):

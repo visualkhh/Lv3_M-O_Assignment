@@ -48,6 +48,9 @@ REQBUFS, QUERYBUF, QBUF, DQBUF = ioc(3, 8, 20), ioc(3, 9, 88), ioc(3, 15, 88), i
 STREAMON, STREAMOFF = ioc(1, 18, 4), ioc(1, 19, 4)
 S_CTRL, G_CTRL = ioc(3, 28, 8), ioc(3, 27, 8)
 CID_EXPOSURE, CID_ANALOGUE_GAIN, CID_VBLANK = 0x00980911, 0x009e0903, 0x009e0901
+CID_HFLIP, CID_VFLIP = 0x00980914, 0x00980915
+SUBDEV_G_FMT, SUBDEV_S_FMT = ioc(3, 4, 88), ioc(3, 5, 88)
+MBUS_SBGGR10 = 0x3007                 # MEDIA_BUS_FMT_SBGGR10_1X10: what the imx219 sends with both flips on
 CAPTURE, MMAP, NBUF = 1, 1, 4
 
 
@@ -81,6 +84,17 @@ class Capture:
     def __init__(self, fps):
         self.video = os.open(device('unicam-image'), os.O_RDWR)
         self.sensor = os.open(device('imx219'), os.O_RDWR)
+        # After a reboot the sensor is back at its default (3280x2464, no flips -> RGGB) and unicam refuses STREAMON
+        # with EINVAL (2026-12-09): the frames this node was tuned with (camera checks, URDF mount) came with both
+        # flips on (BGGR, the 180 deg mount as libcamera sets it) in the 1640x1232 binned mode, so set that here.
+        ctrl(self.sensor, CID_HFLIP, 1)
+        ctrl(self.sensor, CID_VFLIP, 1)
+        sf = bytearray(88)
+        struct.pack_into('<IIIIII', sf, 0, 1, 0, SENSOR_W, SENSOR_H, MBUS_SBGGR10, 1)   # ACTIVE, pad 0, field NONE
+        fcntl.ioctl(self.sensor, SUBDEV_S_FMT, sf)
+        sw, sh, code = struct.unpack_from('<III', sf, 8)
+        if (sw, sh, code) != (SENSOR_W, SENSOR_H, MBUS_SBGGR10):
+            raise SystemExit(f'imx219 refused {SENSOR_W}x{SENSOR_H} SBGGR10 (got {sw}x{sh} {code:#x})')
         f = bytearray(208); struct.pack_into('<I', f, 0, CAPTURE)
         # pBAA: CSI-2 packed 10-bit BGGR, 4 pixels in 5 bytes (bytes 0-3 = the top 8 bits, byte 4 = the low bits)
         struct.pack_into('<III', f, 8, SENSOR_W, SENSOR_H, struct.unpack('<I', b'pBAA')[0])

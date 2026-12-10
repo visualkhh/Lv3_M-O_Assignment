@@ -37,9 +37,14 @@ def start_pose_on_map(frame_file=FRAME_FILE):
     return G.SE2.from_dict(d['transform']).pose(arena['start'])
 
 
-def start_keepout():
-    """Keepout mask of every zone (items are below the lidar), written next to the frame; mission.py rewrites it as
-    items are collected. None without a frame file."""
+def map_resolution(map_yaml):
+    """Cell size (m) of a map_server YAML."""
+    return float(yaml.safe_load(Path(map_yaml).read_text())['resolution'])
+
+
+def start_keepout(map_yaml):
+    """Keepout mask of every zone (items are below the lidar) on the grid of map_yaml (the map Nav2 loads), written
+    next to the frame; mission.py rewrites it as items are collected. None without a frame file."""
     if not FRAME_FILE.exists():
         return None
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'learning'))
@@ -47,7 +52,7 @@ def start_keepout():
     import mission_geometry as G
     d = json.loads(FRAME_FILE.read_text())
     arena = G.load_arena(d.get('arena', G.ARENA_FILE))
-    m = G.load_map(d['map'])
+    m = G.load_map(map_yaml)
     return G.write_keepout(m, arena, G.SE2.from_dict(d['transform']), arena['zones'], FRAME_FILE.with_name('keepout.yaml'))
 
 
@@ -154,6 +159,12 @@ def nav2_with_controller(context):
     # real AMCL never published the map frame (2026-12-07 17:00, not yet understood). Everything reads /scan_filtered.
     # The arena's short goals can be closer than the stock 0.5 m progress radius.
     parameters['controller_server.ros__parameters.progress_checker.required_movement_radius'] = '0.08'
+    # Both costmaps on the map's grid (0.025 m since 2026-12-10, stock 0.05). The global costmap follows the static
+    # map's grid anyway; the rolling local costmap only reads `resolution`. The keepout mask (zone_layer) is written on
+    # the map's grid too (mission_geometry.write_keepout, patrol.write_item_keepout).
+    resolution = map_resolution(LaunchConfiguration('map').perform(context))
+    for name in ('local_costmap', 'global_costmap'):
+        parameters[f'{name}.{name}.ros__parameters.resolution'] = f'{resolution:g}'
     params = RewrittenYaml(
         source_file=str(source),
         param_rewrites=parameters,
@@ -161,7 +172,7 @@ def nav2_with_controller(context):
     )
     actions = []
     zones = LaunchConfiguration('zones').perform(context).lower() == 'true'
-    keepout = start_keepout() if profile == 'mission' and zones else None
+    keepout = start_keepout(LaunchConfiguration('map').perform(context)) if profile == 'mission' and zones else None
     if keepout:
         print(f'[mission] 진입 금지 구역 = 구역 3개 (벽처럼 부풀림): {keepout}')
     if LaunchConfiguration('rviz').perform(context).lower() == 'true':

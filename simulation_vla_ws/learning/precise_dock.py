@@ -39,7 +39,7 @@ import floor_grasp as F       # noqa: E402
 import item_locator as L      # noqa: E402
 import real_arm               # noqa: E402
 import item_identity as I     # noqa: E402
-from instructions_v9 import parse_target   # noqa: E402
+from instructions_v9 import Target, parse_target   # noqa: E402
 
 JOINTS = ('joint1', 'joint2', 'joint3', 'joint4')
 BASE_CENTER, BASE_RADIUS = -.064, .19     # base footprint circle for masking the robot in depth
@@ -108,10 +108,14 @@ def camera_to_odom(q_sim, base_pose, link_to_optical, chain, yaw=0.):
     return T
 
 
-def observe(depths, K, cam_T, item, base_pose, expect_xy, search_radius, rgb=None, *, target=None, previous=None):
+def observe(depths, K, cam_T, item, base_pose, expect_xy, search_radius, rgb=None, *, target=None, previous=None,
+            found=None):
     """Item and docking poses from depth frames (metres) taken at one camera pose.
 
     item 'auto': decide it from the cluster size and colour (rgb: H x W x 3 colour frame, item_identity.py).
+    found: YOLO detections on rgb (item_detector.Client.detect): they replace the size + colour rule. Each mask picks
+    its depth points (position, axis, height); the class gives item and pose. Without a target the detection nearest
+    expect_xy (of `item` when one is named) becomes it, returned as result['target'].
     Returns dict(est, level, docks [(x, y, heading, plan)], grip_xy, identity) or dict(error=...)."""
     if len(depths) > 1:
         with warnings.catch_warnings():          # pixels with no depth in any frame stay NaN (expected)
@@ -132,16 +136,27 @@ def observe(depths, K, cam_T, item, base_pose, expect_xy, search_radius, rgb=Non
     keep_out = lambda xy: np.linalg.norm(xy - centre, axis=1) < BASE_RADIUS + .02   # noqa: E731
     if rgb is not None and rgb.shape[:2] != depth.shape:
         rgb = None
-    if target is not None:
+    if target is not None or found is not None:
         # At OBSERVE the near gripper finger appears at x ≈ 22 cm, y ≈ 7 cm and z ≈ 20 cm in real depth.
         # It is outside the base keep-out circle. Mask its elevated returns while retaining floor objects below it.
         xy = pts[:, :2] - base_pose[:2]
         forward = xy @ np.array([math.cos(yaw), math.sin(yaw)])
         lateral = xy @ np.array([-math.sin(yaw), math.cos(yaw)])
         keep = ~((forward > .17) & (forward < VIEW_NEAR) & (np.abs(lateral) < .10) & (pts[:, 2] > .17))
-        scene = target_scene(pts[keep], pixels[keep], rgb, expect_xy, keep_out)
+        if found is not None:
+            scene = yolo_scene(pts[keep], pixels[keep], found, keep_out)
+            if target is None:
+                named = [c for c in scene if c['identity'] and item in ('auto', c['identity']['item'])]
+                if not named:
+                    return dict(level=level, points=len(pts), scene=scene,
+                                error='YOLO가 손목 카메라 화면에서 ' + ('물품을' if item == 'auto' else f'{I.KOREAN[item]}을')
+                                      + ' 찾지 못했습니다')
+                near = min(named, key=lambda c: np.linalg.norm(c['centre'] - expect_xy))
+                target = Target(near['identity']['item'], near['identity']['pose'], None)
+        else:
+            scene = target_scene(pts[keep], pixels[keep], rgb, expect_xy, keep_out)
         selected, error = select_target(scene, target, previous)
-        result = dict(level=level, points=len(pts), scene=scene)
+        result = dict(level=level, points=len(pts), scene=scene, target=target)
         if error:
             return dict(result, error=error)
         est = selected['est']
@@ -190,6 +205,38 @@ def observe(depths, K, cam_T, item, base_pose, expect_xy, search_radius, rgb=Non
     docks, grip_xy = dock_candidates(item, est, yaw, (x, y))
     return dict(est=est, level=level, docks=docks, grip_xy=grip_xy, points=len(pts), identity=identity, item=item,
                 wide=wide)
+
+
+def yolo_scene(points, pixels, found, keep_out, sure_conf=.5):
+    """target_scene with the YOLO masks as the objects: each mask's depth points above the floor (largest floor cluster,
+    which drops background the mask edge bleeds onto) give the geometry, the class gives item and pose. A detection
+    whose class pose disagrees with the depth shape, or below sure_conf, is not 'sure' (select_target refuses it)."""
+    scene = []
+    u, v = pixels[:, 0], pixels[:, 1]
+    for d in found:
+        mask = d['mask']
+        inside = (v < mask.shape[0]) & (u < mask.shape[1])
+        sel = np.zeros(len(points), bool)
+        sel[inside] = mask[v[inside], u[inside]]
+        sub = points[sel]
+        if len(sub) < MIN_POINTS:
+            continue
+        clusters = [c for c in L.floor_clusters(sub, sub[:, :2].mean(0), np.inf, keep_out, max_span=None, bridge_gaps=False)
+                    if len(c) >= MIN_POINTS]
+        if not clusters:
+            continue
+        cloud = sub[max(clusters, key=len)]
+        est = L.estimate_item(cloud)
+        if est['height'] < MIN_HEIGHT:
+            continue
+        conf = float(d['conf'])
+        identity = dict(item=d['item'], pose=d['pose'], p=conf, scores={d['item']: conf}, size={}, colour={}, fractions={},
+                        sure=conf >= sure_conf and d['pose'] == est['pose'], partial=False,
+                        instruction=I.instruction(d['item'], d['pose']), yolo=d['name'], depth_pose=est['pose'])
+        start = est['origin']
+        end = start + est['length']*est['axis'] if est['pose'] == 'lying' else start
+        scene.append(dict(est=est, identity=identity, start=start, end=end, centre=(start + end)/2, xy=cloud[:, :2]))
+    return scene
 
 
 def target_scene(points, pixels, rgb, expect_xy, keep_out):
@@ -263,6 +310,8 @@ def describe_scene(scene, selected, pose):
     for candidate in scene:
         identity = candidate['identity']
         label = f"{I.KOREAN[identity['pose']]} {I.KOREAN[identity['item']]}" if identity else '분류되지 않은 물체'
+        if identity and 'yolo' in identity:
+            label += f" (YOLO {identity['yolo']} {identity['p']:.2f}, 깊이 모양 {I.KOREAN[identity['depth_pose']]})"
         if identity and not identity['sure']:
             label += ' (판별 불확실)'
         forward, left, _ = relative((*candidate['centre'], 0.), pose)
@@ -445,6 +494,10 @@ def main():
     parser.add_argument('--item', choices=['auto', 'can_slim', 'pet_bottle', 'paper_pack'], default='auto',
                         help='auto (default): decide from depth size and colour at the first look (item_identity.py)')
     parser.add_argument('--instruction', help='Choose a visible object by item name and optional pose/colour')
+    parser.add_argument('--detector', type=Path, nargs='?', const=Path('/data/detect/runs/v1/weights/best.pt'),
+                        help='Name the objects with the YOLO-seg item detector (learning/item_detector.py) on the wrist '
+                             'colour frame instead of the depth size + colour rule: its masks pick the depth points, '
+                             'its class gives item and pose. Optional weights path (default runs/v1)')
     parser.add_argument('--execute', action='store_true', help='Drive the base (default: look and print the plan)')
     parser.add_argument('--arm', action='store_true', help='Move the arm to the observation pose first')
     parser.add_argument('--camera-check', action='store_true',
@@ -491,6 +544,11 @@ def main():
                              'and bins are not obstacles (mission.py passes it; needs the map TF from AMCL)')
     parser.add_argument('--guard-wait', type=float, default=10., help='seconds to wait for a blocked drive to clear')
     args, ros_args = parser.parse_known_args()
+    detector = None
+    if args.detector is not None:
+        import item_detector as DT
+        detector = DT.Client(args.detector)
+        print(f'물품 판별: YOLO {args.detector} ({detector.device})', flush=True)
     target = None
     if args.instruction is not None:
         try:
@@ -655,8 +713,17 @@ def main():
         q_sim = real_arm.to_sim(q_real, d2)
         cam_T = camera_to_odom(q_sim, pose, link_to_optical(), chain, math.radians(args.camera_yaw))
         depths = [decode_depth(f.data) for f in frames]
+        found = None
+        if detector is not None and rgb is not None:
+            from PIL import Image
+            args.log.mkdir(parents=True, exist_ok=True)
+            Image.fromarray(rgb).save(args.log/f'{tag}_rgb.jpg', quality=95)
+            found = detector.detect(args.log/f'{tag}_rgb.jpg', draw=args.log/f'{tag}_det.jpg')
+            print(f'YOLO ({tag}): ' + (', '.join(f"{d['name']} {d['conf']:.2f}" for d in found) or '없음'), flush=True)
+        elif detector is not None:
+            raise RuntimeError(f'YOLO에 줄 컬러 영상이 없습니다 ({COLOR_TOPIC})')
         result = observe(depths, s['info'], cam_T, args.item, pose, expect_xy, radius, rgb,
-                         target=target, previous=previous)
+                         target=target, previous=previous, found=found)
         args.log.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(args.log/f'{tag}.npz', depth=np.stack(depths), K=np.array(s['info']), cam_T=cam_T,
                             q_real=q_real, q_sim=q_sim, pose=pose, rgb=rgb if rgb is not None else np.zeros(0))
@@ -798,6 +865,9 @@ def main():
         pose = s['odom'][1]
         expect = pose[:2] + args.expect_distance*np.array([math.cos(pose[2]), math.sin(pose[2])])
         result, pose = look(expect, args.search_radius, 'look0')
+        if target is None and result.get('target') is not None:
+            target = result['target']
+            print(f"YOLO 대상: {I.KOREAN[target.pose]} {I.KOREAN[target.item]}", flush=True)
         if target is not None:
             print(describe_scene(result['scene'], result.get('selected'), pose), flush=True)
             if 'error' in result:

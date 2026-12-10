@@ -306,7 +306,9 @@ def main():
     # v9 starts where navigation stops, 10-25 cm short of the item, arm in the drive-in pose, and drives in itself.
     START = np.array([*F.LOOK, F.GRIP_OPEN]) if getattr(policy, 'start', 'ready') == 'look' else READY
     if args.duration is None:
-        args.duration = 30. if getattr(policy, 'start', 'ready') == 'look' else 12.5
+        # v11 on the real robot: unsure of an item's pose it settles slowly and starts down late (upright carton,
+        # combo 15:28: down from 19 s, cut off at 30 s). --end-after-grip / --end-empty end a run early anyway.
+        args.duration = 60. if getattr(policy, 'start', 'ready') == 'look' else 12.5
     needs = set(getattr(policy, 'needs', ()))
     warm = {}
     if 'depth' in needs:
@@ -584,9 +586,15 @@ def main():
         s['last_real'] = real
         elapsed = s['clock']
         over = elapsed > args.duration or real > args.duration * args.max_stretch
-        if grip_guard.contact is not None and 'grip_at' not in s:
+        # Held: GripGuard contact (0.5 A), or a closed gripper drawing the holding current: a soft carton squeezes
+        # to the close limit at 0.12-0.49 A and never reaches the contact level (combo 15:31).
+        squeezing = grip_guard.current is not None and grip_guard.current >= real_arm.GRIP_HOLD[0] and state[6] < .010
+        if (grip_guard.contact is not None or squeezing) and 'grip_at' not in s:
             s['grip_at'] = elapsed
-        if state[6] < -.003 and grip_guard.contact is None:
+        # Empty = closed past -3 mm with no contact AND (when the current is reported) ~no current: a soft carton
+        # squeezes to -4.8 mm at 0.12-0.49 A, under GripGuard's 0.5 A contact level (combo 15:31, ended while held);
+        # an empty close draws ~0.01 A.
+        if state[6] < -.003 and grip_guard.contact is None and (grip_guard.current is None or grip_guard.current < .08):
             s.setdefault('empty_at', elapsed)
         else:
             s.pop('empty_at', None)

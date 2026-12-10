@@ -1,0 +1,204 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/pi_old/search_spin.py	2026-12-10 20:41:28.736539475 +0900
++++ demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-10 20:40:15.266049342 +0900
+@@ -10,7 +10,7 @@
+ 12 운반 길이 상한 넘음(내려놓음), 14 집기 전 측정 실패(다시 재기·집는 자리 마지막 재기, 팔 안 내림, 12-10 B1), 13 정렬점에서 수거함 다시 보기 실패·20 cm 넘게 다름(내려놓음, Lv3 C1),
+ 4 운반 중 막힘·전류·센서·놓기 전 옆 오차(Lv3 C2)(든 채 정지 — 팔 아래 받치기). 든 채 회전 ≤ .15 rad/s·전류 감시(Lv3 C3).
+ """
+-import argparse, bisect, hashlib, json, math, os, queue, signal, sys, time
++import argparse, bisect, hashlib, json, math, os, queue, random, signal, sys, time
+ from pathlib import Path
+ 
+ 
+@@ -611,6 +611,11 @@
+     ap.add_argument('--move', type=float, default=None, help='직진만 하고 끝(m, −는 후진)')
+     ap.add_argument('--sweep-margin', type=float, default=0.05, help='제자리 회전 때 차체·팔 끝과 라이다 점 최소 여유(m)')
+     ap.add_argument('--search-wz', type=float, default=0.15, help='찾으며 계속 돌 때 회전 속도(rad/s, 재방문 기준 .15) — 실제는 ×--speed')
++    ap.add_argument('--reset', action='store_true', help='12-10 밤 BIN-RESET-01(사용자): --bin 끝에 내려놓은 물품을 다시 잡아 출발점에서 '
++                    '--reset-rmin~--reset-rmax m 안 무작위 본 바닥 자리에 놓고 출발 자리·방향으로 돌아와 끝냄(같은 명령으로 다시 실행)')
++    ap.add_argument('--reset-rmin', type=float, default=0.5, help='무작위로 놓을 자리: 출발점에서 최소 거리(m)')
++    ap.add_argument('--reset-rmax', type=float, default=1.0, help='무작위로 놓을 자리: 출발점에서 최대 거리(m)')
++    ap.add_argument('--reset-seed', type=int, default=None, help='무작위 씨앗(없으면 시각, 기록에 남김)')
+     ap.add_argument('--speed', type=float, default=SPEED, help='12-10 SPEED-X2: 바퀴 속도·팔 이동 빠르기 배율(1.0 = 12-10 전 속도, 기본 2.0, 0.5~2.0)')
+     ap.add_argument('--search-turn-deg', type=float, default=SEARCH_TURN_DEG, help='찾기 한 바퀴의 odom 회전량(도). 12-10: odom 360°=실제 약 330°라 400')
+     ap.add_argument('--confirm-need', type=int, default=3, help='의심 뒤 정지 10장 중 같은 자리에서 이만큼 보이면 찾음'
+@@ -791,6 +796,8 @@
+         if REF[0]:
+             REF[0]['P'] = G @ REF[0]['P']
+         ROUTE[:] = [NS.apply_pt(G, p) for p in ROUTE]
++        if START[0] is not None:   # BIN-RESET-01
++            sx, sy = NS.apply_pt(G, START[0][:2]); START[0] = (sx, sy, START[0][2] + math.atan2(G[1][0], G[0][0]))
+         if PICKED[0]:
+             PICKED[0] = NS.apply_pt(G, PICKED[0])
+         if ITEM_T[0] is not None:
+@@ -1921,6 +1928,7 @@
+     ARM_J = ['joint1', 'joint2', 'joint3', 'joint4']
+ 
+     EFFORT_OK = [False]
++    START = [None]   # BIN-RESET-01: 출발 자세 odom (x, y, yaw) — LO가 고침
+     RUNLOG = [dict(speed=dict(factor=SPD, vx=round(a.vx, 3), wz=round(a.wz, 3), search_wz=round(a.search_wz, 3), carry_wz=round(CARRY_WZ * SPD, 3)))]   # SPEED-X2
+ 
+     # ---------------- 12-08: 기록 사진(사용자 지시) ----------------
+@@ -2355,8 +2363,14 @@
+                 if not held:
+                     print('빈손 → 수거함 가지 않음, 팔 복귀')
+                     go_home(q0)
++                    if a.reset:   # BIN-RESET-01: 물품은 그대로, 출발점으로만 돌아옴
++                        reset_return(9)
+                     return 9
+-                return deliver(bin_front, dict(gx=gx, gz=gz, phi=phi, jg=jg, jp=jp, jl=jl), q0)
++                Gd = dict(gx=gx, gz=gz, phi=phi, jg=jg, jp=jp, jl=jl)
++                rc = deliver(bin_front, Gd, q0)
++                if a.reset:
++                    reset_cycle(Gd, q0, rc)
++                return rc
+             if a.keep:
+                 print('--keep: 든 채 끝냄. 팔을 받칠 준비를 하세요.'); return 0 if held else 9
+             arm_to(jg, 2.5, '6/내려놓기', tol=0.25)
+@@ -2839,6 +2853,139 @@
+         af_end(True)   # V2: drop 끝
+         return 0
+ 
++    FAR = (1e9, 1e9)   # BIN-RESET-01: 막혀 다시 계획할 때 수거함 둘레 라이다 점을 빼지 않음(원위치 길에서는 수거함도 장애물)
++
++    def follow_route(route, label, goal):
++        """BIN-RESET-01: odom 점들을 carry_goto로 차례로(운반과 같은 앞 통로·막힘 검사, 막히면 본 바닥 칸 안 우회·정지 대기)."""
++        ROUTE[:] = list(route)
++        k, n_detour = 0, 0
++        while k < len(ROUTE):
++            try:
++                carry_goto(lambda k=k: ROUTE[k], f'{label} {k + 1}/{len(ROUTE)}', rest_of=lambda k=k: path_len(ROUTE[k:]), goal=goal)
++            except Detour as dt:
++                n_detour += 1
++                if dt.back and not forward_back(dt.back):
++                    print(f'[{label}] 우회 전 후진이 막힘 → 지금 자리에서 다시 봄', flush=True)
++                ROUTE[:] = dt.route; k = 0
++                continue
++            k += 1
++        return n_detour
++
++    def reset_pick_spot(off, r_item, rng, B):
++        """BIN-RESET-01: 출발점에서 rmin~rmax m 안 무작위 물품 자리 P(본 바닥, 물품 둘레 +.03 빈 칸)와, 그 자리에 놓을 때 설 자세,
++        본 바닥 운반 길(plan_carry, 회전 원 포함). 수거함 중심 .50 m 안은 뺌. 60번 뽑아 처음 되는 것."""
++        sm = SEEN[0]
++        here = pose()
++        tried = []
++        for i in range(60):
++            rho = rng.uniform(a.reset_rmin, a.reset_rmax); ph = rng.uniform(-math.pi, math.pi)
++            P = (START[0][0] + rho * math.cos(ph), START[0][1] + rho * math.sin(ph))
++            if B is not None and math.dist(P, B['center']) < 0.50:
++                tried.append('수거함 가까움'); continue
++            cm = sm._to_map([P])[0]
++            if not all(sm.free(q) for q in sm._disc_cells(cm, r_item + 0.03)):
++                tried.append('물품 자리 본 바닥 아님'); continue
++            th = math.atan2(P[1] - here[1], P[0] - here[0])
++            c_, s_ = math.cos(th), math.sin(th)
++            St = (P[0] - (c_ * off[0] - s_ * off[1]), P[1] - (s_ * off[0] + c_ * off[1]))
++            sp, sl, sr = NS.plan_carry(sm, here[:2], St, goal_heading=th, start_free_r=NS.START_FREE_R)
++            if sp is None:
++                tried.append('길 없음'); continue
++            if sl > a.bin_max_carry:
++                tried.append('길 김'); continue
++            return dict(P=P, stand=St, th=th, route=sp, len=sl, r=sr, n_try=i + 1)
++        return dict(fail=True, why={k: tried.count(k) for k in set(tried)})
++
++    def reset_return(code):
++        """BIN-RESET-01: 빈손으로 출발 자리까지 본 바닥 길(빈손 원 반경 .25, 회전 원 .29) → 출발 방향으로 돎."""
++        rec = dict(code=code)
++        RUNLOG.append(dict(reset_return=rec))
++        if START[0] is None or SEEN[0] is None:
++            rec['why'] = '출발 자세·본 바닥 지도 없음'; print('[원위치] 출발 자세·본 바닥 지도 없음 → 돌아가지 않음', flush=True); return False
++        sx, sy, syaw = START[0]
++        here = pose()
++        if math.dist(here[:2], (sx, sy)) < 0.05:
++            sp, sl = [], 0.0
++        else:
++            # 도착(출발 자리)의 회전 원(.29)은 검사 안 함: 시작 때 그 자리에서 수거함 찾기로 360° 돌아 차체 끝(.257)까지는 지나간 칸(R)이지만
++            # .257~.29 띠는 카메라가 못 본 칸일 수 있어 길이 늘 없어짐 → 마지막 회전은 rotate()의 라이다 회전 궤적 검사에 맡김(빈손)
++            # 도착 둘레 .20도 출발처럼 원 검사 면제(로봇이 처음 서 있던 자리, 장애물 칸은 못 지남)
++            sp, sl = SEEN[0].plan(here[:2], (sx, sy), r=NS.ROBOT_R, start_free_r=NS.START_FREE_R, goal_heading=None, goal_free_r=NS.START_FREE_R)
++        rec.update(start=[round(sx, 3), round(sy, 3), round(syaw, 3)], here=[round(v, 3) for v in here],
++                   route=None if sp is None else [[round(p[0], 3), round(p[1], 3)] for p in sp], len=sl if sp is None else round(sl, 3))
++        if sp is None:
++            print(f'[원위치] 출발 자리까지 본 바닥 길 없음({sl}) → 여기서 끝', flush=True); return False
++        print(f'[원위치] 출발 자리로: 본 바닥 길 {len(sp)}점 {sl:.2f} m', flush=True)
++        follow_route(sp, '출발 자리', (lambda: ROUTE[-1], syaw, FAR))
++        x, y, yaw = pose()
++        rotate(math.degrees(math.remainder(syaw - yaw, 2 * math.pi)))
++        x, y, yaw = pose()
++        rec['end'] = [round(x, 3), round(y, 3), round(yaw, 3)]
++        rec['err'] = dict(d=round(math.dist((x, y), (sx, sy)), 3), deg=round(math.degrees(math.remainder(yaw - syaw, 2 * math.pi)), 1))
++        save_photo('resetend', 'item', dict(err=rec['err']))
++        print(f'[원위치] 출발 자리 도착: 거리 차 {rec["err"]["d"]:.3f} m·방향 차 {rec["err"]["deg"]:+.1f}°', flush=True)
++        return True
++
++    def reset_cycle(G, q0, code):
++        """12-10 밤 BIN-RESET-01(사용자 "캔을 내려놓은뒤 다시 잡고 일정 범위의 랜덤한 곳에 놓은 뒤 출발위치로 돌아가게 하고 끝내자.
++        그러면 계속 재실행해도 되잖아"): deliver 뒤
++        - 수거함에 넣었으면(0) 물품은 수거함 안에 둠(수거함 안 다시 잡기는 실물 기하 확인 전이라 안 함) → 출발 자리로만.
++        - 지금 자리에 내려놓았으면(put_back) 바퀴 안 움직인 채 같은 관절로 다시 잡기(물품 위 → 내리기 → 닫기 → 들기)
++          → 운반 자세 → 출발점 rmin~rmax 안 무작위 본 바닥 자리까지 본 바닥 길(운반과 같은 규칙) → 같은 관절로 내려놓기 → 출발 자리로."""
++        rng_seed = a.reset_seed if a.reset_seed is not None else time.time_ns() % (2 ** 31)
++        rng = random.Random(rng_seed)
++        rec = dict(code=code, seed=rng_seed)
++        RUNLOG.append(dict(reset=rec))
++        put = any('bin_put_back' in r for r in RUNLOG)
++        if code == 0 or not put:
++            rec['regrab'] = False
++            print('[원위치] ' + ('수거함에 넣음 → 물품은 그대로 두고' if code == 0 else '내려놓은 물품 없음 →') + ' 출발 자리로', flush=True)
++            return reset_return(code)
++        r_item = ITEM_HALF_W.get(a.item, 0.031)
++        print('[원위치] 내려놓은 물품 다시 잡기(바퀴 그대로, 같은 관절)', flush=True)
++        leave_home(q0)
++        grip_to(GRIP_OPEN_CMD, '원위치/열기')
++        arm_to(G['jp'], 3.0, '원위치/물품 위', tol=0.2)
++        arm_to(G['jg'], 2.5, '원위치/내리기', tol=0.25)
++        try:
++            ee = tf_pt('base_footprint', 'end_effector_link', (0.0, 0.0, 0.0))
++            off = (float(ee[0]), float(ee[1]))     # 놓을 때 물품 자리 = 차체 앞 이 점(같은 관절로 놓으므로)
++        except Exception as e:   # noqa: BLE001
++            rec['why'] = f'손끝 TF 없음 {e!r}'
++            print(f'[원위치] 손끝 위치(TF)를 못 읽음 → 다시 잡지 않고 출발 자리로', flush=True)
++            arm_to(G['jp'], 2.0, '원위치/위로', tol=0.25); go_home(q0)
++            return reset_return(code)
++        held = grip_close_g3(ITEM_GRIP_W[a.item])
++        arm_to(G['jl'], 2.5, '원위치/들기', tol=0.25)
++        rec.update(regrab=True, held_reference_only=held, off=[round(off[0], 3), round(off[1], 3)])
++        save_photo('resetgrab', 'item', dict(held_reference_only=held))
++        cp = carry_pose(arm_ik.ik_phi, G['gx'], G['gz'], G['phi'])
++        spot = None if cp is None else reset_pick_spot(off, r_item, rng, BREF[0])
++        if spot is None or spot.get('fail'):
++            rec['spot'] = '운반 자세 IK 없음' if cp is None else spot
++            print(f'[원위치] 무작위 자리 못 고름({rec["spot"]}) → 이 자리에 다시 내려놓고 출발 자리로', flush=True)
++        else:
++            rec['spot'] = dict(P=[round(spot['P'][0], 3), round(spot['P'][1], 3)], stand=[round(spot['stand'][0], 3), round(spot['stand'][1], 3)],
++                               len=round(spot['len'], 3), r=spot['r'], n_try=spot['n_try'])
++            print(f'[원위치] 무작위 자리 ({spot["P"][0]:.2f},{spot["P"][1]:.2f})(출발점에서 {math.dist(spot["P"], START[0][:2]):.2f} m)까지 '
++                  f'본 바닥 길 {spot["len"]:.2f} m', flush=True)
++            arm_to(cp[3], 2.5, '원위치/운반 자세', tol=0.25)
++            CARRY[0] = r_item
++            spin(0.5)
++            follow_route(spot['route'], '무작위 자리', (lambda: ROUTE[-1], spot['th'], FAR))
++            x, y, yaw = pose()
++            rotate(math.degrees(math.remainder(spot['th'] - yaw, 2 * math.pi)))
++            arm_to(G['jl'], 2.5, '원위치/들기 자세', tol=0.25)
++        arm_to(G['jg'], 2.5, '원위치/내려놓기', tol=0.25)
++        grip_to(GRIP_OPEN_CMD, '원위치/놓기')
++        CARRY[0] = None
++        arm_to(G['jp'], 2.0, '원위치/위로', tol=0.25)
++        go_home(q0)
++        x, y, yaw = pose()
++        rec['placed_odom'] = [round(x + math.cos(yaw) * off[0] - math.sin(yaw) * off[1], 3), round(y + math.sin(yaw) * off[0] + math.cos(yaw) * off[1], 3)]
++        save_photo('resetplace', 'item', dict(placed_odom=rec['placed_odom']))
++        return reset_return(code)
++
+     def check_wheels():
+         """운반 중: 센서 끊김만 검사(팔은 일부러 움직였으므로 B 대비 검사 안 함)."""
+         now = time.monotonic()
+@@ -2974,6 +3121,7 @@
+         if effort_ma() is None and a.bin:   # Lv3 K1: --bin은 운반 전류 감시가 필요
+             print('팔 전류(joint_states effort)를 못 받음 → --bin은 운반 중 900 mA 감시가 필요해 시작 안 함'); return done(2)
+         save_photo('start', 'bin' if a.bin else 'item', dict(front=round(front(), 3), mode=dict(bin=a.bin, pick=a.pick, approach=a.approach, turn=a.turn, move=a.move)))
++        START[0] = tuple(float(v) for v in pose())   # BIN-RESET-01: 돌아올 출발 자세
+         if a.bin:   # 12-10 사용자: 태그 번호↔수거함 대응표
+             try:
+                 BIN_TAGS[0] = load_bin_tags(a.bin_tags)

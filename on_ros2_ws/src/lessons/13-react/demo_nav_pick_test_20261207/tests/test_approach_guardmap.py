@@ -152,7 +152,7 @@ AF = af_new()
 LAST_CMD = [0.05, 0.1, 99.9]
 af_dir = tmp / 'ep' / 'approach'
 g = ns(AFX, a=types.SimpleNamespace(approach_frames=str(af_dir), approach_hz=2.0, item='coke250', orientation='standing', bin=False),
-       AF=AF, S=S, LAST_CMD=LAST_CMD, ARM_GOAL=[dict(arm=[0, 0, 0, 0], grip=0.018, label='x')], ITEM_T=[(0.5, 0.0)], RUN_ID=['r6'],
+       AF=AF, S=S, LAST_CMD=LAST_CMD, ARM_GOAL=[dict(arm=[0, 0, 0, 0], grip=0.018, label='x')], ITEM_T=[(0.5, 0.0)], RUN_ID=['r6'], SPD=1.0,
        cv2=cv2, stamp_s=lambda m: m.st, pose=lambda: (0.0, 0.0, 0.0))
 g['time'] = types.SimpleNamespace(monotonic=lambda: clock[0], time=lambda: 1.7e9 + clock[0], strftime=__import__('time').strftime,
                                   localtime=__import__('time').localtime)

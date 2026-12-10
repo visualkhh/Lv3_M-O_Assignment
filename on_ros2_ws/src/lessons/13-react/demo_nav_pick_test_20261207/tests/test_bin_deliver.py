@@ -111,6 +111,9 @@ class Abort(Exception):
     pass
 
 
+SPD_T = [1.0]   # 12-10 SPEED-X2: 시험 틀 속도 배율(기존 시험은 1.0 = 전 속도)
+
+
 def run_deliver(lidar_x=0.083, item='coke250', trail=None, sight=(0.0, 0.0), start=(0.6, 0.0, 0.0), bin_front=(-0.40, 0.0),
                 n=(1.0, 0.0), max_carry=3.0, block_at=None, reloc=('ok', 0.0, 0.0, 0.0, None), ref_pts=20, ref_heading=math.pi,
                 wz_off_after_recheck=False, seen=None, near_u=None, lo_on=True, shadow_deg=0.0):
@@ -267,9 +270,9 @@ def run_deliver(lidar_x=0.083, item='coke250', trail=None, sight=(0.0, 0.0), sta
                photo_dir=lambda: '/nonexistent', RUN_ID=['test'])
     for nm in ('Detour', 'carry_watch', 'corridor_hits', 'wait_clear', 'carry_blocked', 'carry_goto', 'ik_near', 'lo_apply', 'lo_take', 'lo_quiet',
                'ref_capture', 'icp_remote', 'bin_reloc', 'bin_near', 'seen_save', 'deliver'):
-        for _k, _v in (('mono', lambda _e=env: _e['time'].monotonic()), ('guard_check', lambda: None), ('guard_tick', lambda: None), ('GATHER', [False]), ('LO_PTS', 250),
+        for _k, _v in (('mono', lambda _e=env: _e['time'].monotonic()), ('guard_check', lambda: None), ('guard_tick', lambda: None), ('GATHER', [False]), ('LO_PTS', 250), ('SPD', SPD_T[0]), ('START', [None]), ('RTRAIL', [None]), ('PLACED', [None]),
                        ('TEACH', dict(goal=None, wp=None, n_wp=None, rest=None, yaw_last=None, turned=0.0)),   # 12-10 V2 교사 기록(기록 없음 흉내)
-                       ('af_end', lambda *x, **k: None), ('af_begin', lambda *x, **k: None)):   # 12-10 16시 --guard·mono·확인 중 쉼
+                       ('af_end', lambda *x, **k: None), ('af_begin', lambda *x, **k: None), ('af_route', lambda *x, **k: None)):   # 12-10 16시 --guard·mono·확인 중 쉼
             env.setdefault(_k, _v)
         exec(compile(ast.Module([NESTED[nm]], []), str(SRC), 'exec'), env)
     front_pt = bin_front
@@ -446,20 +449,20 @@ check('C2 옆 오차(방향 보정 못 해 .10 남음) → 놓지 않고 든 채
       all(g[0] != '넣기/놓기' for g in log['grip']) and fin and fin['lateral_diff'] > fin['lateral_limit'], dict(rc=rc, fin=fin))
 
 # ---------------- Lv3 BIN-V2-01 C3: 든 채 회전 ≤ .15 rad/s, 회전 중 팔 전류 감시
-def run_rotate(carry, effort):
+def run_rotate(carry, effort, wz=0.20):
     st = dict(yaw=0.0, t=0.0, wz=0.0); sent = []
     def spin(dt):
         st['yaw'] += st['wz'] * dt; st['t'] += dt
     def send(vx, wz):
         st['wz'] = wz; sent.append(wz)
-    env = dict(M, a=types.SimpleNamespace(wz=0.20, sweep_margin=0.05), CARRY=[0.026 if carry else None], spin=spin, send=send,
+    env = dict(M, a=types.SimpleNamespace(wz=wz, sweep_margin=0.05), CARRY=[0.026 if carry else None], spin=spin, send=send,
                stop=lambda: st.update(wz=0.0), pose=lambda: (0.0, 0.0, st['yaw']), check=lambda: None, guard_turn=lambda *x: None,
                sweep_gap=lambda deg, detail=False, shift=0.0: (1.0, 0.0, None) if detail else (1.0, 0.0), effort_ma=lambda: effort, hold=lambda: None, Abort=Abort, RUNLOG=[],
                time=types.SimpleNamespace(monotonic=lambda: st['t']), print=lambda *x, **k: None)
     for nm in ('Turn', 'carry_watch', 'rotate'):
-        for _k, _v in (('mono', lambda _e=env: _e['time'].monotonic()), ('guard_check', lambda: None), ('guard_tick', lambda: None), ('GATHER', [False]), ('LO_PTS', 250),
+        for _k, _v in (('mono', lambda _e=env: _e['time'].monotonic()), ('guard_check', lambda: None), ('guard_tick', lambda: None), ('GATHER', [False]), ('LO_PTS', 250), ('SPD', SPD_T[0]), ('START', [None]), ('RTRAIL', [None]), ('PLACED', [None]),
                        ('TEACH', dict(goal=None, wp=None, n_wp=None, rest=None, yaw_last=None, turned=0.0)),   # 12-10 V2 교사 기록(기록 없음 흉내)
-                       ('af_end', lambda *x, **k: None), ('af_begin', lambda *x, **k: None)):   # 12-10 16시 --guard·mono·확인 중 쉼
+                       ('af_end', lambda *x, **k: None), ('af_begin', lambda *x, **k: None), ('af_route', lambda *x, **k: None)):   # 12-10 16시 --guard·mono·확인 중 쉼
             env.setdefault(_k, _v)
         exec(compile(ast.Module([NESTED[nm]], []), str(SRC), 'exec'), env)
     try:
@@ -476,5 +479,12 @@ check('C3 든 채 회전 중 전류 950 mA → 정지(Abort)', err is not None a
 got, wmax, err = run_rotate(False, [100.0, 950.0, 100.0, 100.0])
 check('C3 빈손 회전은 전류 감시 안 함(기존 그대로)', err is None, err)
 
+# 12-10 SPEED-X2: 배율 2 → 든 채 회전 상한 .30, 빈손 .40(a.wz는 main에서 ×2 된 값으로 들어옴)
+SPD_T[0] = 2.0
+got, wmax, err = run_rotate(True, [100.0] * 4, wz=0.40)
+check('X2 배율 2: 든 채 회전 최대 wz ≤ .30(.15×2)·90° 끝남', err is None and wmax <= 0.30 + 1e-9 and wmax > 0.15 + 1e-9 and abs(got - 90) < 3, (got, wmax))
+got, wmax, err = run_rotate(False, [100.0] * 4, wz=0.40)
+check('X2 배율 2: 빈손 회전 .40', err is None and abs(wmax - 0.40) < 1e-9, wmax)
+SPD_T[0] = 1.0
 print('결과:', 'ALL PASS' if not FAILS else f'FAIL {FAILS}')
 sys.exit(1 if FAILS else 0)

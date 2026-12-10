@@ -1,0 +1,25 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/pi_old/nav_seen.py	2026-12-10 20:41:29.639545212 +0900
++++ demo_nav_pick_test_20261207/pi/nav_seen.py	2026-12-10 20:40:15.264049327 +0900
+@@ -429,10 +429,11 @@
+         c = ((k[0] + 0.5) * self.cell, (k[1] + 0.5) * self.cell)
+         return all(self.free(q) for q in self._disc_cells(c, r))
+ 
+-    def plan(self, start_odom, goal_odom, r=ROBOT_R, start_free_r=0.05, max_cells=60000, goal_heading=None, rot_r=ROT_R):
++    def plan(self, start_odom, goal_odom, r=ROBOT_R, start_free_r=0.05, max_cells=60000, goal_heading=None, rot_r=ROT_R, goal_free_r=0.0):
+         """반경 r 원이 모두 빈 칸인 칸으로만 A*(8방향). 출발 자리 start_free_r 안 칸은 원 검사 면제(로봇이 지금 있음, 회전은 라이다 검사).
+         Lv3 Q1: 경유점·도착에서 방향이 TURN_MIN 넘게 바뀌면(서서 돎) 그 자리 rot_r 원 전체가 빈 칸이어야 함. 아니면 길 없음.
+-        → (odom 경유점 리스트[출발 제외, 도착 포함], 길이) 또는 (None, 사유)."""
++        → (odom 경유점 리스트[출발 제외, 도착 포함], 길이) 또는 (None, 사유).
++        goal_free_r(12-10 밤 BIN-RESET-01): 도착이 이 실행의 출발 자리일 때만 — 도착 둘레 이 반경 안 칸도 출발처럼 원 검사 면제(장애물 칸은 못 지남)."""
+         s = self._to_map([start_odom])[0]
+         g = self._to_map([goal_odom])[0]
+         ks = (math.floor(s[0] / self.cell), math.floor(s[1] / self.cell))
+@@ -442,6 +443,8 @@
+         def ok(k):
+             if math.hypot((k[0] + 0.5) * self.cell - s[0], (k[1] + 0.5) * self.cell - s[1]) <= start_free_r:
+                 return k not in self.O     # 12-10 밤 SEEN-START-01: 면제 칸이라도 장애물 칸은 못 지남(원 검사만 면제)
++            if goal_free_r > 0 and math.hypot((k[0] + 0.5) * self.cell - g[0], (k[1] + 0.5) * self.cell - g[1]) <= goal_free_r:
++                return k not in self.O     # BIN-RESET-01: 출발 자리로 돌아올 때(로봇이 처음 서 있던 곳)
+             if k not in cache:
+                 cache[k] = self.disc_free(k, r)
+             return cache[k]

@@ -1,0 +1,75 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/nav_seen_e046d382.py	2026-12-10 20:22:18.407732182 +0900
++++ demo_nav_pick_test_20261207/pi/nav_seen.py	2026-12-10 20:19:48.684767793 +0900
+@@ -240,6 +240,8 @@
+                      # 출발 제자리 회전은 라이다 회전 궤적 검사 — 되짚기도 같은 자리에서 같은 검사로 돎). 전에는 .05라 run 194612에서
+                      # 집은 자리 옆 .15~.29 m 미관측 칸에 출발 직후 칸들의 .29 원이 걸려 본 바닥 길이 없었음.
+ TURN_MIN = math.radians(25)   # carry_goto가 서서 도는 방향 차이
++SELF_PAD_PX = 12    # 12-10 밤 SELF-MASK-01: 그리퍼 손가락 덩어리 둘레 버리는 띠(640 기준 px). run 194612 재생에서 8 px부터 지나간 칸 위 가짜 장애물 0,
++                    # 여유로 12(본 바닥 칸 손실 .8 %).
+ FOOT = (-0.205, 0.077, -0.155, 0.155)   # waffle 차체 바닥 사각형(base_footprint)
+ 
+ 
+@@ -260,14 +262,50 @@
+     return P[:, 2] - (coef[0] * P[:, 0] + coef[1] * P[:, 1] + coef[2])
+ 
+ 
+-def depth_to_odom(dep_mm, K, T_odom_cam, step=4, rng=DEPTH_RANGE):
+-    """깊이(mm, H×W) → odom 3D 점(카메라 광학 프레임 → odom 4×4)."""
++def finger_mask(dep_mm, step=4, rng=DEPTH_RANGE, pad_px=SELF_PAD_PX):
++    """12-10 밤 SELF-MASK-01: 손목 D435 화면의 그리퍼 손가락 자리(step 격자 bool, True = 버림).
++    손가락 = 화면 아래 절반에서 '깊이 없음 또는 rng[0](.25 m) 안' 칸이 화면 맨 아래 줄과 이어진 덩어리. 그 둘레 pad_px 띠도 버림 —
++    손가락 가장자리 깊이 잡음(손가락과 바닥 깊이가 섞인 점)이 바닥 위 .04~.14 m로 계산돼, 차체 앞 .22~.35 m에 장애물로 찍혔다.
++    카메라와 그리퍼가 같은 손목에 붙어 있어, 팔 자세가 바뀌어도 손가락이 같은 화면 자리에 있으므로 제자리 회전 때 출발점 둘레에 가짜 장애물 고리가 생겼다(run 194612,
++    그 뒤 차체가 그 위를 지나감). 덩어리를 장마다 찾으니 해상도·그리퍼 벌림이 바뀌어도 따라감."""
++    d = np.asarray(dep_mm)[::step, ::step]
++    near = (d == 0) | (d < rng[0] * 1000.0)
++    H, W = near.shape
++    near[: H // 2] = False
++    m = np.zeros_like(near)
++    m[H - 1] = near[H - 1]
++    while True:   # 맨 아래 줄에서 이어진 칸으로 넓힘(8방향)
++        g = m.copy()
++        g[:-1] |= m[1:]; g[1:] |= m[:-1]; g[:, :-1] |= m[:, 1:]; g[:, 1:] |= m[:, :-1]
++        g[:-1, :-1] |= m[1:, 1:]; g[:-1, 1:] |= m[1:, :-1]; g[1:, :-1] |= m[:-1, 1:]; g[1:, 1:] |= m[:-1, :-1]
++        g &= near
++        if (g == m).all():
++            break
++        m = g
++    r = int(math.ceil(pad_px / step))
++    if r > 0 and m.any():   # 둘레 띠(원판 팽창)
++        out = m.copy()
++        for dy in range(-r, r + 1):
++            for dx in range(-r, r + 1):
++                if dx * dx + dy * dy > r * r:
++                    continue
++                ys0, ys1 = max(0, -dy), min(H, H - dy)
++                xs0, xs1 = max(0, -dx), min(W, W - dx)
++                out[ys0 + dy:ys1 + dy, xs0 + dx:xs1 + dx] |= m[ys0:ys1, xs0:xs1]
++        m = out
++    return m
++
++
++def depth_to_odom(dep_mm, K, T_odom_cam, step=4, rng=DEPTH_RANGE, drop=None):
++    """깊이(mm, H×W) → odom 3D 점(카메라 광학 프레임 → odom 4×4). drop = step 격자 bool(True 칸은 뺌)."""
+     d = np.asarray(dep_mm)[::step, ::step].astype(float) / 1000.0
+     H, W = d.shape
+     vv, uu = np.mgrid[0:H, 0:W]
+     uu = uu * step
+     vv = vv * step
+     ok = (d > rng[0]) & (d < rng[1])
++    if drop is not None:
++        ok &= ~drop
+     z = d[ok]
+     fx, fy, cx, cy = K[0], K[4], K[2], K[5]
+     x = (uu[ok] - cx) / fx * z
+@@ -314,7 +352,9 @@
+         return int(f.sum())
+ 
+     def add_depth(self, dep_mm, K, T_odom_cam, step=4):
+-        P = depth_to_odom(dep_mm, K, T_odom_cam, step)
++        drop = finger_mask(dep_mm, step)          # SELF-MASK-01: 그리퍼 손가락·가장자리 띠 뺌
++        self.self_masked = getattr(self, 'self_masked', 0) + int(drop.sum())
++        P = depth_to_odom(dep_mm, K, T_odom_cam, step, drop=drop)
+         if len(P) < 200:
+             return 0
+         return self.add_points(P, floor_heights(P))

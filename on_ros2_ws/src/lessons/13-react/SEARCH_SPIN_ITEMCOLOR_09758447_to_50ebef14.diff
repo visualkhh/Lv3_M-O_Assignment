@@ -1,0 +1,70 @@
+--- /home/pa4/waffle-mpx-lyrical/artifacts/search_spin_09758447.py.bak	2026-12-10 21:09:35.286675739 +0900
++++ demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-10 21:09:35.296675818 +0900
+@@ -219,6 +219,46 @@
+     return f
+ 
+ 
++ITEM_COLOR = {   # 12-10 밤 ITEM-COLOR-01(자동 교사 205910): 누운 캔 찾기가 바닥 검은 전선 조각(top .05·7 cm²)·전원 어댑터(top .035)를
++    # 크기만 보고 "누운 콜라"로 잡음(사용자: "어댑터는 장애물로 확인해야"). 콜라만 후보 상자 안 빨강 화소 비율로 정체 확인.
++    # 근거(PC 재생, cut+find_roi_split 후보): 진짜 누운 콜라 463장 빨강 p1 .167·p5 .202·중앙 .374, 세운 콜라 10장 .40~.47,
++    # 거짓(전선·어댑터·벽 조각) 15장 모두 .000 → 문턱 .08. 다른 물품은 자료가 없어 규칙 없음(예전처럼 크기만).
++    'coke250': dict(min_red=0.08),
++}
++
++
++def red_frac(rgb, roi):
++    """RGB 영상의 roi (x, y, w, h) 안 빨강 화소 비율(HSV H≤10 또는 ≥170, S≥100, V≥50 — OpenCV H 0~179)."""
++    x, y, w, h = (int(v) for v in roi)
++    s = rgb[max(0, y):y + h, max(0, x):x + w]
++    if s.size == 0:
++        return 0.0
++    hsv = cv2.cvtColor(np.ascontiguousarray(s), cv2.COLOR_RGB2HSV)
++    m = ((hsv[..., 0] <= 10) | (hsv[..., 0] >= 170)) & (hsv[..., 1] >= 100) & (hsv[..., 2] >= 50)
++    return float(m.mean())
++
++
++def drop_wrong_color(f, rgb, item):
++    """ITEM_COLOR 규칙이 있는 물품만: 후보 상자 빨강 비율 < min_red면 rejected로(why '색 …') — 물품이 아니라 바닥의 다른 물체.
++    (본 바닥 지도에는 frame_result의 seen_add가 깊이로 이미 장애물 칸으로 넣음.) 영상이 없으면 정체 확인 불가 → 모두 뺌(fail-closed).
++    ok·roi는 drop_near_bins처럼 남은 후보 수로 다시 정함. 남은 후보에는 'red' 값을 적음."""
++    rule = ITEM_COLOR.get(item)
++    if not rule or not f.get('candidates'):
++        return f
++    keep, bad = [], []
++    for c in f['candidates']:
++        fr = red_frac(rgb, c['roi']) if rgb is not None and cv2 is not None else None
++        c = dict(c, red=None if fr is None else round(fr, 3))
++        (keep if fr is not None and fr >= rule['min_red'] else bad).append(c)
++    f['candidates'] = keep
++    if bad:
++        f['rejected'] = list(f.get('rejected') or []) + [
++            dict(c, why=['색 확인 불가(영상 없음)' if c['red'] is None else f"색(빨강 {c['red']:.2f} < {rule['min_red']})"]) for c in bad]
++        f['ok'] = len(keep) == 1
++        f['roi'] = keep[0]['roi'] if len(keep) == 1 else None
++        f['reason'] = '' if f['ok'] else ('물품 크기 덩어리 없음(색이 다른 덩어리 제외)' if not keep else f'물품 후보가 {len(keep)}개')
++    return f
++
+ ITEM_CUT = True            # 12-10 14:00 실물(binstart_2612101400): 정면 자세에서 콜라(.63 m)가 뒤 패널(.8 m)과 한 덩어리(폭 .98)로 잡혀
+                            # 물품 찾기에서 계속 놓침 → 물품 찾기에도 같은 끊기를 쓴다(끊으면 같은 사진에서 콜라 폭 .047·높이 .134·거리 .63)
+ 
+@@ -1426,6 +1466,11 @@
+                      floor=None, reason='' if tags_ok else ('다른 종류 수거함 태그만 보임' if other else '수거함 태그 안 보임'))
+         else:
+             f = drop_near_bins(find_roi_split(cut_range_edges(dep, S['info'].k, T) if ITEM_CUT else dep, S['info'].k, T, base), tags)   # WALL-SPLIT-01
++            if a.item in ITEM_COLOR:   # ITEM-COLOR-01: 정체(색) 확인 — 전선·어댑터 같은 바닥 물체를 물품으로 잡지 않음
++                col = img_array(c) if c is not None and getattr(c, 'encoding', '') in ('rgb8', 'bgr8') else None
++                if col is not None and c.encoding == 'bgr8':
++                    col = col[:, :, ::-1]
++                f = drop_wrong_color(f, col, a.item)
+         f['tags'] = [dict(id=t['tag_id'], side_px=t['side_px'], depth=t['depth'], xy=[round(v, 3) for v in t['xy']]) for t in tags]
+         f['cam_xy'] = (T[0][3], T[1][3])
+         return f
+@@ -3277,6 +3322,8 @@
+     except Abort as e:
+         print('정지:', e); rc = 5 if isinstance(e, Blocked) or '회전 안 함' in str(e) else 4; RUNLOG.append(dict(abort=str(e))); return done(rc)
+     except KeyboardInterrupt:
++        for sig in (signal.SIGINT, signal.SIGHUP, signal.SIGTERM):   # 12-10 밤(210516): 두 번째 Ctrl+C가 기록 쓰기·stop()을 끊지 않게
++            signal.signal(sig, signal.SIG_IGN)
+         print('Ctrl+C·연결 끊김·SIGTERM → 정지(바퀴 stop, 팔은 그 자리)'); RUNLOG.append(dict(interrupted=True)); return done(130)
+     finally:
+         try:

@@ -185,7 +185,7 @@ def t7_search_spin():
     hits = [i + 1 for i, l in enumerate(code) if re.search(r'(?<![\d.])(480|640)(?![\d.])', l)]
     check('T7 search_spin 코드 줄에 640·480 화소 상수 없음(360은 회전 각도에만 쓰임)', not hits, hits)
     # [대체됨 12-10 16시] 옛 기대: d4de2aa8 고정(그 뒤 판은 모두 실패). Lv3: 지금 설치 대상(승인본)을 기대 — 설치 때마다 이 값과 명령서를 같이 고침.
-INSTALLED = 'f3536c0f'   # 12-10 밤 Lv3 AUTO-TEACH-CUTLOOK-01 승인·Pi 설치본(c9e04ce3 BIN-NEAR-FIT·aec3f922 SNAPHOME 포함) — 새 판 설치 승인 때 바꿈
+INSTALLED = '87db2d26'   # 12-10 밤 Lv3 BIN-RESET-02 승인·Pi 설치본(50ebef14 + 원위치 지나온 길 되짚기·놓은 뒤 .15 후진). 그 앞 50ebef14: 12-10 밤 Lv3 ITEM-COLOR-01 승인·Pi 설치본(09758447 WALL-SPLIT + 콜라 빨강 비율 확인·Ctrl+C 두 번). 그 앞 4dc5b195: 12-10 밤 Lv3 BIN-RESET-01 승인·Pi 설치본(533f9827 SPEED-X2·CUTLOOK·BIN-NEAR-FIT·SNAPHOME 포함) — 새 판 설치 승인 때 바꿈
 check(f'T7 search_spin = Pi 설치 승인본 {INSTALLED}', sha(PI / 'search_spin.py')[:8] == INSTALLED, sha(PI / 'search_spin.py')[:8])
 
 

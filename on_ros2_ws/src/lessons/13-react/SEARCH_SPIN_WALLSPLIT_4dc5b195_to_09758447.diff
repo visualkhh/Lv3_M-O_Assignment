@@ -1,0 +1,108 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/pi_old/search_spin_4dc5b195.py	2026-12-10 21:02:56.333317679 +0900
++++ demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-10 21:02:06.106190000 +0900
+@@ -49,6 +49,41 @@
+ 
+ 
+ OAR.fit_floor = _fit_floor_low   # find_roi가 모듈 전역 fit_floor를 부를 때 이것을 씀(이 프로세스 안에서만)
++ITEM_DEPTH_TOL = 0.03      # 12-10 밤 WALL-SPLIT-01(run 202958): 벽·칸막이 바로 앞 콜라(.5~.65 m)가 뒤 벽 아래 띠(1.0~1.2 m)와 화면에서 맞닿아
++                           # 한 덩어리(폭 .74~.99)로 거부 → 덩어리 잇기를 이웃 화소(2 px 솎음) 깊이 차 < .03 m일 때만. cut_range_edges(.06, 경계 지움)만으로는
++                           # 깊이가 섞인 가장자리 화소가 다리를 놓아 못 끊었다. 물품 찾기만 씀(수거함은 태그로만, find_roi 안 부름).
++                           # orbit_auto_roi.py(1d2875a6)는 원주·찌그러짐 도구가 SHA로 고정해 그대로 두고, 이 프로세스에서 label만 바꿔 끼움.
++_OAR_LABEL = OAR.label
++
++
++def label_split(mask, D, tol):
++    """orbit_auto_roi.label과 같은 4-이웃 연결, 단 이웃 화소 깊이 차 < tol일 때만 잇는다."""
++    lab = np.zeros(mask.shape, np.int32)
++    n = 0
++    H, W = mask.shape
++    for y0, x0 in zip(*np.nonzero(mask)):
++        if lab[y0, x0]:
++            continue
++        n += 1
++        st = [(y0, x0)]
++        lab[y0, x0] = n
++        while st:
++            y, x = st.pop()
++            for yy, xx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
++                if 0 <= yy < H and 0 <= xx < W and mask[yy, xx] and not lab[yy, xx] and abs(D[yy, xx] - D[y, x]) < tol:
++                    lab[yy, xx] = n
++                    st.append((yy, xx))
++    return lab, n
++
++
++def find_roi_split(depth_mm, K, T, base_xy):
++    """물품 찾기용 find_roi: 덩어리 잇기만 깊이 끊기(label_split)로. D는 find_roi 안과 같게(STRIDE 솎음, m)."""
++    D = depth_mm[::OAR.STRIDE, ::OAR.STRIDE].astype(np.float64) / 1000.0
++    OAR.label = lambda m: label_split(m, D, ITEM_DEPTH_TOL)
++    try:
++        return find_roi(depth_mm, K, T, base_xy)
++    finally:
++        OAR.label = _OAR_LABEL
+ BIN_ACCEPT = [set((30, 31, 32))]   # 12-10 사용자 태그 표: --bin에서 받을 수거함 태그 번호(확인 전엔 전부)
+ BIN_TAGS = [None]
+ BIN_CUT = [False]          # 12-10 BIN-LOOK 실물: 수거함 찾을 때만 켬(look/with_limits)
+@@ -1104,7 +1139,8 @@
+         ok = bool(res.get('held'))
+         phases = list(AF['phases']) + ([dict(AF['ph'], open=True)] if AF['ph'] is not None else [])
+         sc = S['scan']
+-        ep = dict(teach_v=2, run=RUN_ID[0], item=a.item, orientation=a.orientation, hz=a.approach_hz, frames=AF['n'], errors=AF['err'],
++        ep = dict(teach_v=2, speed=SPD, run=RUN_ID[0], item=a.item,   # speed: 12-10 밤 Lv3 VLA-V1-TEAM-V3-01 Q3(SPEED-X2 배율, 1.0이면 예전 속도)
++                  orientation=a.orientation, hz=a.approach_hz, frames=AF['n'], errors=AF['err'],
+                   success=ok, done_index=AF['done_i'] if ok else None, result=res, exit_code=code, bin=bool(a.bin),
+                   phases=phases, gather_skipped=AF['n_gather'],
+                   max_gap_s={k: round(v, 3) for k, v in AF['gap'].items()},   # 저장 중 메시지 간격 최대(Lv3 Q2 360 첫 보고: js·scan)
+@@ -1122,7 +1158,10 @@
+                                       'bearing_deg(차체 앞 기준 왼쪽 +)·dist_m·wp/n_wp(carry 경유점 번호/수)·rest_m(carry 정렬점까지 남은 길)·'
+                                       'turned_deg(단계 시작부터 회전 누적, 왼쪽 +)',
+                               scan72='라이다 72칸(위 scan.rule)', w_ms='그 장 저장에 걸린 시간(ms)',
+-                              phases='start_i~end_i 장 번호(end_i < start_i면 그 단계 장 없음), ok·why'))
++                              phases='start_i~end_i 장 번호(end_i < start_i면 그 단계 장 없음), ok·why',
++                              teacher_kind='carry 단계 교사: search_spin_seen(본 바닥 지도 A* 길) · search_spin_retrace(지나온 길 되짚기)',
++                              route_odom='carry 단계 경유점 [[x,y],…](odom, 계획한 순간 값 — 뒤의 LO 고침 전), 정렬점이 마지막. '
++                                         'route_changes = 우회로 바뀐 길 [{i: 바뀐 장 번호, route_odom}]'))
+         try:
+             with open(os.path.join(AF['dir'], 'episode.json.tmp'), 'w') as f:
+                 json.dump(ep, f, ensure_ascii=False, indent=1, default=str)
+@@ -1146,6 +1185,16 @@
+         TEACH.update(goal=goal, wp=None, n_wp=None, rest=None, yaw_last=None if p is None else p[2], turned=0.0)
+         af_tick(force=True)   # 단계 첫 장(목표를 같이 넘기면 첫 장부터 교사 값)
+ 
++    def af_route(kind, route, change=False):
++        """12-10 밤 Lv3 VLA-V1-TEAM-V3-01 Q3(「VLA 261210 3」 요청, 기록만): 열린 carry 단계에 교사 종류·경유점 목록. 우회면 route_changes에 덧붙임."""
++        if not AF['on'] or AF['ph'] is None or AF['ph'].get('phase') != 'carry':
++            return
++        r = [[round(float(p_[0]), 4), round(float(p_[1]), 4)] for p_ in route]
++        if change:
++            AF['ph'].setdefault('route_changes', []).append(dict(i=AF['n'], route_odom=r)); AF['ph']['teacher_kind'] = kind
++        else:
++            AF['ph'].update(teacher_kind=kind, route_odom=r)
++
+     def af_end(ok, why=None, is_done=False):
+         """열린 단계를 닫음. 끝 장을 바로 저장(성공이면 phase_done True). 기록이 꺼져 있으면 아무것도 안 함."""
+         if not AF['on'] or AF['ph'] is None:
+@@ -1376,7 +1425,7 @@
+                      rejected=[dict(t, why=f'다른 종류 수거함 태그 {t["tag_id"]}({BIN_TAGS[0]["tags"].get(t["tag_id"])})') for t in other],
+                      floor=None, reason='' if tags_ok else ('다른 종류 수거함 태그만 보임' if other else '수거함 태그 안 보임'))
+         else:
+-            f = drop_near_bins(find_roi(cut_range_edges(dep, S['info'].k, T) if ITEM_CUT else dep, S['info'].k, T, base), tags)
++            f = drop_near_bins(find_roi_split(cut_range_edges(dep, S['info'].k, T) if ITEM_CUT else dep, S['info'].k, T, base), tags)   # WALL-SPLIT-01
+         f['tags'] = [dict(id=t['tag_id'], side_px=t['side_px'], depth=t['depth'], xy=[round(v, 3) for v in t['xy']]) for t in tags]
+         f['cam_xy'] = (T[0][3], T[1][3])
+         return f
+@@ -2753,6 +2802,7 @@
+         if total > a.bin_max_carry:
+             return put_back(f'든 채 이동 {total:.2f} m > --bin-max-carry {a.bin_max_carry} m', 12)
+         ROUTE[:] = list(route)   # LO가 운반 중 고침
++        af_route('search_spin_seen' if use_seen else 'search_spin_retrace', ROUTE)   # Lv3 VLA-V1-TEAM-V3-01 Q3 기록만
+         TEACH.update(goal=lambda: ROUTE[TEACH['wp']] if TEACH['wp'] is not None and TEACH['wp'] < len(ROUTE) else None,
+                      rest=lambda: path_len([pose()[:2]] + list(ROUTE[TEACH['wp']:])) if TEACH['wp'] is not None else None)   # V2 교사
+         k, n_detour = 0, 0
+@@ -2767,6 +2817,7 @@
+                 if dt.back and not forward_back(dt.back):
+                     print('[운반] 우회 전 후진이 막힘 → 지금 자리에서 다시 봄', flush=True)
+                 ROUTE[:] = dt.route; k = 0; use_seen = True
++                af_route('search_spin_seen', ROUTE, change=True)
+                 RUNLOG.append(dict(carry_route_changed=n_detour, route=[r3(p_) for p_ in ROUTE]))
+                 continue
+             if not last and (k < 6 or k == len(ROUTE) - 2):   # 12-10 사용자: 경유점 도달 사진(앞 6점과 마지막)

@@ -100,7 +100,7 @@ def env(frames_dir, bin_=True, min_free=SS.FRAMES_MIN_FREE_MB):
              a=types.SimpleNamespace(approach_frames=str(frames_dir), approach_hz=2.0, item='coke250', orientation='standing', bin=bin_),
              AF=af_new(), S=dict(color=[col], depth=[dep], js=js, odom=1, scan=scan, info=types.SimpleNamespace(width=W, height=H, k=[1.0] * 9),
                                  t=dict(js=99.95, scan=99.9, odom=99.98)),
-             LAST_CMD=[0.0, 0.2, 99.9], ARM_GOAL=[None], ITEM_T=[None], RUN_ID=['r1'], stamp_s=lambda m: m.st, pose=lambda: tuple(POSE))
+             LAST_CMD=[0.0, 0.2, 99.9], ARM_GOAL=[None], ITEM_T=[None], RUN_ID=['r1'], SPD=1.0, stamp_s=lambda m: m.st, pose=lambda: tuple(POSE))
     for nm in AFX:
         exec(compile(ast.Module([NESTED[nm]], []), str(SRC), 'exec'), g)
     g['time'] = types.SimpleNamespace(monotonic=lambda: clock[0], time=lambda: 1.7e9 + clock[0], strftime=__import__('time').strftime,
@@ -241,8 +241,8 @@ pk = text[text.index('    def pick(res, bin_front=None):'):text.index('    def b
 check('P9 pick: approach → (다시 재기 전) af_end·precise(remeasure) → confirm, 가까우면 precise(near), 들기 af_lift(keep) → carry',
       pk.index("ITEM_T[0] = (float(t[0]), float(t[1]))") < pk.index("af_begin('approach', stage='found', goal=lambda: ITEM_T[0])") < pk.index("af_begin('precise', stage='remeasure', goal=t)")
       < pk.index("res2, why2, _ = confirm('item', near=t") and "af_begin('precise', stage='near', goal=t)" in pk
-      and pk.index('af_lift(dict(held=held') < pk.index("af_begin('carry')") < pk.index('return deliver(bin_front'))
-dv = text[text.index('    def deliver(B, G, q0):'):text.index('    def check_wheels():')]
+      and pk.index('af_lift(dict(held=held') < pk.index("af_begin('carry')") < pk.index('rc = deliver(bin_front, Gd, q0)'))   # 12-10 밤 BIN-RESET-01: return deliver → rc = deliver(…) 뒤 --reset
+dv = text[text.index('    def deliver(B, G, q0):'):text.index('    FAR = (1e9, 1e9)')]   # 12-10 밤 BIN-RESET-01: deliver 다음에 원위치 함수가 들어옴
 check('P9 deliver: put_back 첫 줄 af_end(False, why), 경유점 번호 갱신 뒤 carry_goto, 루프 뒤 af_end·drop, 넣기 끝 af_end 뒤 return 0',
       dv.index('def put_back(why, code):\n            af_end(False, why)') > 0
       and dv.index("TEACH.update(wp=k, n_wp=len(ROUTE))") < dv.index('carry_goto(lambda k=k: ROUTE[k]')

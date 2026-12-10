@@ -235,7 +235,13 @@ OBST_H = (0.03, 0.40)   # 이 높이 범위면 장애물(한 번이라도 → �
 DEPTH_RANGE = (0.25, 1.2)
 ROBOT_R = 0.25      # 운반 길 검사 원(차체 반폭 .155+.03, 앞 물품 끝 .245 덮음)
 ROT_R = 0.29        # Lv3 Q1: 경유점 제자리 회전 원(차체 뒤 모서리 .257·앞 물품 끝 .245 + .03)
+START_FREE_R = 0.20  # 12-10 밤 SEEN-START-01(사용자 "반폭보다 조금 더 넓게 20"): 운반 출발(집은 자리, deliver)에서만 이 반경 안 칸은 원 검사 면제(로봇이 지금 서 있음,
+                     # 장애물 칸은 면제 안 함. 막혀서 우회 길을 다시 찾을 때(carry_blocked)는 그대로 .05 — 앞이 막힌 자리라 먼저 후진하는 기존 동작 유지.
+                     # 출발 제자리 회전은 라이다 회전 궤적 검사 — 되짚기도 같은 자리에서 같은 검사로 돎). 전에는 .05라 run 194612에서
+                     # 집은 자리 옆 .15~.29 m 미관측 칸에 출발 직후 칸들의 .29 원이 걸려 본 바닥 길이 없었음.
 TURN_MIN = math.radians(25)   # carry_goto가 서서 도는 방향 차이
+SELF_PAD_PX = 12    # 12-10 밤 SELF-MASK-01: 그리퍼 손가락 덩어리 둘레 버리는 띠(640 기준 px). run 194612 재생에서 8 px부터 지나간 칸 위 가짜 장애물 0,
+                    # 여유로 12(본 바닥 칸 손실 .8 %).
 FOOT = (-0.205, 0.077, -0.155, 0.155)   # waffle 차체 바닥 사각형(base_footprint)
 
 
@@ -256,14 +262,50 @@ def floor_heights(P):
     return P[:, 2] - (coef[0] * P[:, 0] + coef[1] * P[:, 1] + coef[2])
 
 
-def depth_to_odom(dep_mm, K, T_odom_cam, step=4, rng=DEPTH_RANGE):
-    """깊이(mm, H×W) → odom 3D 점(카메라 광학 프레임 → odom 4×4)."""
+def finger_mask(dep_mm, step=4, rng=DEPTH_RANGE, pad_px=SELF_PAD_PX):
+    """12-10 밤 SELF-MASK-01: 손목 D435 화면의 그리퍼 손가락 자리(step 격자 bool, True = 버림).
+    손가락 = 화면 아래 절반에서 '깊이 없음 또는 rng[0](.25 m) 안' 칸이 화면 맨 아래 줄과 이어진 덩어리. 그 둘레 pad_px 띠도 버림 —
+    손가락 가장자리 깊이 잡음(손가락과 바닥 깊이가 섞인 점)이 바닥 위 .04~.14 m로 계산돼, 차체 앞 .22~.35 m에 장애물로 찍혔다.
+    카메라와 그리퍼가 같은 손목에 붙어 있어, 팔 자세가 바뀌어도 손가락이 같은 화면 자리에 있으므로 제자리 회전 때 출발점 둘레에 가짜 장애물 고리가 생겼다(run 194612,
+    그 뒤 차체가 그 위를 지나감). 덩어리를 장마다 찾으니 해상도·그리퍼 벌림이 바뀌어도 따라감."""
+    d = np.asarray(dep_mm)[::step, ::step]
+    near = (d == 0) | (d < rng[0] * 1000.0)
+    H, W = near.shape
+    near[: H // 2] = False
+    m = np.zeros_like(near)
+    m[H - 1] = near[H - 1]
+    while True:   # 맨 아래 줄에서 이어진 칸으로 넓힘(8방향)
+        g = m.copy()
+        g[:-1] |= m[1:]; g[1:] |= m[:-1]; g[:, :-1] |= m[:, 1:]; g[:, 1:] |= m[:, :-1]
+        g[:-1, :-1] |= m[1:, 1:]; g[:-1, 1:] |= m[1:, :-1]; g[1:, :-1] |= m[:-1, 1:]; g[1:, 1:] |= m[:-1, :-1]
+        g &= near
+        if (g == m).all():
+            break
+        m = g
+    r = int(math.ceil(pad_px / step))
+    if r > 0 and m.any():   # 둘레 띠(원판 팽창)
+        out = m.copy()
+        for dy in range(-r, r + 1):
+            for dx in range(-r, r + 1):
+                if dx * dx + dy * dy > r * r:
+                    continue
+                ys0, ys1 = max(0, -dy), min(H, H - dy)
+                xs0, xs1 = max(0, -dx), min(W, W - dx)
+                out[ys0 + dy:ys1 + dy, xs0 + dx:xs1 + dx] |= m[ys0:ys1, xs0:xs1]
+        m = out
+    return m
+
+
+def depth_to_odom(dep_mm, K, T_odom_cam, step=4, rng=DEPTH_RANGE, drop=None):
+    """깊이(mm, H×W) → odom 3D 점(카메라 광학 프레임 → odom 4×4). drop = step 격자 bool(True 칸은 뺌)."""
     d = np.asarray(dep_mm)[::step, ::step].astype(float) / 1000.0
     H, W = d.shape
     vv, uu = np.mgrid[0:H, 0:W]
     uu = uu * step
     vv = vv * step
     ok = (d > rng[0]) & (d < rng[1])
+    if drop is not None:
+        ok &= ~drop
     z = d[ok]
     fx, fy, cx, cy = K[0], K[4], K[2], K[5]
     x = (uu[ok] - cx) / fx * z
@@ -310,7 +352,9 @@ class SeenFloor:
         return int(f.sum())
 
     def add_depth(self, dep_mm, K, T_odom_cam, step=4):
-        P = depth_to_odom(dep_mm, K, T_odom_cam, step)
+        drop = finger_mask(dep_mm, step)          # SELF-MASK-01: 그리퍼 손가락·가장자리 띠 뺌
+        self.self_masked = getattr(self, 'self_masked', 0) + int(drop.sum())
+        P = depth_to_odom(dep_mm, K, T_odom_cam, step, drop=drop)
         if len(P) < 200:
             return 0
         return self.add_points(P, floor_heights(P))
@@ -332,7 +376,9 @@ class SeenFloor:
         self.R.update(self._disc_cells(c, r))
 
     def mark_rect(self, x, y, th, foot=FOOT):
-        """차체 바닥 사각형(odom pose) 안 칸(칸 중심이 사각형 안) → 지나간 칸."""
+        """차체 바닥 사각형(odom pose) 안 칸(칸 중심이 사각형 안) → 지나간 칸.
+        12-10 밤 SEEN-START-01: 그 칸의 그전 장애물 표시는 지움(차체가 지금 그 칸 위에 있으니 그 시각 장애물 없음). 지나간 뒤 카메라·라이다가
+        새로 본 장애물은 그 뒤 표시라 남음(나중 관측이 이김). run 194612: 지나간 띠 안 카메라 장애물 표시 12칸이 집은 자리 길을 막았음."""
         x0, x1, y0, y1 = foot
         corners = np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])
         c, s_ = math.cos(th), math.sin(th)
@@ -348,6 +394,7 @@ class SeenFloor:
                 bo = Tb @ (self.M @ cm)
                 if x0 <= bo[0] <= x1 and y0 <= bo[1] <= y1:
                     self.R.add((ix, iy))
+                    self.O.discard((ix, iy))
         del Mi
 
     def clear_disc(self, xy_odom, r_clear, r_free):
@@ -382,10 +429,11 @@ class SeenFloor:
         c = ((k[0] + 0.5) * self.cell, (k[1] + 0.5) * self.cell)
         return all(self.free(q) for q in self._disc_cells(c, r))
 
-    def plan(self, start_odom, goal_odom, r=ROBOT_R, start_free_r=0.05, max_cells=60000, goal_heading=None, rot_r=ROT_R):
+    def plan(self, start_odom, goal_odom, r=ROBOT_R, start_free_r=0.05, max_cells=60000, goal_heading=None, rot_r=ROT_R, goal_free_r=0.0):
         """반경 r 원이 모두 빈 칸인 칸으로만 A*(8방향). 출발 자리 start_free_r 안 칸은 원 검사 면제(로봇이 지금 있음, 회전은 라이다 검사).
         Lv3 Q1: 경유점·도착에서 방향이 TURN_MIN 넘게 바뀌면(서서 돎) 그 자리 rot_r 원 전체가 빈 칸이어야 함. 아니면 길 없음.
-        → (odom 경유점 리스트[출발 제외, 도착 포함], 길이) 또는 (None, 사유)."""
+        → (odom 경유점 리스트[출발 제외, 도착 포함], 길이) 또는 (None, 사유).
+        goal_free_r(12-10 밤 BIN-RESET-01): 도착이 이 실행의 출발 자리일 때만 — 도착 둘레 이 반경 안 칸도 출발처럼 원 검사 면제(장애물 칸은 못 지남)."""
         s = self._to_map([start_odom])[0]
         g = self._to_map([goal_odom])[0]
         ks = (math.floor(s[0] / self.cell), math.floor(s[1] / self.cell))
@@ -394,7 +442,9 @@ class SeenFloor:
 
         def ok(k):
             if math.hypot((k[0] + 0.5) * self.cell - s[0], (k[1] + 0.5) * self.cell - s[1]) <= start_free_r:
-                return True
+                return k not in self.O     # 12-10 밤 SEEN-START-01: 면제 칸이라도 장애물 칸은 못 지남(원 검사만 면제)
+            if goal_free_r > 0 and math.hypot((k[0] + 0.5) * self.cell - g[0], (k[1] + 0.5) * self.cell - g[1]) <= goal_free_r:
+                return k not in self.O     # BIN-RESET-01: 출발 자리로 돌아올 때(로봇이 처음 서 있던 곳)
             if k not in cache:
                 cache[k] = self.disc_free(k, r)
             return cache[k]
@@ -636,13 +686,13 @@ def bin_fit_near(P_odom, center, n, half_depth=0.098, half_w=0.12, max_d=0.20, m
     return out
 
 
-def plan_carry(seen, start, goal, goal_heading=None):
+def plan_carry(seen, start, goal, goal_heading=None, start_free_r=0.05):
     """운반 길: 먼저 회전 원(ROT_R)이 빈 칸인 칸으로만(모든 꺾임에서 서서 돌아도 됨), 없으면 ROBOT_R 칸 + Q1 꺾임 검사.
     → (경유점, 길이, 쓴 반경) 또는 (None, 사유, None)."""
-    od, x = seen.plan(start, goal, r=ROT_R, goal_heading=goal_heading)
+    od, x = seen.plan(start, goal, r=ROT_R, goal_heading=goal_heading, start_free_r=start_free_r)
     if od is not None:
         return od, x, ROT_R
-    od2, x2 = seen.plan(start, goal, r=ROBOT_R, goal_heading=goal_heading)
+    od2, x2 = seen.plan(start, goal, r=ROBOT_R, goal_heading=goal_heading, start_free_r=start_free_r)
     if od2 is not None:
         return od2, x2, ROBOT_R
     return None, f'{x} / {x2}', None

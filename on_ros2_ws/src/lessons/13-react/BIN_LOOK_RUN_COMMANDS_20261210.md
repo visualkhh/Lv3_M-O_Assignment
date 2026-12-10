@@ -1,5 +1,9 @@
 # 수거함 보기 자세 실물 1회 명령서 (12-10 낮, BIN-LOOK-V1)
 
+> **【12-10 밤 늦게 최신 Pi 판】 search_spin 87db2d26·nav_seen fcdedd09**(「VLA 261210 1」 Lv3 BIN-RESET-02 승인·설치): 50ebef14(WALL-SPLIT·콜라 빨강 비율·Ctrl+C) 그대로 + `--reset` 원위치가 본 바닥 길이 없으면 지나온 길을 되짚어 출발 자리로 돌아감, 놓은 뒤 돌기 전에 곧장 .15 m 후진(못 하면 그 자리에서 끝), 무작위 자리는 돌아갈 길이 놓은 물품과 떨어진 자리만. `--reset` 없이 돌리면 동작 같음. 명령은 바뀐 것 없음.
+>
+> **【12-10 밤 최신 Pi 판】 search_spin 50ebef14·nav_seen fcdedd09**(Lv3 ITEM-COLOR-01 승인·설치, 「VLA 261210 2」): WALL-SPLIT-01(09758447, 벽 앞 콜라 덩어리 나눔) + 콜라 빨강 비율 확인(≥.08) + Ctrl+C 두 번 처리. 명령은 바뀐 것 없음.
+>
 > **상태: Lv3 BIN-LOOK-V1 조건부 승인 + PHOTO-LOG 조건부 승인(12-10). 설치·실행하는 search_spin은 **`37872659`** + **nav_seen.py `121b6474`** + **make_demo_launch `89822576`**(12-10 저녁 Lv3 WAIT-POLICY-01 승인: 운반 중 막힘 무한 대기(사용자)·--guard 대기 120 s. 그 전 45f2dcd5 = 12-10 17시 Lv3 CPU-GUARD-01 승인: 확인 3장(사용자)·라이다 위치 보정 250점·정지 10장 확인 동안 위치 보정/본 바닥 쉼·집기 launch에서 Pi 카메라 중계 뺌(사용자)·`--guard` 근접 물체 정지(자동 교사용, 기본 꺼짐)·후진 뒤 띠 검사. **Pi를 켜면 Claude가 설치한다 — 설치 끝 알림 뒤 launch를 켠다(새 launch여야 중계가 빠짐).** 그 전 `2a88005c` + nav_seen `cafca121`(12-10 16시 Lv3 승인: 정합을 자식 프로세스로(주 루프 굶김 수정)·다시 재기까지 물품 자리 LO 보정·확인 실패 상세 기록). 그 전 `e5286d98`+nav_seen `aef1c9a9`(12-10 16시 Lv3 SEEN-FLOOR-V1 승인: 라이다 위치 보정 LO·본 바닥 지도 운반 길·정렬점 라이다 재고정(카메라 다시 보기 대신)·앞 통로 = 남은 길 포함). 그 전 `4b7bff39`(12-10 15시 Lv3 조건부 승인: --home 팔만 정면 복귀(운반 쪽은 들기 경유, H1). 그 전 `6abbad2d`: 운반 통로 검사 길이 = min(.35, 남은 거리+.10). 그 전 `f0d05b88`: 들어 올린 뒤 새 깊이 프레임으로 들림 확인(L1). 그 전 `44e18262`: 카메라 기울기 4.35° 보정·내린 뒤 처짐 보정(같은 phi만, ≤.03 m). 그 전 `8ebca21a`: 집는 자리 카메라 재기 없음·다시 잰 값+odom, 잰 뒤 이동 >.20 m면 14. 그 전 `97d30aba` 다시 재기 바닥 z<.03, `8b6fdffb` 보기 자세 시작, `6cc6b29e` 12-10 14:3x BIN-TAG: 수거함은 AprilTag 30~32로만 인정·물품 찾기에서 같은 장 태그 수거함 .25 m 안 제외·`--bin-probe 초` 정지 태그 시험, Lv3 승인). 그 이전은 `ce72d214`(12-10 14:1x 즉석 2차: f6775f71 + 수거함 높이 하한 .10·물품 찾기에도 끊기. 1차 f6775f71: 수거함·벽 덩어리 끊기) 하나다. 그 이전은 `d4de2aa8`(6742a17a에 Lv3 P1 사진 저장 시간 기록을 더한 것). e343a7f4·6742a17a는 설치하지 않는다.** 찌그러짐 촬영이 끝나고 배터리를 충전한 뒤, 사용자가 "로봇 사용 가능"으로 정하고 실행한다. `FIRST_BIN_RUN_COMMANDS_20261210.md`는 쓰지 않는다(오전 기록용). 찌그러짐 촬영이 끝난 뒤, 사용자가 "로봇 사용 가능"이라고 정하고 직접 실행한다. 이전 명령서 `FIRST_BIN_RUN_COMMANDS_20261210.md`(42d53743)를 대체한다.
 > - 12-10 사진 기록(e343a7f4 → 6742a17a → **d4de2aa8**, 판단·동작은 같고 기록만 추가. 사진 한 장마다 정지 상태에서 0.15 s 더 쉰다):
 >   - 인지 단계마다 사진(컬러 jpg·깊이 png·메타 json)을 남긴다: 시작(start), 보기 자세 도착(binlook), 의심(suspect), 확정(found), 거절(reject), 한 바퀴 못 찾음(notfound), 수거함 기억(binseen), .42 m 다시 재기(remeasure), .30 m 도달(finalmeasure), 집기 직전(prepick), 집은 뒤(grasp), 운반 자세(carry), 되짚기 경유점(carrywp), 막힘(blocked ≤3), 정렬점 도달·다시 보기(binalign), 내려놓음(binputback), 넣기(bindrop·binafter), 끝(end, 정지·실패 포함).
@@ -39,7 +43,7 @@
 | 로봇 둘레 | **.5 m 안에 벽·물건 없음**(특히 왼쪽 앞). 한 바퀴 못 찾으면 앞 .75 m가 비어야 전진 |
 
 ## 0. 설치 (PC T3, 로봇 켠 뒤 1회만, search_spin이 돌지 않을 때)
-> **【12-10 밤】 새 설치 묶음(Lv3 AUTO-TEACH-02 승인 + **TEACH-V2-01 승인**): search_spin **f3536c0f**·nav_seen **a86896bf**(12-10 밤 BIN-NEAR-LOOK-01: 9ffda98c + 정렬점에서 수거함 정면으로 돌 때 20° 덜 돈 자리 scan과 정면 scan을 합쳐 맞춤(든 물품 라이다 그림자 비키기, 사용자 제안)·내려놓기 문구 '지금 자리', Lv3 승인·Pi 설치. 9ffda98c 이전 내용: aec3f922 + 「VLA 261210 1」 BIN-NEAR-FIT-01 — 기준 scan에 수거함 점이 모자라면 운반하고 정렬점에서 라이다로 수거함 ㄷ자를 직접 맞춤(c9e04ce3) + 「VLA 261210 2」 AUTO-TEACH-CUTLOOK-01 — 화면 위 가장자리에 잘린 물품을 보기 자세로 다시 확인(9ffda98c), 둘 다 Lv3 승인·Pi 설치. 아래 nav_seen 0587b29c는 이전 판. aec3f922 = 「VLA 261210 2」 Lv3 AUTO-TEACH-SNAPHOME-01 승인·설치: 66da2854 + 찾기 직전 정면 설계 자세로 다시 맞춤·집기 뒤 복귀 목표 = 설계 자세. 66da2854 = 6f93b2dc에 VLA 교사 단계 기록 — 찾기·접근·운반 — 만 더함, 판단·동작은 같음. 6f93b2dc는 따로 설치하지 않음)·nav_seen 0587b29c·auto_teach bdc13a7a·bin_tags 5ad27081·C2 orbit_auto_roi 1d2875a6·camera_scale 230a8bdd(이 폴더 ~/p3_demo_search에 복사, v13l의 d8ca79a9는 그대로)·make_demo_launch 89822576·make_demo_launch_360 8a132d4f, 설치 스크립트 c30d248d(바꾸는 파일 backup_<시각>/에 먼저 복사, 480 launch는 Pi 카메라 relay 줄만 바뀌는지 확인). 승인 뒤 Pi를 켜면 Claude가 설치한다. 아래 37872659 판 줄은 이전 기록.**
+> **【12-10 밤】 새 설치 묶음(Lv3 AUTO-TEACH-02 승인 + **TEACH-V2-01 승인**): search_spin **533f9827**·nav_seen **d6a1d824**·Pi pi_exec_cont **b3a135a2**(12-10 밤 SPEED-X2: 사용자 "팔과 주행 모두 지금의 2배" — search_spin --speed 기본 2.0(바퀴 .12 m/s·회전 .40·찾기 .30·든 채 .30 rad/s, 팔 이동 시간 ÷2), Pi twist 상한 .16/.40, Lv3 승인·Pi 설치. 79a45a38 = SELF-MASK 때 search_spin. d6a1d824 = SELF-MASK-01: 본 바닥 지도에 깊이를 넣을 때 그리퍼 손가락 덩어리+둘레 12 px를 뺌 — 손가락 가장자리 깊이 잡음이 차체 앞에 가짜 장애물로 찍히던 것, Lv3 승인·Pi 설치. e046d382 = SEEN-START-01: 운반 본 바닥 길 — 차체가 지나간 칸이 그전 장애물 표시를 지움 + 운반 출발 면제 .20(면제 칸도 장애물 칸은 못 지남, 우회 재계획은 .05), 사용자 결정·Lv3 승인·Pi 설치. f3536c0f = BIN-NEAR-LOOK-01: 9ffda98c + 정렬점에서 수거함 정면으로 돌 때 20° 덜 돈 자리 scan과 정면 scan을 합쳐 맞춤(든 물품 라이다 그림자 비키기, 사용자 제안)·내려놓기 문구 '지금 자리', Lv3 승인·Pi 설치. 9ffda98c 이전 내용: aec3f922 + 「VLA 261210 1」 BIN-NEAR-FIT-01 — 기준 scan에 수거함 점이 모자라면 운반하고 정렬점에서 라이다로 수거함 ㄷ자를 직접 맞춤(c9e04ce3) + 「VLA 261210 2」 AUTO-TEACH-CUTLOOK-01 — 화면 위 가장자리에 잘린 물품을 보기 자세로 다시 확인(9ffda98c), 둘 다 Lv3 승인·Pi 설치. 아래 nav_seen 0587b29c는 이전 판. aec3f922 = 「VLA 261210 2」 Lv3 AUTO-TEACH-SNAPHOME-01 승인·설치: 66da2854 + 찾기 직전 정면 설계 자세로 다시 맞춤·집기 뒤 복귀 목표 = 설계 자세. 66da2854 = 6f93b2dc에 VLA 교사 단계 기록 — 찾기·접근·운반 — 만 더함, 판단·동작은 같음. 6f93b2dc는 따로 설치하지 않음)·nav_seen 0587b29c·auto_teach bdc13a7a·bin_tags 5ad27081·C2 orbit_auto_roi 1d2875a6·camera_scale 230a8bdd(이 폴더 ~/p3_demo_search에 복사, v13l의 d8ca79a9는 그대로)·make_demo_launch 89822576·make_demo_launch_360 8a132d4f, 설치 스크립트 c30d248d(바꾸는 파일 backup_<시각>/에 먼저 복사, 480 launch는 Pi 카메라 relay 줄만 바뀌는지 확인). 승인 뒤 Pi를 켜면 Claude가 설치한다. 아래 37872659 판 줄은 이전 기록.**
 > **12-10 저녁 판(search_spin 37872659·nav_seen 121b6474·auto_teach f2ca7ff5·make_demo_launch 89822576)은 Pi를 켠 뒤 Claude가 직접 설치한다(launch 꺼진 상태, 이전본 `search_spin.py.2a88005c`·`nav_seen.py.cafca121`·`pi_pick_demo.launch.py.relay` 보관). 사용자는 이 단계를 건너뛰고, 설치 끝 알림 뒤 Pi 터미널에서 `sha256sum ~/p3_demo_search/search_spin.py ~/p3_demo_search/nav_seen.py` 앞 8자리가 `37872659`·`121b6474`인지만 본다.**
 > **launch를 켠 채 팔이 수거함 보기 자세에 남았을 때 복구(Lv3 12-10 14:4x)**: `unfold_only.sh`는 쓰지 않는다(launch가 켜져 있으면 거부, launch를 끄면 팔 토크 OFF). `search_spin.py --bin-probe 1`(또는 `--bin`)을 실행하면 보기 자세에서 팔을 안 움직이고 시작해 끝에 정면으로 돌아온다.
 ```bash
@@ -86,7 +90,7 @@ cd ~/waffle-mpx-lyrical/lessons/13-react && source ../../tools/lyrical_env.bash 
 - arm_watch에 '값 안 옴'·전류·처짐 경고가 없어야 한다.
 
 ## 4-L. (선택, 12-10 밤) 4번 실행을 LLM 대화로 하기 — Lv3 BIN-LOOK-LLM 승인(llm_pick_item_test 31f3b0c4)
-- 4번과 같은 search_spin 명령을 PC의 LLM 대화 도구가 만들어 Pi에서 실행한다. 안전 조건(설치본 f3536c0f 묶음, 펴기 전압 조건 없음(기록만), arm_watch 경고 없음, 정면 자세에서 시작)·흐름·종료 코드는 4번과 같다. 원하면 다시 말해 반복할 수 있고, 회전·이동("왼쪽으로 90도 돌아", "30 cm 앞으로")도 말할 수 있다. 사진·로그는 실행마다 남는다.
+- 4번과 같은 search_spin 명령을 PC의 LLM 대화 도구가 만들어 Pi에서 실행한다. 안전 조건(설치본 79a45a38 묶음, 펴기 전압 조건 없음(기록만), arm_watch 경고 없음, 정면 자세에서 시작)·흐름·종료 코드는 4번과 같다. 원하면 다시 말해 반복할 수 있고, 회전·이동("왼쪽으로 90도 돌아", "30 cm 앞으로")도 말할 수 있다. 사진·로그는 실행마다 남는다.
 - **LLM이 만든 명령이 화면에 나오고 묻지 않고 바로 실행된다 → Ctrl+C를 준비한다.**
 - 이 흐름은 "LLM이 말을 알아듣고 물품·수거함 여부를 정함 → 계산으로 움직이는 search_spin"이다. 학습한 VLA 모형은 아직 제어에 들어 있지 않다.
 - PC T4에서(Ollama가 켜져 있어야 함, GPU에 다른 학습·Isaac 없음):
@@ -112,7 +116,23 @@ python3 ~/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/aut
 ```bash
 source ~/p3_capture_runtime_v13l/capture_env_v2t.bash && cd ~/p3_demo_search && ROS_LOG_DIR=/dev/shm/ros_log python3 search_spin.py --pick --item coke250 --orientation standing --bin --bin-max-carry 1.5 --approach-frames /dev/shm/auto_teach/run_$(date +%m%d)/ep_$(date +%H%M%S)/approach --frames-ready; echo "종료 코드 $?"
 ```
-- 끝에 `[접근 장면] N장 저장 끝(…, 단계 bin_search✓ search✓ …) … 최대 간격 js·scan·odom`과 `PC로 옮길 준비 READY` 줄이 나온다. **첫 --bin 실행은 이 최대 간격(js·scan·odom, 운반 단계 포함)을 보고한다(Lv3 TEACH-V2-01).**
+- 끝에 `[접근 장면] N장 저장 끝(…, 단계 bin_search✓ search✓ …) … 최대 간격 js·scan·odom`과 `PC로 옮길 준비 READY` 줄이 나온다.
+**(12-10 밤 BIN-RESET-01, Lv3 승인·Pi 설치 search_spin 4dc5b195·nav_seen fcdedd09) 다시 놓지 않고 반복하기:** 위 명령 끝에 `--reset`을 붙인다.
+```bash
+source ~/p3_capture_runtime_v13l/capture_env_v2t.bash && cd ~/p3_demo_search && ROS_LOG_DIR=/dev/shm/ros_log python3 search_spin.py --pick --item coke250 --orientation standing --bin --bin-max-carry 1.5 --reset --approach-frames /dev/shm/auto_teach/run_$(date +%m%d)/ep_$(date +%H%M%S)/approach --frames-ready; echo "종료 코드 $?"
+```
+- 지금 자리에 내려놓았을 때(종료 11·12·13):
+  1. 바퀴를 안 움직인 채 같은 관절로 다시 잡는다.
+  2. 출발점에서 .5~1.0 m 안 무작위 본 바닥 자리로 옮겨 놓는다(`--reset-rmin`/`--reset-rmax`, 씨앗 `--reset-seed`).
+  3. 출발 자리·방향으로 돌아와 끝난다.
+  - 자리를 못 고르면 그 자리에 다시 놓고 돌아온다.
+- **수거함에 넣었을 때(0)는 물품을 꺼내지 않는다. 다음 실행 전에 사람이 꺼낸다.** 빈손(9)이면 출발 자리로만 돌아온다.
+- 사진: `resetgrab`·`resetplace`·`resetend`. 기록: `reset`(seed·held·자리)·`reset_return`(출발 자리와의 거리·방향 차).
+- 한계:
+  - 출발 자리로 돌아오는 마지막 회전은 라이다(.132 m 높이)로만 검사한다. 출발 자리 둘레에 낮은 물체를 두지 않는다.
+  - 다시 잡기에 실패해도 그대로 진행한다. 그러면 물품은 원래 자리에 남는다.
+- LLM 대화(§4-L)에는 넣지 않는다(LLM은 실제 구동 때만).
+ **첫 --bin 실행은 이 최대 간격(js·scan·odom, 운반 단계 포함)을 보고한다(Lv3 TEACH-V2-01).**
 흐름:
 1. 팔이 손목을 든다(`수거함 보기 자세`). **눈으로 본다.**
 2. 왼쪽으로 돌며 수거함을 찾는다. 한 바퀴는 odom 400°다.

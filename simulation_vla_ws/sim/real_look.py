@@ -111,6 +111,17 @@ def office_dome(rng, w=1024, h=512):
     return img*np.float32(math.pi/irr)
 
 
+def texture_gain(want, med):
+    """One UsdUVTexture scale factor (all channels) that takes the texture's median colour `med` to the target `want`
+    (linear RGB) in the median's dominant channel. The photo textures (v12) already carry the real hue: hue-masked
+    real wrist frames give can red G/R .04-.05 and choco yellow G/R .65-.70 (linear), the textures .05 and .64.
+    The k-means part colours in real_look.json (G/R .23 and .92) mix in white print and edge pixels, so matching
+    them per channel (first v12 cut, clipped .7-1.4) made the sim yellow lemon and the white can logo cyan."""
+    want, med = np.asarray(want, float), np.maximum(np.asarray(med, float), 1e-4)
+    c = int(np.argmax(med))
+    return float(want[c]/med[c])
+
+
 def set_carton(stage, carton, item='Item3'):
     """Carton print for the colour words carton (CARTON key): sets the texture of the item's Paper material."""
     prim = stage.GetPrimAtPath(f'/World/Project3/Items/{item}/Looks/Paper/Texture')
@@ -184,7 +195,11 @@ class RealLook:
         it nearly black in the real-time renderer)."""
         # 2026-12-09 (user: the can should be shiny aluminium): metal lid and rim, and the print as glossy paint
         # over aluminium (clear coat: sharp white streaks of the ceiling lights in the office dome).
-        lm, lr, bm, br = 1., .12, .35, .3
+        # 2026-12-10: clear coat weight 1 -> .15. At full weight the Pi (low, looking along the floor) saw the lying
+        # can at grazing angles, where the coat mirrors the bright sim walls and dome: the print went pale pink
+        # (red-pixel saturation .4 against the real .57-.73). At .15 the Pi gives .68-.73 and the wrist .78-.82
+        # (real .83-.86), with the lamp streaks kept (combo-161702 twin, tools/twin_render.py).
+        lm, lr, bm, br, cc = 1., .12, .35, .3, .15
         for mat in ('Aluminium', 'DomeRing'):
             s = self.shader.get(('Item1', mat, 'Surface'))
             if s is not None:
@@ -192,7 +207,7 @@ class RealLook:
         s = self.shader.get(('Item1', 'CokeRed', 'Surface'))
         if s is not None:
             s.GetInput('metallic').Set(bm); s.GetInput('roughness').Set(br)
-            s.CreateInput('clearcoat', Sdf.ValueTypeNames.Float).Set(1.)
+            s.CreateInput('clearcoat', Sdf.ValueTypeNames.Float).Set(cc)
             s.CreateInput('clearcoatRoughness', Sdf.ValueTypeNames.Float).Set(.03)
         look = UsdShade.Material.Define(self.stage, '/World/RealLook/PetClear')
         surface = UsdShade.Shader.Define(self.stage, '/World/RealLook/PetClear/Surface')
@@ -370,13 +385,8 @@ class RealLook:
             if kind == 'texture':
                 s = self.shader.get((item, mat, 'Texture'))
                 if s is not None:
-                    # one brightness factor + a mild tint: per-channel ratios to a pure red would blow the white
-                    # logo and rims up to cyan (G, B of the red are ~0.01)
-                    med = self.tex_median[part]
-                    lum = lambda c: float(np.dot(c, [.2126, .7152, .0722]))   # noqa: E731
-                    tint = np.clip((want/max(lum(want), 1e-4))/np.maximum(med/max(lum(med), 1e-4), 1e-3), .7, 1.4)
-                    scale = lum(want)/max(lum(med), 1e-4)*tint
-                    s.CreateInput('scale', Sdf.ValueTypeNames.Float4).Set(Gf.Vec4f(*scale.tolist(), 1.))
+                    k = texture_gain(want, self.tex_median[part])
+                    s.CreateInput('scale', Sdf.ValueTypeNames.Float4).Set(Gf.Vec4f(k, k, k, 1.))
             else:
                 s = self.shader.get((item, mat, 'Surface'))
                 if s is not None:

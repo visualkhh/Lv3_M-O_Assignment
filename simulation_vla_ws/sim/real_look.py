@@ -48,7 +48,16 @@ SAME_AS = {'can_rim': 'can_silver'}     # measured together (the real rim and li
 # its main colour is scaled to (pixels of that hue in the texture against the real item/carpet ratio).
 CARTON = {'yellow-brown': ('paper_choco.jpg', 'paper_yellow'), 'green-white': ('paper_matcha.jpg', 'paper_green')}
 CARTON_HUE = {'paper_yellow': (25, 50, 110), 'paper_green': (50, 80, 70)}    # PIL HSV: hue range (0..255), min sat
-TEXTURE_MEDIAN = {'can_red': 'can_photo.jpg', 'pet_label': 'pet_label_photo.jpg'}
+TEXTURE_MEDIAN = {'can_red': 'coke_basecolor.png', 'pet_label': 'pet_label_photo.jpg'}
+# The can texture (downloaded model, 12-10) is an atlas (red label, white print, silver lid and bottom, 18 % red): its
+# gain is set on the red ink only. PIL HSV: hue ranges, min saturation, min value (the ink, darkened and lifted to G/R
+# .15 by tools/import_coke_can.py, has saturation ~.55 and value ~.6).
+TEXTURE_HUE = {'can_red': (((0, 12), (240, 256)), 100, 60)}
+# Extra texture gain where the albedo target does not fit the material. The downloaded can's ink is glossy metal
+# (metallic .8, roughness .05 from its maps): set to the diffuse albedo target it rendered at wrist brightness .35
+# against the real .61-.67 (red pixels, HSV value, combo-161702 twin, 12-10). x 2.6 puts the ink as
+# tools/import_coke_can.py scaled it (texture scale ~1, the silver lid and bottom unchanged).
+TEXTURE_GAIN = {'can_red': 2.6}
 
 
 def linear(img):
@@ -138,8 +147,16 @@ class RealLook:
         self.textures = sorted((ROOT/'textures').glob('realcarpet_*.png'))
         if not self.textures:
             raise RuntimeError('No textures/realcarpet_*.png: run tools/measure_real_look.py and tools/make_real_carpet.py')
-        self.tex_median = {p: np.median(linear(Image.open(ROOT/'textures'/f).convert('RGB')).reshape(-1, 3), 0)
-                           for p, f in TEXTURE_MEDIAN.items()}
+        self.tex_median = {}
+        for p, f in TEXTURE_MEDIAN.items():
+            img = Image.open(ROOT/'textures'/f).convert('RGB')
+            keep = np.ones(img.size[0]*img.size[1], bool)
+            if p in TEXTURE_HUE:
+                hsv = np.asarray(img.convert('HSV')).reshape(-1, 3).astype(int)
+                hues, s0, v0 = TEXTURE_HUE[p]
+                hue = np.any([(hsv[:, 0] >= h0) & (hsv[:, 0] < h1) for h0, h1 in hues], 0)
+                keep = hue & (hsv[:, 1] >= s0) & (hsv[:, 2] >= v0)
+            self.tex_median[p] = np.median(linear(img).reshape(-1, 3)[keep], 0)
         for tex, part in CARTON.values():
             img = Image.open(ROOT/'textures'/tex).convert('RGB')
             hsv = np.asarray(img.convert('HSV')).reshape(-1, 3)
@@ -206,7 +223,9 @@ class RealLook:
                 s.GetInput('metallic').Set(lm); s.GetInput('roughness').Set(lr)
         s = self.shader.get(('Item1', 'CokeRed', 'Surface'))
         if s is not None:
-            s.GetInput('metallic').Set(bm); s.GetInput('roughness').Set(br)
+            for name, value in (('metallic', bm), ('roughness', br)):
+                if not s.GetInput(name).HasConnectedSource():    # the downloaded can (12-10) has maps for these
+                    s.GetInput(name).Set(value)
             s.CreateInput('clearcoat', Sdf.ValueTypeNames.Float).Set(cc)
             s.CreateInput('clearcoatRoughness', Sdf.ValueTypeNames.Float).Set(.03)
         look = UsdShade.Material.Define(self.stage, '/World/RealLook/PetClear')
@@ -385,7 +404,7 @@ class RealLook:
             if kind == 'texture':
                 s = self.shader.get((item, mat, 'Texture'))
                 if s is not None:
-                    k = texture_gain(want, self.tex_median[part])
+                    k = texture_gain(want, self.tex_median[part])*TEXTURE_GAIN.get(part, 1.)
                     s.CreateInput('scale', Sdf.ValueTypeNames.Float4).Set(Gf.Vec4f(k, k, k, 1.))
             else:
                 s = self.shader.get((item, mat, 'Surface'))

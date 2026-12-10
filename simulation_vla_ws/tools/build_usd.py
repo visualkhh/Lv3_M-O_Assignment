@@ -496,71 +496,79 @@ def damaged_collider(stage, group, rings, pm, n):
     UsdPhysics.CollisionAPI(mesh.GetPrim()).CreateCollisionEnabledAttr(False)
 
 
-def can_lid(stage, path, top, alu, dark):
-    """Visual lid at height top (2026-12-07, real can photos): a 3 mm rolled rim (chime) round a panel recessed 3 mm,
-    the pull tab and the open drink hole. Satin aluminium, not mirror-like: metallic 0.9 rendered white in sim."""
-    r_out, r_in = CAN_R - .0015, CAN_R - .0045
-    mesh_prim(stage, path + '/Rim', [(top - .004, lambda a: r_out), (top, lambda a: r_out), (top, lambda a: r_in),
-                                     (top - .003, lambda a: r_in)], alu, n=64)
-    tab = box(stage, path + '/Tab', (.004, 0., top - .003 + .0006), (.019, .009, .0012), alu, collide=False)
-    hole = cylinder(stage, path + '/Hole', top - .003, top - .0028, .006, dark)
-    hole.AddScaleOp().Set(Gf.Vec3f(1., .75, 1.))
-    hole.GetPrim().GetAttribute('xformOp:translate').Set(Gf.Vec3d(-.0095, 0., top - .0029))
-    return tab
+# Downloaded can model (tools/import_coke_can.py, 2026-12-10, shapes in usd/props/coke_can_geo.usdc): label texture
+# derived from "Soda Cans - Classic 355ml" by mark-peters (Sketchfab), CC BY-NC 4.0, non-commercial use only
+# (textures/COKE_CAN_LICENSE.md). Shape per condition: 0 intact, 1 a small dent, 2 pinched waist (91 % height), 4 bent
+# and pinched (79 %), 5 folded down to 53 % (3, bent like 4, unused).
+CAN_SHAPES = {'intact': 0, 'dented_1': 1, 'dented_2': 2, 'crushed_1': 4, 'crushed_2': 5}
+
+
+def coke_material(stage, scope):
+    """The model's label material: colour texture (sRGB) with metallic and roughness maps (red ink metallic .8, silver
+    1, roughness .05-.07 after the model's x.2). Named CokeRed (and its colour shader Texture) as before, for
+    sim/real_look.py and sim/project3_teacher.py."""
+    mat = UsdShade.Material.Define(stage, f'{scope}/CokeRed')
+    reader = UsdShade.Shader.Define(stage, f'{scope}/CokeRed/St')
+    reader.CreateIdAttr('UsdPrimvarReader_float2')
+    reader.CreateInput('varname', Sdf.ValueTypeNames.Token).Set('st')
+    sh = UsdShade.Shader.Define(stage, f'{scope}/CokeRed/Surface')
+    sh.CreateIdAttr('UsdPreviewSurface')
+    sh.CreateInput('diffuseColor', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*COLORS['can']))
+    for name, file, space, scale, out, target, kind in (
+            ('Texture', 'coke_basecolor.png', 'sRGB', 1., 'rgb', 'diffuseColor', Sdf.ValueTypeNames.Float3),
+            ('Metallic', 'coke_metallic.png', 'raw', 1., 'r', 'metallic', Sdf.ValueTypeNames.Float),
+            ('Roughness', 'coke_roughness.png', 'raw', .2, 'r', 'roughness', Sdf.ValueTypeNames.Float)):
+        tex = UsdShade.Shader.Define(stage, f'{scope}/CokeRed/{name}')
+        tex.CreateIdAttr('UsdUVTexture')
+        tex.CreateInput('file', Sdf.ValueTypeNames.Asset).Set(f'../../textures/{file}')
+        tex.CreateInput('sourceColorSpace', Sdf.ValueTypeNames.Token).Set(space)
+        tex.CreateInput('st', Sdf.ValueTypeNames.Float2).ConnectToSource(reader.ConnectableAPI(), 'result')
+        if scale != 1.:
+            tex.CreateInput('scale', Sdf.ValueTypeNames.Float4).Set(Gf.Vec4f(scale, scale, scale, 1.))
+        tex.CreateOutput(out, kind)
+        if target == 'diffuseColor':
+            sh.GetInput(target).ConnectToSource(tex.ConnectableAPI(), out)
+        else:
+            sh.CreateInput(target, Sdf.ValueTypeNames.Float).ConnectToSource(tex.ConnectableAPI(), out)
+    mat.CreateSurfaceOutput().ConnectToSource(sh.ConnectableAPI(), 'surface')
+    return mat
 
 
 def build_can():
     stage, root = new_stage(USD / 'props/can_slim.usda', 'CanSlim')
     root.GetPrim().SetDocumentation(
-        'Coca-Cola slim can 250 mL (empty): diameter 52.5 mm, height 133 mm, about 11 g (estimate). '
-        'Printed body from the real photos (textures/can_photo.jpg, tools/make_photo_textures.py); bare aluminium '
-        'drawn bottom with its dome ring and necked top; lid with rim, recessed panel, tab and drink hole. '
-        'Origin: bottom centre.')
+        'Coca-Cola slim can 250 mL (empty): diameter 52.5 mm, height 133 mm, 7 g. Downloaded model (shapes in '
+        'coke_can_geo.usdc, tools/import_coke_can.py; label texture derived from "Soda Cans - Classic 355ml" by '
+        'mark-peters (Sketchfab), CC BY-NC 4.0, non-commercial use only): one label material with metallic and '
+        'roughness maps over body, lid and bottom, aluminium pull tab and score line. Origin: bottom centre.')
     rigid_root(stage, root, ITEM_MASS['can_slim'])
     pm = physics_material(stage, '/CanSlim/Looks/CanPhysics', 0.4, 0.3)
-    # Material names kept (CokeRed, Aluminium): sim/project3_teacher.py randomises by name.
-    red = textured_material(stage, '/CanSlim/Looks', 'CokeRed', '../../textures/can_photo.jpg', COLORS['can'],
-                            roughness=0.3, metallic=0.5)
-    lid = material(stage, '/CanSlim/Looks', 'Aluminium', (.55, .56, .58), roughness=0.38, metallic=0.6)
-    dome = material(stage, '/CanSlim/Looks', 'DomeRing', (.30, .30, .32), roughness=0.45, metallic=0.5)
-    dark = material(stage, '/CanSlim/Looks', 'Hole', (.02, .02, .02), roughness=0.9)
-    r = lambda v: (lambda _: v)
-    # Body with the drawn bottom and the necked top; the whole outline is convex.
-    mesh_prim(stage, '/CanSlim/Body', [(0.0, r(CAN_R - 0.004)), (0.005, r(CAN_R)), (CAN_H - 0.010, r(CAN_R)),
-                                       (CAN_H - 0.004, r(CAN_R - 0.0015))], red, 'convexHull', pm, uv=(0., CAN_H))
-    # Bare aluminium neck and drawn bottom as their own visual sleeves (0.3 mm out) in the lid's metal: the body
-    # texture's grey bands took the red print's tint (cyan) and its paint-like finish.
-    mesh_prim(stage, '/CanSlim/NeckMetal', [(CAN_H - .0098, r(CAN_R + .0003)), (CAN_H - .0040, r(CAN_R - .0012))], lid,
-              caps=False)
-    mesh_prim(stage, '/CanSlim/BaseMetal', [(.0003, r(CAN_R - .0037)), (.0050, r(CAN_R + .0003)),
-                                            (.0056, r(CAN_R + .0003))], lid, caps=False)
-    lid_group = UsdGeom.Xform.Define(stage, '/CanSlim/Lid')
-    can_lid(stage, '/CanSlim/Lid', CAN_H, lid, dark)
-    # Bottom dome seen on a lying can: darker standing ring and the lighter dome inside it (visual, 0.3 mm out).
-    bottom = UsdGeom.Xform.Define(stage, '/CanSlim/BottomDome')
-    cylinder(stage, '/CanSlim/BottomDome/Ring', -.0004, -.0002, CAN_R - .008, dome)
-    cylinder(stage, '/CanSlim/BottomDome/Dome', -.0006, -.0004, CAN_R - .0115, lid)
-    for prim in (stage.GetPrimAtPath('/CanSlim/Body'), lid_group.GetPrim(), bottom.GetPrim(),
-                 stage.GetPrimAtPath('/CanSlim/NeckMetal'), stage.GetPrimAtPath('/CanSlim/BaseMetal')):
-        tag_condition(prim, 'intact')
-    can_profile = lambda z: CAN_R + float(np_interp(z, [0, .005, CAN_H - .010, CAN_H - .004, CAN_H],
-                                                    [-.004, 0, 0, -.0015, -.0015]))
-    intact_volume = ring_volume([(z, (lambda a, z=z: can_profile(z))) for z in ring_levels(CAN_H)], 64)
-    for name in DAMAGE:
-        group = damaged_group(stage, '/CanSlim', name)
-        top, field = damage_field(name, 11 + DAMAGE.index(name), CAN_H, CAN_R, CRUSH['can'][name])
-        stage.GetPrimAtPath(group).CreateAttribute('project3:height', Sdf.ValueTypeNames.Float).Set(top)
-        rings = [(z, (lambda a, z=z: max(end_profile(z, top, CAN_H, can_profile) - field(a, z),
-                                         .55*end_profile(z, top, CAN_H, can_profile))))
-                 for z in ring_levels(top - .004)]   # the lid covers the top 4 mm (no z-fighting)
-        mesh_prim(stage, group + '/Body', rings, red, n=64, uv=(0., top))   # the print squashed with the can
-        damaged_collider(stage, group, rings, pm, 64)
-        UsdGeom.Xform.Define(stage, group + '/Lid')
-        can_lid(stage, group + '/Lid', top, lid, dark)
-        UsdGeom.Xform.Define(stage, group + '/BottomDome')
-        cylinder(stage, group + '/BottomDome/Ring', -.0004, -.0002, CAN_R - .008, dome)
-        cylinder(stage, group + '/BottomDome/Dome', -.0006, -.0004, CAN_R - .0115, lid)
-        print(f'  can {name}: height {top*1000:.0f} mm, volume {ring_volume(rings, 64)/intact_volume*100:.0f} % of intact')
+    red = coke_material(stage, '/CanSlim/Looks')
+    alu = material(stage, '/CanSlim/Looks', 'Aluminium', (.78, .78, .80), roughness=0.03, metallic=1.)
+    geo = Usd.Stage.Open(str(USD / 'props/coke_can_geo.usdc'))
+    for name, k in CAN_SHAPES.items():
+        group = '/CanSlim' if name == 'intact' else damaged_group(stage, '/CanSlim', name)
+        model = stage.DefinePrim(group + '/Model', 'Xform')
+        model.GetReferences().AddReference('./coke_can_geo.usdc', f'/Coke{k}')
+        bind(stage.GetPrimAtPath(model.GetPath().AppendChild('Body')), red)
+        for part in ('Tab', 'Score'):
+            bind(stage.GetPrimAtPath(model.GetPath().AppendChild(part)), alu)
+        body, hull = (stage.GetPrimAtPath(model.GetPath().AppendChild(n)) for n in ('Body', 'Collision'))
+        height = geo.GetPrimAtPath(f'/Coke{k}').GetAttribute('project3:height').Get()
+        if name == 'intact':
+            UsdPhysics.CollisionAPI.Apply(body)
+            UsdPhysics.MeshCollisionAPI.Apply(body).CreateApproximationAttr('convexHull')
+            bind(body, pm, 'physics')
+            hull.SetActive(False)
+            tag_condition(model, 'intact')
+        else:
+            # the model's own collision mesh, concave: convex decomposition, off until the condition is drawn
+            stage.GetPrimAtPath(group).CreateAttribute('project3:height', Sdf.ValueTypeNames.Float).Set(height)
+            UsdGeom.Imageable(hull).CreatePurposeAttr(UsdGeom.Tokens.guide)
+            UsdPhysics.CollisionAPI.Apply(hull).CreateCollisionEnabledAttr(False)
+            UsdPhysics.MeshCollisionAPI.Apply(hull).CreateApproximationAttr('convexDecomposition')
+            bind(hull, pm, 'physics')
+        print(f'  can {name}: coke_{k}, height {height*1000:.0f} mm')
     stage.GetRootLayer().Save()
 
 

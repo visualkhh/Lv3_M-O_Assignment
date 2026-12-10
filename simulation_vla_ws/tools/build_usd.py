@@ -243,17 +243,20 @@ def rigid_root(stage, root, mass):
 # ---------------------------------------------------------------- floor items (measured, 2026-12-02)
 # Pokemon soda 220 mL (user, 2026-12-07; was taken as a 170 mm pentagon on 12-02): octagonal body, 52.8 mm between
 #   opposite corners (48.8 mm between faces), 173 mm tall: body with shoulder and neck 128 mm, red cap 25 mm, clear
-#   plastic sport nozzle 20 mm. Shoulder start (95 mm) and neck (115 mm) estimated from the wrist photos; red cap
-#   diameter estimated from the photo (about 35 mm).
+#   plastic sport nozzle 20 mm. Shoulder 105-118 mm, white collar 124-128 mm, label 5-108 mm (photo with a ruler,
+#   2026-12-10; was 95 / 115 mm from the wrist photos); red cap diameter estimated from the photo (about 35 mm).
+#   The clear dust cover holds a white spout with a red tip.
 # Coca-Cola slim can 250 mL: diameter 52.5 mm, height 133 mm.
-# Chocoemong carton 190 mL: 50 (X) x 37 (Y) x 118 (Z) mm.
+# Chocoemong / matcha-emong carton 190 mL: 48 (X) x 34 (Y) x 120 (Z) mm (PACK).
 # Masses are estimates for empty items until weighed.
 PET_SIDES = 8
 PET_WIDTH = 0.0528                               # between opposite corners of the octagon (2 R)
 PET_R = PET_WIDTH / 2                            # circumscribed radius 26.4 mm
 PET_R_IN = PET_R * math.cos(math.pi / PET_SIDES)  # inscribed radius 24.4 mm = resting height when lying on a face
-PET_BODY_TOP, PET_SHOULDER_TOP, PET_COLLAR = 0.095, 0.115, (0.120, 0.128, 0.0180)
-PET_CAP, PET_NOZZLE = (0.128, 0.153, 0.0175), (0.153, 0.173, 0.0115)
+PET_BODY_TOP, PET_SHOULDER_TOP, PET_COLLAR = 0.105, 0.118, (0.124, 0.128, 0.0180)
+PET_LABEL = (0.005, 0.108)
+PET_CAP, PET_NOZZLE = (0.128, 0.153, 0.0175), (0.153, 0.173, 0.0115)   # nozzle = the clear dust cover
+PET_SPOUT, PET_SPOUT_TIP = (0.153, 0.169, 0.0075), (0.169, 0.1705, 0.0030)
 PET_H = PET_NOZZLE[1]
 PET_SEGMENTS = 64                                # ring vertices: 64 hits every octagon corner (22.5 + 45 k deg)
 CAN_R, CAN_H = 0.02625, 0.133
@@ -294,7 +297,8 @@ def ring_mesh(rings, n=60, caps=True):
 
 def mesh_prim(stage, path, rings, mat, collide=None, pm=None, n=60, uv=None, caps=True):
     """uv: (z0, z1) mapped to texture v 0..1 (u = angle around the axis from +X): faceVarying st for a wrap-around
-    print; the end caps take v of their ring."""
+    print; the end caps take v of their ring. Or a function (angle, z, part, xy) -> (u, v) with part 'side' (angle
+    0..2 pi, xy None) or 'top' / 'bottom' (angle None, xy the cap vertex)."""
     pts, counts, idx = ring_mesh(rings, n, caps)
     segments = n    # n is reused below for the face normals
     mesh = UsdGeom.Mesh.Define(stage, path)
@@ -317,16 +321,23 @@ def mesh_prim(stage, path, rings, mat, collide=None, pm=None, n=60, uv=None, cap
     mesh.CreateNormalsAttr([v.GetNormalized() if v.GetLength() > 0 else Gf.Vec3f(0, 0, 1) for v in normals])
     mesh.SetNormalsInterpolation(UsdGeom.Tokens.vertex)
     if uv is not None:
-        z0, z1 = uv
-        v = lambda z: (z - z0) / (z1 - z0)
+        if callable(uv):
+            fn = uv
+        else:
+            z0, z1 = uv
+            fn = lambda a, z, part, xy: (a / (2 * math.pi) if part == 'side' else .5, (z - z0) / (z1 - z0))
         st = []
         for i in range(len(rings) - 1):
+            lo, hi = rings[i][0], rings[i + 1][0]
             for k in range(segments):
-                u0, u1 = k / segments, (k + 1) / segments
-                st += [Gf.Vec2f(u0, v(rings[i][0])), Gf.Vec2f(u1, v(rings[i][0])),
-                       Gf.Vec2f(u1, v(rings[i + 1][0])), Gf.Vec2f(u0, v(rings[i + 1][0]))]
+                a0, a1 = 2 * math.pi * k / segments, 2 * math.pi * (k + 1) / segments
+                st += [Gf.Vec2f(*fn(a0, lo, 'side', None)), Gf.Vec2f(*fn(a1, lo, 'side', None)),
+                       Gf.Vec2f(*fn(a1, hi, 'side', None)), Gf.Vec2f(*fn(a0, hi, 'side', None))]
+        base, bottom, top = (len(rings) - 1) * segments, len(pts) - 2, len(pts) - 1
         for k in range(segments if caps else 0):
-            st += [Gf.Vec2f(.5, v(rings[0][0]))] * 3 + [Gf.Vec2f(.5, v(rings[-1][0]))] * 3
+            k1 = (k + 1) % segments
+            for part, face in (('bottom', (bottom, k1, k)), ('top', (top, base + k, base + k1))):
+                st += [Gf.Vec2f(*fn(None, pts[i][2], part, (pts[i][0], pts[i][1]))) for i in face]
         UsdGeom.PrimvarsAPI(mesh).CreatePrimvar('st', Sdf.ValueTypeNames.TexCoord2fArray,
                                                 UsdGeom.Tokens.faceVarying).Set(st)
     if mat is not None:
@@ -461,13 +472,13 @@ def build_can():
     stage, root = new_stage(USD / 'props/can_slim.usda', 'CanSlim')
     root.GetPrim().SetDocumentation(
         'Coca-Cola slim can 250 mL (empty): diameter 52.5 mm, height 133 mm, about 11 g (estimate). '
-        'Printed red body with the white logo (textures/can_body.png, tools/make_item_textures.py); bare aluminium '
+        'Printed body from the real photos (textures/can_photo.jpg, tools/make_photo_textures.py); bare aluminium '
         'drawn bottom with its dome ring and necked top; lid with rim, recessed panel, tab and drink hole. '
         'Origin: bottom centre.')
     rigid_root(stage, root, ITEM_MASS['can_slim'])
     pm = physics_material(stage, '/CanSlim/Looks/CanPhysics', 0.4, 0.3)
     # Material names kept (CokeRed, Aluminium): sim/project3_teacher.py randomises by name.
-    red = textured_material(stage, '/CanSlim/Looks', 'CokeRed', '../../textures/can_body.png', COLORS['can'],
+    red = textured_material(stage, '/CanSlim/Looks', 'CokeRed', '../../textures/can_photo.jpg', COLORS['can'],
                             roughness=0.3, metallic=0.5)
     lid = material(stage, '/CanSlim/Looks', 'Aluminium', (.55, .56, .58), roughness=0.38, metallic=0.6)
     dome = material(stage, '/CanSlim/Looks', 'DomeRing', (.30, .30, .32), roughness=0.45, metallic=0.5)
@@ -517,12 +528,13 @@ def build_pet():
     root.GetPrim().SetDocumentation(
         'Pokemon soda 220 mL PET (empty): octagonal body 52.8 mm between corners, 48.8 mm between faces, '
         'total height 173 mm (body 128, red cap 25, clear sport nozzle 20), about 15 g (estimate). Clear body '
-        '(OmniGlass), sky-blue printed label (textures/pet_label.png). A flat face points along +X so the bottle '
+        '(OmniGlass), printed label from the real photos (textures/pet_label_photo.jpg, 5-108 mm), white spout with '
+        'a red tip under the clear dust cover. A flat face points along +X so the bottle '
         'rests on it when lying (pitch 90 deg about Y). Origin: bottom centre.')
     rigid_root(stage, root, ITEM_MASS['pet_bottle'])
     pm = physics_material(stage, '/PetBottle/Looks/PetPhysics', 0.5, 0.4)
     clear = glass_material(stage, '/PetBottle/Looks', 'Plastic')
-    label = textured_material(stage, '/PetBottle/Looks', 'Label', '../../textures/pet_label.png', COLORS['pet_label'],
+    label = textured_material(stage, '/PetBottle/Looks', 'Label', '../../textures/pet_label_photo.jpg', COLORS['pet_label'],
                               roughness=0.45)
     shrink = lambda s: (lambda a: s * body_radius(a))
     neck = PET_COLLAR[2] - 0.003
@@ -531,50 +543,82 @@ def build_pet():
             (PET_BODY_TOP + 0.010, blend(0.55)), (PET_SHOULDER_TOP, blend(1.0)), (PET_COLLAR[0], blend(1.0))]
     mesh_prim(stage, '/PetBottle/Body', body, clear, 'convexHull', pm, n=PET_SEGMENTS)
     # Wrap-around label (visual only), 0.3 mm proud of the body; open ends (the caps would show through the bottle).
-    mesh_prim(stage, '/PetBottle/Label', [(0.012, shrink(1.012)), (0.090, shrink(1.012))], label, uv=(0.012, 0.090),
+    # The label top follows the start of the shoulder (blend .165 = 3 mm up the first shoulder segment).
+    mesh_prim(stage, '/PetBottle/Label', [(PET_LABEL[0], shrink(1.012)), (PET_BODY_TOP, shrink(1.012)),
+                                          (PET_LABEL[1], lambda a: 1.012 * blend(.165)(a))], label, uv=PET_LABEL,
               caps=False, n=PET_SEGMENTS)
     cylinder(stage, '/PetBottle/Collar', PET_COLLAR[0], PET_COLLAR[1], PET_COLLAR[2],
              material(stage, '/PetBottle/Looks', 'Collar', COLORS['pet_collar']), pm)
     cylinder(stage, '/PetBottle/Cap', PET_CAP[0], PET_CAP[1], PET_CAP[2],
              material(stage, '/PetBottle/Looks', 'Cap', COLORS['pet_cap'], roughness=0.4), pm)
-    # Clear plastic sport nozzle (user): frosted glass, whitish in the wrist photos.
+    # Clear dust cover (material name Nozzle: sim/real_look.py makes it see-through like the body) over the white
+    # sport spout with its red tip (photos 2026-12-10).
     cylinder(stage, '/PetBottle/Nozzle', PET_NOZZLE[0], PET_NOZZLE[1], PET_NOZZLE[2],
-             glass_material(stage, '/PetBottle/Looks', 'Nozzle', tint=(.97, .97, .97), frosting=.35), pm)
+             glass_material(stage, '/PetBottle/Looks', 'Nozzle', tint=(.97, .97, .97), frosting=.15), pm)
+    cylinder(stage, '/PetBottle/Spout', PET_SPOUT[0], PET_SPOUT[1], PET_SPOUT[2],
+             material(stage, '/PetBottle/Looks', 'Spout', (.92, .92, .90), roughness=.5))
+    cylinder(stage, '/PetBottle/SpoutTip', PET_SPOUT_TIP[0], PET_SPOUT_TIP[1], PET_SPOUT_TIP[2],
+             material(stage, '/PetBottle/Looks', 'SpoutTip', COLORS['pet_cap'], roughness=.5))
     stage.GetRootLayer().Save()
+
+
+def carton_st(top):
+    """Texture coordinates on the carton atlas of tools/make_photo_textures.py for a carton of height top (the print
+    squashes with a crushed carton): side wrap from the middle of the +X face counter-clockwise seen from above
+    (+X narrow, +Y big, -X narrow, -Y big; u by the perimeter position of the angle on the intact outline), then the
+    top (image up = +Y) and the bottom under the wrap."""
+    w, d, h = PACK
+    hw, hd = w / 2, d / 2
+    W, H = 2 * (w + d), h + d
+    ad = math.atan2(hd, hw)
+
+    def fn(a, z, part, xy):
+        if part == 'side':
+            r = min(hw / max(abs(math.cos(a)), 1e-9), hd / max(abs(math.sin(a)), 1e-9))
+            x, y = r * math.cos(a), r * math.sin(a)
+            if a <= ad:
+                s = y
+            elif a <= math.pi - ad:
+                s = hd + (hw - x)
+            elif a <= math.pi + ad:
+                s = hd + 2 * hw + (hd - y)
+            elif a <= 2 * math.pi - ad:
+                s = 3 * hd + 2 * hw + (x + hw)
+            else:
+                s = 3 * hd + 4 * hw + (y + hd)
+            return s / W, 1 - (1 - z / top) * h / H
+        x, y = xy
+        return ((x + hw) + (w if part == 'bottom' else 0.)) / W, 1 - (h + hd - y) / H
+    return fn
+
+
+CARTON_TEXTURES = {'yellow-brown': 'paper_choco.jpg', 'green-white': 'paper_matcha.jpg'}   # sim/real_look.py picks one
 
 
 def build_paper():
     stage, root = new_stage(USD / 'props/paper_pack.usda', 'PaperPack')
     w, d, h = PACK
     root.GetPrim().SetDocumentation(
-        'Chocoemong carton 190 mL (empty): 50 (X) x 37 (Y) x 118 (Z) mm, about 10 g (estimate). '
+        'Chocoemong / matcha-emong carton 190 mL (empty): 48 (X) x 34 (Y) x 120 (Z) mm, 10 g. Printed from the real '
+        'photos (textures/paper_choco.jpg; sim/real_look.py swaps in paper_matcha.jpg): big faces normal to +-Y, the '
+        'narrow sides with the slogan band normal to +-X. Slightly rounded corners (96-segment outline). '
         'Origin: bottom centre.')
     rigid_root(stage, root, ITEM_MASS['paper_pack'])
     pm = physics_material(stage, '/PaperPack/Looks/PaperPhysics', 0.6, 0.5)
-    body = box(stage, '/PaperPack/Body', (0, 0, h / 2), (w, d, h),
-               material(stage, '/PaperPack/Looks', 'Paper', COLORS['paper'], roughness=0.8))
-    bind(body.GetPrim(), pm, 'physics')
-    # Brown top and bottom bands of the printed carton (visual only).
-    brown = material(stage, '/PaperPack/Looks', 'Band', COLORS['paper_band'], roughness=0.8)
-    box(stage, '/PaperPack/BandTop', (0, 0, h - 0.016), (w + 0.0006, d + 0.0006, 0.032), brown, collide=False)
-    box(stage, '/PaperPack/BandBottom', (0, 0, 0.012), (w + 0.0006, d + 0.0006, 0.024), brown, collide=False)
-    for name in ('Body', 'BandTop', 'BandBottom'):
-        tag_condition(stage.GetPrimAtPath('/PaperPack/' + name), 'intact')
-    paper = stage.GetPrimAtPath('/PaperPack/Looks/Paper')
+    paper = textured_material(stage, '/PaperPack/Looks', 'Paper', '../../textures/' + CARTON_TEXTURES['yellow-brown'],
+                              COLORS['paper'], roughness=0.8)
     rect = lambda a: min(w/2/max(abs(math.cos(a)), 1e-9), d/2/max(abs(math.sin(a)), 1e-9))
+    # Intact box: 2 mm rings at the ends keep the smooth normals (rounded edges) off the faces.
+    body = mesh_prim(stage, '/PaperPack/Body', [(z, rect) for z in (0., .002, h - .002, h)], paper, 'convexHull', pm,
+                     n=96, uv=carton_st(h))
+    tag_condition(body.GetPrim(), 'intact')
     intact_volume = w * d * h
     for name in DAMAGE:
         group = damaged_group(stage, '/PaperPack', name)
         top, field = damage_field(name, 23 + DAMAGE.index(name), h, d/2, CRUSH['paper'][name])
         stage.GetPrimAtPath(group).CreateAttribute('project3:height', Sdf.ValueTypeNames.Float).Set(top)
         rings = [(z, (lambda a, z=z: max(rect(a) - field(a, z), .55*rect(a)))) for z in ring_levels(top)]
-        # Printed carton: brown bands at the bottom (24 mm) and top (32 mm), yellow in between; squashed with it.
-        f = top / h
-        for part, lo, hi, mat in (('BandBottom', 0., .024*f, brown), ('Paper', .024*f, top - .032*f, UsdShade.Material(paper)),
-                                  ('BandTop', top - .032*f, top, brown)):
-            ring_at = lambda z: (z, (lambda a, z=z: max(rect(a) - field(a, z), .55*rect(a))))
-            mesh_prim(stage, f'{group}/{part}', [ring_at(lo)] + [r for r in rings if lo < r[0] < hi] + [ring_at(hi)],
-                      mat, n=96)
+        mesh_prim(stage, f'{group}/Paper', rings, paper, n=96, uv=carton_st(top))   # the print squashed with it
         damaged_collider(stage, group, rings, pm, 96)
         print(f'  carton {name}: height {top*1000:.0f} mm, volume {ring_volume(rings, 96)/intact_volume*100:.0f} % of intact')
     stage.GetRootLayer().Save()

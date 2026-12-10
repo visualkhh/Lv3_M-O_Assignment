@@ -44,9 +44,11 @@ PARTS = {'can_red': ('Item1', 'CokeRed', 'texture'), 'can_silver': ('Item1', 'Al
          'can_rim': ('Item1', 'DomeRing', 'diffuse'), 'pet_cap': ('Item2', 'Cap', 'diffuse'),
          'pet_label': ('Item2', 'Label', 'texture'), 'pet_clear': ('Item2', 'PetClear', 'diffuse')}
 SAME_AS = {'can_rim': 'can_silver'}     # measured together (the real rim and lid are one silver)
-CARTON = {'yellow-brown': ('paper_yellow', 'paper_brown'), 'green-white': ('paper_green', 'paper_white'),
-          'white-green': ('paper_white', 'paper_green')}
-TEXTURE_MEDIAN = {'can_red': 'can_body.png', 'pet_label': 'pet_label.png'}
+# Carton print from the real photos (tools/make_photo_textures.py, v12): colour words -> texture and the measured part
+# its main colour is scaled to (pixels of that hue in the texture against the real item/carpet ratio).
+CARTON = {'yellow-brown': ('paper_choco.jpg', 'paper_yellow'), 'green-white': ('paper_matcha.jpg', 'paper_green')}
+CARTON_HUE = {'paper_yellow': (25, 50, 110), 'paper_green': (50, 80, 70)}    # PIL HSV: hue range (0..255), min sat
+TEXTURE_MEDIAN = {'can_red': 'can_photo.jpg', 'pet_label': 'pet_label_photo.jpg'}
 
 
 def linear(img):
@@ -109,6 +111,13 @@ def office_dome(rng, w=1024, h=512):
     return img*np.float32(math.pi/irr)
 
 
+def set_carton(stage, carton, item='Item3'):
+    """Carton print for the colour words carton (CARTON key): sets the texture of the item's Paper material."""
+    prim = stage.GetPrimAtPath(f'/World/Project3/Items/{item}/Looks/Paper/Texture')
+    if prim:
+        UsdShade.Shader(prim).GetInput('file').Set(Sdf.AssetPath(str(ROOT/'textures'/CARTON[carton][0])))
+
+
 class RealLook:
     def __init__(self, stage, dome, sun, bumps=True):
         self.stage, self.dome, self.sun = stage, dome, sun
@@ -120,6 +129,12 @@ class RealLook:
             raise RuntimeError('No textures/realcarpet_*.png: run tools/measure_real_look.py and tools/make_real_carpet.py')
         self.tex_median = {p: np.median(linear(Image.open(ROOT/'textures'/f).convert('RGB')).reshape(-1, 3), 0)
                            for p, f in TEXTURE_MEDIAN.items()}
+        for tex, part in CARTON.values():
+            img = Image.open(ROOT/'textures'/tex).convert('RGB')
+            hsv = np.asarray(img.convert('HSV')).reshape(-1, 3)
+            h0, h1, s0 = CARTON_HUE[part]
+            keep = (hsv[:, 0] >= h0) & (hsv[:, 0] < h1) & (hsv[:, 1] >= s0)
+            self.tex_median[part] = np.median(linear(img).reshape(-1, 3)[keep], 0)
         self.material = self._carpet_material()
         self.sheet = self._sheet()
         self.lamps = []
@@ -337,10 +352,10 @@ class RealLook:
 
         # item parts: real item/carpet ratio between the quartiles (same draw for all channels: hue kept)
         parts = self.data['item_parts']
-        carton = ['yellow-brown', 'green-white', 'white-green'][int(r.choice(3, p=[.5, .3, .2]))]
-        chosen = dict(PARTS)
-        chosen['paper_a'], chosen['paper_b'] = ('Item3', 'Paper', 'diffuse'), ('Item3', 'Band', 'diffuse')
-        names = dict(zip(PARTS, PARTS)); names['paper_a'], names['paper_b'] = CARTON[carton]
+        carton = ['yellow-brown', 'green-white'][int(r.choice(2))]      # chocoemong or matcha-emong print
+        set_carton(self.stage, carton)
+        chosen = dict(PARTS); chosen['paper'] = ('Item3', 'Paper', 'texture')
+        names = dict(zip(PARTS, PARTS)); names['paper'] = CARTON[carton][1]
         albedo = {}
         for key, (item, mat, kind) in chosen.items():
             part = names[key]

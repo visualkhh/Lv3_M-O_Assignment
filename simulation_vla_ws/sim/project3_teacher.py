@@ -826,8 +826,8 @@ def run():
         colors = {'/World/Project3/CommonMap/Looks/Floor/Surface': tint((gray,)*3, .03),
                   '/World/Project3/CommonMap/Looks/Wall/Surface': tint((r.uniform(.70, .95),)*3, .03)}
         # Item looks as the real ones (user, 2026-12-04): the can is always Coca-Cola red; the PET bottle has a red
-        # cap and a blue label, or no label at all (stripped: clear bottle); the carton is yellow with brown bands
-        # or green and white.
+        # cap and a blue label, or no label at all (stripped: clear bottle); the carton is the chocoemong (yellow and
+        # brown) or matcha-emong (green and white) print from the real photos (v12).
         pet_label = bool(r.random() < .6)
         for label in item_labels:
             (UsdGeom.Imageable(label).MakeVisible if pet_label else UsdGeom.Imageable(label).MakeInvisible)()
@@ -838,11 +838,12 @@ def run():
                 colors['/World/Project3/CommonMap/Looks/Wall/Surface'])
             out.update(look.apply(r, centre if centre is not None else (1.2, 1.0)))
         else:
-            carton = ['yellow-brown', 'white-green', 'green-white'][int(r.choice(3, p=[.5, .25, .25]))]
-            carton_colors = {'yellow-brown': ((.96, .80, .08), (.42, .20, .10)), 'white-green': ((.93, .93, .90), (.10, .55, .25)),
-                             'green-white': ((.12, .58, .28), (.93, .93, .90))}[carton]
-            looks = {'CokeRed': ((.80, .04, .05), .02), 'Label': ((.15, .38, .80), .04), 'Cap': ((.85, .08, .10), .03),
-                     'Paper': (carton_colors[0], .03), 'Band': (carton_colors[1], .03)}
+            carton = ['yellow-brown', 'green-white'][int(r.choice(2))]
+            paper_tex = stage.GetPrimAtPath(f"/World/Project3/Items/{ITEM_PRIM['paper_pack']}/Looks/Paper/Texture")
+            if paper_tex:
+                UsdShade.Shader(paper_tex).GetInput('file').Set(Sdf.AssetPath(str(
+                    ROOT/'textures'/{'yellow-brown': 'paper_choco.jpg', 'green-white': 'paper_matcha.jpg'}[carton])))
+            looks = {'CokeRed': ((.80, .04, .05), .02), 'Label': ((.15, .38, .80), .04), 'Cap': ((.85, .08, .10), .03)}
             for path, base in base_colors.items():
                 if '/Items/' in path:
                     name = path.split('/Looks/')[1].split('/')[0] if '/Looks/' in path else ''

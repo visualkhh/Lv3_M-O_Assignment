@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Printed looks of the real items for tools/build_usd.py (2026-12-07, user: the Coca-Cola can's aluminium ends look
 white in sim; compare with the real D435 images, check the PET bottle and carton too).
+v12 uses textures cut from the real photos instead (tools/make_photo_textures.py); these stay for older scenes.
 
   textures/can_body.png   wrap-around can print: red body with the white script logo twice, "ORIGINAL TASTE", the
                           white ribbon and "250 mL"; bare aluminium for the drawn bottom 5 mm and the necked top 9 mm.

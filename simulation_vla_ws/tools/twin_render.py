@@ -1,7 +1,7 @@
 """Render the sim twin of a real run: same item pose, base track and arm joints, sim wrist / Pi / depth frames.
 
     ~/isaacsim6_venv/bin/python tools/twin_render.py ~/waffle_mpx/simulation/project3_v11/scene.usda \
-        ~/waffle_mpx/real_runs/combo-161702 OUT [--every 5] [--frames 0 40 80] [--flip] [--look-seed 3]
+        ~/waffle_mpx/real_runs/combo-161702 OUT [--every 5] [--frames 0 40 80] [--flip] [--roll 90] [--look-seed 3]
 
 The placement comes from tools/twin_plan.py (real records -> sim arena). The scene is set up like the v11 teacher
 (tools/run_v11_pipeline.sh START: --dark-gripper --real-look --v11-sensors --camera-look), without camera mount
@@ -33,6 +33,9 @@ parser.add_argument('--wall-ahead', type=float, metavar='M',
                          'the real runs had a wall close behind the item. Overrides --item-at / --heading')
 parser.add_argument('--wall-x', type=float, default=1.45, help='x along the north wall for --wall-ahead')
 parser.add_argument('--flip', action='store_true', help='lying item: top at the other end of the measured axis')
+parser.add_argument('--roll', type=float, default=0.,
+                    help='lying can/PET: extra turn about its own axis (deg; the real one is not measured, it sets which '
+                         'side of the print faces the cameras; PET: multiples of 45 keep it on a face)')
 parser.add_argument('--pet-label', choices=['on', 'off'], default='on')
 parser.add_argument('--wall-gray', type=float, default=.82)
 parser.add_argument('--look-seed', type=int, default=0, help='draw of the real look (carpet, light) and camera look')
@@ -51,6 +54,8 @@ if args.wall_ahead is not None:
 PLAN = T.plan(args.run, tuple(args.item_at), math.radians(args.heading), args.flip, args.every, args.frames)
 if not PLAN['frames']:
     sys.exit('no frames chosen')
+if args.roll and PLAN['item'] != 'paper_pack':
+    PLAN['item_record']['roll_deg'] += args.roll
 
 from isaacsim import SimulationApp  # noqa: E402
 app = SimulationApp({'headless': not args.show, 'width': 640, 'height': 480})

@@ -1,0 +1,76 @@
+== P0 2026-12-07T15:38:29+09:00 host=pa23
+== P1 read checks (stop and report on any FAILED)
+/home/pa23/waffle-mpx-lyrical/turtlebot3_manipulation_hardware/src/opencr.cpp: OK
+opencr.hpp: OK
+opencr_control_table.hpp: OK
+opencr_definitions.hpp: OK
+dynamixel_sdk_wrapper.hpp: OK
+-- running services that might hold OpenCR (should be empty):
+  getty@tty1.service          loaded active running Getty on tty1
+  serial-getty@ttyS0.service  loaded active running Serial Getty on ttyS0
+-- /dev/opencr holders (should be empty):
+-- src SHA:
+a071edf9133353dac669a0b99404d92070fbf1138fa37c3c7434c4ef03fb5bf7  src/p3_capture_bringup/CMakeLists.txt
+d121beb2c67c56976b22f5ae8f1d78713312d856962d47d36c0d05a7d8201026  src/p3_capture_bringup/launch/capture_robot.launch.py
+c5889d80ade7de4fb3a44d36d35f2ac00bc47e55e9316690be9902ed894636f2  src/p3_capture_bringup/launch/capture_urdf.py
+aed637ca9509dc8f484a558d8dd673615d470f32a04a9e05e63c4dd5dc6a8505  src/p3_capture_bringup/package.xml
+341756a130bf6245fd00c3ad848fc062136de2a8a65fc1a38193a66fe31df2bc  src/p3_capture_hardware/CMakeLists.txt
+bc9e7ac58814d183e311c8dd9ffb1a954ff98bd43e8001e77171cc1961357eb1  src/p3_capture_hardware/include/p3_capture_hardware/dynamixel_sdk_wrapper.hpp
+9bd5a9c4723174a9361f72ef7374706d9425fb6ff9c05fc454842a8c03625fa1  src/p3_capture_hardware/include/p3_capture_hardware/opencr.hpp
+3411320d05a41c48e3fc165eb62b3198920058e12b3e2dc6b0bc4cbeb5e1dcf9  src/p3_capture_hardware/include/p3_capture_hardware/opencr_control_table.hpp
+6de7f87807d07bbb0cd792904b5b7b150da00a9598bccc206dafba4bd1fcc0b3  src/p3_capture_hardware/include/p3_capture_hardware/opencr_definitions.hpp
+b87c6668119e74e7b18362cbd5b69cc3b003ee6b78b27d366c1e017071068a0e  src/p3_capture_hardware/include/p3_capture_hardware/turtlebot3_manipulation_system.hpp
+3aced0672d690c3dc35e9d6acd6181d11b382cb2c90a63f2ec305af800e5cc3c  src/p3_capture_hardware/include/p3_capture_hardware/visibility_control.h
+33af4bfe5714e17423b51125df9c9a8ba62ab5a113e69e2a7c89711778ba95f2  src/p3_capture_hardware/p3_capture_hardware.xml
+6b1c9eb46979a2bf60bb1babff89848cf91dc85ec254dc261edaf9987368ae32  src/p3_capture_hardware/package.xml
+9af7c38e2f28be7d4561fa2c2c095be9373bfbe907209441ac66e90c536ddb7d  src/p3_capture_hardware/src/dynamixel_sdk_wrapper.cpp
+17f9076095570dc78b6ef5407e592e316ac06f6f9d318157eb42429c4f7b8b8d  src/p3_capture_hardware/src/turtlebot3_manipulation_system.cpp
+== P2 build (isolated, subshell)
+Starting >>> p3_capture_hardware
+--- stderr: p3_capture_hardware
+CMake Deprecation Warning at CMakeLists.txt:4 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+---
+Finished <<< p3_capture_hardware [33.6s]
+Starting >>> p3_capture_bringup
+--- stderr: p3_capture_bringup
+CMake Deprecation Warning at CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+CMake Warning:
+  Manually-specified variables were not used by the project:
+
+    P3_OPENCR_CPP
+    P3_OPENCR_SHA256
+
+
+---
+Finished <<< p3_capture_bringup [2.16s]
+
+Summary: 2 packages finished [36.6s]
+  2 packages had stderr output: p3_capture_bringup p3_capture_hardware
+== P3 static checks only
+/home/pa23/p3_capture_overlay_v2t/install/p3_capture_hardware/lib/libp3_capture_hardware.so
+ef05cb62c4161f8164d7a2f4e5d54d20e1c65fa124206cdc5804af5f8751cc51  /home/pa23/p3_capture_overlay_v2t/install/p3_capture_hardware/lib/libp3_capture_hardware.so
+218
+ldd /home/pa23/p3_capture_overlay_v2t/install/p3_capture_hardware/lib/libp3_capture_hardware.so
+	libdynamixel_sdk.so => /home/pa23/waffle-mpx-lyrical/install/dynamixel_sdk/lib/libdynamixel_sdk.so (0x0000ffffaff00000)
+	libhardware_interface.so => /opt/ros/lyrical/lib/libhardware_interface.so (0x0000ffffafdf0000)
+6b1c9eb46979a2bf60bb1babff89848cf91dc85ec254dc261edaf9987368ae32  /home/pa23/p3_capture_overlay_v2t/install/p3_capture_hardware/share/p3_capture_hardware/package.xml
+33af4bfe5714e17423b51125df9c9a8ba62ab5a113e69e2a7c89711778ba95f2  /home/pa23/p3_capture_overlay_v2t/install/p3_capture_hardware/share/p3_capture_hardware/p3_capture_hardware.xml
+/home/pa23/p3_capture_overlay_v2t/install/p3_capture_hardware
+/home/pa23/p3_capture_overlay_v2t/install/p3_capture_bringup
+== P4 done 2026-12-07T15:39:21+09:00. Nothing was launched. Bring /home/pa23/p3_capture_overlay_v2t/p0p4_v2t.log back to the PC.

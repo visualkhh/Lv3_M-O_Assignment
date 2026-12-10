@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>p3_capture_bringup</name>
+  <version>0.1.0</version>
+  <description>Project3 isolated capture-only bringup: overlay v3 description + LIM_CAPTURE raw limits + p3_capture_hardware plugin.</description>
+  <maintainer email="none@example.invalid">project3</maintainer>
+  <license>Apache 2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>p3_capture_hardware</exec_depend>
+  <exec_depend>turtlebot3_manipulation_description</exec_depend>
+  <exec_depend>turtlebot3_manipulation_bringup</exec_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

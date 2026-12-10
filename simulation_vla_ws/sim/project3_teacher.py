@@ -1037,6 +1037,8 @@ def run():
                           yaw_deg=record['yaw_deg'], space=record['space'], settled_pose=pose, settled_roll_deg=roll,
                           settle_m=float(settle))
             candidates = [] if args.paired_targets else dock(actual, plan, others, rng, settled[target], seed=seed)
+            if args.upright_pack_heading and target == 'paper_pack' and pose == 'upright':
+                result['pack_heading_offset_deg'] = args.upright_pack_heading*float(np.random.default_rng([seed, 4545]).uniform(-1., 1.))
             if in_pair and target == scene_pair['anchor']:
                 # The anchor docks from the side the partner was placed for.
                 want = math.radians(scene_pair['anchor_heading_deg'])
@@ -1173,6 +1175,7 @@ def run():
 
                 pixel, fallback, shared_used = None, None, False
                 if in_pair and target == scene_pair['partner'] and 'start' in shared:
+                    start_turn = None             # the anchor's start: not checked against --max-start-turn
                     # Partner trial: the anchor trial's start (same scene, same image), if the partner is in view.
                     xy_s, h_s = shared['start']
                     if clear_of_obstacles(xy_s, h_s, others) > 0:
@@ -1208,9 +1211,9 @@ def run():
                         pixel, start_xy, back, dl, dh = px, xy_, back_, dl_, dh_
                         break
                     if fallback is None:
-                        fallback = (px, xy_, back_, dl_, dh_)
+                        fallback = (px, xy_, back_, dl_, dh_, start_turn)
                 if pixel is None and fallback is not None:
-                    pixel, start_xy, back, dl, dh = fallback        # no start sees both: a one-item demo
+                    pixel, start_xy, back, dl, dh, start_turn = fallback        # no start sees both: a one-item demo
                     partner = None
                     place_robot(start_xy, h0 + dh, F.LOOK)
                 if pixel is None:

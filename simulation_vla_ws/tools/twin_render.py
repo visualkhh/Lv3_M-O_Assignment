@@ -10,6 +10,8 @@ error or shake, so that only the look differs between the real and the twin fram
 OUT gets, for every chosen trace row k:
   NNNNN.jpg, NNNNN_pi.jpg, NNNNN_depth.png    twin frames as the teacher writes them (camera look applied)
   NNNNN_raw.jpg, NNNNN_pi_raw.jpg             the renderer output before the camera look
+  NNNNN_pi_seg.png                            Pi frame regions (PI_SEG: 1 carpet/floor incl. relief patches, 2 wall,
+                                              3 item, 4 robot, 5 other, 0 nothing), for tools/pi_look_check.py
   pairs/NNNNN.jpg                             real wrist | twin wrist / real Pi | twin Pi
 and twin.json (placement, look parameters, per-frame base pose and joints), sheet.jpg (up to 8 pairs).
 Items are kinematic and the robot has no gravity, so nothing settles away from the recorded poses.
@@ -79,6 +81,8 @@ import depth_look  # noqa: E402
 import floor_grasp as F  # noqa: E402
 
 IMG, PI_SIZE = (640, 360), (400, 300)
+PI_SEG = (('/World/RealLook/', 1), ('/CommonMap/Floor', 1), ('/CommonMap/Walls/', 2), ('/CommonMap/Posts/', 2),
+          ('/World/Project3/Items/', 3), ('/World/Robot', 4))
 ITEM_PRIM = {'can_slim': 'Item1', 'pet_bottle': 'Item2', 'paper_pack': 'Item3'}
 
 
@@ -157,8 +161,13 @@ def main():
         if size is None:
             size = (round(IMG[0]*cam.GetHorizontalApertureAttr().Get()/20.), IMG[1])
         reader = rep.AnnotatorRegistry.get_annotator(annotator)
-        reader.attach(rep.create.render_product(str(prim.GetPath()), size))
+        product = rep.create.render_product(str(prim.GetPath()), size)
+        reader.attach(product)
         sensors[name] = reader
+        if name == 'sensor_pi':
+            sensors['pi_seg'] = rep.AnnotatorRegistry.get_annotator('instance_id_segmentation',
+                                                                    init_params={'colorize': False})
+            sensors['pi_seg'].attach(product)
     colour_cam = UsdGeom.Camera(next(p for p in prims if p.GetName() == 'sensor_color'))
     fx = colour_cam.GetFocalLengthAttr().Get()*IMG[0]/colour_cam.GetHorizontalApertureAttr().Get()
 
@@ -219,6 +228,7 @@ def main():
         stem = Path(f['image']).stem
         Image.fromarray(rgb).save(out/f'{stem}_raw.jpg', quality=95)
         Image.fromarray(pi).save(out/f'{stem}_pi_raw.jpg', quality=95)
+        Image.fromarray(pi_regions(sensors['pi_seg'].get_data())).save(out/f'{stem}_pi_seg.png')
         frame_rng = np.random.default_rng([args.look_seed, f['row']])
         wrist_l = cam_look.wrist(rgb, frame_rng) if cam_look else rgb
         pi_l = cam_look.pi(pi, frame_rng) if cam_look else pi
@@ -240,6 +250,17 @@ def main():
         sheet.paste(im, (0, k*im.height))
     sheet.save(out/'sheet.jpg', quality=85)
     print('wrote', out, flush=True)
+
+
+def pi_regions(seg):
+    """instance_id_segmentation output -> uint8 region map (PI_SEG classes, 5 for any other prim, 0 for none)."""
+    ids = np.asarray(seg['data'])
+    out = np.zeros(ids.shape, np.uint8)
+    for key, path in seg['info'].get('idToLabels', {}).items():
+        path = str(path)
+        cls = 0 if path in ('BACKGROUND', 'UNLABELLED') else next((c for part, c in PI_SEG if part in path), 5)
+        out[ids == int(key)] = cls
+    return out
 
 
 def side_by_side(real_dir, stem, wrist, pi, f):

@@ -20,7 +20,7 @@ SKIP_EXT = {'.jpg', '.jpeg', '.png', '.zip', '.urdf', '.mcap', '.db3', '.bag', '
 # 12-10 밤 늦게 사용자: "npz차단이 … 우리 규칙이면 … 굳이 막을이유없으면 막지마" → on_ros2_ws/src/.gitignore의 *.npz·*.npy 줄을 뺀다(1단계).
 #   큰 특징 파일은 아래 MAX(1 MiB)가 그대로 막는다. Lv3 확인.
 URDF_OK = ('artifacts/pi_runtime_snapshot_20261210/',)   # Pi 실행에 쓰는 r6.urdf 사본은 올림(다른 URDF 사본은 기록이라 제외)
-HOLD = {}   # 다른 세션이 고치는 중인 묶음 → {이름: 이유}. 12-10 밤 늦게: search_spin f3536c0f 설치 끝나 비움
+HOLD = {}   # 12-10 밤 늦게: 「VLA 261210 1」이 search_spin을 놓음(끝 87db2d26, nav_seen fcdedd09)
 GITIGNORE_SRC = 'lessons/13-react/team_repo_20261210b/on_ros2_ws_src.gitignore'   # 팀 on_ros2_ws/src/.gitignore 새 판
 SECRET_PAT = (r'password\s*[:=]', r'passwd\s*[:=]', r'sshpass\s+-p', r'api[_-]?key\s*[:=]', r'secret\s*[:=]',
               r'begin [a-z ]*private key', r'hf_[a-z0-9]{30,}', r'ghp_[a-z0-9]{30,}', r'sk-[a-z0-9]{30,}', r'aws_secret')
@@ -34,8 +34,8 @@ BUNDLES = [
      'chore(runs): 이미 올린 12-07 실행 기록의 지도 격자 npy 보충(예전 .gitignore 규칙으로 빠졌던 것)',
      [l.strip() for l in open(os.path.join(OUT, 'npy_backfill_list.txt'), encoding='utf-8') if l.strip()]),
     ('search-spin-1210',
-     '집기·수거함 넣기 실행 묶음: search_spin {search_spin}(TEACH-V2 단계 기록·SNAPHOME 처짐 누적 수정·CUTLOOK 잘린 물품 확인·BIN-NEAR-FIT 포함, 12-10 밤 Pi 설치본)·nav_seen {nav_seen}·auto_teach {auto_teach}·auto_teach_pull(저장소 기준 경로)·bin_tags {bin_tags}·설치 스크립트 {install}·360 launch 생성기, 시험·diff·요청서·명령서, 투명 페트 설계·확인, arm_watch (모두 Lv3 승인본, 12-10 19:00 Pi 설치됨)',
-     'feat(search-spin): 수거함 AprilTag 식별·본 바닥 지도·라이다 정합·CPU 줄이기·자동 집기 교사·대기 정책·360 launch·처짐 누적 수정·잘린 물품 확인·수거함 가까이 맞춤 (search_spin {search_spin}·nav_seen {nav_seen})',
+     '집기·수거함 넣기 실행 묶음: search_spin {search_spin}(TEACH-V2 단계 기록·SNAPHOME 처짐 누적 수정·CUTLOOK 잘린 물품 확인·BIN-NEAR-FIT·속도 2배·원위치(BIN-RESET·RESET-02)·벽 앞 덩어리 나누기·episode 필드·콜라 색 확인 포함, 12-10 밤 Pi 설치본)·nav_seen {nav_seen}·auto_teach {auto_teach}·auto_teach_pull(저장소 기준 경로)·bin_tags {bin_tags}·설치 스크립트 {install}·360 launch 생성기, 시험·diff·요청서·명령서, 투명 페트 설계·확인, arm_watch (모두 Lv3 승인본, 12-10 19:00 Pi 설치됨)',
+     'feat(search-spin): 수거함 AprilTag 식별·본 바닥 지도·라이다 정합·CPU 줄이기·자동 집기 교사·대기 정책·360 launch·처짐 누적 수정·잘린 물품 확인·수거함 가까이 맞춤·원위치·벽 앞 나누기·색 확인 (search_spin {search_spin}·nav_seen {nav_seen})',
      [D + 'pi/search_spin.py', D + 'pi/nav_seen.py', D + 'pi/auto_teach.py', D + 'pi/auto_teach_pull.py',
       D + 'pi/bin_tags.json', D + 'pi/install_grip_table_to_pi.sh', D + 'pi/make_demo_launch.py',
       D + 'pi/make_demo_launch_360.py', D + 'DEMO_TONIGHT_COMMANDS.md', D + 'llm_pick_item_test.py',
@@ -48,7 +48,7 @@ BUNDLES = [
       D + 'tests/test_auto_teach_pullpath.log', L + 'TEACH_V2_REQUEST_20261210.md', L + 'LLM_PICK_TEACHV2_*.diff',
       L + 'PET_TRANSPARENT_DESIGN_20261210.md', 'artifacts/pet_floor_check_v1/*',
       L + 'SEARCH_SPIN_SNAPHOME_66da2854_to_aec3f922.diff', D + 'tests/test_snap_home.py',
-      L + 'SEARCH_SPIN_CUTLOOK_c9e04ce3_to_9ffda98c.diff', D + 'tests/test_cut_look.py', L + 'SEARCH_SPIN_BINNEAR_*.diff', L + 'NAV_SEEN_BINNEAR_*.diff', L + 'SEARCH_SPIN_NEARLOOK_*.diff',
+      L + 'SEARCH_SPIN_CUTLOOK_c9e04ce3_to_9ffda98c.diff', D + 'tests/test_cut_look.py', L + 'SEARCH_SPIN_BINNEAR_*.diff', L + 'NAV_SEEN_BINNEAR_*.diff', L + 'SEARCH_SPIN_NEARLOOK_*.diff', L + 'SEARCH_SPIN_SEENSTART_*.diff', L + 'NAV_SEEN_SEENSTART_*.diff', D + 'tests/test_seen_start.py', D + 'tests/data/seenmap_20261210T194612.npz', L + 'NAV_SEEN_SELFMASK_*.diff', L + 'SEARCH_SPIN_SPEEDX2_*.diff', L + 'PI_EXEC_CONT_SPEEDX2_*.diff', D + 'pi/pi_exec_cont.py', D + 'pi/install_speed_x2_to_pi.sh', D + 'tests/test_speed_x2.py', D + 'tests/test_bin_deliver.py', D + 'tests/test_self_mask.py', D + 'tests/data/ep194610_0000*_depth.png',
       D + 'tests/test_bin_near_fit.py', L + 'auto_teach_replay_item.py', L + 'floor_pitch_check.py',
       L + 'SEARCH_SPIN_*.diff', L + 'NAV_SEEN_*.diff', L + 'AUTO_TEACH_WAIT_*.diff',
       L + 'INSTALL_GRIP_TABLE_AUTOTEACH2.diff', L + 'MAKE_DEMO_LAUNCH_NORELAY_*.diff', L + 'PHOTO_LOG_*.diff',
@@ -56,7 +56,11 @@ BUNDLES = [
       L + 'BIN_LOOK_RUN_COMMANDS_20261210.md', L + 'BIN_LOOK_V1_CRITERIA.md', L + 'BIN_LOOK_V1_REPORT_20261210.md',
       L + 'BIN_V2_REQUEST_20261209.md', L + 'CPU_GUARD_REQUEST_20261210.md', L + 'FIRST_BIN_RUN_COMMANDS_20261210.md',
       L + 'bin_carry_fcl_v1.py', L + 'bin_look_v1_calc.py',
-      L + 'arm_watch.py', L + 'test_arm_watch.py', L + 'ARM_WATCH_STALE_*.diff']),
+      L + 'arm_watch.py', L + 'test_arm_watch.py', L + 'ARM_WATCH_STALE_*.diff',
+      L + 'BIN_RESET_REQUEST_20261210.md', D + 'tests/test_bin_reset.py',
+      L + 'WALL_SPLIT_REQUEST_20261210.md', D + 'tests/test_wall_split.py', D + 'tests/test_episode_fields.py',
+      L + 'ITEM_COLOR_REQUEST_20261210.md', D + 'tests/test_item_color.py',
+      L + 'BIN_RESET2_REQUEST_20261210.md', D + 'tests/data/seenmap_reset_211025.npz', D + 'tests/data/reset_211025_trail.json']),
     ('evidence-1210',
      '12-08~10 실물 실행 기록·재현 근거(사진 jpg·png, URDF 사본, 1 MB 넘는 로그 제외): 수거함 v2 시험 로그와 이전 search_spin 사본, BIN-LOOK FCL 결과, AprilTag·정렬·통로·들기 확인 기록, 본 바닥(odom 회전 과대) 측정, 사진 로그 시험, 실행 보고서 json',
      'docs(evidence): 12-08~10 실물 집기·수거함 실행 기록과 재현 근거(사진 제외)',
@@ -155,6 +159,14 @@ BUNDLES = [
       L + 'CRUSHED_M3_WIRE_DESIGN_20261210.md', L + 'VLA_V1_TEAM_PREREG_DRAFT_20261210.md',
       L + 'VLA_V1_TEAM_PREREG_DRAFT_v2_20261210.md', L + 'MODE_SPLIT_DESIGN_20261210.md',
       L + 'TRASH_GRASP_DESIGN_20261210.md', L + 'CRUSHED_GRASP_DESIGN_20261210.md']),
+    ('vla-trash-1210',
+     'VLA V1 팀 규격 prereg v3(MODE-SPLIT 반영, Lv3 승인·prereg d18272e2 고정, 자료 모이면 fit)·찌그러진/누운 물품 잡기 O1 모양 재기(원주 사진, Lv3 승인)·O2 잡기 기하 계산(prereg 5bf4377c, 명목 창, Lv3 결과 수용)·O3 누운 물품 다시 재기·잡기 규칙(pi/lying_grasp.py, 가짜 시험, search_spin 연결 전)·여러 물품 미션 v2 설계 초안',
+     'feat(vla-trash): VLA V1 prereg v3·vla_v1_team, 쓰레기 잡기 O1 모양 재기·O2 잡기 기하 계산·O3 누운 물품 규칙, 미션 v2 설계 초안',
+     [L + 'vla_v1_team.py', L + 'tests/test_vla_v1_team.py', L + 'VLA_V1_TEAM_PREREG_v3_20261210.md', 'artifacts/vla_v1_team/prereg.json',
+      L + 'trash_shape_o1.py', L + 'tests/test_trash_shape_o1.py', L + 'TRASH_GRASP_O1_REPORT_20261210.md',
+      'artifacts/trash_shape_o1/*', 'artifacts/trash_shape_o1_v2/*',
+      L + 'trash_grasp_o2_v1.py', L + 'tests/test_trash_grasp_o2_v1.py', 'artifacts/trash_grasp_o2_v1/*',
+      L + 'MISSION_RUN_V2_DESIGN_20261210.md', D + 'pi/lying_grasp.py', D + 'tests/test_lying_grasp.py']),
     ('m3-model',
      '찌그러짐 M3 판정 모델: 머리 npz(227 KB, 원본)·ONNX 2개(rev·auto, 팀 방식 opset 17, npz와 968행 argmax 전부 같음)·내보내기·확인 코드 (Lv3 승인). 특징 추출은 SmolVLM2-500M rev 4cde9d20(HF에서 받음)',
      'feat(m3-model): 찌그러짐 M3 판정 머리 npz·ONNX(rev·auto)와 내보내기·대조 코드',
@@ -252,6 +264,7 @@ def write_script(rows, short):
     s = ['#!/bin/bash',
          '# make_cmds.py가 만든다. 팀 저장소 feature/on_ros2_ws에 커밋 %d개를 쌓는다. push는 하지 않는다(사용자가 따로).' % (len(rows) + 1),
          '# 실패(SHA 다름·안 올린 변경·?? 파일)하면 그 자리에서 멈춘다. 이미 올린 묶음은 "바뀐 것 없음"으로 건너뛴다.',
+         '# 12-10 밤 늦게: 바뀐 파일 이름은 head로 먼저 자른 뒤 basename(전에는 head가 먼저 닫혀 xargs 13 시그널 경고가 찍힘, 동작은 같음)',
          '# 12-10 밤: LC_ALL=C를 전체에 걸면 git log의 한글이 <EC><8B>처럼 깨져 보여 sha256sum에만 건다(한국어 locale의 "실패" 대신 FAILED)',
          'T=${T:-$HOME/git/team/Lv3_M-O_Assignment}; W=$HOME/waffle-mpx-lyrical; LD=$W/lessons/13-react/team_repo_20261210b',
          'stop() { echo "멈춤: $*"; exit 1; }',
@@ -269,7 +282,8 @@ def write_script(rows, short):
          '  git add $(printf "on_ros2_ws/src/%s " $F) || stop "$1: git add 실패"',
          '  git status --porcelain | grep -q "^??" && stop "$1: 추적 안 되는 파일(??)이 남음"',
          '  local M="$2"',
-         '  if git --no-pager log --format=%s | grep -qxF -- "$2"; then M="chore($1): 앞서 올린 묶음의 바뀐 파일 갱신 — $(git diff --cached --name-only | xargs -r -n1 basename | head -3 | paste -sd, -)"; fi',
+         '  local P="${2%%:*}:"',
+         '  if git --no-pager log --format=%s | cut -c1-${#P} | grep -qxF -- "$P"; then M="chore($1): 앞서 올린 묶음의 바뀐 파일 갱신 — $(git diff --cached --name-only | head -3 | xargs -r -n1 basename | paste -sd, -)"; fi',
          '  if git diff --cached --quiet; then echo "   바뀐 것 없음 — 건너뜀"; else git commit -q -m "$M" || stop "$1: 커밋 실패"; echo "   커밋 $(git diff --name-only HEAD~1 HEAD | wc -l)개 파일: $M"; fi',
          '}',
          'echo "== .gitignore"',
@@ -285,7 +299,7 @@ def write_script(rows, short):
         s.append('one %s %s' % (name, shlex.quote(msg.format(**short))))
     s += ['echo "== 확인: on_ros2_ws 밖 변경(없어야 함)"',
           'git diff --name-only origin/feature/on_ros2_ws..HEAD | grep -v "^on_ros2_ws/" && stop "on_ros2_ws 밖이 바뀜"',
-          'echo "== 아직 push 안 한 커밋 $(git log --oneline origin/feature/on_ros2_ws..HEAD | wc -l)개(바뀐 묶음 수만큼. 처음 13개는 12-10 밤 push됨 45b54ff)"',
+          'echo "== 아직 push 안 한 커밋 $(git log --oneline origin/feature/on_ros2_ws..HEAD | wc -l)개(바뀐 묶음 수만큼. 앞선 판은 push됨, 12-10 밤 늦게 origin 3bb91a5)"',
           'git --no-pager log --oneline origin/feature/on_ros2_ws..HEAD',
           'echo "끝. push는: cd $T && git push origin feature/on_ros2_ws"']
     path = os.path.join(OUT, 'commit_all.sh')
@@ -319,7 +333,7 @@ def write_doc(rows, short):
     o.append('## 한 번에 하기 (권장)\n')
     o.append('아래 0~%d단계(push 빼고)를 `commit_all.sh`가 차례로 한다. 실패하면 그 자리에서 멈추고 이유를 찍는다. push는 하지 않는다.\n' % (len(rows) + 1))
     o.append('```bash\nbash %s/commit_all.sh\n```\n' % LD)
-    o.append('- 처음 13개 커밋은 12-10 밤 push됐다(45b54ff). 그 뒤 바뀐 묶음만 새 커밋이 생기고(앞서 올린 묶음이면 제목이 "갱신"), 나머지는 "바뀐 것 없음 — 건너뜀"이다. 마지막에 `아직 push 안 한 커밋 N개`와 목록이 나오면 정상이다. 그다음 push:\n')
+    o.append('- 앞선 판의 커밋은 모두 push됐다(12-10 밤 늦게 origin `3bb91a5`). 그 뒤 바뀐 묶음만 새 커밋이 생기고(앞서 올린 묶음이면 제목이 "갱신"), 나머지는 "바뀐 것 없음 — 건너뜀"이다. 마지막에 `아직 push 안 한 커밋 N개`와 목록이 나오면 정상이다. 그다음 push:\n')
     for hn, hw in HOLD.items():
         o.append('- **보류: `%s`** — %s. 이번 실행에서는 건너뛴다.\n' % (hn, hw))
     o.append('```bash\ncd %s && git push origin %s\n```\n' % (T, B))

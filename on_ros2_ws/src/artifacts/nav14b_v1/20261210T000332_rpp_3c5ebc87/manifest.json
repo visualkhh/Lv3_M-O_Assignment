@@ -1,0 +1,87 @@
+{
+  "controller": "rpp",
+  "domain": 77,
+  "prereg": "artifacts/nav14b_v1/prereg_pet_v1.json",
+  "prereg_sha256": "2b825d214e7f4f7207ba9bff810777f042c99bd1e2e46bf0db81fe9aa2e37c1c",
+  "dwb_gate": null,
+  "commands": [
+    [
+      "mock",
+      [
+        "/usr/bin/python3",
+        "/home/pa4/waffle-mpx-lyrical/lessons/13-react/nav_cfg/realmap_nav_v1/realmap_mock.py",
+        "--truth",
+        "/home/pa4/waffle-mpx-lyrical/artifacts/nav14b_v1/20261210T000332_rpp_3c5ebc87/truth.jsonl"
+      ]
+    ],
+    [
+      "pi",
+      [
+        "/usr/bin/python3",
+        "/home/pa4/waffle-mpx-lyrical/lessons/13-react/pi_exec_cont.py"
+      ]
+    ],
+    [
+      "nav",
+      [
+        "ros2",
+        "launch",
+        "/home/pa4/waffle-mpx-lyrical/lessons/13-react/nav2_lab.launch.py",
+        "loc:=amcl",
+        "map:=/home/pa4/waffle-mpx-lyrical/artifacts/nav14b_v1/20261210T000332_rpp_3c5ebc87/map/world.yaml",
+        "params:=/home/pa4/waffle-mpx-lyrical/lessons/13-react/nav_cfg/compare_dwb_rpp/rpp_draft.yaml"
+      ]
+    ],
+    [
+      "observer",
+      [
+        "/usr/bin/python3",
+        "/home/pa4/waffle-mpx-lyrical/lessons/13-react/nav_cfg/realmap_nav_v1/realmap_observer.py",
+        "--out",
+        "/home/pa4/waffle-mpx-lyrical/artifacts/nav14b_v1/20261210T000332_rpp_3c5ebc87",
+        "--start",
+        "0.148511",
+        "0.171303",
+        "0.008727",
+        "--goal",
+        "1.346",
+        "0.632",
+        "0.0087"
+      ]
+    ]
+  ],
+  "sources": {
+    "lessons/13-react/nav_cfg/realmap_nav_v1/test_realmap_nav.py": "586a4a92f32a68f8cc77bb3eb102446797e3387cbab1bc749906553a22b9e267",
+    "lessons/13-react/nav_cfg/realmap_nav_v1/realmap_mock.py": "4a4d2522a88e9bd85b863826c8f7f039b4866b670ab07db2b8e06416c16ebef3",
+    "lessons/13-react/nav_cfg/realmap_nav_v1/realmap_nav_core.py": "c7cee7ff102149dc2ad101bd70d124d57a68a1d8c216c1a544f6df769b8b5d60",
+    "lessons/13-react/nav_cfg/realmap_nav_v1/realmap_observer.py": "59e35648a558d697cf61d05722b0c714754492de3515520329ad98952b2f89fb",
+    "lessons/13-react/nav_cfg/realmap_nav_v1/run_realmap_nav.py": "06d2bcdae32cd7a0cab7b70349dcc96e662d3e31ef91e82eee54b6c16436e76c",
+    "lessons/13-react/nav_cfg/compare_dwb_rpp/rpp_draft.yaml": "75f82eeb385c694ecb647091bac0d75d607980bbe086c56944f05685545732b8",
+    "lessons/13-react/pi_exec_cont.py": "df5e4ec782aaa7b8a51bab4568076682f4644cbb24328d087f2889f2fdb7fc85",
+    "lessons/13-react/nav2_lab.launch.py": "5b370ba9367f033db89e5902054d756d193018dc95d717efd9cfc76375ec6c2e",
+    "lessons/13-react/nav_bridge.py": "1f76f270a213bb0cb427a8d03212a738f6f663ec48fa502e461fc9d0386145e9",
+    "lessons/13-react/lidar_explore_mock.py": "e09dacf346a6540b31887b591c8e32f40a55c285bb66273a35c57c498b8d0bcc",
+    "lessons/13-react/nav_cfg/compare_dwb_rpp/compare_runtime.py": "b6ab49cacb7e32e67240b42bbec304a8672756d30cdc6a9c4b4e890cad2964d6",
+    "lessons/13-react/nav_cfg/compare_dwb_rpp/compare_observer.py": "b2fb3fbd3ec495041eb2403f77578efc7ffcec4dca4e0b135b95244476fe24e6",
+    "lessons/13-react/nav_cfg/compare_dwb_rpp/compare_prepare.py": "cb92bc30e55cedd529a86b7add5ea860498ced392e0733928280a82df54b6f59",
+    "lessons/13-react/nav_cfg/compare_dwb_rpp/run_compare.py": "8fea7162b98da1a97882b08578d7d66ccdc1ab7016d535bd0f2f7097f378ab1a",
+    "lessons/13-react/nav_cfg/compare_dwb_rpp/test_compare.py": "dfa0cb8dd06010db461a4bf49f6bcccc6a633d68f0c5ab11820908c5dfb61add",
+    "lessons/13-react/nav_cfg/compare_dwb_rpp/compare_map.py": "ec36b08063154d3e0b95eeb9a522393ba2436752f09fcb4d47a27819e0c689de",
+    "lessons/13-react/nav_cfg/compare_dwb_rpp/compare_mock.py": "faf90783a1dd7805525d716ff299ef07497b02ea0871d3f1a7ce6843fbd1c822",
+    "lessons/13-react/nav_cfg/compare_dwb_rpp/compare_metrics.py": "0b0b0ad1f3c43579fdfdfb472a51b8d85dbe5587e1482bfcce24acf60b34de9b"
+  },
+  "token": "e9c333f89a124504987e27c5dbfc2a9c",
+  "ros_distro": "lyrical",
+  "env": {
+    "ROS_DOMAIN_ID": "77",
+    "ROS_AUTOMATIC_DISCOVERY_RANGE": "LOCALHOST",
+    "RMW_IMPLEMENTATION": "rmw_cyclonedds_cpp",
+    "CYCLONEDDS_URI": "<CycloneDDS><Domain><General><Interfaces><NetworkInterface name=\"lo\"/></Interfaces><AllowMulticast>true</AllowMulticast></General><Discovery><ParticipantIndex>auto</ParticipantIndex><MaxAutoParticipantIndex>120</MaxAutoParticipantIndex></Discovery></Domain></CycloneDDS>"
+  },
+  "notes": [
+    "collision footprint = Nav2 params footprint (base rectangle only); drive-pose arm protrusion is NOT modelled",
+    "모의 통과만 표기. 팀 평가표 Nav(SLAM·Nav·장애물) 증빙으로 쓰지 않는다. 실물 Nav2 근거 아님.",
+    "bin 명목 위치(layout fit inverse). strict 도달 근거 아님 (L3-47/L3-48).",
+    "carry gate(R3 외곽 .127·carry_evidence_v3)는 빈 손 Nav2 주행이라 쓰지 않음."
+  ]
+}

@@ -1,0 +1,84 @@
+{
+ "schema": "crushed_convert_360_v1",
+ "request": "Lv3 CRUSHED-360-01 S2·S3·S5a",
+ "rows": 521,
+ "script_sha256": "d7b7fcf62e38019207218cf285ae3c317cd81e64230d2496dac42fa2d4348261",
+ "orbit_convert_360_sha256": "47af17a50198dde0376413beca52c95404686b91d323dcc44e06e4023d4baab0",
+ "index_source_sha256": "ff56d779fd31094f5df681cac6c9a39f027173a1ce7edc65e541aa0caaa7b027",
+ "mask_source_sha256": "cfd88932153e21ce47271e7f22dbc15e7ed2ffde1e9319fbb828846517d97d3c",
+ "index_out_sha256": "d8373ad7c5d65d3d3ffd06c7e891d38f1944fad318bef239725bfc1d5ead8ea8",
+ "mask_out_sha256": "ce3e22558b9c47a1b19a5b4d238820717a3f1e02cec84b278e29dd38f4faaa14",
+ "manifest_sha256": "d5e190105de6d328da12cbc395590ddf1aab40f7db5daf84d2bf3d993365eee6",
+ "sources_unchanged": true,
+ "n_sources": 1047,
+ "camera": {
+  "run_1209_1814/coke250_crushed1_lying_multi_20261209-180953": {
+   "converted": {
+    "fx": 454.38807678222656,
+    "fy": 454.25990295410156,
+    "cx": 323.2743606567383,
+    "cy": 183.8543815612793
+   },
+   "diff_factory_360": {
+    "fx": 0.0,
+    "fy": -0.0,
+    "cx": 0.0,
+    "cy": 0.0
+   }
+  },
+  "run_1209_1826/chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+   "converted": {
+    "fx": 454.38807678222656,
+    "fy": 454.25990295410156,
+    "cx": 323.2743606567383,
+    "cy": 183.8543815612793
+   },
+   "diff_factory_360": {
+    "fx": 0.0,
+    "fy": -0.0,
+    "cx": 0.0,
+    "cy": 0.0
+   }
+  },
+  "run_1209_1838/chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+   "converted": {
+    "fx": 454.38807678222656,
+    "fy": 454.25990295410156,
+    "cx": 323.2743606567383,
+    "cy": 183.8543815612793
+   },
+   "diff_factory_360": {
+    "fx": 0.0,
+    "fy": -0.0,
+    "cx": 0.0,
+    "cy": 0.0
+   }
+  }
+ },
+ "factory_640x360": {
+  "fx": 454.388061523438,
+  "fy": 454.259918212891,
+  "cx": 323.274353027344,
+  "cy": 183.854370117188
+ },
+ "m4_360": {
+  "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+   "frames": 204,
+   "frac": 0.0
+  },
+  "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+   "frames": 116,
+   "frac": 0.0
+  },
+  "coke250_crushed1_lying_multi_20261209-180953": {
+   "frames": 201,
+   "frac": 0.0
+  }
+ },
+ "crop_band_hits": 41,
+ "crop_band_frac": 0.0787,
+ "crop_rule": "square max(w,h)*1.8 >= 160 px (360 pixels, as C4), band = x < 80 or x >= 560",
+ "limits": [
+  "grey bands hold real scene in a real 640x360 frame; real 640x360 validation frames = 0 (480 converted only)"
+ ]
+}

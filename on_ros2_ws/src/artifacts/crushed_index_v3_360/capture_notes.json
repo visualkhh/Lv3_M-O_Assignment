@@ -1,0 +1,25 @@
+{
+ "written_by": "Claude 초안(12-10) + 사용자 확인(12-10 낮): 모양 설명은 사용자 말 그대로, 바닥은 12-07과 같음. 초안 capture_notes_draft.json은 그대로 둠",
+ "shapes": {
+  "coke250_crushed2": {
+   "description": "콜라 캔을 위아래로 살짝 찌그러뜨림 — 비틀려서 눌린 상태(사용자 12-10)",
+   "floor_same_as_1207": true
+  },
+  "coke250_crushed3": {
+   "description": "콜라 캔 옆면 양쪽을 눌러 crushed1과 최대한 비슷한 H빔 모양(사용자 12-10)",
+   "floor_same_as_1207": true
+  },
+  "chocoemong190_choco_crushed2": {
+   "description": "초코에몽 팩을 위아래로 누름(사용자 12-10)",
+   "floor_same_as_1207": true
+  }
+ },
+ "start_distance_user": {
+  "coke250_crushed2_standing": "범퍼 기준 약 40 cm",
+  "coke250_crushed2_lying": "범퍼 기준 55 cm",
+  "coke250_crushed3_standing": "약 50 cm",
+  "chocoemong190_choco_crushed2_standing": "재지 못함(도구 r0 .628 m)",
+  "chocoemong190_choco_crushed2_lying": "범퍼 기준 55 cm"
+ },
+ "floor_note": "사용자 12-10: 오늘(12-10)과 12-07은 같은 바닥이고, 이 바닥이 시험장 바닥이다"
+}

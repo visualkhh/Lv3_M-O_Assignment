@@ -1,0 +1,118 @@
+45c45
+< RULE_FILES = [L / n for n in ('CRUSHED_INDEX_REQUEST.md', 'CRUSHED_CAPTURE_COMMANDS_360.md', 'crushed_index_v3_360.py',
+---
+> RULE_FILES = [L / n for n in ('capture360/SHA256SUMS', 'CRUSHED_INDEX_REQUEST.md', 'CRUSHED_CAPTURE_COMMANDS_360.md', 'crushed_index_v3_360.py',
+52a53,62
+> # I2 예외(Lv3 12-10 CRUSHED-INDEX v3 360 I2 (b) 조건부 승인, 일반 규칙): sensor_* 정지 회차라도 저장된 모든 장이 아래를 모두
+> # 만족하면 사용, partial=true. 하나라도 어기면 제외. 특정 lap 이름 목록은 쓰지 않는다.
+> SENSOR_GAP_MAX = .5         # 인접 장 t_color 간격, 그리고 run의 max_gap_s(odom·js)가 정지 사건 하나뿐인지 볼 때의 기준(js_stale_s .5)
+> SENSOR_ARM_TOL = .05        # 장마다 팔 j1~j4가 summary arm_start에서 이 안(orbit_multi_v1 arm_tol 기본) — 그리퍼는 M3
+> # (0) Lv3 D1: 저장 전 나이 검사(orbit_multi_v1 d46e53f6 610~613행)는 그 도구로 찍은 회차에만 근거가 된다. summary에 도구 SHA가
+> # 없으므로 Pi 설치 묶음 SHA256SUMS(da6ba62f, 그 파일 자체 SHA 대조)의 orbit_multi_v1.py 줄로 확인한다. 다르거나 없으면 제외.
+> CAPTURE_TOOL = 'orbit_multi_v1.py'
+> CAPTURE_TOOL_SHA = 'd46e53f68dfe0368627f60c74deec8028241e0518fba4c03aec7fcbf7cb714e7'
+> CAPTURE_SUMS = L / 'capture360/SHA256SUMS'
+> CAPTURE_SUMS_SHA = 'da6ba62f4690eb6f4eafd49c333dac0fa3576a676e7d05c41602412adfa94730'
+59c69,79
+<             bad_reason_prefix=list(BAD_REASON), partial='reason != lap_complete', use='every folder that passes (C3)'),
+---
+>             bad_reason_prefix=list(BAD_REASON), partial='reason != lap_complete', use='every folder that passes (C3)',
+>             sensor_stop_exception=dict(
+>                 rule='sensor_* 정지라도 저장된 모든 장이 다음을 모두 만족하면 사용(partial=true), 하나라도 어기면 제외. lap 이름 목록 없음',
+>                 t_color_gap_max_s=SENSOR_GAP_MAX, stop_after_last_frame='summary ended(초 내림) > 마지막 장 t_color, 같은 초면 증명 불가로 제외',
+>                 lap_from_saved_frames_min_deg=MIN_LAP_DEG, arm_tol_rad=SENSOR_ARM_TOL, gripper='M3 그대로',
+>                 tool=dict(file=CAPTURE_TOOL, sha256=CAPTURE_TOOL_SHA, evidence='summary tool_sha256, 없으면 Pi 설치 SHA256SUMS 줄',
+>                           sums_sha256=CAPTURE_SUMS_SHA, summary_version='multi_v1'),
+>                 odom_js='frames.jsonl에 장마다 odom·js 스탬프 없음 → 그 도구가 매 루프 저장 전에 나이 검사(d46e53f6 610~613행, Lv3 D1 코드 불변식)',
+>                 reference_only='max_gap_s(odom·js)가 정지 나이와 같은지는 기록만(Lv3 D2, 통과 조건 아님)',
+>                 pass_conditions='(0) 도구 SHA (a) t_color 간격 (c) ended > 마지막 장 (d) 저장 lap (e) 팔·그리퍼',
+>                 lv3='12-10 (b) 일반 규칙형 조건부 승인 C1~C5, 대체 근거 D1~D3')),
+187c207,213
+<     if str(S.get('reason')).startswith(BAD_REASON) or not S.get('reason'):
+---
+>     reason = str(S.get('reason') or '')
+>     if reason.startswith('sensor_'):
+>         ok, ev = sensor_stop_check(S, F)
+>         info['sensor_stop_exception'] = ev
+>         if not ok:
+>             why.append(f"stopped by {S.get('reason')} (I2 예외 불충족: {'; '.join(ev['fail'])})")
+>     elif reason.startswith(BAD_REASON) or not reason:
+194a221,291
+> def _stop_ages(reason):
+>     """'sensor_stale(odom 0.55 s, scan 0.02 s, joint_states 0.55 s)' -> {'odom': .55, 'scan': .02, 'js': .55}"""
+>     out = {}
+>     for name, key in (('odom', 'odom'), ('scan', 'scan'), ('joint_states', 'js')):
+>         m = re.search(name + r' ([0-9.]+) s', reason)
+>         if m:
+>             out[key] = float(m.group(1))
+>     return out
+> 
+> 
+> def sensor_stop_check(S, F):
+>     """I2 예외(Lv3 12-10). S = summary, F = frames(저장 순서). -> (ok, evidence with 'fail' list)."""
+>     fail, ev = [], {}
+>     F = sorted(F, key=lambda f: f['i'])
+>     if not F:
+>         return False, dict(fail=['저장 장 없음'])
+>     tool = S.get('tool_sha256')                                         # (0) Lv3 D1
+>     if tool is not None:
+>         ev['tool_sha256'] = dict(source='summary', value=tool)
+>         if tool != CAPTURE_TOOL_SHA:
+>             fail.append(f'summary 도구 SHA {str(tool)[:8]} ≠ {CAPTURE_TOOL_SHA[:8]}')
+>     else:
+>         try:
+>             raw = CAPTURE_SUMS.read_bytes()
+>             line = next((ln.split()[0] for ln in raw.decode().splitlines() if ln.split()[1:] == [CAPTURE_TOOL]), None)
+>             sums_ok = hashlib.sha256(raw).hexdigest() == CAPTURE_SUMS_SHA
+>         except (OSError, UnicodeDecodeError, IndexError):
+>             line, sums_ok = None, False
+>         ev['tool_sha256'] = dict(source=f'{CAPTURE_SUMS.name} {CAPTURE_SUMS_SHA[:8]}', value=line, sums_ok=sums_ok,
+>                                  summary_version=S.get('version'))
+>         if not sums_ok or line != CAPTURE_TOOL_SHA or S.get('version') != 'multi_v1':
+>             fail.append(f'도구 SHA 확인 불가(설치 묶음 {sums_ok}, 줄 {str(line)[:8]}, version {S.get("version")})')
+>     t = [f['t_color'] for f in F]
+>     gaps = [b - a for a, b in zip(t, t[1:])]
+>     ev['t_color_gap_max_s'] = round(max(gaps), 3) if gaps else None
+>     if not gaps or max(gaps) >= SENSOR_GAP_MAX:
+>         fail.append(f"t_color 간격 최대 {ev['t_color_gap_max_s']} s ≥ {SENSOR_GAP_MAX}")
+>     if any(b <= a for a, b in zip(t, t[1:])):
+>         fail.append('t_color가 늘지 않는 장 있음')
+>     ages = _stop_ages(str(S.get('reason')))
+>     mg = S.get('max_gap_s') or {}
+>     ev.update(stop_ages_s=ages, max_gap_s=mg)
+>     ev['reference_max_gap_is_stop_event'] = {                         # Lv3 D2: 참고 기록만, 통과 조건 아님
+>         k: (isinstance(mg.get(k), (int, float)) and (mg[k] < SENSOR_GAP_MAX or (k in ages and abs(mg[k] - ages[k]) <= .01)))
+>         for k in ('odom', 'js')}
+>     try:
+>         ended = time.mktime(time.strptime(str(S.get('ended')), '%Y-%m-%d %H:%M:%S'))
+>     except (ValueError, OverflowError):
+>         ended = None
+>     ev['ended'] = S.get('ended'); ev['last_frame_t'] = round(t[-1], 3)
+>     ev['ended_minus_last_frame_s'] = None if ended is None else round(ended - t[-1], 3)    # ended는 초 내림이라 실제 차이는 이 값 이상
+>     if ended is None or not ended > t[-1]:
+>         fail.append(f"정지 시각 {S.get('ended')}이 마지막 장({time.strftime('%H:%M:%S', time.localtime(t[-1]))}.{int(t[-1] % 1 * 1000):03d})보다 뒤라고 증명 못 함")
+>     lap = abs(math.degrees(F[-1].get('lap_rad') or 0.0))
+>     ev['lap_saved_deg'] = round(lap, 1)
+>     if lap < MIN_LAP_DEG:
+>         fail.append(f'저장 장 기준 lap {lap:.1f}° < {MIN_LAP_DEG:.0f}')
+>     a0 = S.get('arm_start')
+>     if not (isinstance(a0, list) and len(a0) >= 4):
+>         fail.append('summary arm_start 없음')
+>     else:
+>         dev = max(abs(f['joints'][j] - a0[j]) for f in F for j in range(4))
+>         ev['arm_dev_max_rad'] = round(dev, 4)
+>         if dev > SENSOR_ARM_TOL:
+>             fail.append(f'팔 j1~j4 변화 {dev:.4f} rad > {SENSOR_ARM_TOL}')
+>     g = [f['joints'][4] for f in F]
+>     ev['grip_min_max'] = [round(min(g), 5), round(max(g), 5)]          # 판정은 M3(원천 중앙 ±GRIP_TOL)
+>     ev['fail'] = fail
+>     return not fail, ev
+> 
+> 
+405a503,504
+>         sensor_stop_exceptions=[dict(run=i['run'], lap=i['lap'], partial=i['partial'], evidence=i['sensor_stop_exception'])
+>                                 for _, i in good if 'sensor_stop_exception' in i],                 # Lv3 12-10 I2 C3
+481a581,583
+>         sensor_stop_exceptions=[dict(run=x['run'], lap=x['lap'], partial=x['partial'], evidence=x['sensor_stop_exception'])
+>                                 for x in D['used'] if 'sensor_stop_exception' in x],
+>         gripper_source_median=D['gripper_source_median'], gripper_joint=D['gripper_joint'],

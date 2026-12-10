@@ -1,0 +1,79 @@
+{
+ "schema": "gripper_mask_1209_open_v1",
+ "lv3": "CRUSHED C9 (a) M2/M3 12-09",
+ "source_run": "run_1209_1814",
+ "source_lap": "coke250_crushed1_lying_multi_20261209-180953",
+ "method": {
+  "step": 25,
+  "v_dark": 70,
+  "frac": 0.95,
+  "same_as": "orbit_train_index_v1.gripper_mask"
+ },
+ "n_frames": 30,
+ "frames": [
+  "000000.png",
+  "000025.png",
+  "000050.png",
+  "000075.png",
+  "000100.png",
+  "000125.png",
+  "000150.png",
+  "000175.png",
+  "000200.png",
+  "000225.png",
+  "000250.png",
+  "000275.png",
+  "000300.png",
+  "000325.png",
+  "000350.png",
+  "000375.png",
+  "000400.png",
+  "000425.png",
+  "000450.png",
+  "000475.png",
+  "000500.png",
+  "000525.png",
+  "000550.png",
+  "000575.png",
+  "000600.png",
+  "000625.png",
+  "000650.png",
+  "000675.png",
+  "000700.png",
+  "000725.png"
+ ],
+ "mask_px": 3869,
+ "bbox_rc": [
+  [
+   277,
+   3
+  ],
+  [
+   479,
+   422
+  ]
+ ],
+ "gripper_joint": {
+  "run_1209_1814": {
+   "n": 744,
+   "min": 0.01445,
+   "max": 0.01447,
+   "ok": true
+  },
+  "run_1209_1826": {
+   "n": 723,
+   "min": 0.01445,
+   "max": 0.01447,
+   "ok": true
+  },
+  "run_1209_1838": {
+   "n": 547,
+   "min": 0.01445,
+   "max": 0.01447,
+   "ok": true
+  }
+ },
+ "mask_sha256": "cfd88932153e21ce47271e7f22dbc15e7ed2ffde1e9319fbb828846517d97d3c",
+ "script_sha256": "4aaf3903d3c40dd231452ca3e4f0cf7f73b509a1184d6d105a4694e3bd323a7f",
+ "note": "the source lap is not evidence for its own mask (M2); 1826/1838 are checked in crushed_index_v2 draft"
+}

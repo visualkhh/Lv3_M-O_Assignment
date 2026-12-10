@@ -1,0 +1,15 @@
+{
+ "written_by": "Claude 초안 + 사용자 확인(12-09 20시경): 초코에몽 설명 맞음, 캔 설명은 사용자 말로 고침. 초안 capture_notes_draft.json은 그대로 둠",
+ "shapes": {
+  "coke250_crushed1": {
+   "description": "콜라 캔 옆면 양쪽을 눌러 납작하게 찌그러뜨림 — 윗면·아랫면만 입체로 남은 H빔 모양(사용자 12-09)",
+   "floor_same_as_1207": true,
+   "description_draft_wrong": "콜라 캔 옆면 한쪽이 눌려 찌그러짐(높이 거의 그대로) — Claude 초안, 사용자가 틀렸다고 함"
+  },
+  "chocoemong190_choco_crushed1": {
+   "description": "초코에몽 팩 가운데를 쥐어 허리처럼 잘록하게 찌그러짐",
+   "floor_same_as_1207": true
+  }
+ },
+ "floor_note": "사용자 12-09: 다른 날 찍어도 같은 바닥(12-07과 같은 실내 카펫)"
+}

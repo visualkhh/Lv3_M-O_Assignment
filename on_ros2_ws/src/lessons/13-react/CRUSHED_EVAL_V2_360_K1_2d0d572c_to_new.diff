@@ -1,0 +1,114 @@
+--- /tmp/claude-1000/s/617275042017/scratchpad/crushed_eval_v2_360_2d0d572c.py	2026-12-09 22:04:06.945096121 +0900
++++ lessons/13-react/crushed_eval_v2_360.py	2026-12-09 22:04:15.915809857 +0900
+@@ -24,6 +24,7 @@
+ Crop: square on the box centre, side max(w,h)*1.8 >= 160 px in 360 pixels (Lv3: keep the pixel floor), black outside, 512.
+ Box head: orbit_box_head_v1_360 settings (466cb30c-derived 360 copy), refitted on the 12 real 360 laps (needs a fresh
+ patch-feature extraction: C4's file was deleted 12-09; whether the new file equals C4's f049a728 is recorded, not required).
++K1 (Lv3): E1/E2 crushed scores are also split by crop floor 160 px / grey band (descriptive only).
+ Limits (S5): grey side bands hold real scene in a real 640x360 frame; real 640x360 validation frames = 0; one crushed shape per
+ item; M5 crushing and the gripper opening (12-07 closed, 12-09 open) change together.
+ """
+@@ -140,6 +141,12 @@
+                 'validation frames (split 5a374255) per lap = the "before" number for E3 (validation read once here).',
+              e2='as prereg_v1 e2 (sets a, b, bprime, c; cond1 b-a >= .05, cond2 a_lofo-b_lofo <= .02, cond3 b-bprime >= .03, '
+                 'ceiling a >= .95; class with < 2 crushed laps or missing class -> 참고)',
++             k1='Lv3 K1 (descriptive only, never used for verdicts): E1 and E2 crushed scores split by crop flags of the '
++                'condition box in 360 pixels: floor160 = square side == 160 (max(w,h)*1.8 <= 160), band = crop x0 < 80 or '
++                'x0 + side > 560; groups yes/no for each flag and the 2x2 cells; n and accuracy pooled and per lap. '
++                'E2 crushed predictions are recomputed with the same fit (alpha + ridge); whether they reproduce e2_core alpha and C4 '
++                'score is recorded (a mismatch is reported, never fixed after results). '
++                'Per-row E1 predictions and flags saved to crushed_preds.jsonl.',
+              report=['S4: E3 train/val/gap frame counts per item (must equal the split file)',
+                      'S5: band-touching crop counts; "실제 640×360 검증 0장"; M5; one shape per item',
+                      'alpha at grid edge (.1 or 1e4) per set; LOFO fold alphas not stored',
+@@ -451,6 +458,41 @@
+     return out
+ 
+ 
++def crop_flags(rows, cond):
++    """Lv3 K1: (floor160, band) per row for the box of this condition, 360 pixels, rule fixed in prereg."""
++    fl = np.array([CC.square(r[f'box_{cond}'])[2] == 160 for r in rows])
++    bd = np.array([CC.band_hit(r[f'box_{cond}']) for r in rows])
++    return fl, bd
++
++
++def k1_split(y, p, lap, floor, band):
++    """Descriptive only (never used for a verdict): n and accuracy by floor160, band and the 2x2 cells."""
++    floor, band = np.asarray(floor, bool), np.asarray(band, bool)
++    yn = lambda b: 'yes' if b else 'no'
++    return dict(floor160={yn(b): subset_acc(y, p, lap, floor == b) for b in (True, False)},
++                band={yn(b): subset_acc(y, p, lap, band == b) for b in (True, False)},
++                cells={f'floor_{yn(a)}_band_{yn(b)}': subset_acc(y, p, lap, (floor == a) & (band == b))
++                       for a in (True, False) for b in (True, False)})
++
++
++def e2_preds(Xr, yr, lapr, Xc_by_var, Xs, ys, gs, crushed_s, bprime_idx):
++    """Same sets, weights, alpha rule and fit as crushed_eval_v1.e2_core; returns crushed predictions per set/variant."""
++    nr = len(yr)
++    sc, bpi = np.where(crushed_s)[0], np.asarray(bprime_idx)
++    sets = {'a': (Xr, yr, lapr, np.ones(nr)),
++            'b': (np.r_[Xr, Xs[sc]], np.r_[yr, ys[sc]], np.r_[lapr, gs[sc]],
++                  np.r_[np.ones(nr), np.full(len(sc), E.synth_weight(nr, len(sc)))]),
++            'bprime': (np.r_[Xr, Xs[bpi]], np.r_[yr, ys[bpi]], np.r_[lapr, gs[bpi]],
++                       np.r_[np.ones(nr), np.full(len(bpi), E.synth_weight(nr, len(bpi)))]),
++            'c': (Xs, ys, gs, np.ones(len(ys)))}
++    out = {}
++    for name, (X, y, g, w) in sets.items():
++        al = E.choose_alpha_w(X, y, 3, g, w)
++        m = E.fit_ridge_w(X, y, 3, al, w)
++        out[name] = dict(alpha=al, pred={v: E.RV.predict(m, Xc) for v, Xc in Xc_by_var.items()})
++    return out
++
++
+ # ---------------------------------------------------------------- E1 + E2 once
+ def evaluate_all():
+     pr = check_prereg()
+@@ -474,7 +516,14 @@
+                              label_meaning='같은 모양 검증(추가 학습용, 새 모양 성능 아님)'),
+                band=dict(crushed=exc['band'], real=json.loads((OUT / 'e0_reference.json').read_text()).get('real_band'),
+                          synth=json.loads((OUT / 'extract_synth.json').read_text())['band']),
+-               real_640x360_validation_frames=0, shapes_per_item=1, m5='찌그러짐+그리퍼 열림 혼동(12-09 열림 vs 12-07 닫힘)')
++               real_640x360_validation_frames=0, shapes_per_item=1, m5='찌그러짐+그리퍼 열림 혼동(12-09 열림 vs 12-07 닫힘)',
++               k1=dict(rule='floor160 = crop side == 160; band = crop x < 80 or >= 560; 360 px; box of the condition; '
++                            'descriptive only (Lv3 K1), not used for verdicts', e1={}, e2={}))
++    flags = {c: crop_flags(Rc, c) for c in ('rev', 'auto')}
++    res['k1']['counts'] = {c: dict(n=len(Rc), floor160=int(f.sum()), band=int(b.sum())) for c, (f, b) in flags.items()}
++    preds = [dict(lap=r['lap'], i=r['i'], item=r['item'], orientation=r['orientation'], e3=l,
++                  **{f'{c}_{k}': bool(flags[c][j][n]) for c in ('rev', 'auto') for j, k in enumerate(('floor160', 'band'))})
++             for n, (r, l) in enumerate(zip(Rc, lab))]
+     for cond in ('rev', 'auto'):
+         for task in ('item', 'pose', 'type'):
+             y, names = E._labels(Rc, task)
+@@ -485,6 +534,9 @@
+                 res['e1'][f'{cond}_{task}_{v}'] = dict(acc=round(float((p == y).mean()), 3), bal_acc=E.RV.bal_acc(y, p, len(names)),
+                                                         per_lap=per_lap, classes=names)
+                 res['e1_e3val'][f'{cond}_{task}_{v}'] = subset_acc(y, p, lapc, val)
++                res['k1']['e1'][f'{cond}_{task}_{v}'] = k1_split(y, p, lapc, *flags[cond])
++                for n in range(len(Rc)):
++                    preds[n][f'{cond}_{task}_{v}'] = names[int(p[n])]
+     import torch
+     h = BH.Head(BH.C, 'cuda' if torch.cuda.is_available() else 'cpu')
+     st = torch.load(OUT / 'frozen_box_head.pt')
+@@ -502,6 +554,22 @@
+                                     {v: Zc[f'{cond}_{v}'].astype(np.float64) for v in VARS}, yc, lapc,
+                                     Zs['main'].astype(np.float64), ys, np.array([r['group'] for r in S]),
+                                     np.array([r['state'] == 'crushed' for r in S]), E.bprime_sample(S))
++    cls_c = np.array([TYPES[k] for k in yc])
++    for cond in ('rev', 'auto'):
++        ep = e2_preds(Z[f'{cond}_main'].astype(np.float64), yr, np.array([r['lap'] for r in R]),
++                      {v: Zc[f'{cond}_{v}'].astype(np.float64) for v in VARS}, Zs['main'].astype(np.float64), ys,
++                      np.array([r['group'] for r in S]), np.array([r['state'] == 'crushed' for r in S]), E.bprime_sample(S))
++        res['k1']['e2'][cond] = {}
++        for name, d in ep.items():
++            ref = res['e2'][cond]['crushed'][name]
++            res['k1']['e2'][cond][name] = dict(refit_alpha=d['alpha'], refit_alpha_matches=d['alpha'] == ref['alpha'])
++            for v, p in d['pred'].items():
++                res['k1']['e2'][cond][name][v] = dict(k1_split(yc, p, lapc, *flags[cond]),
++                                                      refit_score_matches=abs(E.c4(lapc, cls_c, p == yc)['score'] - ref[v]['score']) < 1e-12)
++    with open(OUT / 'crushed_preds.jsonl', 'w') as f:
++        for q in preds:
++            f.write(json.dumps(q, ensure_ascii=False) + '\n')
++    res['crushed_preds_sha256'] = sha(OUT / 'crushed_preds.jsonl')
+     res['report_flags'] = report_flags(res['e2'])
+     res['verdict_primary'] = res['e2'][PRIMARY[0]]['decision'][PRIMARY[1]]['verdict']
+     dst.write_text(json.dumps(res, indent=1, ensure_ascii=False, default=float))

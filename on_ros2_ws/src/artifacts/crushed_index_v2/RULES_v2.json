@@ -1,0 +1,76 @@
+{
+ "schema": "crushed_index_rules_v2",
+ "written": "2026-12-09 18:50:31",
+ "rules": {
+  "I1": "one capture folder = one lap (never split into laps)",
+  "I2": {
+   "counts": "rgb == depth == frames, every PNG opens",
+   "camera": [
+    640,
+    480
+   ],
+   "min_lap_deg": 360.0,
+   "bad_reason_prefix": [
+    "arm_moved",
+    "sensor_",
+    "save_error",
+    "error"
+   ],
+   "partial": "reason != lap_complete",
+   "use": "every folder that passes (C3)"
+  },
+  "I3": "same folder name in two runs: same content -> one, different content -> stop",
+  "I4": {
+   "step_deg": 3.0,
+   "phase": "orbit",
+   "by": "angle only, never replaced by a neighbour (C2)"
+  },
+  "I5": {
+   "box": "find_roi -> box_v2, 12-09 open-gripper mask (Lv3 C9 a)",
+   "cover_min": 0.95,
+   "iou_min": 0.7,
+   "frame_step": 12,
+   "fail": "stop and report, no new mask, no lower limit (C9)"
+  },
+  "I6": {
+   "auto_none": "excluded and counted",
+   "stop_fraction": 0.05
+  },
+  "I7": {
+   "schema": "index_v1c fields + base_item, shape_id, run, partial, exclude_reason",
+   "split": "crushed_eval",
+   "view": null
+  },
+  "I8": "capture_notes.json; date and floor stated separately; floor not given -> not environment independent",
+  "I9": "every picked frame reviewed, input and output SHA recorded, no overwrite",
+  "C4": "auto condition also scored with auto_none counted as wrong (report step)",
+  "C5": "a type with < 2 shape_ids -> \"(참고: 모양 1개)\" whatever the number of laps",
+  "M": {
+   "mask": "gripper_mask_1209_open.png from run_1209_1814 only, 12-07 method (step 25, V<70, 95 %)",
+   "M2": "source lap recorded, not evidence; every other used lap must pass C9",
+   "M3": "gripper joint 0.0145 +- 0.002 rad in every frame",
+   "M4": "final: mask px inside reviewed boxes / box px > 0.01 per folder -> stop; overlay per folder",
+   "M5": "E1/E2 report: crushed and gripper-open differ together from the 12-07 model"
+  }
+ },
+ "why": "Lv3 C9 (a) 12-09: v1 draft stopped by C9 (gripper open); photos already exist, rules = v1 + new mask",
+ "files": {
+  "lessons/13-react/CRUSHED_INDEX_REQUEST.md": "48f7e591a14e4a6de6ddbb878537976e6ada1b0c8445ca2ff93a7825549edde9",
+  "lessons/13-react/crushed_index_v2.py": "02b992ff2f4dbd5eec0bb9358caf01617a6ae5ef5e4dcd2bcc6816a22c1eef96",
+  "lessons/13-react/crushed_box_review_v2.py": "c9ac4856ce251852b15e7ff67ba1cb3a60cd241b85d2ac937367ffe3d82fe3a4",
+  "lessons/13-react/make_gripper_mask_1209.py": "4aaf3903d3c40dd231452ca3e4f0cf7f73b509a1184d6d105a4694e3bd323a7f",
+  "lessons/13-react/orbit_box_review.py": "ed8216b9764f32dca916ab8bbf3ec523cd0dea997125454a97646c643ab25991",
+  "lessons/13-react/orbit_box_v2.py": "6a98178a495771e8665d3df3a42e0e0b1d7dad4c6f1212cba429326f3bdadf59",
+  "lessons/13-react/orbit_auto_roi.py": "1d2875a6bfd29798dbf684977eeb3e7f36bc81c80b786f8fd3da36828aa29f5b",
+  "lessons/13-react/camera_scale.py": "230a8bdd59ce3861b16c54674a7834082ca4b7ee393f5bec91d4412bb2436d53",
+  "artifacts/crushed_index_v2/gripper_mask_1209_open.png": "cfd88932153e21ce47271e7f22dbc15e7ed2ffde1e9319fbb828846517d97d3c",
+  "artifacts/crushed_index_v2/gripper_mask_1209_open.json": "6d7d96a309642c8f9a58e3f3e15baca2fc16b68cc474c528028fda0e5d0556a6",
+  "artifacts/crushed_index_v1_draft.log": "dcb168ec45138f0597072b4a486be362361aedf54994690aa43335b0370b2309"
+ },
+ "versions": {
+  "python": "3.12.3",
+  "numpy": "1.26.4",
+  "pillow": "10.2.0",
+  "scipy": "1.11.4"
+ }
+}

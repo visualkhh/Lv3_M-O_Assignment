@@ -1,0 +1,23 @@
+{
+ "convert_sha256": "0a24b82e1106e17d47b77bb6df54d589d2ac9ec69e916298b0cf429b6e54cf3d",
+ "index_360_sha256": "d8373ad7c5d65d3d3ffd06c7e891d38f1944fad318bef239725bfc1d5ead8ea8",
+ "rows": 521,
+ "manifest_sha256": "d5e190105de6d328da12cbc395590ddf1aab40f7db5daf84d2bf3d993365eee6",
+ "sources_unchanged": true,
+ "m4_360": {
+  "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+   "frames": 204,
+   "frac": 0.0
+  },
+  "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+   "frames": 116,
+   "frac": 0.0
+  },
+  "coke250_crushed1_lying_multi_20261209-180953": {
+   "frames": 201,
+   "frac": 0.0
+  }
+ },
+ "crop_band_hits": 41,
+ "crop_band_frac": 0.0787
+}

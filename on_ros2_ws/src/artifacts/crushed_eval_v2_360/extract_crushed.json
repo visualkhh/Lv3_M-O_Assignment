@@ -1,0 +1,25 @@
+{
+ "n": 521,
+ "index": "/home/pa4/waffle-mpx-lyrical/artifacts/crushed_index_v2_360/index_crushed_v2_360.jsonl",
+ "index_sha256": "d8373ad7c5d65d3d3ffd06c7e891d38f1944fad318bef239725bfc1d5ead8ea8",
+ "src_root": "/home/pa4/waffle-mpx-lyrical/artifacts/orbit_multi_v1_360",
+ "gpu_apps_before": [
+  "278319, /usr/share/rustdesk/rustdesk, 140 MiB"
+ ],
+ "band": {
+  "rev": {
+   "n": 521,
+   "band_hits": 41,
+   "band_frac": 0.0787
+  },
+  "auto": {
+   "n": 521,
+   "band_hits": 41,
+   "band_frac": 0.0787
+  }
+ },
+ "crushed_features_sha256": "44c5911a7213c6cc233de5301ae24b07402158089d77bae8c5c54f0e573118e5",
+ "crushed_patch_sha256": "7bc3bb9f3fbef2807ab191d05f1b20cfc529c7923d07c15dadb1e98e1fbdef17",
+ "peak_mib": 936,
+ "seconds": 88
+}

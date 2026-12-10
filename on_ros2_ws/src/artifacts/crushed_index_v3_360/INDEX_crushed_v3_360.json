@@ -1,0 +1,261 @@
+{
+ "schema": "crushed_index_v3_360",
+ "camera": "real_640x360",
+ "m4": {
+  "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+   "frames": 204,
+   "frac": 0.0,
+   "worst_frame": null,
+   "worst_frac": 0.0,
+   "overlay": "m4_overlay_chocoemong190_choco_crushed2_lying_multi_20261210-112625.png"
+  },
+  "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+   "frames": 204,
+   "frac": 0.0,
+   "worst_frame": null,
+   "worst_frac": 0.0,
+   "overlay": "m4_overlay_chocoemong190_choco_crushed2_standing_multi_20261210-111613.png"
+  },
+  "coke250_crushed2_lying_multi_20261210-103606": {
+   "frames": 207,
+   "frac": 0.0,
+   "worst_frame": null,
+   "worst_frac": 0.0,
+   "overlay": "m4_overlay_coke250_crushed2_lying_multi_20261210-103606.png"
+  },
+  "coke250_crushed2_standing_multi_20261210-102500": {
+   "frames": 211,
+   "frac": 0.0,
+   "worst_frame": null,
+   "worst_frac": 0.0,
+   "overlay": "m4_overlay_coke250_crushed2_standing_multi_20261210-102500.png"
+  },
+  "coke250_crushed3_standing_multi_20261210-110256": {
+   "frames": 142,
+   "frac": 0.0,
+   "worst_frame": null,
+   "worst_frac": 0.0,
+   "overlay": "m4_overlay_coke250_crushed3_standing_multi_20261210-110256.png"
+  }
+ },
+ "frames": 3431,
+ "index_sha256": "183628b7ea859be6dea50c062df41248fd6c9b4e1394175d962c6f47047776ca",
+ "src_root": "/home/pa4/waffle-mpx-lyrical/artifacts/orbit_multi_360",
+ "versions": {
+  "python": "3.12.3",
+  "numpy": "1.26.4",
+  "pillow": "10.2.0",
+  "scipy": "1.11.4"
+ },
+ "inputs": {
+  "RULES_v3_360.json": "2303273ab81c1533da9e2b1401ce7df9a3bcd459768ebe6d9a88bde27c1e5921",
+  "draft_crushed_v3_360.jsonl": "1a4bf4509febfd9d2e6ccc708ea8f2a27134fb995a58af79e17afdbdbb09192a",
+  "DRAFT_crushed_v3_360.json": "f8e54d144d85d0057f57fbc7124c0ff43a582486c017e2c4e8ef596db32b7fd1",
+  "review/events.jsonl": "e6208745728e2ef7d257c2d4fafb0b2b1e813cbb81bf7372a85ad249f6bdb21d",
+  "capture_notes.json": "a1b950a283e60bcf2a839a64a9d3aaa6743aac9a26411db88c1515dbd403b003",
+  "run_1210_1130/chocoemong190_choco_crushed2_lying_multi_20261210-112625/summary.json": "576f6024016fb6f8cbaf25c5c340e349fde3a3b77c37e24a36d43f7548a5bf5b",
+  "run_1210_1130/chocoemong190_choco_crushed2_lying_multi_20261210-112625/frames.jsonl": "40193134851f1863cdd040699b88c4dd87fb3bd6af3de18a7b33880b710c09fe",
+  "run_1210_1130/chocoemong190_choco_crushed2_lying_multi_20261210-112625/camera_info.json": "6ec8150d497e02ddcf9269e6e4cd5b158ac881c346f7086c3ebd442df191640e",
+  "run_1210_1120/chocoemong190_choco_crushed2_standing_multi_20261210-111613/summary.json": "81b0ba004c5f4faddb976222fb9db7205fba681b361d2f639ea1bb03f75487da",
+  "run_1210_1120/chocoemong190_choco_crushed2_standing_multi_20261210-111613/frames.jsonl": "8f8153d12654fc7f96915e7533bfa5533c7ef0bc5edc0e583cb19badaed80eb8",
+  "run_1210_1120/chocoemong190_choco_crushed2_standing_multi_20261210-111613/camera_info.json": "6ec8150d497e02ddcf9269e6e4cd5b158ac881c346f7086c3ebd442df191640e",
+  "run_1210_1040/coke250_crushed2_lying_multi_20261210-103606/summary.json": "57210f7f390e510f7f2accb78e0d08f1efb58fb5dfdff1777d06705f650cdeda",
+  "run_1210_1040/coke250_crushed2_lying_multi_20261210-103606/frames.jsonl": "39d922601f76dbe633936de1b76e6b0985b423811a631b6d871dba3522f84b91",
+  "run_1210_1040/coke250_crushed2_lying_multi_20261210-103606/camera_info.json": "6ec8150d497e02ddcf9269e6e4cd5b158ac881c346f7086c3ebd442df191640e",
+  "run_1210_1028/coke250_crushed2_standing_multi_20261210-102500/summary.json": "9695b7a26c4a140283755fcc812923a71f2e3ed214e63f3bb081193c8bbb3076",
+  "run_1210_1028/coke250_crushed2_standing_multi_20261210-102500/frames.jsonl": "0886ed00791773e961e7a97654e33f1c11f70a675d22f199dd7786ab6fee6c7c",
+  "run_1210_1028/coke250_crushed2_standing_multi_20261210-102500/camera_info.json": "6ec8150d497e02ddcf9269e6e4cd5b158ac881c346f7086c3ebd442df191640e",
+  "run_1210_1105/coke250_crushed3_standing_multi_20261210-110256/summary.json": "dcb705d03b0c74896a1fce40172485c088206682969f77b28b3514bec59f8d7c",
+  "run_1210_1105/coke250_crushed3_standing_multi_20261210-110256/frames.jsonl": "413aa5140fb22b98047769bad27c0b0f83b8a39608624381fdb27742ed26ce3e",
+  "run_1210_1105/coke250_crushed3_standing_multi_20261210-110256/camera_info.json": "6ec8150d497e02ddcf9269e6e4cd5b158ac881c346f7086c3ebd442df191640e"
+ },
+ "per_folder": {
+  "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+   "item": "chocoemong190_choco_crushed2",
+   "orientation": "lying",
+   "frames": 789,
+   "selected": 204,
+   "auto_none": 0,
+   "user_x": 0,
+   "used": 204,
+   "edited": 0,
+   "auto_none_frac": 0.0
+  },
+  "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+   "item": "chocoemong190_choco_crushed2",
+   "orientation": "standing",
+   "frames": 707,
+   "selected": 204,
+   "auto_none": 0,
+   "user_x": 0,
+   "used": 204,
+   "edited": 0,
+   "auto_none_frac": 0.0
+  },
+  "coke250_crushed2_lying_multi_20261210-103606": {
+   "item": "coke250_crushed2",
+   "orientation": "lying",
+   "frames": 797,
+   "selected": 207,
+   "auto_none": 0,
+   "user_x": 0,
+   "used": 207,
+   "edited": 0,
+   "auto_none_frac": 0.0
+  },
+  "coke250_crushed2_standing_multi_20261210-102500": {
+   "item": "coke250_crushed2",
+   "orientation": "standing",
+   "frames": 665,
+   "selected": 211,
+   "auto_none": 0,
+   "user_x": 0,
+   "used": 211,
+   "edited": 0,
+   "auto_none_frac": 0.0
+  },
+  "coke250_crushed3_standing_multi_20261210-110256": {
+   "item": "coke250_crushed3",
+   "orientation": "standing",
+   "frames": 473,
+   "selected": 142,
+   "auto_none": 0,
+   "user_x": 0,
+   "used": 142,
+   "edited": 0,
+   "auto_none_frac": 0.0
+  }
+ },
+ "shapes_by_type": {
+  "pack": [
+   "chocoemong190_choco_crushed2"
+  ],
+  "can": [
+   "coke250_crushed2",
+   "coke250_crushed3"
+  ]
+ },
+ "notes": {
+  "written_by": "Claude 초안(12-10) + 사용자 확인(12-10 낮): 모양 설명은 사용자 말 그대로, 바닥은 12-07과 같음. 초안 capture_notes_draft.json은 그대로 둠",
+  "shapes": {
+   "coke250_crushed2": {
+    "description": "콜라 캔을 위아래로 살짝 찌그러뜨림 — 비틀려서 눌린 상태(사용자 12-10)",
+    "floor_same_as_1207": true
+   },
+   "coke250_crushed3": {
+    "description": "콜라 캔 옆면 양쪽을 눌러 crushed1과 최대한 비슷한 H빔 모양(사용자 12-10)",
+    "floor_same_as_1207": true
+   },
+   "chocoemong190_choco_crushed2": {
+    "description": "초코에몽 팩을 위아래로 누름(사용자 12-10)",
+    "floor_same_as_1207": true
+   }
+  },
+  "start_distance_user": {
+   "coke250_crushed2_standing": "범퍼 기준 약 40 cm",
+   "coke250_crushed2_lying": "범퍼 기준 55 cm",
+   "coke250_crushed3_standing": "약 50 cm",
+   "chocoemong190_choco_crushed2_standing": "재지 못함(도구 r0 .628 m)",
+   "chocoemong190_choco_crushed2_lying": "범퍼 기준 55 cm"
+  },
+  "floor_note": "사용자 12-10: 오늘(12-10)과 12-07은 같은 바닥이고, 이 바닥이 시험장 바닥이다"
+ },
+ "environment": {
+  "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+   "date": "2026-12-10",
+   "statement": "다른 날, 같은 바닥",
+   "use": "환경 독립 아님(추가 학습용)"
+  },
+  "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+   "date": "2026-12-10",
+   "statement": "다른 날, 같은 바닥",
+   "use": "환경 독립 아님(추가 학습용)"
+  },
+  "coke250_crushed2_lying_multi_20261210-103606": {
+   "date": "2026-12-10",
+   "statement": "다른 날, 같은 바닥",
+   "use": "환경 독립 아님(추가 학습용)"
+  },
+  "coke250_crushed2_standing_multi_20261210-102500": {
+   "date": "2026-12-10",
+   "statement": "다른 날, 같은 바닥",
+   "use": "환경 독립 아님(추가 학습용)"
+  },
+  "coke250_crushed3_standing_multi_20261210-110256": {
+   "date": "2026-12-10",
+   "statement": "다른 날, 같은 바닥",
+   "use": "환경 독립 아님(추가 학습용)"
+  }
+ },
+ "rejected": [],
+ "sensor_stop_exceptions": [
+  {
+   "run": "run_1210_1105",
+   "lap": "coke250_crushed3_standing_multi_20261210-110256",
+   "partial": true,
+   "evidence": {
+    "tool_sha256": {
+     "source": "SHA256SUMS da6ba62f",
+     "value": "d46e53f68dfe0368627f60c74deec8028241e0518fba4c03aec7fcbf7cb714e7",
+     "sums_ok": true,
+     "summary_version": "multi_v1"
+    },
+    "t_color_gap_max_s": 0.434,
+    "stop_ages_s": {
+     "odom": 0.55,
+     "scan": 0.02,
+     "js": 0.55
+    },
+    "max_gap_s": {
+     "odom": 0.547,
+     "js": 0.547,
+     "scan": 0.16
+    },
+    "reference_max_gap_is_stop_event": {
+     "odom": true,
+     "js": true
+    },
+    "ended": "2026-12-10 11:05:21",
+    "last_frame_t": 1796868320.51,
+    "ended_minus_last_frame_s": 0.49,
+    "lap_saved_deg": 489.0,
+    "arm_dev_max_rad": 0.0046,
+    "grip_min_max": [
+     0.00444,
+     0.00444
+    ],
+    "fail": []
+   }
+  }
+ ],
+ "gripper_source_median": 0.004418,
+ "gripper_joint": {
+  "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+   "min": 0.00442,
+   "max": 0.00446,
+   "ok": true
+  },
+  "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+   "min": 0.00444,
+   "max": 0.00446,
+   "ok": true
+  },
+  "coke250_crushed2_lying_multi_20261210-103606": {
+   "min": 0.00439,
+   "max": 0.00442,
+   "ok": true
+  },
+  "coke250_crushed2_standing_multi_20261210-102500": {
+   "min": 0.00442,
+   "max": 0.00442,
+   "ok": true
+  },
+  "coke250_crushed3_standing_multi_20261210-110256": {
+   "min": 0.00444,
+   "max": 0.00444,
+   "ok": true
+  }
+ },
+ "recaptured": {},
+ "auto_none_ruling": null
+}

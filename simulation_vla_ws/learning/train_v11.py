@@ -190,6 +190,11 @@ class V11Policy:
         _, logits, pixel = self.head(s, vlm, wrist, pim, item)
         prob = torch.softmax(logits[0], -1).cpu().numpy()
         grasp = prob.copy(); grasp[NONE] = -1.
+        # The instruction names the item and maybe its pose: only those grasp modes may be chosen. Real run 6
+        # (2026-12-10) picked lying_cap_near for '세워진 페트병' and closed with a top-down wrist beside the bottle.
+        for j, (it, po) in enumerate(self.modes):
+            if j != NONE and (it != target.item or (target.pose and not po.startswith(target.pose))):
+                grasp[j] = -1.
         k = NONE if prob[NONE] >= self.none_threshold else int(grasp.argmax())
         mode = Fn.one_hot(torch.tensor([k], device=self.device), len(self.modes)).float()
         chunk = self.head(s, vlm, wrist, pim, item, mode)[0][0].cpu().numpy()

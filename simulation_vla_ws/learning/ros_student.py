@@ -227,6 +227,10 @@ def main():
                              '(the teacher never moves the arm while driving). On the real carpet v11 asked joint2 '
                              '+0.1 rad during the drive, the loaded arm drooped another 0.15 rad, the camera looked from '
                              'lower and closer than in any demonstration and the drive went astray (2026-12-10). 0: off')
+    parser.add_argument('--end-empty', type=float, default=2., metavar='S',
+                        help='End the student when the gripper has been closed past -3 mm with no GripGuard contact for S s '
+                             '(student clock): it closed on air or the item slipped out, and the demos never reopen to '
+                             'retry (real run 6, 2026-12-10: 40 s of moving a closed gripper). 0 = off')
     parser.add_argument('--end-after-grip', type=float, default=5., metavar='S',
                         help='End the student S s (student clock) after GripGuard sees contact; the code then carries '
                              'the item to the ready / stow pose. The teacher lifts within ~1 s of closing and its '
@@ -582,6 +586,14 @@ def main():
         over = elapsed > args.duration or real > args.duration * args.max_stretch
         if grip_guard.contact is not None and 'grip_at' not in s:
             s['grip_at'] = elapsed
+        if state[6] < -.003 and grip_guard.contact is None:
+            s.setdefault('empty_at', elapsed)
+        else:
+            s.pop('empty_at', None)
+        if args.end_empty > 0 and 'empty_at' in s and elapsed - s['empty_at'] > args.end_empty:
+            if not over:
+                print(f'  [코드] 그리퍼가 빈 채로 {args.end_empty:.0f} s 닫혀 있음(놓쳤거나 허공): VLA를 끝내고 준비 자세로 옮깁니다', flush=True)
+            over = True
         if args.end_after_grip > 0 and 'grip_at' in s and elapsed - s['grip_at'] > args.end_after_grip:
             if not over:
                 print(f'  [코드] 잡은 지 {args.end_after_grip:.0f} s: VLA를 끝내고 준비 자세로 옮깁니다', flush=True)

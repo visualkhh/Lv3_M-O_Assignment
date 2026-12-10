@@ -10,6 +10,9 @@ front and back photos (column x -> angle asin((x - cx) / R), blended where the t
   textures/can_photo.jpg     u = angle around the axis from +X (0..1), v = can height 0..133 mm (row 0 = top).
                              Print from 5.5 to 123 mm; the drawn bottom and the neck are modelled metal sleeves.
   textures/pet_label_photo.jpg  u = angle around the axis, v = 5..108 mm of the bottle (row 0 = top).
+  textures/pet_bottom_photo.png  the clear petal bottom seen from below, x and y -26.4..26.4 mm (the octagon's corner
+                             radius); alpha = how much of it hides what is behind (the ridges and the red centre).
+  textures/pet_cap_photo.jpg   the top of the clear dust cover (red spout tip, OPEN arrows), x and y -11.5..11.5 mm.
   textures/paper_choco.jpg   carton atlas (8 px/mm): rows 0..959 the side wrap (164 mm round, 120 mm high, row 0 =
   textures/paper_matcha.jpg  top), starting at the middle of the +X face and going counter-clockwise seen from above
                              (+X narrow, +Y big, -X narrow, -Y big); rows 960..1231 the top (cols 0..383, 48 x 34 mm,
@@ -63,6 +66,14 @@ PET = [('pet_bottle/front_b.jpg', 90., 1254, 390, (1795, 1780), (3320, 3280)),
 CAN = [('can_slim/front_dented.jpg', 90., 1490, 480, (420, 700), (2790, 2770)),
        ('can_slim/back_text.jpg', 270., 1595, 455, (510, 760), (2995, 2970))]
 USE = 65.                            # degrees each side of a photo's centre used (the outline itself is the wall)
+# PET ends (photos taken along the axis, the bottle lying on a flat face). Bottom: centre of the petal pattern (fit to
+# the six red dots, the cap seen through the valleys), pixels per mm (48.8 mm between the flat faces = 1096 px) and the
+# angle (deg, image x to y) of the valley that starts the two clean petals above the carpet line. The six-fold pattern is
+# rebuilt from those 120 deg; inside CENTRE_PX the photo is used as it is (the red ring there is off the petal centre).
+PET_BOTTOM = ('pet_bottle/end_bottom.jpg', (1597, 2113), 22.46, 209.)
+PET_BOTTOM_CENTRE_PX = (70, 100)
+# Cap end: centre of the red spout tip seen through the cover and the cover top radius in pixels (11.5 mm).
+PET_CAP_TOP = ('pet_bottle/end_cap.jpg', (1783, 1619), 230)
 
 
 def load(path):
@@ -165,20 +176,58 @@ def pet_label(photos):
     return cylinder_wrap([(load(photos/name), c, cx, R, top, bot) for name, c, cx, R, top, bot in PET], w, h)
 
 
+def pet_bottom(photos, size=512):
+    """RGBA of the petal bottom: two clean petals (120 deg from the valley PET_BOTTOM[3]) repeated three times, cross-faded
+    over 12 deg at the seam; alpha .3 on the clear plastic, up to .9 on the ridges and the red ring."""
+    name, (cx, cy), ppmm, a0 = PET_BOTTOM
+    img = load(photos/name).astype(np.float32)
+    half = PET_R*1000*ppmm                                   # photo px from the centre to the texture edge
+    c = (np.arange(size) + .5)/size*2 - 1
+    x, y = np.meshgrid(c*half, -c*half)                      # texture row 0 = +y (USD v = 1 is row 0)
+    r, th = np.hypot(x, y), np.degrees(np.arctan2(-y, x)) % 360   # angle in the image (y down)
+    t = (th - a0) % 120.
+    fade = 12.
+
+    def sample(deg):
+        mx = (cx + r*np.cos(np.radians(deg))).astype(np.float32)
+        my = (cy + r*np.sin(np.radians(deg))).astype(np.float32)
+        return cv2.remap(img, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    w = np.clip((t - (120 - fade))/fade, 0, 1)[..., None]
+    out = (1 - w)*sample(a0 + t) + w*sample(a0 + t - 120)
+    r0, r1 = PET_BOTTOM_CENTRE_PX
+    k = np.clip((r - r0)/(r1 - r0), 0, 1)[..., None]
+    out = k*out + (1 - k)*cv2.remap(img, (cx + x).astype(np.float32), (cy - y).astype(np.float32), cv2.INTER_LINEAR)
+    grey = cv2.cvtColor(np.clip(out, 0, 255).astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32)
+    ridge = np.abs(grey - cv2.GaussianBlur(grey, (0, 0), size/60))
+    redness = np.clip((out[..., 0] - out[..., 1:].max(-1))/60, 0, 1)
+    alpha = np.clip(.3 + ridge/40 + .6*redness, .3, .9)
+    return np.dstack([np.clip(out, 0, 255), alpha*255]).astype(np.uint8)
+
+
+def pet_cap_top(photos, size=256):
+    name, (cx, cy), rad = PET_CAP_TOP
+    c = (np.arange(size) + .5)/size*2 - 1
+    x, y = np.meshgrid(c*rad, -c*rad)
+    img = load(photos/name)
+    return cv2.remap(img, (cx + x).astype(np.float32), (cy - y).astype(np.float32), cv2.INTER_AREA,
+                     borderMode=cv2.BORDER_REPLICATE)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--photos', type=Path, default=Path.home()/'waffle_mpx/item_photos/20261210')
     ap.add_argument('--out', type=Path, default=TEX)
     ap.add_argument('--preview', type=Path)
     args = ap.parse_args()
-    made = {'can_photo.jpg': can_body(args.photos), 'pet_label_photo.jpg': pet_label(args.photos)}
+    made = {'can_photo.jpg': can_body(args.photos), 'pet_label_photo.jpg': pet_label(args.photos),
+            'pet_bottom_photo.png': pet_bottom(args.photos), 'pet_cap_photo.jpg': pet_cap_top(args.photos)}
     for flavour, faces in CARTON.items():
         made[f'paper_{flavour}.jpg'] = carton(args.photos, faces)
     for name, img in made.items():
-        Image.fromarray(img).save(args.out/name, quality=90)
+        Image.fromarray(img).save(args.out/name, **({} if name.endswith('.png') else {'quality': 90}))
         print(f'{args.out/name}: {img.shape[1]} x {img.shape[0]}')
     if args.preview:
-        tiles = [cv2.resize(img, (int(img.shape[1]*500/img.shape[0]), 500)) for img in made.values()]
+        tiles = [cv2.resize(img[..., :3], (int(img.shape[1]*500/img.shape[0]), 500)) for img in made.values()]
         Image.fromarray(np.concatenate([np.pad(t, ((0, 0), (0, 8), (0, 0))) for t in tiles], 1)).save(args.preview, quality=88)
 
 

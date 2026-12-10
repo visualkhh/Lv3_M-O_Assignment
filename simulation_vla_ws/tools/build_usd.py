@@ -72,9 +72,12 @@ def material(stage, scope, name, rgb, opacity=1.0, roughness=0.6, metallic=0.0):
     return mat
 
 
-def textured_material(stage, scope, name, tex_rel, rgb, roughness=0.6, metallic=0.0):
+def textured_material(stage, scope, name, tex_rel, rgb, roughness=0.6, metallic=0.0, alpha=False, glow=None):
     """UsdPreviewSurface whose colour comes from a texture (mesh primvar st). The diffuseColor input keeps rgb as an
-    authored value too, so sim/project3_teacher.py still finds the shader (its tint is ignored while connected)."""
+    authored value too, so sim/project3_teacher.py still finds the shader (its tint is ignored while connected).
+    alpha: the texture's alpha is the opacity (clear plastic; ior 1 as the PetClear look of sim/real_look.py, whose
+    render settings turn on fractional cutout opacity). glow: (scale, bias) of a second read of the texture used as
+    the emissive colour (light that comes through clear plastic, which a diffuse surface cannot show)."""
     mat = UsdShade.Material.Define(stage, f'{scope}/{name}')
     reader = UsdShade.Shader.Define(stage, f'{scope}/{name}/St')
     reader.CreateIdAttr('UsdPrimvarReader_float2')
@@ -93,6 +96,22 @@ def textured_material(stage, scope, name, tex_rel, rgb, roughness=0.6, metallic=
     sh.GetInput('diffuseColor').ConnectToSource(tex.ConnectableAPI(), 'rgb')
     sh.CreateInput('roughness', Sdf.ValueTypeNames.Float).Set(roughness)
     sh.CreateInput('metallic', Sdf.ValueTypeNames.Float).Set(metallic)
+    if alpha:
+        tex.CreateOutput('a', Sdf.ValueTypeNames.Float)
+        sh.CreateInput('opacity', Sdf.ValueTypeNames.Float).ConnectToSource(tex.ConnectableAPI(), 'a')
+        sh.CreateInput('ior', Sdf.ValueTypeNames.Float).Set(1.0)
+    if glow is not None:
+        g = UsdShade.Shader.Define(stage, f'{scope}/{name}/Glow')
+        g.CreateIdAttr('UsdUVTexture')
+        g.CreateInput('file', Sdf.ValueTypeNames.Asset).Set(tex_rel)
+        g.CreateInput('sourceColorSpace', Sdf.ValueTypeNames.Token).Set('sRGB')
+        for k in ('wrapS', 'wrapT'):
+            g.CreateInput(k, Sdf.ValueTypeNames.Token).Set('repeat')
+        g.CreateInput('st', Sdf.ValueTypeNames.Float2).ConnectToSource(reader.ConnectableAPI(), 'result')
+        g.CreateInput('scale', Sdf.ValueTypeNames.Float4).Set(Gf.Vec4f(glow[0], glow[0], glow[0], 1.))
+        g.CreateInput('bias', Sdf.ValueTypeNames.Float4).Set(Gf.Vec4f(glow[1], glow[1], glow[1], 0.))
+        g.CreateOutput('rgb', Sdf.ValueTypeNames.Float3)
+        sh.CreateInput('emissiveColor', Sdf.ValueTypeNames.Color3f).ConnectToSource(g.ConnectableAPI(), 'rgb')
     mat.CreateSurfaceOutput().ConnectToSource(sh.ConnectableAPI(), 'surface')
     return mat
 
@@ -349,6 +368,28 @@ def mesh_prim(stage, path, rings, mat, collide=None, pm=None, n=60, uv=None, cap
     return mesh
 
 
+def disc_prim(stage, path, z, radius, mat, half, n=60, up=True):
+    """Flat round (radius(phi)) textured disc at height z, visual only, facing +Z (up) or -Z. st maps x and y in
+    -half..half to 0..1 (texture row 0 = +Y, image right = +X seen from above)."""
+    ring = [(radius(a) * math.cos(a), radius(a) * math.sin(a)) for a in (2 * math.pi * k / n for k in range(n))]
+    pts = [Gf.Vec3f(0, 0, z)] + [Gf.Vec3f(x, y, z) for x, y in ring]
+    idx = []
+    for k in range(n):
+        a, b = 1 + k, 1 + (k + 1) % n
+        idx += [0, a, b] if up else [0, b, a]
+    mesh = UsdGeom.Mesh.Define(stage, path)
+    mesh.CreatePointsAttr(pts); mesh.CreateFaceVertexCountsAttr([3] * n); mesh.CreateFaceVertexIndicesAttr(idx)
+    mesh.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
+    mesh.CreateExtentAttr(UsdGeom.PointBased.ComputeExtent(pts))
+    mesh.CreateDoubleSidedAttr(True)
+    mesh.CreateNormalsAttr([Gf.Vec3f(0, 0, 1 if up else -1)] * len(pts))
+    mesh.SetNormalsInterpolation(UsdGeom.Tokens.vertex)
+    st = [Gf.Vec2f((p[0] / half + 1) / 2, (p[1] / half + 1) / 2) for p in pts]
+    UsdGeom.PrimvarsAPI(mesh).CreatePrimvar('st', Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.vertex).Set(st)
+    bind(mesh.GetPrim(), mat)
+    return mesh
+
+
 def cylinder(stage, path, z0, z1, radius, mat, pm=None):
     cyl = UsdGeom.Cylinder.Define(stage, path)
     cyl.CreateRadiusAttr(radius); cyl.CreateHeightAttr(z1 - z0); cyl.CreateAxisAttr('Z')
@@ -529,7 +570,8 @@ def build_pet():
         'Pokemon soda 220 mL PET (empty): octagonal body 52.8 mm between corners, 48.8 mm between faces, '
         'total height 173 mm (body 128, red cap 25, clear sport nozzle 20), about 15 g (estimate). Clear body '
         '(OmniGlass), printed label from the real photos (textures/pet_label_photo.jpg, 5-108 mm), white spout with '
-        'a red tip under the clear dust cover. A flat face points along +X so the bottle '
+        'a red tip under the clear dust cover. The petal bottom and the cover top are photo discs '
+        '(textures/pet_bottom_photo.png, pet_cap_photo.jpg). A flat face points along +X so the bottle '
         'rests on it when lying (pitch 90 deg about Y). Origin: bottom centre.')
     rigid_root(stage, root, ITEM_MASS['pet_bottle'])
     pm = physics_material(stage, '/PetBottle/Looks/PetPhysics', 0.5, 0.4)
@@ -541,7 +583,18 @@ def build_pet():
     blend = lambda t: (lambda a: (1 - t) * body_radius(a) + t * neck)
     body = [(0.0, shrink(0.92)), (0.004, shrink(1.0)), (PET_BODY_TOP, shrink(1.0)),
             (PET_BODY_TOP + 0.010, blend(0.55)), (PET_SHOULDER_TOP, blend(1.0)), (PET_COLLAR[0], blend(1.0))]
-    mesh_prim(stage, '/PetBottle/Body', body, clear, 'convexHull', pm, n=PET_SEGMENTS)
+    # Open at the bottom: the petal bottom below closes it (the neck end is inside the collar). The collision hull of
+    # the rings is the same as with the end faces.
+    mesh_prim(stage, '/PetBottle/Body', body, clear, 'convexHull', pm, n=PET_SEGMENTS, caps=False) \
+        .GetDoubleSidedAttr().Set(False)
+    # Petal bottom (photo, 2026-12-10): clear where the alpha is low, the ridges and the red centre (the cap seen
+    # through the bottle) show. Texture half width = the octagon's corner radius. The real end is bright from the room
+    # light coming through the bottle; lit only as a surface it rendered as dark as the carpet. The glow (mean emission
+    # about 1, the texture contrast doubled) gives the Pi twin's end the real brightness: end / wall 1.07, real 1.15,
+    # .35 without the disc (combo-155843 frame 0, tools/twin_render.py), the petals and the red dots still showing.
+    bottom = textured_material(stage, '/PetBottle/Looks', 'Bottom', '../../textures/pet_bottom_photo.png',
+                               (.85, .85, .85), roughness=0.15, alpha=True, glow=(6., -.98))
+    disc_prim(stage, '/PetBottle/Bottom', 0.0, shrink(0.92), bottom, PET_R, n=PET_SEGMENTS, up=False)
     # Wrap-around label (visual only), 0.3 mm proud of the body; open ends (the caps would show through the bottle).
     # The label top follows the start of the shoulder (blend .165 = 3 mm up the first shoulder segment).
     mesh_prim(stage, '/PetBottle/Label', [(PET_LABEL[0], shrink(1.012)), (PET_BODY_TOP, shrink(1.012)),
@@ -559,6 +612,11 @@ def build_pet():
              material(stage, '/PetBottle/Looks', 'Spout', (.92, .92, .90), roughness=.5))
     cylinder(stage, '/PetBottle/SpoutTip', PET_SPOUT_TIP[0], PET_SPOUT_TIP[1], PET_SPOUT_TIP[2],
              material(stage, '/PetBottle/Looks', 'SpoutTip', COLORS['pet_cap'], roughness=.5))
+    # The cover top seen along the axis (photo: red tip through the frosted cover, OPEN arrows), 0.1 mm above it.
+    top = textured_material(stage, '/PetBottle/Looks', 'CoverTop', '../../textures/pet_cap_photo.jpg', (.85, .85, .85),
+                            roughness=0.4)
+    disc_prim(stage, '/PetBottle/CoverTop', PET_NOZZLE[1] + 0.0001, lambda a: PET_NOZZLE[2], top, PET_NOZZLE[2],
+              n=PET_SEGMENTS)
     stage.GetRootLayer().Save()
 
 

@@ -1159,27 +1159,80 @@ JPEG_PARAM = 'camera.color.image_raw.compressed.jpeg_quality'
 PATROL_JPEG = 60     # 95 after a bringup restart: ~140 KB colour frames that crowd odometry off the Wi-Fi
 
 
-def scan_stop(robot, m, plan, known, refuse, out_dir, events, where, detector=None, focus=None, far_out=None):
+class CollectNow(Exception):
+    """scan_stop: the user wants an item just seen collected now; scan_round collects it and goes on with the round."""
+
+
+def ask_item(t):
+    """Ask about an item the moment the look round sees it (user, 2026-12-10: not after all nine headings).
+    'now': collect it now, then back to the round for the headings left; 'later': after the round; 'skip'."""
+    import patrol as P
+    answer = input(f"  -> 새 물품 #{t['id']} {P.label(t)} {t['dist']:.2f} m: "
+                   'Enter=지금 집으러 가기, l=다 둘러본 뒤에, s=건너뛰기, q=끝내기 > ').strip().lower()
+    if answer == 'q':
+        raise KeyboardInterrupt
+    if answer == 's':
+        t['state'] = 'skipped'
+        return 'skip'
+    t['approved'] = True             # collect_item does not ask again
+    if answer == 'l':
+        return 'later'
+    t['now'] = True
+    return 'now'
+
+
+def scan_round(scan, collect_now, back, where, known):
+    """A full look round that stops for every item the user wants now. scan(progress): scan_stop with that progress
+    dict; collect_now(): collect the items marked 'now'; back(): Nav2 to where the round was, True if it got there.
+    Returns the new entries of the whole round."""
+    import patrol as P
+    progress, new = {}, []
+    while True:
+        new += scan(progress)
+        if progress.get('done', True):
+            return new
+        collect_now()
+        left = P.SCAN_HEADINGS - len(progress['seen'])
+        if not left and not P.relook_targets(progress['partial'], known):
+            return new
+        print(f'\n== {where}: 둘러보던 자리로 돌아가 남은 {left}방향을 마저 봅니다', flush=True)
+        if not back():
+            print('  둘러보던 자리로 못 돌아가 남은 방향은 건너뜁니다', flush=True)
+            return new
+
+
+def scan_stop(robot, m, plan, known, refuse, out_dir, events, where, detector=None, focus=None, far_out=None,
+              ask=None, progress=None):
     """Scan pose, turn on the spot in SCAN_HEADINGS steps, one colour + depth frame each; fold what is seen into
     `known`. Every turn is checked first against what the camera saw standing next to the robot (boxes, walls): a
     blocked turn to the left sends the scan back round to the right. Candidates seen only in part (image edge,
     behind the fingers) get a second look with the robot turned to them. Returns the new entries.
     detector: item_detector.Client; its masks name the depth clusters (patrol.scan_view). focus: map point (an
     item the Pi camera spotted while driving): one look turned to it instead of the full round. far_out: list that
-    gets the sure detections beyond the size range (patrol.scan_view 'far', on the floor and off the walls / bins)."""
+    gets the sure detections beyond the size range (patrol.scan_view 'far', on the floor and off the walls / bins).
+    ask(entry) -> 'now' / 'later' / 'skip': asked for each new item right after the look that found it; 'now' stops the
+    round (progress['done'] False) with what it needs to go on later from the same progress dict (scan_round)."""
     import patrol as P
     import precise_dock as PD
     from PIL import Image
     out_dir.mkdir(parents=True, exist_ok=True)
     robot.move_arm(P.SCAN_ARM, 3., '찾기 자세 (그리퍼 위, 카메라 36도 아래)')
     before = robot.camera_param(PD.FORMAT_PARAM, 'png')
-    new, partial = [], []
+    state = progress if progress is not None else {}
+    state['done'] = True
+    new, partial = [], state.setdefault('partial', [])
     obstacles = np.zeros((0, 2))       # odom frame: stays put relative to the robot while it turns on the spot
-    shots = [0]
+    shots = state.setdefault('shots', [0])     # view numbers go on after a break (scan_round)
 
     def to_odom(pose_map, pts):
         """Points (map frame) seen at map pose pose_map, in the odom frame of the same instant."""
         T = real_arm.planar(*robot.s['odom'][1]) @ np.linalg.inv(real_arm.planar(*pose_map))
+        q = np.c_[pts, np.zeros(len(pts)), np.ones(len(pts))] @ T.T
+        return q[:, :2]
+
+    def to_map(pts):
+        """Points in the odom frame, in the map frame now (kept over a break: odom drifts while collecting)."""
+        T = real_arm.planar(*robot.wait_map_pose(5.)) @ np.linalg.inv(real_arm.planar(*robot.s['odom'][1]))
         q = np.c_[pts, np.zeros(len(pts)), np.ones(len(pts))] @ T.T
         return q[:, :2]
 
@@ -1211,10 +1264,11 @@ def scan_stop(robot, m, plan, known, refuse, out_dir, events, where, detector=No
         np.savez_compressed(out_dir/f'{tag}.npz', depth=np.round(depth*1000).astype(np.uint16), rgb=rgb,
                             K=np.array(K), T_cam=T_cam, pose=pose, q=robot.s['joints'][1],
                             obstacles=view['obstacles'])
-        lines = []
+        lines, fresh_here = [], []
         for it in kept:
             fresh = P.merge(known, [it])
             new.extend(fresh)
+            fresh_here.extend(fresh)
             lines.append(f"찾음 {P.label(it)} {it['dist']:.2f} m" + (f" (새 물품 #{fresh[0]['id']})" if fresh else ' (이미 본 것)'))
         far_kept, far_off = P.screen(view['far'], m, plan['field'], plan['floor'], refuse)
         if far_out is not None:
@@ -1238,6 +1292,12 @@ def scan_stop(robot, m, plan, known, refuse, out_dir, events, where, detector=No
                               xy=[round(float(v), 3) for v in f['centre']]) for f in far_kept],
                     ignored=[dict(reason=ig['reason'], dist=round(ig['dist'], 2),
                                   xy=[round(float(v), 3) for v in ig['centre']]) for ig in ignored])
+        if ask is not None and fresh_here:
+            answers = [ask(t) for t in fresh_here]
+            mission_log(events, step='ask', where=where, view=shots[0],
+                        answers=[dict(id=t['id'], answer=a) for t, a in zip(fresh_here, answers)])
+            if 'now' in answers:
+                raise CollectNow
 
     def turn(angle, label):
         """Turn on the spot unless that sweeps the robot into something seen. True if it turned."""
@@ -1273,14 +1333,23 @@ def scan_stop(robot, m, plan, known, refuse, out_dir, events, where, detector=No
         except Exception as exc:     # noqa: BLE001 -- lidar guard (Blocked) or a drive timeout: keep what was seen
             print(f'  이동 못 함 ({exc}): 남은 방향은 건너뜁니다', flush=True)
             return
+        look_rest(h0, seen, n, step, '옮긴 뒤', give_up=True)
+
+    def look_rest(h0, seen, n, step, note, give_up):
+        """Turn to and look at the headings not seen yet (h0 + i*step, odom frame), nearest first. A blocked turn
+        ends it (give_up) or moves on to the next heading."""
+        missing = [i for i in range(n) if i not in seen]
         while missing:
             heading = robot.s['odom'][1][2]
             i = min(missing, key=lambda j: abs(G.wrap(h0 + j*step - heading)))
             missing.remove(i)
-            if not turn(G.wrap(h0 + i*step - heading), '남은 방향으로'):
-                break
+            angle = G.wrap(h0 + i*step - heading)
+            if abs(angle) > math.radians(3.) and not turn(angle, '남은 방향으로'):
+                if give_up:
+                    break
+                continue
             seen.add(i)
-            look(f'보기 {len(seen)}/{n} (옮긴 뒤)')
+            look(f'보기 {len(seen)}/{n} ({note})')
 
     n = P.SCAN_HEADINGS
     step = math.tau/n
@@ -1296,10 +1365,22 @@ def scan_stop(robot, m, plan, known, refuse, out_dir, events, where, detector=No
                     angle = None
             if angle is not None:
                 look('Pi 카메라가 찾은 물품 보기')
+        elif 'seen' in state:
+            # back after collecting an item the user wanted at once: the headings left, from the same map headings
+            seen = state['seen']
+            pose_map = robot.wait_map_pose(5.)
+            h0 = G.wrap(state['h0_map'] - pose_map[2] + robot.s['odom'][1][2])
+            obstacles = to_odom(pose_map, state['obstacles_map'])
+            look_rest(h0, seen, n, step, '이어서', give_up=False)
+            if len(seen) < n:
+                unblock(h0, seen, n, step)
+            if len(seen) < n:
+                print(f'  장애물 때문에 {n - len(seen)}방향은 못 봤습니다', flush=True)
         else:
             h0 = robot.s['odom'][1][2]
+            state['h0_map'] = robot.wait_map_pose(5.)[2]
+            seen, k = state.setdefault('seen', {0}), 0
             look(f'보기 1/{n}')
-            seen, k = {0}, 0
             while k + 1 < n and turn(step, '둘러보기 회전'):
                 k += 1
                 seen.add(k)
@@ -1323,6 +1404,10 @@ def scan_stop(robot, m, plan, known, refuse, out_dir, events, where, detector=No
             if abs(angle) > math.radians(3.) and not turn(angle, '일부만 보인 것 다시 보기'):
                 continue
             look(f"다시 보기 ({c['reason']} {c['dist']:.2f} m)")
+    except CollectNow:
+        state['done'] = False
+        state['obstacles_map'] = to_map(obstacles)
+        print(f"  둘러보기를 멈추고 물품부터 집습니다 ({len(state.get('seen', ()))}/{n}방향 봄)", flush=True)
     finally:
         if before and before != 'png':
             robot.camera_param(PD.FORMAT_PARAM, before)
@@ -1333,6 +1418,8 @@ def scan_stop(robot, m, plan, known, refuse, out_dir, events, where, detector=No
 def collect_item(args, robot, arena, m, plan, t, known, bins, log):
     """Approach item t with Nav2, dock, grasp with the VLA, put it in its bin. Updates t['state']."""
     import patrol as P
+    t.pop('now', None)
+    approved = t.pop('approved', False)      # answered when the round saw it (ask_item); a retry asks again
     t['attempts'] += 1
     item_dir = log/f"item{t['id']}-{t['attempts']}"
     item_dir.mkdir()
@@ -1347,7 +1434,7 @@ def collect_item(args, robot, arena, m, plan, t, known, bins, log):
         print('  다가갈 자리가 없습니다 (벽, 수거함, 다른 물품에 막힘). 건너뜁니다.', flush=True)
         mission_log(log, step='approach', id=t['id'], ok=False, reason='no pose')
         return
-    if not args.auto:
+    if not args.auto and not approved:
         answer = input('Enter=집으러 가기, s=이 물품 건너뛰기, q=끝내기 > ').strip().lower()
         if answer == 'q':
             raise KeyboardInterrupt
@@ -1393,10 +1480,10 @@ def zone_search(s, name, zone_dir):
     binned_before = {id(k) for k in known if k['state'] == 'collected'}
     looked_far = []
 
-    def collect():
+    def collect(only=None):
         while True:
             s.keepout('물품 수거 전')
-            pending = [t for t in known if t['state'] == 'pending']
+            pending = [t for t in known if t['state'] == 'pending' and (only is None or only(t))]
             if not pending:
                 break
             here = robot.map_pose()
@@ -1406,8 +1493,21 @@ def zone_search(s, name, zone_dir):
 
     def search(where, out_dir):
         far = []
-        new = scan_stop(robot, s.m, s.plan, known, s.refuse, out_dir, s.log, where, detector=s.detector,
-                        far_out=far if s.detector is not None else None)
+        at = robot.map_pose()
+
+        def back():
+            here = robot.map_pose()
+            s.keepout(f'{where} 돌아가는 중')
+            goal = (float(at[0]), float(at[1]), math.atan2(at[1] - here[1], at[0] - here[0]))
+            ok, text = robot.navigate(goal, f'{where} 둘러보던 자리', tolerance=(P.STOP_TOL, math.pi))
+            print(f'  {text}', flush=True)
+            return ok
+
+        ask = None if args is None or args.auto else ask_item
+        new = scan_round(lambda progress: scan_stop(robot, s.m, s.plan, known, s.refuse, out_dir, s.log, where,
+                                                    detector=s.detector, far_out=far if s.detector is not None else None,
+                                                    ask=ask, progress=progress),
+                         lambda: collect(lambda t: t.get('now')), back, where, known)
         collect()
         for c in P.far_targets(far, known, looked_far):
             looked_far.append(c['centre'])
@@ -1554,10 +1654,10 @@ def cmd_patrol(args):
                 keep_last[0] = key
                 robot.keep_items(m, pts, label)
 
-        def collect_pending():
+        def collect_pending(only=None):
             while True:
                 keepout('물품 수거 전')
-                pending = [t for t in known if t['state'] == 'pending']
+                pending = [t for t in known if t['state'] == 'pending' and (only is None or only(t))]
                 if not pending:
                     break
                 here = robot.map_pose()
@@ -1682,8 +1782,21 @@ def cmd_patrol(args):
                     if not ok:
                         continue
                 far = []
-                new = scan_stop(robot, m, plan, known, refuse, log/f'r{rnd}-stop{k + 1}', log, where,
-                                detector=detector, far_out=far if detector is not None else None)
+                out_dir, at = log/f'r{rnd}-stop{k + 1}', robot.map_pose()
+
+                def back(at=at, k=k, where=where, out_dir=out_dir):
+                    here = robot.map_pose()
+                    keepout(f'{where} 돌아가는 중')
+                    goal = (float(at[0]), float(at[1]), math.atan2(at[1] - here[1], at[0] - here[0]))
+                    return go(goal, f'정지점 {k + 1} (이어서 둘러보기)', where, out_dir)[0]
+
+                # Items are asked about the moment a look sees them (user, 2026-12-10), not after the nine headings
+                new = scan_round(
+                    lambda progress: scan_stop(robot, m, plan, known, refuse, out_dir, log, where, detector=detector,
+                                               far_out=far if detector is not None else None,
+                                               ask=None if args.auto or args.look_only else ask_item,
+                                               progress=progress),
+                    lambda: collect_pending(lambda t: t.get('now')), back, where, known)
                 count['found'] += len(new)
                 collect_pending()
                 look_far(far, where, log/f'r{rnd}-stop{k + 1}')

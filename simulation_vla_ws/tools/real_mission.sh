@@ -25,7 +25,8 @@
 #    쓰레기(캔/PET/종이팩)만 골라 다가가 집어 수거함에 넣음. X 테이프, 상자, 벽, 수거함 안 물건, 줄자 같은 건 무시.
 #      tools/real_mission.sh patrol --plan-only   로봇 없이 정지점만 -> learning_runs/patrol-*/patrol-plan.png
 #      tools/real_mission.sh patrol --look-only   둘러보기만 (집으러 가지 않음, 처음 시험용)
-#      tools/real_mission.sh patrol               찾을 때마다 Enter를 기다림 (s=건너뛰기, q=끝)
+#      tools/real_mission.sh patrol               둘러보다 새 물품이 보이면 바로 물음 (Enter=지금 집고 남은 방향 이어서,
+#                                                  l=다 둘러본 뒤에, s=건너뛰기, q=끝)
 #      tools/real_mission.sh patrol --auto        멈추지 않고 끝까지 (--rounds 2 = 정지점을 두 바퀴까지)
 #    결과: learning_runs/patrol-<시각>/ (mission.jsonl, patrol-map.png, r<바퀴>-stop<번호>/view*.jpg, summary.json)
 #      tools/real_mission.sh patrol --detector    탐지 모드: 둘러보기 화면을 물품 탐지기(YOLO)로도 판정하고, 정지점 사이를
@@ -80,5 +81,5 @@ case "${1:-}" in
     shift
     exec python3 "$ASSETS/tools/capture_detect.py" "$@" ;;
   *)
-    sed -n '2,38p' "$0"; exit 1 ;;
+    sed -n '2,39p' "$0"; exit 1 ;;
 esac

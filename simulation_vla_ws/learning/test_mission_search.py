@@ -5,6 +5,7 @@ python3 -m pytest -q learning/test_mission_search.py
   grasp_at      a failed dock backs off and looks again instead of a Nav2 goal to where the robot already is
   zone_search   after a zone fails twice: look round here, then from the patrol stop nearest the zone
   keepout       items seen and not in a bin become Nav2 keepout discs (with the taped zones)
+  ask at once   a look round asks about each new item when it sees it; 'now' collects it, then the headings left
 """
 import math
 from pathlib import Path
@@ -84,7 +85,8 @@ def test_zone_search_moves_to_a_new_stop_when_nothing_is_found_here(monkeypatch)
     robot = Robot((.5, .5, 0.))
     known, scans, kept = [], [], []
 
-    def scan_stop(robot_, m_, plan_, known_, refuse, out_dir, events, where, detector=None, focus=None, far_out=None):
+    def scan_stop(robot_, m_, plan_, known_, refuse, out_dir, events, where, detector=None, focus=None, far_out=None,
+                  ask=None, progress=None):
         scans.append(where)
         if len(scans) == 1:
             return []                                  # nothing where the zone failed
@@ -132,3 +134,135 @@ def test_keepout_mask_has_the_item_discs_and_the_zones():
     from mission_geometry import map_to_pixel
     col, row = map_to_pixel(m, np.array([[1.0, 1.0], [1.0 + P.KEEPOUT_RADIUS + .06, 1.0]]))
     assert img[row[0], col[0]] == 0 and img[row[1], col[1]] == 254
+
+
+class Live(dict):
+    """robot.s with 'odom' read from the stand-in robot."""
+
+    def __init__(self, robot, **kw):
+        super().__init__(**kw)
+        self.robot = robot
+
+    def __getitem__(self, key):
+        return (0., self.robot.odom.copy()) if key == 'odom' else super().__getitem__(key)
+
+
+class ScanRobot:
+    """Stand-in for a look round: turns in the odom frame, map = odom moved by `offset` (drifts while collecting)."""
+
+    def __init__(self, odom=(1., 1., 0.)):
+        self.odom = np.array(odom, float)
+        self.offset = np.zeros(3)
+        self.depth_moving = 0.
+        self.s = Live(self, depth_info=None, color_info=None, joints=(0., np.zeros(5)))
+        self.looks = []
+
+    def map_pose(self):
+        c, s_ = math.cos(self.offset[2]), math.sin(self.offset[2])
+        x, y, h = self.odom
+        return np.array([c*x - s_*y + self.offset[0], s_*x + c*y + self.offset[1], math.remainder(h + self.offset[2], math.tau)])
+
+    def wait_map_pose(self, *_):
+        return self.map_pose()
+
+    def place(self, pose_map):
+        """Put the robot at a map pose (Nav2 back to the round)."""
+        c, s_ = math.cos(-self.offset[2]), math.sin(-self.offset[2])
+        x, y = pose_map[0] - self.offset[0], pose_map[1] - self.offset[1]
+        self.odom = np.array([c*x - s_*y, s_*x + c*y, pose_map[2] - self.offset[2]])
+
+    def turn_by(self, angle, label):
+        self.odom[2] += angle
+
+    def __getattr__(self, name):        # move_arm, camera_param, spin, ...: nothing to do
+        if name in ('move_arm', 'spin', 'straight'):
+            return lambda *a, **k: None
+        if name == 'camera_param':
+            return lambda *a, **k: 'png'
+        if name == 'grab_depth':
+            return lambda *a, **k: np.zeros((48, 64))
+        if name == 'grab_color':
+            return lambda *a, **k: np.zeros((48, 64, 3), np.uint8)
+        if name == 'camera_T':
+            return lambda: np.eye(4)
+        raise AttributeError(name)
+
+
+def test_round_asks_at_once_collects_then_looks_at_the_headings_left(monkeypatch):
+    """Item at map heading 120 deg (4th of 9 looks): asked right after that look, Enter = now; collected; back at the
+    spot (odom drifted 5 deg meanwhile) the round goes on with the five map headings left, views 5-9."""
+    m = box_map()
+    plan = P.plan_stops(m, (.5, .5))
+    robot = ScanRobot((1., 1., 0.))
+    item_xy = np.array([1. + .6*math.cos(math.radians(120.)), 1. + .6*math.sin(math.radians(120.))])
+
+    def scan_view(depth, rgb, K, T_cam, pose, far=None, detections=None):
+        robot.looks.append(round(math.degrees(pose[2])) % 360)
+        rel = item_xy - pose[:2]
+        items = []
+        if abs(math.remainder(math.atan2(rel[1], rel[0]) - pose[2], math.tau)) < math.radians(20.):
+            items.append(dict(centre=item_xy.copy(), dist=float(np.linalg.norm(rel)), item='can', pose='upright'))
+        return dict(items=items, ignored=[], far=[], level=0., obstacles=np.zeros((0, 2)))
+
+    monkeypatch.setattr(P, 'scan_view', scan_view)
+    asked = []
+    monkeypatch.setattr('builtins.input', lambda prompt: asked.append(prompt) or '')
+    known, collected, backs = [], [], []
+
+    def collect_now():
+        for t in known:
+            if t.get('now'):
+                t['state'] = 'collected'
+                collected.append((t['id'], len(robot.looks)))
+        robot.offset = np.array([.03, -.02, math.radians(5.)])      # odom drift on the way to the bin
+        robot.place((2.0, .4, 1.))
+
+    def back():
+        backs.append(len(robot.looks))
+        robot.place((1., 1., math.radians(200.)))
+        return True
+
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d)/'stop1'
+        scan = lambda pr: M.scan_stop(robot, m, plan, known, None, out, Path(d), 'test',   # noqa: E731
+                                      ask=M.ask_item, progress=pr)
+        new = M.scan_round(scan, collect_now, back, 'test', known)
+        views = sorted(int(f.stem[4:]) for f in out.glob('view*.jpg'))
+        log = (Path(d)/'mission.jsonl').read_text()
+    assert len(asked) == 1 and len(robot.looks) == 9
+    assert collected == [(1, 4)] and backs == [4]                  # asked and collected after the 4th look
+    assert robot.looks[:4] == [0, 40, 80, 120]
+    assert sorted(robot.looks[4:]) == [160, 200, 240, 280, 320]    # the map headings left, despite the drift
+    assert views == list(range(1, 10))                             # no view overwritten after the break
+    assert [t['id'] for t in new] == [1] and '"answer": "now"' in log
+
+
+def test_ask_later_or_skip_keeps_the_round_going(monkeypatch):
+    t = dict(id=3, item='pet_bottle', pose='lying', dist=.7, state='pending')
+    monkeypatch.setattr('builtins.input', lambda prompt: 'l')
+    assert M.ask_item(dict(t)) == 'later'
+    monkeypatch.setattr('builtins.input', lambda prompt: 's')
+    u = dict(t)
+    assert M.ask_item(u) == 'skip' and u['state'] == 'skipped'
+
+
+def test_collect_item_does_not_ask_twice(monkeypatch):
+    """An item answered during the round is not asked about again; a retry after a failed approach is."""
+    from mission_geometry import SE2
+
+    class NoNav(Robot):
+        def navigate(self, goal, label, **_):
+            return False, 'blocked'
+
+    m = box_map()
+    plan = P.plan_stops(m, (.5, .5))
+    t = dict(id=1, centre=np.array([1.5, 1.0]), item='can', pose='upright', dist=.5, seen=1, attempts=0,
+             state='pending', approved=True, now=True)
+    asked = []
+    monkeypatch.setattr('builtins.input', lambda prompt: asked.append(prompt) or '')
+    args = SimpleNamespace(auto=False, T=SE2.from_poses((0., 0., 0.), (0., 0., 0.)))
+    with tempfile.TemporaryDirectory() as d:
+        M.collect_item(args, NoNav((1., 1., 0.)), None, m, plan, t, [t], {}, Path(d))
+        assert asked == [] and t['state'] == 'pending' and 'now' not in t
+        M.collect_item(args, NoNav((1., 1., 0.)), None, m, plan, t, [t], {}, Path(d))
+    assert len(asked) == 1

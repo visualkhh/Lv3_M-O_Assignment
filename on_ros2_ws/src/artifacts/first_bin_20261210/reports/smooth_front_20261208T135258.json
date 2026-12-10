@@ -1,0 +1,180 @@
+{
+ "status": "reached",
+ "error": null,
+ "to": "front",
+ "vel": 12,
+ "acc": 4,
+ "mode": "sequential",
+ "lead": 60,
+ "soft_ma": 700.0,
+ "battery_v_opencr": [
+  {
+   "t": 1393.136,
+   "kind": "battery",
+   "volt": 12.08,
+   "raw": 1206
+  }
+ ],
+ "free_mb_at_start": 1033,
+ "drive_mode": "joints 1-4 velocity_based",
+ "events": [
+  {
+   "t": 1393.136,
+   "kind": "battery",
+   "volt": 12.08,
+   "raw": 1206
+  },
+  {
+   "t": 1393.558,
+   "kind": "start",
+   "present": [
+    3417,
+    709,
+    3493,
+    2509
+   ],
+   "held_goal": [
+    3417,
+    710,
+    3486,
+    2506
+   ],
+   "target": [
+    2541,
+    1886,
+    3178,
+    1540
+   ],
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     2541
+    ]
+   ]
+  },
+  {
+   "t": 1394.876,
+   "kind": "phase",
+   "n": 1,
+   "joint": 3,
+   "frm": 3493,
+   "to": 3365,
+   "first_goal": 3433
+  },
+  {
+   "t": 1397.887,
+   "kind": "phase_sag_bias",
+   "n": 1,
+   "joint": 3,
+   "present": 3384,
+   "target": 3365,
+   "short": -19,
+   "goal": 3346,
+   "current_ma": [
+    0,
+    0,
+    -331,
+    -30
+   ]
+  },
+  {
+   "t": 1398.387,
+   "kind": "phase",
+   "n": 2,
+   "joint": 4,
+   "frm": 2509,
+   "to": 1540,
+   "first_goal": 2449
+  },
+  {
+   "t": 1413.599,
+   "kind": "phase",
+   "n": 3,
+   "joint": 3,
+   "frm": 3356,
+   "to": 3178,
+   "first_goal": 3296
+  },
+  {
+   "t": 1416.64,
+   "kind": "phase",
+   "n": 4,
+   "joint": 2,
+   "frm": 708,
+   "to": 1886,
+   "first_goal": 768
+  },
+  {
+   "t": 1437.19,
+   "kind": "phase",
+   "n": 5,
+   "joint": 1,
+   "frm": 3416,
+   "to": 2541,
+   "first_goal": 3356
+  },
+  {
+   "t": 1452.451,
+   "kind": "done",
+   "present": [
+    2541,
+    1890,
+    3182,
+    1542
+   ],
+   "err": [
+    0,
+    -4,
+    -4,
+    -2
+   ],
+   "battery_min_v": 12.04,
+   "peak_current_ma": [
+    59,
+    299,
+    334,
+    89
+   ],
+   "lead_commits": 69,
+   "commits": {
+    "n": 75,
+    "median_ms": 501.0,
+    "max_ms": 502.0,
+    "soft_cum_s": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "logical": [
+    -0.0,
+    -0.2669,
+    1.1152,
+    -0.8038
+   ],
+   "current_ma": [
+    -8,
+    -81,
+    -65,
+    0
+   ]
+  }
+ ]
+}

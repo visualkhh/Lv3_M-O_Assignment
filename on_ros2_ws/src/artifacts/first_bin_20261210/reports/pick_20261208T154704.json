@@ -1,0 +1,130 @@
+{
+ "t": "2026-12-08T15:47:04",
+ "argv": [
+  "--pick",
+  "--item",
+  "chocoemong190_choco",
+  "--orientation",
+  "standing",
+  "--hold"
+ ],
+ "effort_available": true,
+ "steps": [
+  {
+   "photo": "chocosuspect_2612081545",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261208153600"
+  },
+  {
+   "confirm": "item",
+   "same_spot": 10,
+   "frames": 10,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "chocofound_2612081545",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261208153600"
+  },
+  {
+   "confirm": "item",
+   "same_spot": 0,
+   "frames": 10,
+   "need": 5,
+   "near": [
+    0.076,
+    -0.209
+   ],
+   "grip_zone": true
+  },
+  {
+   "photo": "chocoremeasure_2612081546",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261208153600"
+  },
+  {
+   "grasp_target_link1": [
+    0.304,
+    0.008,
+    0.01
+   ],
+   "target_odom": [
+    0.076,
+    -0.209
+   ],
+   "dy": 0.0,
+   "phi": 0.7999999999999994
+  },
+  {
+   "photo": "chocoprepick_2612081546",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261208153600"
+  },
+  {
+   "arm": "3/물품 위",
+   "dur": 3.4,
+   "peak_ma": 425,
+   "js_period_s": 0.125
+  },
+  {
+   "arm": "4/내리기",
+   "dur": 2.5,
+   "peak_ma": 476,
+   "js_period_s": 0.105
+  },
+  {
+   "grip": -0.0047,
+   "gap_mm": 27.1,
+   "contact": false,
+   "held": false
+  },
+  {
+   "photo": "chocograsp_2612081546",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261208153600"
+  },
+  {
+   "arm": "5/들기",
+   "dur": 2.5,
+   "peak_ma": 689,
+   "js_period_s": 0.129
+  },
+  {
+   "photo": "chocopick_2612081546",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261208153600"
+  },
+  {
+   "hold_s": 11.5,
+   "hold_end": "enter",
+   "hold_max_s": 60.0,
+   "hold_peak_ma": 603
+  },
+  {
+   "photo": "chocopickend_2612081546",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261208153600"
+  },
+  {
+   "arm": "6/내려놓기",
+   "dur": 2.5,
+   "peak_ma": 584,
+   "js_period_s": 0.116
+  },
+  {
+   "arm": "7/위로",
+   "dur": 2.0,
+   "peak_ma": 681,
+   "js_period_s": 0.127
+  },
+  {
+   "photo": "chocoplace_2612081546",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261208153600"
+  },
+  {
+   "arm": "8/시작 자세 복귀",
+   "dur": 3.37,
+   "peak_ma": 654,
+   "js_period_s": 0.125
+  },
+  {
+   "photo": "chocoafter_2612081547",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261208153600"
+  }
+ ]
+}

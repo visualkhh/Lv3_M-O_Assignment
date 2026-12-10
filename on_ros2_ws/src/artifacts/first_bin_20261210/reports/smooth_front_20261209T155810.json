@@ -1,0 +1,140 @@
+{
+ "status": "stopped",
+ "error": "Hold('joint3 stalled -144 ticks from target 3.0s (goal 3461, current -794 mA)')",
+ "to": "front",
+ "vel": 12,
+ "acc": 4,
+ "mode": "sequential",
+ "lead": 60,
+ "soft_ma": 700.0,
+ "battery_v_opencr": [
+  {
+   "t": 581.686,
+   "kind": "battery",
+   "volt": 12.08,
+   "raw": 1208
+  }
+ ],
+ "free_mb_at_start": 1171,
+ "drive_mode": "joints 1-4 velocity_based",
+ "events": [
+  {
+   "t": 581.686,
+   "kind": "battery",
+   "volt": 12.08,
+   "raw": 1208
+  },
+  {
+   "t": 582.134,
+   "kind": "gripper",
+   "present_tick": 1851,
+   "present_m": 0.0045
+  },
+  {
+   "t": 582.134,
+   "kind": "start",
+   "present": [
+    2716,
+    690,
+    3532,
+    2513
+   ],
+   "held_goal": [
+    2715,
+    690,
+    3533,
+    2513
+   ],
+   "target": [
+    2541,
+    1886,
+    3178,
+    1540
+   ],
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     2541
+    ]
+   ]
+  },
+  {
+   "t": 583.108,
+   "kind": "block_read",
+   "result": "ok"
+  },
+  {
+   "t": 583.608,
+   "kind": "phase",
+   "n": 1,
+   "joint": 3,
+   "frm": 3532,
+   "to": 3365,
+   "first_goal": 3472
+  },
+  {
+   "t": 583.842,
+   "kind": "lead_throttled",
+   "joint": 3,
+   "present": 3513,
+   "goal": 3461,
+   "current_ma": [
+    -3,
+    0,
+    -734,
+    11
+   ]
+  },
+  {
+   "t": 587.698,
+   "kind": "held_at_present",
+   "reason": "joint3 stalled -144 ticks from target 3.0s (goal 3461, current -794 mA)",
+   "present": [
+    2715,
+    692,
+    3509,
+    2510
+   ],
+   "goal_before": [
+    2715,
+    690,
+    3461,
+    2513
+   ],
+   "peak_current_ma": [
+    3,
+    5,
+    842,
+    78
+   ],
+   "lead_commits": 1,
+   "commits": {
+    "n": 3,
+    "median_ms": 499.9,
+    "max_ms": 501.1,
+    "soft_cum_s": [
+     0.0,
+     0.0,
+     3.41,
+     0.0
+    ]
+   }
+  }
+ ]
+}

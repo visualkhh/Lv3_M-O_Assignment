@@ -1,0 +1,248 @@
+{
+ "t": "2026-12-10T14:49:00",
+ "run": "20261210T144739",
+ "argv": [
+  "--pick",
+  "--item",
+  "coke250",
+  "--orientation",
+  "standing",
+  "--bin",
+  "--bin-max-carry",
+  "1.5"
+ ],
+ "exit_code": 9,
+ "effort_available": true,
+ "console_log": "/home/pa23/p3_demo_search/reports/console_20261210T144739.log",
+ "steps": [
+  {
+   "photo": "binstart_2612101447",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.191
+  },
+  {
+   "arm": "수거함 보기 자세(정면에서 j4 −0.20)",
+   "dur": 3.0,
+   "peak_ma": 371,
+   "js_period_s": 0.13
+  },
+  {
+   "bin_look": {
+    "q": [
+     0.0,
+     -0.273,
+     1.1098,
+     -1.0075
+    ],
+    "present": [
+     0.0015,
+     -0.2423,
+     1.1428,
+     -0.9986
+    ]
+   }
+  },
+  {
+   "photo": "binbinlook_2612101447",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.187
+  },
+  {
+   "photo": "binsuspect_2612101447",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.193
+  },
+  {
+   "confirm": "bin",
+   "same_spot": 10,
+   "frames": 10,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "binfound_2612101447",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.209
+  },
+  {
+   "arm": "정면 자세로(수거함 찾기 끝)",
+   "dur": 3.0,
+   "peak_ma": 374,
+   "js_period_s": 0.122
+  },
+  {
+   "photo": "binbinseen_2612101447",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.188
+  },
+  {
+   "photo": "cokesuspect_2612101448",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.184
+  },
+  {
+   "confirm": "item",
+   "same_spot": 9,
+   "frames": 9,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "cokefound_2612101448",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.189
+  },
+  {
+   "confirm": "item",
+   "same_spot": 8,
+   "frames": 8,
+   "need": 5,
+   "near": [
+    -0.397,
+    0.587
+   ],
+   "grip_zone": true
+  },
+  {
+   "photo": "cokeremeasure_2612101448",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.193
+  },
+  {
+   "photo": "cokefinalmeasure_2612101448",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.181
+  },
+  {
+   "grasp_target_link1": [
+    0.303,
+    0.003,
+    0.021
+   ],
+   "target_odom": [
+    -0.393,
+    0.581
+   ],
+   "dy": 0.0,
+   "phi": 0.7499999999999993,
+   "candidates": [
+    {
+     "stage": "first",
+     "odom": [
+      -0.397,
+      0.587
+     ]
+    },
+    {
+     "stage": "remeasure",
+     "ok": true,
+     "why": "8/8장",
+     "odom": [
+      -0.393,
+      0.581
+     ],
+     "shift_cm": 0.8
+    },
+    {
+     "stage": "final",
+     "camera": false,
+     "why": "집는 자리는 깊이 최소 거리 안·그리퍼 가림 → 다시 재기 값 사용",
+     "odom": [
+      -0.393,
+      0.581
+     ],
+     "moved_since_measure_m": 0.116
+    }
+   ]
+  },
+  {
+   "photo": "cokeprepick_2612101448",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.185
+  },
+  {
+   "arm": "3/물품 위",
+   "dur": 3.25,
+   "peak_ma": 449,
+   "js_period_s": 0.128
+  },
+  {
+   "arm": "4/내리기",
+   "dur": 2.5,
+   "peak_ma": 471,
+   "js_period_s": 0.114
+  },
+  {
+   "sag": {
+    "target": [
+     0.3026,
+     0.0032,
+     0.021
+    ],
+    "actual": [
+     0.2937,
+     0.0021,
+     0.0061
+    ],
+    "ex": 0.0088,
+    "ey": 0.001,
+    "decision": "손끝이 앞 +0.9 cm·옆 +0.1 cm 어긋남 → 그만큼 더 겨눠 다시 보냄"
+   }
+  },
+  {
+   "arm": "4b/처짐 보정",
+   "dur": 1.5,
+   "peak_ma": 473,
+   "js_period_s": 0.116
+  },
+  {
+   "sag_after": {
+    "actual": [
+     0.3038,
+     0.0031,
+     0.0064
+    ],
+    "ex": -0.0013,
+    "ey": 0.0001
+   }
+  },
+  {
+   "grip": 0.0041,
+   "gap_mm": 45.8,
+   "gap_old_line_mm": 43.9,
+   "gap_basis": "gripper_tip_table_v1.json",
+   "contact": false,
+   "held": false
+  },
+  {
+   "photo": "cokegrasp_2612101448",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.175
+  },
+  {
+   "arm": "5/들기",
+   "dur": 2.5,
+   "peak_ma": 745,
+   "js_period_s": 0.118
+  },
+  {
+   "photo": "cokepick_2612101448",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.179
+  },
+  {
+   "arm": "시작 자세 복귀",
+   "dur": 3.33,
+   "peak_ma": 613,
+   "js_period_s": 0.127
+  },
+  {
+   "photo": "binend_2612101449",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.173
+  }
+ ],
+ "photos": 13
+}

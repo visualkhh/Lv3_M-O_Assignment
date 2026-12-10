@@ -1,0 +1,32 @@
+{
+ "t": "2026-12-10T10:07:47",
+ "argv": [
+  "--pick",
+  "--item",
+  "coke250",
+  "--orientation",
+  "standing",
+  "--bin",
+  "--bin-max-carry",
+  "1.5"
+ ],
+ "effort_available": false,
+ "steps": [
+  {
+   "photo": "binsuspect_2612101006",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210095836"
+  },
+  {
+   "confirm": "bin",
+   "same_spot": 0,
+   "frames": 10,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "binreject_2612101006",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210095836"
+  }
+ ]
+}

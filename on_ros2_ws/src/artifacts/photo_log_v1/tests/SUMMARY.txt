@@ -1,0 +1,9 @@
+test_photo_log PASS 11 FAIL 0
+test_bin_look PASS 31 FAIL 0
+test_search_spin_logic PASS 46 FAIL 0
+test_bin_deliver PASS 49 FAIL 0
+test_pick_measure_b1 PASS 15 FAIL 0
+test_hangup_stop PASS 8 FAIL 0
+test_grip_inside PASS 4 FAIL 0
+test_pick360 PASS 21 FAIL 0
+search_spin d4de2aa8

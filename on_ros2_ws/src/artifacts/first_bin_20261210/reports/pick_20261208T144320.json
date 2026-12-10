@@ -1,0 +1,21 @@
+{
+ "t": "2026-12-08T14:43:20",
+ "argv": [
+  "--pick",
+  "--item",
+  "coke250",
+  "--orientation",
+  "standing"
+ ],
+ "effort_available": false,
+ "steps": [
+  {
+   "confirm": "item",
+   "same_spot": 0,
+   "frames": 10,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  }
+ ]
+}

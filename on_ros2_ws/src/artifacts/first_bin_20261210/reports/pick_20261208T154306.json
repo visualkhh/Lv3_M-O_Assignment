@@ -1,0 +1,130 @@
+{
+ "t": "2026-12-08T15:43:06",
+ "argv": [
+  "--pick",
+  "--item",
+  "coke250",
+  "--orientation",
+  "standing",
+  "--hold"
+ ],
+ "effort_available": true,
+ "steps": [
+  {
+   "photo": "cokesuspect_2612081541",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261208153600"
+  },
+  {
+   "confirm": "item",
+   "same_spot": 10,
+   "frames": 10,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "cokefound_2612081541",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261208153600"
+  },
+  {
+   "confirm": "item",
+   "same_spot": 0,
+   "frames": 10,
+   "need": 5,
+   "near": [
+    0.504,
+    0.087
+   ],
+   "grip_zone": true
+  },
+  {
+   "photo": "cokeremeasure_2612081542",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261208153600"
+  },
+  {
+   "grasp_target_link1": [
+    0.299,
+    0.006,
+    0.02
+   ],
+   "target_odom": [
+    0.504,
+    0.087
+   ],
+   "dy": 0.0,
+   "phi": 0.7499999999999993
+  },
+  {
+   "photo": "cokeprepick_2612081542",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261208153600"
+  },
+  {
+   "arm": "3/물품 위",
+   "dur": 3.36,
+   "peak_ma": 441,
+   "js_period_s": 0.128
+  },
+  {
+   "arm": "4/내리기",
+   "dur": 2.5,
+   "peak_ma": 433,
+   "js_period_s": 0.128
+  },
+  {
+   "grip": 0.0034,
+   "gap_mm": 42.6,
+   "contact": false,
+   "held": false
+  },
+  {
+   "photo": "cokegrasp_2612081542",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261208153600"
+  },
+  {
+   "arm": "5/들기",
+   "dur": 2.5,
+   "peak_ma": 646,
+   "js_period_s": 0.129
+  },
+  {
+   "photo": "cokepick_2612081542",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261208153600"
+  },
+  {
+   "hold_s": 22.6,
+   "hold_end": "enter",
+   "hold_max_s": 60.0,
+   "hold_peak_ma": 514
+  },
+  {
+   "photo": "cokepickend_2612081542",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261208153600"
+  },
+  {
+   "arm": "6/내려놓기",
+   "dur": 2.5,
+   "peak_ma": 498,
+   "js_period_s": 0.115
+  },
+  {
+   "arm": "7/위로",
+   "dur": 2.0,
+   "peak_ma": 651,
+   "js_period_s": 0.125
+  },
+  {
+   "photo": "cokeplace_2612081543",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261208153600"
+  },
+  {
+   "arm": "8/시작 자세 복귀",
+   "dur": 3.31,
+   "peak_ma": 603,
+   "js_period_s": 0.124
+  },
+  {
+   "photo": "cokeafter_2612081543",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261208153600"
+  }
+ ]
+}

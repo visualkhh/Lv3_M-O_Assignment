@@ -1415,6 +1415,43 @@ def scan_stop(robot, m, plan, known, refuse, out_dir, events, where, detector=No
     return new
 
 
+def far_look(robot, m, plan, known, refuse, out_dir, events, where, detector, xy):
+    """Look at a far detection turned to it; while it is still a far detection there (Nav2 stops up to STOP_TOL short;
+    2026-12-10 the can stayed 0.84-0.91 m off and was never collected), turn to it, drive straight on to FAR_LOOK
+    (patrol.closer_drive) and look again, up to CLOSER_MAX times. Returns the new entries."""
+    import patrol as P
+    xy = np.asarray(xy, float)
+    new = []
+    for k in range(P.CLOSER_MAX + 1):
+        far = []
+        new += scan_stop(robot, m, plan, known, refuse, out_dir if not k else out_dir.with_name(f'{out_dir.name}-closer{k}'),
+                         events, where if not k else f'{where} (더 다가가서)', detector=detector, focus=xy, far_out=far)
+        if any(t['state'] in ('pending', 'failed') and np.linalg.norm(t['centre'] - xy) < P.FAR_SAME for t in known):
+            break                    # an item now, on the list to collect
+        still = [f for f in far if np.linalg.norm(np.asarray(f['centre'], float) - xy) < P.FAR_SAME]
+        if not still or k == P.CLOSER_MAX:
+            break
+        f = min(still, key=lambda e: e['dist'])
+        xy = np.asarray(f['centre'], float)
+        others = [t['centre'] for t in known if t['state'] != 'collected' and np.linalg.norm(t['centre'] - xy) > P.FAR_SAME]
+        move = P.closer_drive(robot.map_pose(), xy, m, plan['field'], plan['floor'], others)
+        mission_log(events, step='far-closer', where=where, name=f['name'], dist=round(f['dist'], 3),
+                    xy=[round(float(v), 3) for v in xy], move=None if move is None else [round(float(v), 3) for v in move])
+        if move is None:
+            print(f"  {f['name']}이(가) 아직 멀리 보이는데 ({f['dist']:.2f} m) 더 다가갈 자리가 없습니다", flush=True)
+            break
+        turn, d = move
+        print(f"  {f['name']}이(가) 아직 멀리 보임 ({f['dist']:.2f} m): {d*100:.0f} cm 더 다가가서 다시 봅니다", flush=True)
+        try:
+            if abs(turn) > math.radians(3.):
+                robot.turn_by(turn, '멀리 탐지한 물품 쪽으로')
+            robot.straight(d, '멀리 탐지한 물품에 더 다가가기')
+        except Exception as exc:     # noqa: BLE001 -- lidar guard (Blocked) or a drive timeout: keep what was seen
+            print(f'  이동 못 함 ({exc})', flush=True)
+            break
+    return new
+
+
 def collect_item(args, robot, arena, m, plan, t, known, bins, log):
     """Approach item t with Nav2, dock, grasp with the VLA, put it in its bin. Updates t['state']."""
     import patrol as P
@@ -1525,8 +1562,8 @@ def zone_search(s, name, zone_dir):
             mission_log(s.log, step='far-look', where=where, name=c['name'], conf=c['conf'],
                         xy=[round(float(v), 3) for v in c['centre']], ok=ok, detail=text)
             if ok:
-                new += scan_stop(robot, s.m, s.plan, known, s.refuse, out_dir/f'far{len(looked_far)}', s.log,
-                                 f'{where} 멀리 탐지', detector=s.detector, focus=c['centre'])
+                new += far_look(robot, s.m, s.plan, known, s.refuse, out_dir/f'far{len(looked_far)}', s.log,
+                                f'{where} 멀리 탐지', s.detector, c['centre'])
                 collect()
         return new
 
@@ -1707,7 +1744,7 @@ def cmd_patrol(args):
             d = float(np.linalg.norm(rel))
             if d < P.VIEW_NEAR + .05 and abs(G.wrap(math.atan2(rel[1], rel[0]) - here[2])) < math.radians(45.):
                 robot.straight(-(P.VIEW_NEAR + .10 - d), '찾은 물품이 너무 가까워 뒤로')
-            new = scan_stop(robot, m, plan, known, refuse, out_dir, log, where, detector=detector, focus=xy)
+            new = far_look(robot, m, plan, known, refuse, out_dir, log, where, detector, xy)   # Pi tracks reach 1 m
             mission_log(log, step='spot', where=where, track=t, new=len(new))
             count['found'] += len(new)
 
@@ -1751,8 +1788,8 @@ def cmd_patrol(args):
                             xy=[round(float(v), 3) for v in xy], ok=ok, detail=text)
                 if not ok:
                     continue
-                new = scan_stop(robot, m, plan, known, refuse, out_dir/f'far{len(looked_far)}', log,
-                                f'{where} 멀리 탐지', detector=detector, focus=xy)
+                new = far_look(robot, m, plan, known, refuse, out_dir/f'far{len(looked_far)}', log,
+                               f'{where} 멀리 탐지', detector, xy)
                 count['found'] += len(new)
                 collect_pending()
 

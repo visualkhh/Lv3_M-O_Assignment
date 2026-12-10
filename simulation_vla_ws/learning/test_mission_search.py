@@ -44,6 +44,10 @@ class Robot:
         self.pose = np.array(goal, float)
         return True, 'ok'
 
+    def turn_by(self, angle, label):
+        self.calls.append(('turn', round(angle, 3)))
+        self.pose[2] += angle
+
     def wait_data(self, *_):
         pass
 
@@ -266,3 +270,43 @@ def test_collect_item_does_not_ask_twice(monkeypatch):
         assert asked == [] and t['state'] == 'pending' and 'now' not in t
         M.collect_item(args, NoNav((1., 1., 0.)), None, m, plan, t, [t], {}, Path(d))
     assert len(asked) == 1
+
+
+def test_far_look_drives_closer_while_the_item_is_still_far(monkeypatch):
+    """Nav2 stopped 0.91 m from the far can (2026-12-10 18:25): drive straight on to FAR_LOOK, look again, item."""
+    m = box_map()
+    plan = P.plan_stops(m, (.5, .5))
+    robot = Robot((1., .5, 1.4))
+    can = np.array([1., 1.41])
+    known, scans = [], []
+
+    def scan_stop(robot_, m_, plan_, known_, refuse, out_dir, events, where, detector=None, focus=None, far_out=None,
+                  ask=None, progress=None):
+        dist = float(np.linalg.norm(can - robot_.pose[:2]))
+        scans.append((out_dir.name, round(dist, 3)))
+        if dist > P.VIEW_FAR:
+            far_out.append(dict(centre=can + (.02, .03), dist=dist, name='can_upright', conf=.9))
+            return []
+        entry = dict(id=1, centre=can.copy(), state='pending', item='can_slim', pose='upright', dist=dist)
+        known_.append(entry)
+        return [entry]
+
+    monkeypatch.setattr(M, 'scan_stop', scan_stop)
+    with tempfile.TemporaryDirectory() as d:
+        new = M.far_look(robot, m, plan, known, None, Path(d)/'far1', Path(d), 'test', None, can)
+        log = (Path(d)/'mission.jsonl').read_text()
+    assert [n for n, _ in scans] == ['far1', 'far1-closer1']
+    assert scans[1][1] < P.VIEW_FAR and [t['id'] for t in new] == [1]
+    assert [c[0] for c in robot.calls] == ['turn', 'straight'] and '"far-closer"' in log
+
+
+def test_far_look_stops_when_nothing_far_is_left(monkeypatch):
+    m = box_map()
+    plan = P.plan_stops(m, (.5, .5))
+    robot = Robot((1., .5, 1.4))
+    scans = []
+    monkeypatch.setattr(M, 'scan_stop', lambda *a, **k: scans.append(1) or [])
+    with tempfile.TemporaryDirectory() as d:
+        M.far_look(robot, m, plan, [], None, Path(d)/'far1', Path(d), 'test', None, (1., 1.41))
+    assert scans == [1] and robot.calls == []
+

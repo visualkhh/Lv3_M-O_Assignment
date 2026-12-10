@@ -291,3 +291,38 @@ class Unblock(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Closer(unittest.TestCase):
+    """A far detection still beyond the look ring after the far look: turn to it, drive straight on to FAR_LOOK."""
+
+    def setUp(self):
+        self.m = box_map()
+        self.field, self.floor = G.distance_field(self.m), self.m['free'] if 'free' in self.m else ~self.m['occ']
+
+    def drive(self, pose, target, m=None, field=None, floor=None, **kw):
+        return P.closer_drive(pose, target, m or self.m, self.field if field is None else field,
+                              self.floor if floor is None else floor, **kw)
+
+    def test_straight_on_to_the_look_distance(self):
+        turn, d = self.drive((1., .5, 1.4), (1., 1.41))
+        self.assertAlmostEqual(turn, math.pi/2 - 1.4, places=6)
+        self.assertAlmostEqual(d, .21, places=6)
+
+    def test_half_way_when_an_item_is_in_the_way_and_none_when_near_enough(self):
+        self.assertAlmostEqual(self.drive((1., .5, 1.4), (1., 1.41), others=[(1., .95)])[1], .105, places=6)
+        self.assertIsNone(self.drive((1., .5, 1.4), (1., 1.22)))          # 0.72 m: close enough already
+        self.assertIsNone(self.drive((1., .5, 1.4), (1., 1.41), others=[(1., .75)]))
+
+    def test_real_far_looks_of_2026_12_10(self):
+        """mission-1210-181514: the far can stayed 0.93 m (zone1, 18:25) and 0.85 m (zone3, 18:28) off."""
+        path = Path.home()/'waffle_mpx/maps/project3_arena_bins.yaml'
+        if not path.exists():
+            self.skipTest(f'{path} not on this machine')
+        m = G.load_map(path)
+        field, floor = G.distance_field(m), m['free'] if 'free' in m else ~m['occ']
+        for pose, can, d in (((-1.187, -.26, 1.91), (-1.229, .666), .227), ((-.542, .1, 2.889), (-1.252, .574), .154)):
+            turn, got = self.drive(pose, can, m, field, floor)
+            self.assertAlmostEqual(got, d, delta=.005)
+            self.assertLess(abs(turn), math.radians(25.))
+

@@ -92,6 +92,11 @@ DET_MIN_POINTS = 30          # mask depth points (2 px grid) for a size
 # A sure detection farther than VIEW_FAR (same patrol: PET lying 0.88 at 1.25 m) is a place to go and look again.
 DET_FAR_MAX = 2.5            # m: farther detections are not followed up
 FAR_LOOK = .70               # m base_footprint -> item for the second look (middle of the VIEW_NEAR..VIEW_FAR ring)
+# Nav2 counts a goal up to STOP_TOL short as reached: the far look of 2026-12-10 18:25 stood 0.91 m from the can (0.84
+# at 18:28), still beyond VIEW_FAR, so it stayed a far detection and was never collected. Still far after the look:
+# turn to it and drive straight on to FAR_LOOK, then look again.
+CLOSER_MAX = 2              # such drives per far detection
+FAR_SAME = .30              # m: a far detection this close to the one looked at is the same thing
 FAR_MAX = 3                  # far detections followed up per stop
 # Scan turn blocked both ways (same patrol: start corner, 7 of 9 views): drive straight this much (m, negative =
 # back) to free the turn to the headings left.
@@ -544,6 +549,31 @@ def far_targets(far, known, looked, radius=MERGE_RADIUS, limit=FAR_MAX):
             continue
         out.append(dict(f, centre=c))
     return sorted(out, key=lambda e: e['dist'])[:limit]
+
+
+def closer_drive(pose, target, m, field, floor, others=(), distance=FAR_LOOK, wall=UNBLOCK_WALL, step=.05):
+    """Turn on the spot to face target, then straight on to `distance` from it: (turn rad, d m). Shortened to half
+    where a wall, a bin or another item (others) is in the way; None when that does not fit either or under 5 cm is
+    left. Gaps are footprint_gap (walls >= wall, items >= ITEM_KEEP + wall), or no smaller than where it stands."""
+    x, y, h = map(float, pose)
+    rel = np.asarray(target, float) - (x, y)
+    heading = math.atan2(rel[1], rel[0])
+    full = float(np.linalg.norm(rel)) - distance
+    if full < .05:
+        return None
+    least = min(wall, footprint_gap((x, y, h), m, field, floor, others) - .005)
+    turn = G.wrap(heading - h)
+    sweep = [(x, y, h + a) for a in np.linspace(0., turn, max(2, int(abs(turn)/math.radians(10.)) + 2))[1:]]
+    if any(footprint_gap(q, m, field, floor, others) < least for q in sweep):
+        return None
+    for d in (full, full/2):
+        if d < .05:
+            break
+        path = [(x + r*math.cos(heading), y + r*math.sin(heading), heading)
+                for r in np.linspace(0., d, int(d/step) + 2)[1:]]
+        if all(footprint_gap(q, m, field, floor, others) >= least for q in path):
+            return turn, d
+    return None
 
 
 def relook_targets(partial, known, limit=RELOOK_MAX, radius=MERGE_RADIUS):

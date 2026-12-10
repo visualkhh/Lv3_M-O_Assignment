@@ -742,8 +742,13 @@ def main():
                 # end of the drive (5-12 mm/s) ran for twice as long and pushed the can 5 cm (2026-12-10).
                 twist = (float(np.clip(action[0] * rate, -args.max_linear, args.max_linear)),
                          float(np.clip(action[1] * rate, -args.max_angular, args.max_angular)))
-                if descending(action) and 'descent_at' not in s:
-                    s['descent_at'] = elapsed
+                # Not sticky: a dip of the arm while still driving in (combo 2026-12-10 15:05, j2 +0.13 at 1 s, back
+                # at the start pose from 17 s) turned the deadband boost off for good and the 3-9 mm/s creep never
+                # moved the base.
+                if descending(action):
+                    s.setdefault('descent_at', elapsed)
+                else:
+                    s.pop('descent_at', None)
                 if fence is not None:
                     twist = fence.limit(twist, base_pose)
                 # Below ~10 mm/s the real base stands still on the carpet; the simulator moved it (BaseDeadband).

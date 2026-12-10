@@ -1,0 +1,172 @@
+{
+ "version": "crushed_e3_360_v1",
+ "created": "2026-12-10 13:55:03",
+ "code_sha256": "f22728e75cc23fac3d0b0f25c52a1c06f64182459ecd5ba4e755575a60f68639",
+ "sha256": {
+  "crushed_eval_v1": "809b506487dee46b074087e594098f99647425942aaa4cc238d548e684563433",
+  "crushed_eval_v2_360": "79a2c0479af9e2efb73027ce6462d49e40eeb191ae9f72f194f3651a82d7f260",
+  "orbit_ridge_v2_360": "02be045984490de87fcf1b73963e4963a2a7fe0009089471480be692de5f2046",
+  "real_index_360": "e782558cc79924478e20650213f352e93751e20310041e349d45565ea9cc1c77",
+  "real_features_360": "30f11e3e20c43564956ef79b8c2ddb814b0cdce730cb22dedd01e5999ebb34eb",
+  "crushed1_index_360": "d8373ad7c5d65d3d3ffd06c7e891d38f1944fad318bef239725bfc1d5ead8ea8",
+  "crushed1_features_360": "44c5911a7213c6cc233de5301ae24b07402158089d77bae8c5c54f0e573118e5",
+  "e3_split": "5a37425513ba62ac04669c5d77694e17caf414eb4bfbdc88dfaf206ab034b680",
+  "frozen_ridge": "c1e8b86ce89550294cc2e6a1a0bd373f13bc5d497af39311e4b67e9a9ec48dda",
+  "crushed1_results": "3a5025af8d53bd7550cf7d648267550d6bc66e27d444f602ea0dc3a7e2863c81",
+  "new_index": "183628b7ea859be6dea50c062df41248fd6c9b4e1394175d962c6f47047776ca",
+  "new_index_json": "55edbf44f573ab9f30ea4292921f2614a79e1d0bfa3cd48492a14791251b42c8"
+ },
+ "primary": [
+  "rev",
+  "box_only"
+ ],
+ "tasks": [
+  "item",
+  "pose",
+  "type"
+ ],
+ "conds": [
+  "rev",
+  "auto"
+ ],
+ "vars": [
+  "main",
+  "box_only"
+ ],
+ "ceil": 0.95,
+ "gain": 0.05,
+ "real_lofo_drop": 0.02,
+ "models": {
+  "M0": "frozen ridge (12 real laps)",
+  "M1": "real 12 + crushed1 train",
+  "M2": "M1 + 12-10 rows of other shapes",
+  "M2c": "M1 + 12-10 rows of the other type only (descriptive)",
+  "M2p": "M2 rows and alpha, added 12-10 type labels shuffled, seeds 0..4 mean (rule control, rev/type only)",
+  "M3": "M1 + all 12-10 rows"
+ },
+ "heldout_shapes": [
+  [
+   "chocoemong190_choco",
+   "crushed2"
+  ],
+  [
+   "coke250",
+   "crushed2"
+  ],
+  [
+   "coke250",
+   "crushed3"
+  ]
+ ],
+ "new_laps": {
+  "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+   "item": "chocoemong190_choco_crushed2",
+   "orientation": "lying",
+   "type": "pack",
+   "shape": [
+    "chocoemong190_choco",
+    "crushed2"
+   ],
+   "rows": 204,
+   "partial": false
+  },
+  "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+   "item": "chocoemong190_choco_crushed2",
+   "orientation": "standing",
+   "type": "pack",
+   "shape": [
+    "chocoemong190_choco",
+    "crushed2"
+   ],
+   "rows": 204,
+   "partial": false
+  },
+  "coke250_crushed2_lying_multi_20261210-103606": {
+   "item": "coke250_crushed2",
+   "orientation": "lying",
+   "type": "can",
+   "shape": [
+    "coke250",
+    "crushed2"
+   ],
+   "rows": 207,
+   "partial": false
+  },
+  "coke250_crushed2_standing_multi_20261210-102500": {
+   "item": "coke250_crushed2",
+   "orientation": "standing",
+   "type": "can",
+   "shape": [
+    "coke250",
+    "crushed2"
+   ],
+   "rows": 211,
+   "partial": false
+  },
+  "coke250_crushed3_standing_multi_20261210-110256": {
+   "item": "coke250_crushed3",
+   "orientation": "standing",
+   "type": "can",
+   "shape": [
+    "coke250",
+    "crushed3"
+   ],
+   "rows": 142,
+   "partial": true
+  }
+ },
+ "floor": "12-07·12-09·12-10 같은 바닥(사용자) — 환경 독립 아님",
+ "crushed1_split_counts": {
+  "chocoemong190_choco_crushed1|lying": {
+   "train": 169,
+   "val": 21,
+   "gap": 14
+  },
+  "chocoemong190_choco_crushed1|standing": {
+   "train": 99,
+   "val": 9,
+   "gap": 8
+  },
+  "coke250_crushed1|lying": {
+   "train": 168,
+   "val": 19,
+   "gap": 14
+  }
+ },
+ "limits": [
+  "12-10 바퀴는 12-07·12-09와 같은 바닥이다(사용자 확인). 환경 독립 검증이 아니다.",
+  "coke250_crushed3 standing은 sensor_stale로 멈춘 바퀴다(I2 예외 승인, partial=true, 489°).",
+  "학습 실물 12바퀴와 crushed1은 640×480을 .75 축소+회색 띠로 바꾼 것이고, 12-10 바퀴는 처음 쓰는 실제 640×360이다.",
+  "그리퍼 벌림이 날마다 다르다: 12-07 −.0048(닫힘), 12-09 +.0145(열림), 12-10 약 +.0044.",
+  "모양 수: 캔 3개(crushed1 눕힘 / crushed2 세움·눕힘 / crushed3 세움), 팩(초코) 2개(crushed1 눕힘·세움 / crushed2 세움·눕힘). 페트는 찌그러짐 없음.",
+  "팩은 새 모양이 1개라 \"모양을 더 넣으면 나아지나\"를 잴 수 없다(M2가 더하는 것은 캔 모양뿐).",
+  "주 조건은 사용자 검토 상자(box_only)다 — 운영 경로(자동 상자) 성능을 말하는 결과가 아니다(Lv3 Q2).",
+  "M1은 기존 E3 조건(분할 5a374255, 18°×2 묶음·간격)을 그대로 따른다(이전 E3를 M1로 흡수, Lv3 Q3).",
+  "crushed1 val 49장은 모델마다 1회 측정하고 전부 보고한다. val로 모델·알파를 고르지 않는다(알파는 각 모델 학습 행 안 묶음 CV, Lv3 E1)."
+ ],
+ "recommend_rule": "type, primary rev box_only: per crushed type, M2 min >= ceil -> enough; mean(M2-M2p) >= gain -> more_shapes; else mean(M2p-M1) >= gain -> domain; else no_gain. Only one new shape and no other same-type shape added -> M1 >= ceil enough, else unmeasurable.",
+ "box_head": "not run (patch features deleted 12-09); recognition only",
+ "thresholds": {
+  "CEIL": 0.95,
+  "GAIN1": 0.05,
+  "DROP2": 0.02
+ },
+ "m2p": {
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "rng": "numpy default_rng(seed).permutation",
+  "shuffle_scope": "type labels of the 12-10 rows added to M2 (same rows, same alpha as M2); real 12 laps and crushed1 labels untouched",
+  "used_for": "primary rev/type rule only; mean over seeds"
+ },
+ "verdict_per_type": [
+  "can",
+  "pack"
+ ],
+ "val_policy": "crushed1 val (49) scored once per model (M0, M1, M3, every M2/M2c/M2p); never used to pick a model or alpha",
+ "m1_e3_conditions": "split 5a374255 (18 deg x2 groups with gaps) as in the earlier E3; earlier E3 absorbed as M1"
+}

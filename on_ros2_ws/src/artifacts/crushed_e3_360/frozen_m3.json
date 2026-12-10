@@ -1,0 +1,189 @@
+{
+ "model": "M3 = real 12 laps + crushed1 train + all 12-10 rows ({cond}_main features); alpha from results.json M3",
+ "decision": "사용자 12-10 \"M3로 하고 시연하면서 인식이 잘 안되면 추가학습을 하던 추가 자료를 만들어서 검사하던 하자\", Lv3 승인",
+ "not_wired": "시연 경로(search_spin --item + 깊이 크기)에 연결하지 않음. 연결은 별도 설계.",
+ "frozen_m0_untouched": "/home/pa4/waffle-mpx-lyrical/artifacts/crushed_eval_v2_360/frozen_ridge.npz",
+ "frozen_m0_sha256": "c1e8b86ce89550294cc2e6a1a0bd373f13bc5d497af39311e4b67e9a9ec48dda",
+ "npz": "frozen_ridge_m3.npz",
+ "npz_sha256": "c20fa6d092af1280487c3532501c0eef4dd18107fdeba937eaa970645b469ddd",
+ "freeze_code_sha256": "2e1c57ad5073663c372614d6e7fa25654c5ca7d481f86434fcab2991aac0bd32",
+ "e3_code_sha256": "f22728e75cc23fac3d0b0f25c52a1c06f64182459ecd5ba4e755575a60f68639",
+ "prereg_sha256": "f357fd2fad14e6899c8d0f79e91c3bc96cab5df008d38b9f6e0188457d0f62e2",
+ "results_sha256": "47fc4e2c008e75506706dac12b84eeb0d825534649815380d215614ce3707af0",
+ "features_sha256": {
+  "real_features_360": "30f11e3e20c43564956ef79b8c2ddb814b0cdce730cb22dedd01e5999ebb34eb",
+  "crushed1_features_360": "44c5911a7213c6cc233de5301ae24b07402158089d77bae8c5c54f0e573118e5",
+  "new_features": "92150a9cafd7e4a6ced3ac2998a7f6d8d68c7e46940b1be09a13fb00f8509cd4"
+ },
+ "row_keys_sha256": "906a1fb6b3edb7187b281140fdfdee566bd0dff156256ce54b08fd19b509be6e",
+ "n_rows": 4883,
+ "counts": {
+  "real": 3479,
+  "crushed1_train": 436,
+  "new": 968
+ },
+ "models": {
+  "rev_item": {
+   "alpha": 100.0,
+   "classes": [
+    "chocoemong190_choco",
+    "chocoemong190_matcha",
+    "coke250",
+    "pokeball_soda220_label",
+    "pokeball_soda220_nolabel"
+   ],
+   "n": 4883,
+   "class_counts": [
+    1635,
+    877,
+    1305,
+    587,
+    479
+   ]
+  },
+  "rev_pose": {
+   "alpha": 1.0,
+   "classes": [
+    "lying",
+    "standing"
+   ],
+   "n": 4883,
+   "class_counts": [
+    2758,
+    2125
+   ]
+  },
+  "rev_type": {
+   "alpha": 100.0,
+   "classes": [
+    "can",
+    "pet",
+    "pack"
+   ],
+   "n": 4883,
+   "class_counts": [
+    1305,
+    1066,
+    2512
+   ]
+  },
+  "auto_item": {
+   "alpha": 0.1,
+   "classes": [
+    "chocoemong190_choco",
+    "chocoemong190_matcha",
+    "coke250",
+    "pokeball_soda220_label",
+    "pokeball_soda220_nolabel"
+   ],
+   "n": 4883,
+   "class_counts": [
+    1635,
+    877,
+    1305,
+    587,
+    479
+   ]
+  },
+  "auto_pose": {
+   "alpha": 1.0,
+   "classes": [
+    "lying",
+    "standing"
+   ],
+   "n": 4883,
+   "class_counts": [
+    2758,
+    2125
+   ]
+  },
+  "auto_type": {
+   "alpha": 0.1,
+   "classes": [
+    "can",
+    "pet",
+    "pack"
+   ],
+   "n": 4883,
+   "class_counts": [
+    1305,
+    1066,
+    2512
+   ]
+  }
+ },
+ "c1val_reproduce": {
+  "rev_item_main": {
+   "got": 1.0,
+   "results": 1.0,
+   "same": true
+  },
+  "rev_item_box_only": {
+   "got": 1.0,
+   "results": 1.0,
+   "same": true
+  },
+  "rev_pose_main": {
+   "got": 1.0,
+   "results": 1.0,
+   "same": true
+  },
+  "rev_pose_box_only": {
+   "got": 0.898,
+   "results": 0.898,
+   "same": true
+  },
+  "rev_type_main": {
+   "got": 1.0,
+   "results": 1.0,
+   "same": true
+  },
+  "rev_type_box_only": {
+   "got": 1.0,
+   "results": 1.0,
+   "same": true
+  },
+  "auto_item_main": {
+   "got": 1.0,
+   "results": 1.0,
+   "same": true
+  },
+  "auto_item_box_only": {
+   "got": 1.0,
+   "results": 1.0,
+   "same": true
+  },
+  "auto_pose_main": {
+   "got": 1.0,
+   "results": 1.0,
+   "same": true
+  },
+  "auto_pose_box_only": {
+   "got": 1.0,
+   "results": 1.0,
+   "same": true
+  },
+  "auto_type_main": {
+   "got": 1.0,
+   "results": 1.0,
+   "same": true
+  },
+  "auto_type_box_only": {
+   "got": 1.0,
+   "results": 1.0,
+   "same": true
+  }
+ },
+ "reproduced": true,
+ "limits": [
+  "12-10 바퀴는 12-07·12-09와 같은 바닥이다(사용자 확인). 환경 독립 검증이 아니다.",
+  "coke250_crushed3 standing은 sensor_stale로 멈춘 바퀴다(I2 예외 승인, partial=true, 489°).",
+  "학습 실물 12바퀴와 crushed1은 640×480을 .75 축소+회색 띠로 바꾼 것이고, 12-10 바퀴는 처음 쓰는 실제 640×360이다.",
+  "그리퍼 벌림이 날마다 다르다: 12-07 −.0048(닫힘), 12-09 +.0145(열림), 12-10 약 +.0044.",
+  "모양 수: 캔 3개(crushed1 눕힘 / crushed2 세움·눕힘 / crushed3 세움), 팩(초코) 2개(crushed1 눕힘·세움 / crushed2 세움·눕힘). 페트는 찌그러짐 없음.",
+  "팩은 새 모양이 1개라 \"모양을 더 넣으면 나아지나\"를 잴 수 없다(M2가 더하는 것은 캔 모양뿐).",
+  "주 조건은 사용자 검토 상자(box_only)다 — 운영 경로(자동 상자) 성능을 말하는 결과가 아니다(Lv3 Q2).",
+  "M1은 기존 E3 조건(분할 5a374255, 18°×2 묶음·간격)을 그대로 따른다(이전 E3를 M1로 흡수, Lv3 Q3).",
+  "crushed1 val 49장은 모델마다 1회 측정하고 전부 보고한다. val로 모델·알파를 고르지 않는다(알파는 각 모델 학습 행 안 묶음 CV, Lv3 E1)."
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "rec": {
+  "can": {
+   "code": "enough",
+   "text": "다른 모양을 넣으면 새 모양 정확도가 모두 0.95 이상 — 추가 촬영 불필요(같은 바닥·이 모양 범위)",
+   "M1": {
+    "coke250|crushed2": 0.998,
+    "coke250|crushed3": 0.915
+   },
+   "M2": {
+    "coke250|crushed2": 0.998,
+    "coke250|crushed3": 1.0
+   },
+   "M2p": {
+    "coke250|crushed2": 0.865,
+    "coke250|crushed3": 0.713
+   },
+   "M2c_descriptive": {
+    "coke250|crushed2": 1.0,
+    "coke250|crushed3": 0.93
+   }
+  },
+  "pack": {
+   "code": "enough",
+   "text": "새 모양 정확도가 모두 0.95 이상 — 추가 촬영 불필요(같은 바닥·이 모양 범위)",
+   "M1": {
+    "chocoemong190_choco|crushed2": 1.0
+   },
+   "M2": {
+    "chocoemong190_choco|crushed2": null
+   },
+   "M2p": {
+    "chocoemong190_choco|crushed2": 1.0
+   },
+   "M2c_descriptive": {
+    "chocoemong190_choco|crushed2": 1.0
+   }
+  }
+ },
+ "lofo": {
+  "rev": {
+   "M0": 1.0,
+   "M1": 0.992,
+   "M3": 0.991
+  },
+  "auto": {
+   "M0": 0.998,
+   "M1": 0.992,
+   "M3": 0.994
+  }
+ },
+ "m0": 0.768,
+ "m1": 0.987
+}
+rc 0

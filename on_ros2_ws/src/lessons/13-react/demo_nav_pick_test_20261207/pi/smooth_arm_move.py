@@ -324,6 +324,7 @@ SOFT_CUM_S = 8.0             # 한 관절이 soft 전류를 넘은 누적 시간
 MIN_FREE_MB = 500            # 시작 때 디스크 여유(Lv3 C2) 미만이면 refused
 ROLL_STEP = 10               # 앞선 목표를 이만큼 이상 앞당길 때만 다시 커밋
 V_MIN_START, V_MIN_RUN = 12.0, 11.5
+BATTERY_CHECK = True          # 12-10 밤 사용자 "unfold only 배터리 조건 없애": --no-battery-check면 False(전압은 읽어 기록만)
 V_PLAUSIBLE = (9.0, 13.0)    # 3S 배터리(Lv3 12-08)
 BATTERY_ADDR = 42            # OpenCR 제어표 battery_voltage {42,4}, 0.01 V (opencr_control_table.hpp)
 ACC_TICKS_PER_S2 = 214.577 * 4096 / 3600.0
@@ -409,9 +410,11 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential', lead=
         raise R.Fault('another heartbeat source is active (launch still running?)')
     raw_v = arm.bus.read(BATTERY_ADDR, 4); volt = arm.voltage()
     log('battery', volt=volt, raw=raw_v)
-    if volt is None:
+    if not BATTERY_CHECK:
+        log('battery_check_off', volt=volt, raw=raw_v, note='시작 거부·이동 중 hold 없음, 기록만')
+    elif volt is None:
         raise Refused(f'battery register {BATTERY_ADDR} raw={raw_v} ({raw_v * 0.01:.2f} V) outside {V_PLAUSIBLE} V → 읽기 불가, 움직이지 않음')
-    if volt < V_MIN_START:
+    elif volt < V_MIN_START:
         raise Refused(f'battery {volt} V < {V_MIN_START} V (OpenCR) → 충전 뒤 실행')
     p = arm.present()
     if no_overshoot:                          # fold_stop: 읽기만 한 지금 자세로 먼저 판단(거부면 쓰기 0, 목표 되읽기 sentinel도 안 씀)
@@ -529,7 +532,7 @@ def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential', lead=
                     log('battery_unreadable_during_move')
                 else:
                     vmin[0] = v if vmin[0] is None else min(vmin[0], v)
-                    if v < V_MIN_RUN:
+                    if v < V_MIN_RUN and BATTERY_CHECK:
                         hold(f'battery {v} V < {V_MIN_RUN} V during move')
             for i, s in started.items():
                 if s.get('sup'):
@@ -664,7 +667,11 @@ def main(argv=None):
     ap.add_argument('--device', default='/dev/opencr')
     ap.add_argument('--min-start-v', type=float, default=V_MIN_START,
                     help='시작 전압 하한(기본 12.0). 사용자 12-10 결정: 사람이 직접 낮출 수 있음, 11.5(실행 중 hold 기준) 미만 불가. 보고서에 기록')
+    ap.add_argument('--no-battery-check', action='store_true',
+                    help='12-10 밤 사용자 결정("unfold only 배터리 조건 없애"): 시작 전압 거부·이동 중 11.5 V hold를 끔. '
+                         '전압은 0.5 s마다 읽어 기록·보고서에 남김. 전류·멈춤·Ctrl+C 정지는 그대로. unfold_only.sh만 넘김')
     a = ap.parse_args(argv)
+    globals()['BATTERY_CHECK'] = not a.no_battery_check
     if not (V_MIN_RUN <= a.min_start_v <= V_MIN_START):
         raise SystemExit(f'--min-start-v {V_MIN_RUN}..{V_MIN_START} 만 허용')
     globals()['V_MIN_START'] = a.min_start_v    # run()의 시작 검사만 바뀜. 실행 중 < 11.5 V hold는 그대로
@@ -702,6 +709,8 @@ def main(argv=None):
         events.append(dict(t=round(time.monotonic(), 3), kind=kind, **kw)); print(kind, json.dumps(kw, ensure_ascii=False), flush=True)
 
     print(f'팔 → {a.to} {TARGETS.get(a.to, fold_ref)} (vel {a.vel}, acc {a.acc}, {a.mode}). Drive Mode: {why}. 이상하면 Ctrl+C = 그 자리 정지(토크 유지).', flush=True)
+    if a.no_battery_check:
+        log('battery_check_disabled', basis='사용자 12-10 밤 결정: "unfold only 배터리 조건 없애"', run_hold_v_ignored=V_MIN_RUN)
     if a.min_start_v < 12.0:
         log('min_start_v_lowered', min_start_v=a.min_start_v, default=12.0, run_hold_v=V_MIN_RUN,
             basis='사용자 12-10 결정: "배터리 모자르다는데 그냥 진행시켜줘. 저정도면충분해"')
@@ -732,7 +741,7 @@ def main(argv=None):
                 port.closePort()
     out = Path.home() / 'p3_demo_search' / 'reports'; out.mkdir(parents=True, exist_ok=True)
     path = out / time.strftime(f'smooth_{a.to}_%Y%m%dT%H%M%S.json')   # fold_stop → smooth_fold_stop_*.json(펴기 기준 찾기에서 빠짐: to가 TARGETS 밖)
-    write_synced(path, json.dumps(dict(status=status, error=err, to=a.to, vel=a.vel, acc=a.acc, mode=a.mode, lead=a.lead, soft_ma=a.soft_ma, min_start_v=a.min_start_v,
+    write_synced(path, json.dumps(dict(status=status, error=err, to=a.to, vel=a.vel, acc=a.acc, mode=a.mode, lead=a.lead, soft_ma=a.soft_ma, min_start_v=a.min_start_v, battery_check=not a.no_battery_check,
                                        battery_v_opencr=[e for e in events if e['kind'] == 'battery'][:1],
                                        free_mb_at_start=round(free_mb), drive_mode=why, fold_ref=fold_ref, fold_evidence=fold_evidence,
                                        events=events), indent=1, ensure_ascii=False))

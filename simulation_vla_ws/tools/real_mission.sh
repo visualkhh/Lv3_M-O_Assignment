@@ -28,6 +28,9 @@
 #      tools/real_mission.sh patrol               찾을 때마다 Enter를 기다림 (s=건너뛰기, q=끝)
 #      tools/real_mission.sh patrol --auto        멈추지 않고 끝까지 (--rounds 2 = 정지점을 두 바퀴까지)
 #    결과: learning_runs/patrol-<시각>/ (mission.jsonl, patrol-map.png, r<바퀴>-stop<번호>/view*.jpg, summary.json)
+#      tools/real_mission.sh patrol --detector    탐지 모드: 둘러보기 화면을 물품 탐지기(YOLO)로도 판정하고, 정지점 사이를
+#                                                  달리는 동안 Pi 카메라로 계속 탐지해서 물품을 보면 멈춰 손목 카메라로 확인
+#                                                  (Pi에서 tools/pi_camera_node.py 실행 필요)
 # 5) 탐지만 (주행은 Nav2 목표나 teleop로 따로): Pi 카메라 영상에 탐지기를 계속 돌려 지도 위에 물품을 표시
 #      tools/real_mission.sh detect [--log DIR]   RViz: MarkerArray /item_detector/markers, Image /item_detector/image
 #                                                  창도 같이 뜸: 탐지 영상 + 위에서 본 트랙과 목록(NOVIEW=1이면 안 띄움)
@@ -77,5 +80,5 @@ case "${1:-}" in
     shift
     exec python3 "$ASSETS/tools/capture_detect.py" "$@" ;;
   *)
-    sed -n '2,35p' "$0"; exit 1 ;;
+    sed -n '2,38p' "$0"; exit 1 ;;
 esac

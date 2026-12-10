@@ -25,14 +25,17 @@ from scipy import ndimage
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent/'sim'), str(HERE.parent/'tools')]
+import item_detector as DT       # noqa: E402
 import item_identity as I        # noqa: E402
 import item_locator as L         # noqa: E402
 import mission_geometry as G     # noqa: E402
 
 SCAN_ARM = (0., -0.256, 0.088, 0.265)  # = mission.SURVEY: best floor cover of all arm poses (0.4-1.3 m ring, 2026-12-07)
 SCAN_HEADINGS = 9            # 40 deg turns; the colour image spans 55.5 deg (fx 608 px of 640), 15 deg overlap
-VIEW_NEAR, VIEW_FAR = .45, 1.10   # m from base_footprint: floor ring the scan counts as seen. Real sizes were
-                                  # checked up to 0.82 m (104 frames); depth noise grows with distance squared
+VIEW_NEAR, VIEW_FAR = .45, .85    # m from base_footprint: floor ring the scan counts as seen. Real sizes were
+                                  # checked up to 0.82 m (104 frames); depth noise grows with distance squared.
+                                  # 1.10 until 2026-12-10: 3 stops 0.64-0.70 m apart, items driven over between them
+                                  # and met too close at a stop (user); 0.85: 5 stops 0.41-0.50 m apart, 96 % cover
 STOP_CLEARANCE = .33         # m stop centre -> nearest occupied cell (footprint circumscribed 0.26 m + arm overhang)
 STOP_STEP = .10              # m lattice of candidate stops
 STOP_TOL = .30               # m: a Nav2 success this close to a stop counts as there (the scan starts where it stands)
@@ -77,6 +80,28 @@ OBST_MIN_BLOB = (3, 40)      # cells, points of a connected blob (15 stray point
 OBST_NEAR_CAM = .24          # m: closer depth is the gripper itself
 RELOOK_MAX = 4               # partly seen candidates per stop looked at again
 RELOOK_PX = 470              # image column to put such a candidate at (right of the fingers, clear of the edge)
+# Detector (learning/item_detector.py, mission.py patrol --detector): a mask covering a depth cluster names it. A sure
+# detection also takes clusters the size / colour rules leave out (crushed items are not the intact sizes; a
+# clipped or two-tone label puzzles the colour), but never the ones that are too big, cut, hidden or too far.
+DET_TRUST = .55              # lowest detector score that decides the item on its own
+DET_RESCUE = ('물건 크기·모양 아님 (일부만 보임)',)   # + size / colour unsure, below
+# A sure detection whose depth cluster is refused (merged with a wall post: patrol 2026-12-10 17:35, crushed can 0.94
+# at 0.87 m in one 23-34 cm cluster) is measured again from the depth points inside its mask alone.
+MASK_ERODE = 3               # px the mask is shrunk by first (its edge picks up the background behind the item)
+DET_MIN_POINTS = 30          # mask depth points (2 px grid) for a size
+# A sure detection farther than VIEW_FAR (same patrol: PET lying 0.88 at 1.25 m) is a place to go and look again.
+DET_FAR_MAX = 2.5            # m: farther detections are not followed up
+FAR_LOOK = .70               # m base_footprint -> item for the second look (middle of the VIEW_NEAR..VIEW_FAR ring)
+FAR_MAX = 3                  # far detections followed up per stop
+# Scan turn blocked both ways (same patrol: start corner, 7 of 9 views): drive straight this much (m, negative =
+# back) to free the turn to the headings left.
+UNBLOCK_SHIFTS = (-.08, .08, -.15, .15)
+UNBLOCK_WALL = .03           # m footprint -> map walls / bins after that move
+# Floor items are below the lidar: a wheel ran onto a crushed can (2026-12-10 17:36) and odometry jumped 20 cm.
+# Every item seen and not yet in a bin goes into the Nav2 keepout mask (Nav2 launched with zones:=true).
+KEEPOUT_RADIUS = .12         # m disc round each item (a lying can / PET reaches 7-9 cm from its centre)
+KEEPOUT_STATES = ('pending', 'failed', 'seen', 'skipped', 'unreachable')
+TRACK_KEEP_GAP = .20         # m: a Pi track this close to a known item (or one collected) is that item
 
 
 # ---------------------------------------------------------------- stops
@@ -216,11 +241,12 @@ def behind_gripper(uv, shape):
     return bool(mask[np.clip(uv[:, 1], 0, shape[0] - 1), np.clip(uv[:, 0], 0, shape[1] - 1)].any())
 
 
-def scan_view(depth, rgb, K, T_cam, base_pose, far=VIEW_FAR):
+def scan_view(depth, rgb, K, T_cam, base_pose, far=VIEW_FAR, detections=None):
     """Item candidates in one wrist frame.
 
     depth: H x W metres (0 / nan = no depth), rgb: H x W x 3 on the same grid (or None), K: (fx, fy, cx, cy),
     T_cam: 4 x 4 frame <- camera_color_optical_frame, base_pose: (x, y, heading) of base_footprint in that frame.
+    detections: item_detector output for the colour frame (None: no detector, the size / colour rules decide).
     Returns dict(items=[...], ignored=[dict(centre, reason, est)], level=floor fit info)."""
     d = np.nan_to_num(np.asarray(depth, np.float32), nan=0.)
     d[d < FINGER_DEPTH] = 0.
@@ -233,14 +259,43 @@ def scan_view(depth, rgb, K, T_cam, base_pose, far=VIEW_FAR):
     pixels = np.stack([u[ok], v[ok]], 1)
     pts, level = L.level_floor(pts, np.asarray(T_cam)[:3, 3])
     base = np.asarray(base_pose, float)
-    near = np.linalg.norm(pts[:, :2] - base[:2], axis=1) < far + .25
-    pts, pixels = pts[near], pixels[near]
+    reach = np.linalg.norm(pts[:, :2] - base[:2], axis=1)
+    det_pts, det_pixels = pts[reach < DET_FAR_MAX + .25], pixels[reach < DET_FAR_MAX + .25]   # far detections
+    pts, pixels = pts[reach < far + .25], pixels[reach < far + .25]
     body = base[:2] + BASE_CENTER*G.unit(base[2])
     keep_out = lambda xy: np.linalg.norm(xy - body, axis=1) < BASE_RADIUS + .02   # noqa: E731
     if rgb is not None and np.asarray(rgb).shape[:2] != (h, w):
         rgb = None
-    items, ignored = [], []
+    items, ignored, far_dets, used = [], [], [], []
     cam_xy = np.asarray(T_cam)[:2, 3]
+
+    def accept(cloud, uv, est, start, end, centre, dist, det, sure_det):
+        """Identity of a whole item (size / colour, the detector's name when sure); appended to items, or to ignored
+        when size and colour disagree and no sure detection names it."""
+        sample = cloud[:, 2] > .010
+        if rgb is not None and sample.any():
+            uu, vv = uv[sample].T
+            identity = I.decide(est, np.asarray(rgb)[vv, uu], sample_z=cloud[sample, 2], image_rows=vv)
+        else:
+            identity = I.decide(est)
+        if sure_det:
+            identity = dict(identity, item=det['item'], sure=True, source='detector',
+                            rules=identity['item'] if identity['sure'] else None)
+        if not identity['sure']:
+            # Size and colour disagree: on the real floor that was a tape measure (size: can / carton, colour: PET)
+            # in all 7 such far sightings of 104 frames (2026-12-04); real items were sure in 84 of 88 near views.
+            best = lambda d: max(d, key=d.get) if d else '-'   # noqa: E731
+            ignored.append(dict(centre=centre, est=est, dist=dist, identity=identity,
+                                reason=f"쓰레기인지 불확실 (크기 {I.KOREAN[best(identity['size'])]}, "
+                                       f"색 {I.KOREAN.get(best(identity['colour']), '-')})"))
+            return
+        if det is not None:
+            used.append(det)
+        items.append(dict(centre=centre, start=start, end=end, est=est, identity=identity, item=identity['item'],
+                          pose=est['pose'], dist=dist, points=int(len(cloud)),
+                          detector=None if det is None else dict(name=det['name'], conf=round(det['conf'], 3),
+                                                                 crushed=det['crushed'], pose=det['pose'])))
+
     for idx in L.floor_clusters(pts, base[:2], np.inf, keep_out, max_span=None, bridge_gaps=False):
         if len(idx) < MIN_POINTS:
             continue
@@ -270,29 +325,98 @@ def scan_view(depth, rgb, K, T_cam, base_pose, far=VIEW_FAR):
             reason = '물건 크기·모양 아님 (일부만 보임)'
         elif est['pose'] == 'lying' and lying_fill(cloud, est, cam_xy=cam_xy) < LYING_FILL:
             reason = f"높이가 고르지 않음 (채움 {lying_fill(cloud, est, cam_xy=cam_xy):.2f}; 줄자 같은 물건)"
+        det = DT.match(detections, uv, (h, w)) if detections is not None else None
+        sure_det = det is not None and det['conf'] >= DET_TRUST
+        if reason in DET_RESCUE and sure_det:
+            reason = None                  # the detector knows it (e.g. a crushed can is no intact size)
         if reason:
             ignored.append(dict(centre=centre, reason=reason, est=est, dist=dist,
                                 partial=reason in ('화면 가장자리에 잘림', '그리퍼에 가려짐')))
             continue
-        identity = None
-        sample = cloud[:, 2] > .010
-        if rgb is not None and sample.any():
-            uu, vv = uv[sample].T
-            identity = I.decide(est, np.asarray(rgb)[vv, uu], sample_z=cloud[sample, 2], image_rows=vv)
-        else:
-            identity = I.decide(est)
-        if not identity['sure']:
-            # Size and colour disagree: on the real floor that was a tape measure (size: can / carton, colour: PET)
-            # in all 7 such far sightings of 104 frames (2026-12-04); real items were sure in 84 of 88 near views.
-            best = lambda d: max(d, key=d.get) if d else '-'   # noqa: E731
-            ignored.append(dict(centre=centre, est=est, dist=dist, identity=identity,
-                                reason=f"쓰레기인지 불확실 (크기 {I.KOREAN[best(identity['size'])]}, "
-                                       f"색 {I.KOREAN.get(best(identity['colour']), '-')})"))
+        accept(cloud, uv, est, start, end, centre, dist, det, sure_det)
+
+    # Sure detections no accepted cluster took: their own mask points decide (or the floor under the mask, far away).
+    for det in detections or ():
+        if det['conf'] < DET_TRUST or any(det is u for u in used):
             continue
-        items.append(dict(centre=centre, start=start, end=end, est=est, identity=identity, item=identity['item'],
-                          pose=est['pose'], dist=dist, points=int(len(idx))))
-    return dict(items=items, ignored=ignored, level=level,
+        name = f"탐지 {det['name']} {det['conf']:.2f}"
+        sel = mask_cloud(det, det_pts, det_pixels, (h, w), keep_out)
+        if len(sel) < DET_MIN_POINTS:
+            fp = DT.floor_position(det, K, T_cam)       # too far / dark for depth: where the mask meets the floor
+            if fp is None:
+                continue
+            centre = np.asarray(fp['xy'], float)
+            dist = float(np.linalg.norm(centre - base[:2]))
+            if far < dist <= DET_FAR_MAX:
+                far_dets.append(dict(centre=centre, dist=dist, item=det['item'], name=det['name'],
+                                     conf=round(det['conf'], 3), source='floor'))
+            else:
+                ignored.append(dict(centre=centre, dist=dist, reason=f'{name}: 깊이 점 부족'))
+            continue
+        cloud = det_pts[sel]
+        est = L.estimate_item(cloud)
+        start = np.asarray(est['origin'], float)
+        end = start + est['length']*np.asarray(est['axis']) if est['pose'] == 'lying' else start
+        centre = (start + end)/2
+        dist = float(np.linalg.norm(centre - base[:2]))
+        if any(np.linalg.norm(centre - it['centre']) < MERGE_RADIUS for it in items):
+            continue                       # the cluster of the same item was taken (mask cover under half)
+        span = float(max(np.ptp(cloud[:, :2], axis=0)))
+        uv = det_pixels[sel]
+        reason = None
+        if span > MAX_SPAN or est['width'] > JAW_OPEN:
+            # the wall behind came in through the mask: a closer look decides (where the mask meets the floor)
+            fp = DT.floor_position(det, K, T_cam)
+            fd = None if fp is None else float(np.linalg.norm(np.asarray(fp['xy']) - base[:2]))
+            if fd is not None and fd <= DET_FAR_MAX:
+                far_dets.append(dict(centre=np.asarray(fp['xy'], float), dist=fd, item=det['item'], name=det['name'],
+                                     conf=round(det['conf'], 3), source='floor'))
+                continue
+            reason = f'{name}: 마스크 안도 너무 큼 {span*100:.0f} cm'
+        elif est['height'] < MIN_HEIGHT:
+            reason = f"{name}: 마스크 안이 낮음 {est['height']*1000:.0f} mm"
+        elif dist > far:
+            if dist <= DET_FAR_MAX:
+                # Far away the mask also takes in the wall behind (carton 1.4 m: depth 13-20 cm long, the floor
+                # contact 8 cm): background only adds distance, so the nearer of the two estimates.
+                fp = DT.floor_position(det, K, T_cam)
+                source = 'depth'
+                if fp is not None and np.linalg.norm(np.asarray(fp['xy']) - base[:2]) < dist:
+                    centre, source = np.asarray(fp['xy'], float), 'floor'
+                    dist = float(np.linalg.norm(centre - base[:2]))
+                far_dets.append(dict(centre=centre, dist=dist, item=det['item'], name=det['name'],
+                                     conf=round(det['conf'], 3), source=source))
+                continue
+            reason = f'{name}: 너무 멂 ({dist:.2f} m)'
+        elif (uv[:, 0].min() < BORDER_PX or uv[:, 0].max() >= w - BORDER_PX or uv[:, 1].min() < BORDER_PX
+              or uv[:, 1].max() >= h - BORDER_PX):
+            reason = '화면 가장자리에 잘림'
+        elif behind_gripper(uv, (h, w)) and I.size_fit(est) < GRIPPER_FIT:
+            reason = '그리퍼에 가려짐'
+        if reason:
+            ignored.append(dict(centre=centre, reason=reason, est=est, dist=dist,
+                                partial=reason in ('화면 가장자리에 잘림', '그리퍼에 가려짐')))
+            continue
+        accept(cloud, uv, est, start, end, centre, dist, det, True)
+    return dict(items=items, ignored=ignored, far=far_dets, level=level,
                 obstacles=obstacle_points(depth, K, T_cam, base_pose, level))
+
+
+def mask_cloud(det, pts, pixels, shape, keep_out=None):
+    """Indices of the item points (above the floor) inside the detection's mask, shrunk by MASK_ERODE px; of those,
+    the biggest 1 cm floor cluster (the item is one piece; background seen through the mask edge lies apart)."""
+    m = ndimage.binary_erosion(np.asarray(det['mask'], bool), iterations=MASK_ERODE)
+    sy, sx = m.shape[0]/shape[0], m.shape[1]/shape[1]
+    cols = np.clip((pixels[:, 0]*sx).astype(int), 0, m.shape[1] - 1)
+    rows = np.clip((pixels[:, 1]*sy).astype(int), 0, m.shape[0] - 1)
+    inside = m[rows, cols] & (pts[:, 2] > L.MIN_Z) & (pts[:, 2] < L.MAX_Z)
+    if keep_out is not None and inside.any():
+        inside[inside] = ~keep_out(pts[inside, :2])
+    idx = np.flatnonzero(inside)
+    if len(idx) < DET_MIN_POINTS:
+        return idx
+    groups = L.floor_clusters(pts[idx], pts[idx, :2].mean(0), np.inf, max_span=None, bridge_gaps=False)
+    return idx[max(groups, key=len)] if groups else idx[:0]
 
 
 def lying_fill(cloud, est, step=.01, cam_xy=None, tail=FAR_TAIL):
@@ -386,6 +510,42 @@ def turn_clear(pose, angle, obstacles, margin=SWEEP_MARGIN, step=math.radians(5.
     return (not hit.any()), float(worst[hit].min() if hit.any() else worst.min())
 
 
+def unblock_shift(pose, angle, obstacles, map_ok=None, shifts=UNBLOCK_SHIFTS, margin=SWEEP_MARGIN):
+    """Straight move (m along the heading, negative = back) after which the robot at pose can turn by angle without
+    sweeping into the obstacle points, the move itself bringing nothing within margin; map_ok(shift) -> False refuses
+    a move against the map (walls, bins: the depth views may not have seen what is behind). None if no shift works."""
+    pts = np.asarray(obstacles, float).reshape(-1, 2)
+    c, s = math.cos(pose[2]), math.sin(pose[2])
+    at = lambda d: (pose[0] + d*c, pose[1] + d*s, pose[2])   # noqa: E731
+    before = robot_gap(pose, pts) if len(pts) else None
+    for d in shifts:
+        if map_ok is not None and not map_ok(d):
+            continue
+        if before is not None:
+            path = np.min([robot_gap(at(t), pts) for t in np.linspace(0., d, 6)[1:]], axis=0)
+            if ((path < margin) & (path < before - .005)).any():
+                continue
+        if turn_clear(at(d), angle, pts, margin)[0]:
+            return d
+    return None
+
+
+def far_targets(far, known, looked, radius=MERGE_RADIUS, limit=FAR_MAX):
+    """Far detections worth a second look: one per place (the surest), none near a known item or a place already
+    looked at again, nearest first."""
+    out = []
+    for f in sorted(far, key=lambda e: -e['conf']):
+        c = np.asarray(f['centre'], float)
+        if any(np.linalg.norm(c - np.asarray(k['centre'])) < radius for k in known):
+            continue
+        if any(np.linalg.norm(c - np.asarray(x)) < radius for x in looked):
+            continue
+        if any(np.linalg.norm(c - o['centre']) < radius for o in out):
+            continue
+        out.append(dict(f, centre=c))
+    return sorted(out, key=lambda e: e['dist'])[:limit]
+
+
 def relook_targets(partial, known, limit=RELOOK_MAX, radius=MERGE_RADIUS):
     """Partly seen candidates (cut by the image edge / behind the fingers) worth turning to: one per place, none
     where a whole item is already known, nearest first."""
@@ -447,8 +607,8 @@ def merge(known, found, radius=MERGE_RADIUS):
             k = near[0]
             k['seen'] += 1
             if f['dist'] < k['dist']:
-                k.update({key: f[key] for key in ('centre', 'start', 'end', 'est', 'identity', 'item', 'pose', 'dist',
-                                                  'points')})
+                k.update({key: f.get(key) for key in ('centre', 'start', 'end', 'est', 'identity', 'item', 'pose',
+                                                      'dist', 'points', 'detector')})
             continue
         entry = dict(f, id=len(known) + 1, seen=1, attempts=0, state='pending')
         known.append(entry)
@@ -458,9 +618,16 @@ def merge(known, found, radius=MERGE_RADIUS):
 
 def label(entry):
     ident = entry.get('identity') or {}
+    det = entry.get('detector')
     item = I.KOREAN.get(entry['item'], entry['item'])
     pose = '누움' if entry['pose'] == 'lying' else '세움'
-    return f"{item} {pose}" + ('' if ident.get('sure', True) else ' (불확실)')
+    text = ('찌그러진 ' if det and det['crushed'] else '') + f"{item} {pose}"
+    if det:
+        rules = ident.get('rules') if ident.get('source') == 'detector' else entry['item']
+        text += f" (탐지 {det['name']} {det['conf']:.2f}" + (
+            ', 크기·색으론 불확실' if rules is None else '' if rules == entry['item']
+            else f", 크기·색으론 {I.KOREAN.get(rules, rules)}") + ')'
+    return text + ('' if ident.get('sure', True) else ' (불확실)')
 
 
 # ---------------------------------------------------------------- approach
@@ -508,9 +675,23 @@ def approach_poses(target, robot_xy, m, field, floor, others=(), distance=APPROA
     return out
 
 
-def write_item_keepout(m, items_xy, yaml_out, radius=.06):
+def keepout_points(known, tracks=()):
+    """Floor items Nav2 must not drive over (map frame): every known item not in a bin, and every confirmed Pi track
+    (detect_node, map frame) that is not a known item."""
+    pts = [np.asarray(k['centre'], float) for k in known if k['state'] in KEEPOUT_STATES]
+    for t in tracks:
+        if not t.get('confirmed'):
+            continue
+        xy = np.asarray(t['xy'], float)
+        if not any(np.linalg.norm(xy - np.asarray(k['centre'])) < TRACK_KEEP_GAP for k in known):
+            pts.append(xy)
+    return pts
+
+
+def write_item_keepout(m, items_xy, yaml_out, radius=KEEPOUT_RADIUS, extra=None):
     """Nav2 keepout mask (map grid) with a disc at each item still on the floor: the lidar cannot see them, and Nav2
-    (zones:=true) inflates the discs like walls. Returns the YAML path."""
+    (zones:=true) inflates the discs like walls. extra: more keep-out cells (bool, map shape: the taped zones).
+    Returns the YAML path."""
     from PIL import Image
     yaml_out = Path(yaml_out)
     yaml_out.parent.mkdir(parents=True, exist_ok=True)
@@ -521,6 +702,8 @@ def write_item_keepout(m, items_xy, yaml_out, radius=.06):
         keep |= np.linalg.norm(xy - np.asarray(c, float), axis=1) <= radius
     img = np.full(m['shape'], 254, np.uint8)
     img[keep.reshape(m['shape'])] = 0
+    if extra is not None:
+        img[np.asarray(extra, bool).reshape(m['shape'])] = 0
     pgm = yaml_out.with_suffix('.pgm')
     Image.fromarray(img).save(pgm)
     yaml_out.write_text(f"image: {pgm.name}\nmode: trinary\nresolution: {m['res']:.3f}\n"
@@ -533,7 +716,8 @@ def summary(entry):
     """JSON-friendly view of a known item."""
     return dict(id=entry['id'], item=entry['item'], pose=entry['pose'], state=entry['state'], seen=entry['seen'],
                 attempts=entry['attempts'], centre=[round(float(v), 3) for v in entry['centre']],
-                sure=bool((entry.get('identity') or {}).get('sure', False)), result=entry.get('result'))
+                sure=bool((entry.get('identity') or {}).get('sure', False)), result=entry.get('result'),
+                detector=entry.get('detector'))
 
 
 # ---------------------------------------------------------------- picture

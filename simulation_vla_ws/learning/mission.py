@@ -270,7 +270,7 @@ class Robot:
         from std_msgs.msg import String
         self.s['tracks'] = None
         self.node.create_subscription(String, topic, lambda m: self.s.update(
-            tracks=(time.monotonic(), json.loads(m.data)['tracks'])), 10)
+            tracks=(time.monotonic(), json.loads(m.data)['tracks'], json.loads(m.data)['frame'])), 10)
 
     def map_pose(self, frame='base_footprint'):
         from rclpy.time import Time
@@ -515,13 +515,22 @@ class Robot:
                 med[moving] = 0.
         return med
 
-    def set_keepout(self, m, arena, T, zones, label):
-        """Nav2 keeps out of these zones (items the lidar cannot see): write the mask, have the mask server load it."""
+    def set_keepout(self, m, arena, T, zones, label, items=()):
+        """Nav2 keeps out of these zones and a disc round each item (map frame) the lidar cannot see: write the mask,
+        have the mask server load it."""
+        import patrol as P
         if getattr(self, 'no_zones', False):
             return False
-        path = G.write_keepout(m, arena, T, zones, KEEPOUT)
+        path = P.write_item_keepout(m, items, KEEPOUT, extra=G.keepout_cells(m, arena, T, zones))
         names = ', '.join(z['name'] for z in zones) or '없음'
-        return self.load_mask(path, f'진입 금지 구역 ({label}): {names}')
+        return self.load_mask(path, f'진입 금지 구역 ({label}): {names}' + (f', 물품 {len(items)}개' if len(items) else ''))
+
+    def keep_items(self, m, items, label):
+        """Nav2 keepout mask with only the item discs (patrol)."""
+        import patrol as P
+        if getattr(self, 'no_zones', False):
+            return False
+        return self.load_mask(P.write_item_keepout(m, items, KEEPOUT), f'Nav2 가상 장애물 ({label}): 물품 {len(items)}개')
 
     def load_mask(self, path, text):
         """Have Nav2's zone mask server load a keepout mask (only when Nav2 runs with zones:=true)."""
@@ -738,9 +747,39 @@ def grasp_zone(args, robot, arena, zone, zone_dir, events):
                     refuse=lambda seen: G.pick_refusal(arena, zone, seen, bins=args.bins_drawing))
 
 
+RELOOK_BACKS = (.20, .15, .10)   # m: straight back after a failed dock (the first that fits), then precise_dock again
+
+
+def room(m):
+    """Map m with its distance field and free cells, for patrol.footprint_gap checks."""
+    return dict(m=m, field=G.distance_field(m), floor=m['free'] if 'free' in m else ~m['occ'])
+
+
+def back_off(robot, room_, distances, label):
+    """Straight reverse by the first of distances whose end pose keeps the footprint UNBLOCK_WALL from the map's
+    walls and bins (room_ from room(); None: no map check). The lidar guard still watches the drive.
+    Returns the distance driven (0. when none fits or the drive was stopped)."""
+    import patrol as P
+    pose = robot.map_pose()
+    for d in distances:
+        if room_ is not None:
+            moved = (pose[0] - d*math.cos(pose[2]), pose[1] - d*math.sin(pose[2]), pose[2])
+            if P.footprint_gap(moved, room_['m'], room_['field'], room_['floor']) < P.UNBLOCK_WALL:
+                continue
+        try:
+            robot.straight(-d, f'{label} {d*100:.0f} cm 뒤로')
+        except Exception as exc:     # noqa: BLE001 -- lidar guard (Blocked) or a drive timeout: look from here
+            print(f'  뒤로 못 감 ({exc})', flush=True)
+            return 0.
+        return d
+    print(f"  뒤에 {min(distances)*100:.0f} cm 자리도 없어 그 자리에서 다시 봅니다", flush=True)
+    return 0.
+
+
 def grasp_at(args, robot, arena, centre_map, relook_map, name, item_dir, events, refuse, item=None):
     """Dock on the item expected at centre_map (map frame), grasp with the VLA, check the grip; after a failed dock
-    Nav2 goes back to relook_map once. refuse(xy drawing) -> reason not to grasp, or None.
+    the robot backs off RELOOK_BACKS (args.room: the map check) and precise_dock looks again (Nav2 to relook_map only
+    when it cannot back off and is not there). refuse(xy drawing) -> reason not to grasp, or None.
     Returns the dock record of a held item, or None."""
     for attempt in (1, 2):
         pose = robot.map_pose()
@@ -756,9 +795,14 @@ def grasp_at(args, robot, arena, centre_map, relook_map, name, item_dir, events,
             print(f'  정밀 접근 실패 (종료 코드 {code}).', flush=True)
             if attempt == 1:
                 robot.wait_data()
-                robot.move_arm(F.STOW, 3., '접힌 자세 (다시 주행)')
-                ok, text = robot.navigate(relook_map, f'{name} 관찰 위치 (다시)')
-                print(f'  {text}', flush=True)
+                robot.move_arm(F.STOW, 3., '접힌 자세 (다시 보기)')
+                # Nav2 back to relook_map turned on the spot only: the robot was already there (2026-12-10 17:46,
+                # the PET lay beside the fingers, closer than the D435's 28 cm minimum depth). Back off and look again.
+                back = back_off(robot, getattr(args, 'room', None), RELOOK_BACKS, '물품을 다시 찾으려고')
+                mission_log(events, step='dock-back', zone=name, back=round(back, 3))
+                if not back and np.linalg.norm(robot.map_pose()[:2] - np.asarray(relook_map[:2])) > .10:
+                    ok, text = robot.navigate(relook_map, f'{name} 관찰 위치 (다시)')
+                    print(f'  {text}', flush=True)
                 continue
             return None
         if record.get('grip_xy') is not None:
@@ -1004,6 +1048,7 @@ def cmd_run(args):
     robot = Robot(args)
     results = {}
     t0 = time.monotonic()
+    searcher = None
     try:
         robot.wait_data()
         if args.initial_pose:
@@ -1029,6 +1074,22 @@ def cmd_run(args):
         Ti = args.T.inverse()      # bins where they really are (drawing frame), for the "never pick from a bin" check
         args.bins_drawing = [dict(b, centre=Ti.point(bins[b['item']]['pose'][:2]),
                                   opening=G.wrap(bins[b['item']]['pose'][2] - args.T.theta)) for b in arena['bins']]
+        # Search after a zone fails twice (zone_search): patrol stops, items found, Nav2 keepout discs on them.
+        import patrol as P
+        from types import SimpleNamespace
+        plan = P.plan_stops(nav_grid, start[:2], avoid=[args.T.point(z['centre']) for z in arena['zones']])
+        args.room = dict(m=nav_grid, field=plan['field'], floor=plan['floor'])     # back_off checks
+        known = []
+        current = dict(zone=None)
+
+        def keepout(label, extra=()):
+            robot.set_keepout(grid, arena, args.T, [z for z in remaining if z is not current['zone']], label,
+                              items=P.keepout_points(known) + [np.asarray(e, float) for e in extra])
+
+        searcher = SimpleNamespace(args=args, robot=robot, arena=arena, m=nav_grid, plan=plan, known=known, bins=bins,
+                                   refuse=lambda xy: P.bin_refusal(arena, args.bins_drawing, Ti.point(xy)), log=log,
+                                   detector=None, keepout=keepout, stops_used=set(),
+                                   zone_centre=lambda n: args.T.point(zones[n]['centre']))
         for name in order:
             zone = zones[name]
             others = [z for z in remaining if z is not zone]
@@ -1042,7 +1103,8 @@ def cmd_run(args):
                 if input('Enter=진행, s=이 구역 건너뛰기, q=끝내기 > ').strip().lower() in ('s', 'q'):
                     results[name] = dict(skipped=True)
                     continue
-            robot.set_keepout(grid, arena, args.T, others, f'{name} 가는 중')
+            current['zone'] = zones[name]
+            keepout(f'{name} 가는 중')
             ok, text = robot.navigate(zone['look_map'], f'{name} 관찰 위치')
             print(f'  {text}', flush=True)
             if not ok:
@@ -1054,8 +1116,17 @@ def cmd_run(args):
                 continue
             record = grasp_zone(args, robot, arena, zone, zone_dir, log)
             if record is None:
-                results[name] = dict(reason='grasp')
                 robot.move_arm(F.STOW, 3., '접힌 자세')
+                # Do not give up the zone (user, 2026-12-10): look round here, then from a new patrol stop.
+                print(f'\n== {name}: 두 번 다 못 집었습니다. 둘러보고 다시 찾습니다', flush=True)
+                if args.detector and searcher.detector is None:
+                    import item_detector as DT
+                    searcher.detector = DT.Client(args.detector_weights)
+                    print(f'탐지기: {args.detector_weights} ({searcher.detector.device})', flush=True)
+                got = zone_search(searcher, name, zone_dir)
+                results[name] = dict(reason='grasp', search=got, complete=got['complete'])
+                if got['collected'] and zones[name] in remaining:
+                    remaining.remove(zones[name])
                 continue
             remaining.remove(zones[name])
             results[name] = dict(item=record['item'], **place_in_bin(args, robot, arena, record['item'], bins[record['item']],
@@ -1072,6 +1143,8 @@ def cmd_run(args):
         traceback.print_exc()
         mission_log(log, step='error', error=f'{type(exc).__name__}: {exc}', trace=traceback.format_exc()[-2000:])
     finally:
+        if searcher is not None and searcher.detector is not None:
+            searcher.detector.close()
         robot.close()
     done = sum(1 for r in results.values() if r.get('complete'))
     print(f'\n== 결과 ({(time.monotonic() - t0)/60:.1f}분): 완료 {done}/{len(order)}')
@@ -1086,11 +1159,14 @@ JPEG_PARAM = 'camera.color.image_raw.compressed.jpeg_quality'
 PATROL_JPEG = 60     # 95 after a bringup restart: ~140 KB colour frames that crowd odometry off the Wi-Fi
 
 
-def scan_stop(robot, m, plan, known, refuse, out_dir, events, where):
+def scan_stop(robot, m, plan, known, refuse, out_dir, events, where, detector=None, focus=None, far_out=None):
     """Scan pose, turn on the spot in SCAN_HEADINGS steps, one colour + depth frame each; fold what is seen into
     `known`. Every turn is checked first against what the camera saw standing next to the robot (boxes, walls): a
     blocked turn to the left sends the scan back round to the right. Candidates seen only in part (image edge,
-    behind the fingers) get a second look with the robot turned to them. Returns the new entries."""
+    behind the fingers) get a second look with the robot turned to them. Returns the new entries.
+    detector: item_detector.Client; its masks name the depth clusters (patrol.scan_view). focus: map point (an
+    item the Pi camera spotted while driving): one look turned to it instead of the full round. far_out: list that
+    gets the sure detections beyond the size range (patrol.scan_view 'far', on the floor and off the walls / bins)."""
     import patrol as P
     import precise_dock as PD
     from PIL import Image
@@ -1120,12 +1196,18 @@ def scan_stop(robot, m, plan, known, refuse, out_dir, events, where):
         pose = robot.wait_map_pose(5.)
         K = robot.s['depth_info'] or robot.s['color_info'] or REAL_K
         T_cam = real_arm.planar(*pose) @ robot.camera_T()
-        view = P.scan_view(depth, rgb, K, T_cam, pose)
+        tag = f'view{shots[0]}'
+        Image.fromarray(rgb).save(out_dir/f'{tag}.jpg', quality=90)
+        found = None
+        if detector is not None:
+            try:
+                found = detector.detect(out_dir/f'{tag}.jpg', draw=out_dir/f'{tag}_det.jpg')
+            except Exception as exc:     # noqa: BLE001 -- the size / colour rules still work without it
+                print(f'  탐지기 오류 (크기·색 규칙으로 계속): {exc}', flush=True)
+        view = P.scan_view(depth, rgb, K, T_cam, pose, detections=found)
         if len(view['obstacles']):
             obstacles = np.concatenate([obstacles, to_odom(pose, view['obstacles'])])
         kept, off = P.screen(view['items'], m, plan['field'], plan['floor'], refuse)
-        tag = f'view{shots[0]}'
-        Image.fromarray(rgb).save(out_dir/f'{tag}.jpg', quality=85)
         np.savez_compressed(out_dir/f'{tag}.npz', depth=np.round(depth*1000).astype(np.uint16), rgb=rgb,
                             K=np.array(K), T_cam=T_cam, pose=pose, q=robot.s['joints'][1],
                             obstacles=view['obstacles'])
@@ -1134,7 +1216,12 @@ def scan_stop(robot, m, plan, known, refuse, out_dir, events, where):
             fresh = P.merge(known, [it])
             new.extend(fresh)
             lines.append(f"찾음 {P.label(it)} {it['dist']:.2f} m" + (f" (새 물품 #{fresh[0]['id']})" if fresh else ' (이미 본 것)'))
-        ignored = view['ignored'] + off
+        far_kept, far_off = P.screen(view['far'], m, plan['field'], plan['floor'], refuse)
+        if far_out is not None:
+            far_out.extend(far_kept)
+        lines += [f"멀리 탐지 {f['name']} {f['conf']:.2f} {f['dist']:.2f} m" + (' (나중에 가까이 가서 봄)' if far_out is not None else '')
+                  for f in far_kept]
+        ignored = view['ignored'] + off + [dict(f, reason=f"멀리 탐지 {f['name']}: {f['reason']}") for f in far_off]
         partial.extend(ig for ig in view['ignored'] if ig.get('partial'))
         lines += [f"무시 {ig['reason']} {ig['dist']:.2f} m" for ig in ignored]
         near = np.hypot(*(view['obstacles'] - pose[:2]).T).min() if len(view['obstacles']) else None
@@ -1144,8 +1231,11 @@ def scan_stop(robot, m, plan, known, refuse, out_dir, events, where):
             print(f'    (카메라가 덜 멈춤: 깊이 {robot.depth_moving*100:.0f} % 흔들림)', flush=True)
         mission_log(events, step='scan', where=where, view=shots[0], note=note, pose=[round(float(v), 3) for v in pose],
                     floor=view['level'], moving=round(robot.depth_moving, 3),
+                    detector=None if found is None else [dict(name=d['name'], conf=round(d['conf'], 3)) for d in found],
                     items=[dict(item=it['item'], pose=it['pose'], dist=round(it['dist'], 2),
                                 xy=[round(float(v), 3) for v in it['centre']]) for it in kept],
+                    far=[dict(name=f['name'], conf=f['conf'], dist=round(f['dist'], 2), source=f['source'],
+                              xy=[round(float(v), 3) for v in f['centre']]) for f in far_kept],
                     ignored=[dict(reason=ig['reason'], dist=round(ig['dist'], 2),
                                   xy=[round(float(v), 3) for v in ig['centre']]) for ig in ignored])
 
@@ -1159,25 +1249,73 @@ def scan_stop(robot, m, plan, known, refuse, out_dir, events, where):
         robot.turn_by(angle, label)
         return True
 
+    def unblock(h0, seen, n, step):
+        """Both turn directions blocked: drive a few cm straight (patrol.unblock_shift) and look at the headings
+        left (h0 + i*step in the odom frame), nearest turn first. Adds to `seen`."""
+        missing = [i for i in range(n) if i not in seen]
+        odom = robot.s['odom'][1]
+        first = min(missing, key=lambda i: abs(G.wrap(h0 + i*step - odom[2])))
+        pose_map = robot.wait_map_pose(5.)
+
+        def map_ok(d):
+            moved = (pose_map[0] + d*math.cos(pose_map[2]), pose_map[1] + d*math.sin(pose_map[2]), pose_map[2])
+            return P.footprint_gap(moved, m, plan['field'], plan['floor']) >= P.UNBLOCK_WALL
+
+        d = P.unblock_shift(odom, G.wrap(h0 + first*step - odom[2]), obstacles, map_ok)
+        mission_log(events, step='scan-shift', where=where, missing=len(missing),
+                    shift=None if d is None else round(d, 3))
+        if d is None:
+            print(f'  앞뒤로 {max(abs(s) for s in P.UNBLOCK_SHIFTS)*100:.0f} cm 안에서는 남은 방향으로 돌 자리가 없음',
+                  flush=True)
+            return
+        try:
+            robot.straight(d, f"남은 {len(missing)}방향을 보려고 {'뒤로' if d < 0 else '앞으로'} {abs(d)*100:.0f} cm")
+        except Exception as exc:     # noqa: BLE001 -- lidar guard (Blocked) or a drive timeout: keep what was seen
+            print(f'  이동 못 함 ({exc}): 남은 방향은 건너뜁니다', flush=True)
+            return
+        while missing:
+            heading = robot.s['odom'][1][2]
+            i = min(missing, key=lambda j: abs(G.wrap(h0 + j*step - heading)))
+            missing.remove(i)
+            if not turn(G.wrap(h0 + i*step - heading), '남은 방향으로'):
+                break
+            seen.add(i)
+            look(f'보기 {len(seen)}/{n} (옮긴 뒤)')
+
     n = P.SCAN_HEADINGS
     step = math.tau/n
     try:
-        look(f'보기 1/{n}')
-        seen, k = {0}, 0
-        while k + 1 < n and turn(step, '둘러보기 회전'):
-            k += 1
-            seen.add(k)
-            look(f'보기 {k + 1}/{n}')
-        if len(seen) < n:
-            # left is blocked: back to the first heading (already swept) and go on round to the right
-            if k == 0 or turn(-k*step, '처음 방향으로'):
-                j = 0
-                while (j - 1) % n not in seen and turn(-step, '둘러보기 회전 (오른쪽)'):
-                    j -= 1
-                    seen.add(j % n)
-                    look(f'보기 {len(seen)}/{n} (오른쪽)')
+        if focus is not None:
+            pose = robot.wait_map_pose(5.)
+            K = robot.s['depth_info'] or robot.s['color_info'] or REAL_K
+            angle = G.wrap(P.relook_heading(pose, focus, K) - pose[2])
+            if abs(angle) > math.radians(8.):
+                look('탐지한 쪽 보기 전 (주변 장애물 확인)')
+                if not turn(angle, 'Pi 카메라가 찾은 물품 쪽으로'):
+                    print('  물품 쪽으로 돌 수 없어 지금 본 것만 씁니다', flush=True)
+                    angle = None
+            if angle is not None:
+                look('Pi 카메라가 찾은 물품 보기')
+        else:
+            h0 = robot.s['odom'][1][2]
+            look(f'보기 1/{n}')
+            seen, k = {0}, 0
+            while k + 1 < n and turn(step, '둘러보기 회전'):
+                k += 1
+                seen.add(k)
+                look(f'보기 {k + 1}/{n}')
             if len(seen) < n:
-                print(f'  장애물 때문에 {n - len(seen)}방향은 못 봤습니다', flush=True)
+                # left is blocked: back to the first heading (already swept) and go on round to the right
+                if k == 0 or turn(-k*step, '처음 방향으로'):
+                    j = 0
+                    while (j - 1) % n not in seen and turn(-step, '둘러보기 회전 (오른쪽)'):
+                        j -= 1
+                        seen.add(j % n)
+                        look(f'보기 {len(seen)}/{n} (오른쪽)')
+                if len(seen) < n:
+                    unblock(h0, seen, n, step)
+                if len(seen) < n:
+                    print(f'  장애물 때문에 {n - len(seen)}방향은 못 봤습니다', flush=True)
         for c in P.relook_targets(partial, known):
             pose = robot.wait_map_pose(5.)
             K = robot.s['depth_info'] or robot.s['color_info'] or REAL_K
@@ -1244,6 +1382,103 @@ def collect_item(args, robot, arena, m, plan, t, known, bins, log):
                                                             held=(record.get('est') or {}).get('pose')))
 
 
+def zone_search(s, name, zone_dir):
+    """After a zone's two failed docks (2026-12-10 17:46: one item was not in its zone, one lay too close to measure;
+    the mission then ended): a patrol look round where the robot stands, then, if that finds nothing new, one more from
+    the patrol stop nearest the zone not used yet. Every item found is collected into its bin; far detections are looked
+    at again from FAR_LOOK. s: SimpleNamespace(args, robot, arena, m, plan, known, bins, refuse, log, detector,
+    keepout(label, extra=()), stops_used: set). Returns dict(found, collected, complete, spots)."""
+    import patrol as P
+    args, robot, known = s.args, s.robot, s.known
+    binned_before = {id(k) for k in known if k['state'] == 'collected'}
+    looked_far = []
+
+    def collect():
+        while True:
+            s.keepout('물품 수거 전')
+            pending = [t for t in known if t['state'] == 'pending']
+            if not pending:
+                break
+            here = robot.map_pose()
+            t = min(pending, key=lambda e: np.linalg.norm(e['centre'] - here[:2]))
+            collect_item(args, robot, s.arena, s.m, s.plan, t, known, s.bins, s.log)
+        s.keepout('물품 수거 후')
+
+    def search(where, out_dir):
+        far = []
+        new = scan_stop(robot, s.m, s.plan, known, s.refuse, out_dir, s.log, where, detector=s.detector,
+                        far_out=far if s.detector is not None else None)
+        collect()
+        for c in P.far_targets(far, known, looked_far):
+            looked_far.append(c['centre'])
+            others = [k['centre'] for k in known if k['state'] != 'collected']
+            poses = P.approach_poses(dict(centre=c['centre'], pose='upright'), robot.map_pose()[:2], s.m,
+                                     s.plan['field'], s.plan['floor'], others=others, distance=P.FAR_LOOK)
+            label = f"멀리 탐지한 {c['name']} {c['conf']:.2f} ({c['dist']:.2f} m)"
+            if not poses:
+                print(f'  {label}: 가까이 설 자리가 없어 건너뜁니다', flush=True)
+                continue
+            print(f'\n== {where}: {label} 가까이 가서 다시 보기', flush=True)
+            s.keepout('멀리 탐지한 물품 보러 가는 중', extra=[f['centre'] for f in far])
+            ok, text = robot.navigate(poses[0][0], '멀리 탐지한 물품 앞', tolerance=(P.STOP_TOL, math.pi))
+            print(f'  {text}', flush=True)
+            mission_log(s.log, step='far-look', where=where, name=c['name'], conf=c['conf'],
+                        xy=[round(float(v), 3) for v in c['centre']], ok=ok, detail=text)
+            if ok:
+                new += scan_stop(robot, s.m, s.plan, known, s.refuse, out_dir/f'far{len(looked_far)}', s.log,
+                                 f'{where} 멀리 탐지', detector=s.detector, focus=c['centre'])
+                collect()
+        return new
+
+    spots = 1
+    new = search(f'{name} 주변 찾기', zone_dir/'search-1')
+    if not new:
+        here = robot.map_pose()[:2]
+        centre = np.asarray(s.zone_centre(name), float)
+        free = [(k, st) for k, st in enumerate(s.plan['stops'])
+                if k not in s.stops_used and np.linalg.norm(st - here) > P.STOP_TOL]
+        if free:
+            k, st = min(free, key=lambda e: np.linalg.norm(e[1] - centre))
+            s.stops_used.add(k)
+            where = f'{name} 주변 찾기 (순찰 정지점 {k + 1})'
+            print(f'\n== {where}: 새 자리에서 다시 찾습니다', flush=True)
+            s.keepout(f'{where} 가는 중')
+            goal = (float(st[0]), float(st[1]), math.atan2(st[1] - here[1], st[0] - here[0]))
+            ok, text = robot.navigate(goal, f'순찰 정지점 {k + 1}', tolerance=(P.STOP_TOL, math.pi))
+            print(f'  {text}', flush=True)
+            mission_log(s.log, step='search-stop', zone=name, stop=k + 1, ok=ok, detail=text)
+            if ok:
+                spots = 2
+                new = search(where, zone_dir/'search-2')
+    collected = [k for k in known if k['state'] == 'collected' and id(k) not in binned_before]
+    out = dict(found=len(new), collected=[dict(id=k['id'], item=k['item'], result=k.get('result')) for k in collected],
+               complete=any((k.get('result') or {}).get('complete') for k in collected), spots=spots)
+    mission_log(s.log, step='zone-search', zone=name, **out)
+    return out
+
+
+DETECT_DEPS = Path.home()/'waffle_mpx/.detect-deps'     # ultralytics, apart from the venv's torch
+SPOT_RANGE = 1.0       # m robot -> confirmed Pi track that stops Nav2 (Pi positions are tracked out to 0.85 m; the
+                       # wrist look that follows sees 0.45-0.85 m, a far detection is looked at again)
+SPOT_KNOWN = .20       # m: a track this close to an item already known is that item
+SPOT_MAX = 4           # stops for spotted items on the way to one patrol stop, then it drives on regardless
+
+
+def start_detector(args, log):
+    """learning/detect_node.py on the Pi camera (its own process, venv python) and an item_detector worker for the
+    wrist scan views. Returns (client, node process)."""
+    import item_detector as DT
+    env = dict(os.environ)
+    env['PYTHONPATH'] = ':'.join(filter(None, [str(DETECT_DEPS), env.get('PYTHONPATH')]))
+    out = (log/'detect-node.log').open('w')
+    node = subprocess.Popen([str(VENV_PY), str(HERE/'detect_node.py'), '--weights', str(args.detector_weights),
+                             '--log', str(log/'detect')], stdin=subprocess.DEVNULL, stdout=out,
+                            stderr=subprocess.STDOUT, env=env)
+    client = DT.Client(args.detector_weights)
+    print(f'탐지기: {args.detector_weights} ({client.device}); Pi 탐지 노드 기록 {log/"detect-node.log"}', flush=True)
+    return client, node
+
+
 def cmd_patrol(args):
     import patrol as P
     arena = G.load_arena(args.arena)
@@ -1270,9 +1505,16 @@ def cmd_patrol(args):
                 stops=[s_.tolist() for s_ in plan['stops']], coverage=plan['coverage'], frame=meta, map=str(map_yaml))
     robot = Robot(args)
     known = []
+    args.room = dict(m=m, field=plan['field'], floor=plan['floor'])     # back_off checks
     t0 = time.monotonic()
+    detector = node = None
+    handled = set()          # Pi tracks already looked at
+    count = dict(found=0)
     try:
-        robot.wait_data()
+        if args.detector:
+            import item_detector as DT
+            detector, node = start_detector(args, log)
+            robot.watch_tracks()
         if args.initial_pose:
             robot.set_initial_pose(start)
             robot.spin(2.)
@@ -1280,8 +1522,9 @@ def cmd_patrol(args):
         print(f'현재 지도 위치 ({pose[0]:+.2f}, {pose[1]:+.2f}) m {math.degrees(pose[2]):+.0f}도 / 출발점과 '
               f'{np.linalg.norm(pose[:2] - start[:2])*100:.0f} cm', flush=True)
         robot.enable_guard(map_yaml)
-        # No virtual obstacles in the patrol (user, 18:40): if Nav2 runs with zones:=true, empty its zone mask.
-        robot.load_mask(P.write_item_keepout(m, [], KEEPOUT), 'Nav2 가상 장애물 모두 지움')
+        # Virtual obstacles in the patrol: none until 2026-12-10 (user, 12-07 18:40); then a wheel ran onto a crushed
+        # can the Pi camera was tracking, so every item seen and not yet in a bin is kept out (Nav2 zones:=true).
+        robot.keep_items(m, [], '시작')
         robot.open_gripper()
         try:
             robot.camera_param(JPEG_PARAM, PATROL_JPEG)
@@ -1298,45 +1541,154 @@ def cmd_patrol(args):
         args.bins_drawing = [dict(b, centre=Ti.point(bins[b['item']]['pose'][:2]),
                                   opening=G.wrap(bins[b['item']]['pose'][2] - args.T.theta)) for b in arena['bins']]
         refuse = lambda xy: P.bin_refusal(arena, args.bins_drawing, Ti.point(xy))   # noqa: E731
+
+        keep_last = [None]
+
+        def keepout(label, extra=()):
+            """Nav2 keepout discs on the items seen and not in a bin (known items, confirmed Pi tracks, extra)."""
+            tracks = robot.s['tracks'][1] if detector is not None and robot.fresh('tracks', 5.) \
+                and robot.s['tracks'][2] == 'map' else ()
+            pts = P.keepout_points(known, tracks) + [np.asarray(e, float) for e in extra]
+            key = tuple(sorted((round(float(x), 2), round(float(y), 2)) for x, y in pts))
+            if key != keep_last[0]:
+                keep_last[0] = key
+                robot.keep_items(m, pts, label)
+
+        def collect_pending():
+            while True:
+                keepout('물품 수거 전')
+                pending = [t for t in known if t['state'] == 'pending']
+                if not pending:
+                    break
+                here = robot.map_pose()
+                t = min(pending, key=lambda e: np.linalg.norm(e['centre'] - here[:2]))
+                if args.look_only:
+                    t['state'] = 'seen'
+                    continue
+                collect_item(args, robot, arena, m, plan, t, known, bins, log)
+            keepout('물품 수거 후')
+
+        def spotted():
+            """Nav2 interrupt: a confirmed Pi track near the robot that is no known item (stored in spot['track'])."""
+            if not robot.fresh('tracks', 3.) or robot.s['tracks'][2] != 'map':
+                return None
+            try:
+                here = robot.map_pose()
+            except Exception:            # noqa: BLE001 -- TF gap: check again next time
+                return None
+            near = []
+            for t in robot.s['tracks'][1]:
+                if not t['confirmed'] or t['id'] in handled:
+                    continue
+                xy = np.asarray(t['xy'], float)
+                if any(np.linalg.norm(xy - k['centre']) < SPOT_KNOWN for k in known):
+                    continue
+                kept, _ = P.screen([dict(centre=xy)], m, plan['field'], plan['floor'], refuse)
+                if not kept:
+                    handled.add(t['id'])     # off the floor, at a wall or a bin: never worth a stop
+                    continue
+                d = float(np.linalg.norm(xy - here[:2]))
+                if d <= SPOT_RANGE:
+                    near.append((d, t))
+            if not near:
+                return None
+            d, t = min(near, key=lambda e: e[0])
+            spot['track'] = t
+            return f"Pi 카메라가 {DT.describe(t)} 발견 (#{t['id']}, {d:.2f} m, {t['hits']}번 봄)"
+
+        spot = {}
+
+        def look_at_spot(where, out_dir):
+            t = spot['track']
+            handled.add(t['id'])
+            xy = np.asarray(t['xy'], float)
+            here = robot.map_pose()
+            rel = xy - here[:2]
+            d = float(np.linalg.norm(rel))
+            if d < P.VIEW_NEAR + .05 and abs(G.wrap(math.atan2(rel[1], rel[0]) - here[2])) < math.radians(45.):
+                robot.straight(-(P.VIEW_NEAR + .10 - d), '찾은 물품이 너무 가까워 뒤로')
+            new = scan_stop(robot, m, plan, known, refuse, out_dir, log, where, detector=detector, focus=xy)
+            mission_log(log, step='spot', where=where, track=t, new=len(new))
+            count['found'] += len(new)
+
+        def go(goal, label, where, out_dir):
+            """Nav2 to goal; with the detector it stops for every item the Pi camera spots on the way: look with
+            the wrist camera, collect, drive on."""
+            for n_spot in range(SPOT_MAX + 1):
+                ok, text = robot.navigate(goal, label, tolerance=(P.STOP_TOL, math.pi),
+                                          interrupt=spotted if detector is not None and n_spot < SPOT_MAX else None)
+                print(f'  {text}', flush=True)
+                if not robot.interrupted:
+                    return ok, text
+                mission_log(log, step='nav-interrupt', where=where, why=robot.interrupted)
+                look_at_spot(f'{where} 가는 길', out_dir/f"spot{spot['track']['id']}")
+                collect_pending()
+                here = robot.map_pose()
+                goal = (*goal[:2], math.atan2(goal[1] - here[1], goal[0] - here[0]))
+            return ok, text
+
+        looked_far = []          # map points already looked at again for a far detection
+
+        def look_far(cands, where, out_dir):
+            """Sure detections beyond the scan's size range (patrol.VIEW_FAR): Nav2 to FAR_LOOK from each, one look
+            turned to it, collect what that finds."""
+            for c in P.far_targets(cands, known, looked_far):
+                looked_far.append(c['centre'])
+                xy = c['centre']
+                others = [k['centre'] for k in known if k['state'] != 'collected']
+                poses = P.approach_poses(dict(centre=xy, pose='upright'), robot.map_pose()[:2], m, plan['field'],
+                                         plan['floor'], others=others, distance=P.FAR_LOOK)
+                label = f"멀리 탐지한 {c['name']} {c['conf']:.2f} ({c['dist']:.2f} m)"
+                if not poses:
+                    print(f'\n== {where}: {label}: 가까이 설 자리가 없어 건너뜁니다', flush=True)
+                    mission_log(log, step='far-look', where=where, name=c['name'], conf=c['conf'],
+                                xy=[round(float(v), 3) for v in xy], ok=False, detail='no pose')
+                    continue
+                print(f'\n== {where}: {label} 가까이 가서 다시 보기', flush=True)
+                keepout('멀리 탐지한 물품 보러 가는 중', extra=[f['centre'] for f in cands])
+                ok, text = go(poses[0][0], '멀리 탐지한 물품 앞', where, out_dir)
+                mission_log(log, step='far-look', where=where, name=c['name'], conf=c['conf'],
+                            xy=[round(float(v), 3) for v in xy], ok=ok, detail=text)
+                if not ok:
+                    continue
+                new = scan_stop(robot, m, plan, known, refuse, out_dir/f'far{len(looked_far)}', log,
+                                f'{where} 멀리 탐지', detector=detector, focus=xy)
+                count['found'] += len(new)
+                collect_pending()
+
         for rnd in range(1, args.rounds + 1):
-            found = 0
+            count['found'] = 0
             for k, stop in enumerate(plan['stops']):
                 where = f'{rnd}바퀴 정지점 {k + 1}/{len(plan["stops"])}'
                 on_floor = [t['centre'] for t in known if t['state'] != 'collected']
-                spot = P.shift_stop(stop, on_floor, plan)
-                if spot is None:
+                spot_xy = P.shift_stop(stop, on_floor, plan)
+                if spot_xy is None:
                     print(f'\n== {where}: 근처에 물품이 있어 설 자리가 없습니다. 건너뜁니다.', flush=True)
                     continue
                 print(f'\n== {where}', flush=True)
                 here = robot.map_pose()
-                if np.linalg.norm(here[:2] - spot) > .15:
+                if np.linalg.norm(here[:2] - spot_xy) > .15:
                     # The scan turns all the way round, so the heading on arrival does not matter (user, 18:40): face
                     # the way the robot drives there, and take any Nav2 success within STOP_TOL as arrived.
-                    goal = (float(spot[0]), float(spot[1]), math.atan2(spot[1] - here[1], spot[0] - here[0]))
-                    ok, text = robot.navigate(goal, f'정지점 {k + 1}', tolerance=(P.STOP_TOL, math.pi))
-                    print(f'  {text}', flush=True)
+                    goal = (float(spot_xy[0]), float(spot_xy[1]),
+                            math.atan2(spot_xy[1] - here[1], spot_xy[0] - here[0]))
+                    keepout(f'{where} 가는 중')
+                    ok, text = go(goal, f'정지점 {k + 1}', where, log/f'r{rnd}-stop{k + 1}')
                     if not ok:
                         here = robot.map_pose()
-                        goal = (*goal[:2], math.atan2(spot[1] - here[1], spot[0] - here[0]))
-                        ok, text = robot.navigate(goal, f'정지점 {k + 1} (다시)', tolerance=(P.STOP_TOL, math.pi))
-                        print(f'  {text}', flush=True)
+                        goal = (*goal[:2], math.atan2(spot_xy[1] - here[1], spot_xy[0] - here[0]))
+                        ok, text = go(goal, f'정지점 {k + 1} (다시)', where, log/f'r{rnd}-stop{k + 1}')
                     mission_log(log, step='nav-stop', where=where, ok=ok, detail=text)
                     if not ok:
                         continue
-                new = scan_stop(robot, m, plan, known, refuse, log/f'r{rnd}-stop{k + 1}', log, where)
-                found += len(new)
-                while True:
-                    pending = [t for t in known if t['state'] == 'pending']
-                    if not pending:
-                        break
-                    here = robot.map_pose()
-                    t = min(pending, key=lambda e: np.linalg.norm(e['centre'] - here[:2]))
-                    if args.look_only:
-                        t['state'] = 'seen'
-                        continue
-                    collect_item(args, robot, arena, m, plan, t, known, bins, log)
+                far = []
+                new = scan_stop(robot, m, plan, known, refuse, log/f'r{rnd}-stop{k + 1}', log, where,
+                                detector=detector, far_out=far if detector is not None else None)
+                count['found'] += len(new)
+                collect_pending()
+                look_far(far, where, log/f'r{rnd}-stop{k + 1}')
                 P.draw_patrol(m, plan, log/'patrol-map.png', start=start, known=known)
-            if not found:
+            if not count['found']:
                 print(f'\n{rnd}바퀴 동안 새 물품이 없어 순찰을 마칩니다.', flush=True)
                 break
         if args.return_home:
@@ -1350,6 +1702,14 @@ def cmd_patrol(args):
         traceback.print_exc()
         mission_log(log, step='error', error=f'{type(exc).__name__}: {exc}', trace=traceback.format_exc()[-2000:])
     finally:
+        if detector is not None:
+            detector.close()
+        if node is not None:
+            node.terminate()
+            try:
+                node.wait(10.)
+            except subprocess.TimeoutExpired:
+                node.kill()
         robot.close()
     P.draw_patrol(m, plan, log/'patrol-map.png', start=start, known=known)
     rows = [P.summary(k) for k in known]
@@ -1412,6 +1772,9 @@ def main():
                    help='lidar corridor check: seconds to wait for a blocked odometry drive to clear (learning/drive_guard.py)')
     r.add_argument('--no-lidar-guard', dest='lidar_guard', action='store_false',
                    help='odometry drives without the lidar corridor check')
+    r.add_argument('--detector', action='store_true',
+                   help='precise_dock takes the YOLO-seg detection on the wrist frame (item, pose, depth points)')
+    r.add_argument('--detector-weights', type=Path, default=Path('/data/detect/runs/v1/weights/best.pt'))
     pa = sub.add_parser('patrol', help='look round at a few stops over the map, collect every item found into its bin')
     pa.add_argument('--student', choices=['v8', 'v9', 'v11'], default='v11')
     pa.add_argument('--checkpoint', type=Path)
@@ -1426,6 +1789,10 @@ def main():
                     help='do not publish the start pose to AMCL (robot not on the start mark)')
     pa.add_argument('--return-home', action='store_true')
     pa.add_argument('--joint-speed', type=float, default=.6)
+    pa.add_argument('--detector', action='store_true',
+                    help='detection mode: the item detector names what the wrist scans see, and runs on the Pi camera '
+                         'all the way between stops; an item it spots stops Nav2 for a wrist look (learning/detect_node.py)')
+    pa.add_argument('--detector-weights', type=Path, default=Path('/data/detect/runs/v1/weights/best.pt'))
     pa.add_argument('--log', type=Path)
     pa.add_argument('--guard-wait', type=float, default=10.,
                     help='lidar corridor check: seconds to wait for a blocked odometry drive to clear (learning/drive_guard.py)')

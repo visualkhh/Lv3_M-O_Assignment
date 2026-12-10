@@ -74,7 +74,8 @@ class RealFrames(unittest.TestCase):
             self.need(rel)
             view, rel_xy = real_view(rel)
             self.assertEqual(view['items'], [], rel)
-            self.assertTrue(all('잘림' in ig['reason'] for ig in view['ignored']), rel)
+            # cut by the edge, or (VIEW_FAR 0.85 since 12-10) the far can at 0.90 m left for a closer look
+            self.assertTrue(all('잘림' in ig['reason'] or '멀어서' in ig['reason'] for ig in view['ignored']), rel)
 
     def test_tape_measure_is_ignored(self):
         """A tape measure on the floor: size says can / carton, colour PET (unsure); with its tape out the height
@@ -212,6 +213,80 @@ class Bookkeeping(unittest.TestCase):
         b = arena['bins'][0]
         self.assertIsNotNone(P.bin_refusal(arena, arena['bins'], b['centre']))
         self.assertIsNone(P.bin_refusal(arena, arena['bins'], np.asarray(b['centre']) - [.4, 0.]))
+
+
+STOP1 = 'patrol-1210-173511/r1-stop1'     # start corner, detector on: can by a wall post, PET and carton far
+
+
+def detector_view(stop, k, far=P.VIEW_FAR):
+    """A patrol view with the detections the run logged (mission.jsonl names / scores, viewK_detJ.png masks)."""
+    import json
+    from PIL import Image
+    import item_detector as DT
+    run = RUNS/stop.split('/')[0]
+    row = [r for r in map(json.loads, open(run/'mission.jsonl')) if r.get('step') == 'scan' and r.get('view') == k][0]
+    dets = []
+    for j, d in enumerate(row['detector'] or []):
+        item, crushed, pose = DT.parse(d['name'])
+        mask = np.asarray(Image.open(RUNS/stop/f'view{k}_det{j}.png')) > 127
+        dets.append(dict(d, item=item, crushed=crushed, pose=pose, mask=mask))
+    z = np.load(RUNS/stop/f'view{k}.npz')
+    return P.scan_view(z['depth']/1000., z['rgb'], z['K'], z['T_cam'], z['pose'], far=far, detections=dets)
+
+
+class Detector(unittest.TestCase):
+    def setUp(self):
+        if not (RUNS/STOP1/'view3_det0.png').exists():
+            self.skipTest(f'{STOP1} not on this machine')
+
+    def test_sure_detection_in_a_merged_cluster_is_measured_from_its_mask(self):
+        """The crushed can (0.94) and the wall post behind it made one 23 cm cluster: refused as too big.
+        Seen with the 1.10 m ring of that run; with VIEW_FAR 0.85 the same can is a place to look again."""
+        view = detector_view(STOP1, 1, far=1.10)
+        self.assertEqual([(i['item'], i['detector']['name']) for i in view['items']],
+                         [('can_slim', 'can_crushed_upright')])
+        self.assertAlmostEqual(view['items'][0]['dist'], .87, delta=.05)
+        far = detector_view(STOP1, 1)['far']
+        self.assertIn('can_crushed_upright', [f['name'] for f in far])
+        can = next(f for f in far if f['name'] == 'can_crushed_upright')
+        self.assertLess(np.linalg.norm(can['centre'] - view['items'][0]['centre']), .06)
+
+    def test_far_detections_are_places_to_look_again(self):
+        view = detector_view(STOP1, 2)
+        far = {f['name']: f for f in view['far']}
+        self.assertEqual(sorted(far), ['can_crushed_upright', 'pack_upright', 'pet_lying'])
+        self.assertTrue(1.05 < far['pet_lying']['dist'] < 1.30, far['pet_lying']['dist'])   # depth 1.24, floor 1.12
+        # no depth on the carton at 1.3 m: placed where its mask meets the floor; the 17:28 patrol found it
+        # with the wrist at (-1.08, 0.00)
+        self.assertLess(np.linalg.norm(far['pack_upright']['centre'] - [-1.084, -.001]), .12)
+
+    def test_far_targets_one_per_place_and_none_known(self):
+        f = lambda xy, conf, dist: dict(centre=np.array(xy), conf=conf, dist=dist, name='pet_lying')  # noqa: E731
+        far = [f((1., 0.), .7, 1.3), f((1.05, 0.), .9, 1.2), f((0., 1.), .8, 1.5), f((2., 2.), .8, 2.)]
+        out = P.far_targets(far, known=[dict(centre=np.array([2., 2.05]))], looked=[])
+        self.assertEqual([(tuple(o['centre']), o['conf']) for o in out], [((1.05, 0.), .9), ((0., 1.), .8)])
+        self.assertEqual(len(P.far_targets(far, [], looked=[np.array([1., 0.]), np.array([0., 1.])])), 1)
+
+
+class Unblock(unittest.TestCase):
+    def test_start_corner_turn_is_freed_by_backing_off(self):
+        """17:35 patrol: after 7 views both turns were blocked by the corner walls."""
+        if not (RUNS/STOP1/'view7.npz').exists():
+            self.skipTest(f'{STOP1} not on this machine')
+        obs = np.concatenate([np.load(RUNS/STOP1/f'view{k}.npz')['obstacles'] for k in range(1, 8)])
+        pose = np.load(RUNS/STOP1/'view7.npz')['pose']
+        self.assertFalse(P.turn_clear(pose, math.radians(40), obs)[0])
+        self.assertFalse(P.turn_clear(pose, math.radians(-240), obs)[0])
+        self.assertEqual(P.unblock_shift(pose, math.radians(40), obs), -.08)
+
+    def test_no_shift_against_the_map_or_into_a_box(self):
+        pose = (0., 0., 0.)
+        box = np.array([[x, y] for x in np.arange(.10, .30, .02) for y in np.arange(.22, .32, .02)])  # front-left
+        self.assertIsNone(P.unblock_shift(pose, math.radians(40), box, map_ok=lambda d: False))
+        behind = np.array([[x, y] for x in np.arange(-.40, -.30, .02) for y in np.arange(-.10, .12, .02)])
+        d = P.unblock_shift(pose, math.radians(40), np.concatenate([box, behind]))
+        self.assertTrue(d is None or d > 0, d)       # backing would hit the box behind
+        self.assertTrue(P.turn_clear((d or 0., 0., 0.), math.radians(40), box)[0] if d else True)
 
 
 if __name__ == '__main__':

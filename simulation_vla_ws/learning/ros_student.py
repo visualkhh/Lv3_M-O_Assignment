@@ -166,6 +166,11 @@ def main():
     parser.add_argument('--execute', action='store_true', help='Send commands (default: dry run)')
     parser.add_argument('--trace', type=Path, help='Folder for trace.jsonl and the RGB frames (must not exist)')
     parser.add_argument('--hz', type=float, default=10., help='Decision rate; the student was trained at 10 Hz')
+    parser.add_argument('--segment', type=float, default=.05,
+                        help='Seconds each streamed arm/gripper target is given to arrive. Keep it shorter than one decision: '
+                             'a target replaced before it ends leaves the controller reference part-way from the drooped measured '
+                             'position, and the real joint2 then hangs ~0.11 rad below the command at 0.2 s (0.03 at 0.05 s, '
+                             'the same as a single held command)')
     parser.add_argument('--duration', type=float, default=None, help='Seconds of student control (default 12.5; v9 30: on the real carpet v9 took 17 s to start '
                              'down where the simulator took 3-8.5 s, and the 20 s run ended before the close, '
                              'v9-real-1207-095845)')
@@ -716,7 +721,7 @@ def main():
             elif arrival and not arrival['holding'] and not arrival.get('tracking'):
                 print(f'  [코드] 도착 {"대기 시간 초과" if arrival["timed_out"] else "확인"}: 손끝 오차 '
                       f'{arrival["error_m"]*1000:.0f} mm, {arrival["waited_s"]:.1f} s 기다림 -> VLA대로 그리퍼 닫기', flush=True)
-            send(target, 2/args.hz, arrival_guard.bias)
+            send(target, args.segment, arrival_guard.bias)
             twist = (0., 0.)
             if policy.drives_base:
                 # Students trained with docking error also correct the base (diff-drive cmd_vel, 0.5 s timeout).

@@ -86,6 +86,22 @@ def main():
               not changed[t < 5.2].any(),
               f'pushed at {[round(t[k], 1) for k in np.flatnonzero(changed.any(1))][:8]}')
 
+    lean = [(.0005, -.003)] * int(20*HZ)            # 20 s of v11 asking a tiny right turn (lying can, 12-10)
+    asked, moved, sent = carpet(lean, BaseDeadband())
+    check('tiny turn: the base turns right about as asked, never faster than the minimum',
+          moved[1] < 0 and abs(moved[1] - asked[1]) < .015 and np.all(np.abs(sent[:, 1]) <= .03 + 1e-9)
+          and abs(moved[0]) < 1e-9,
+          f'asked {np.degrees(asked[1]):.1f} deg, turned {np.degrees(moved[1]):.1f} deg, forward {moved[0]*1000:.1f} mm')
+
+    can = RUNS.parent/'real_runs/combo-153452/v11/trace.jsonl'
+    if can.exists():
+        rows = [json.loads(line) for line in can.open()]
+        cmds = [r['sent'][:2] for r in rows if 14. <= r['elapsed'] < 56.]
+        asked, moved, sent = carpet(cmds, BaseDeadband())
+        check('real combo 15:34 14-56 s (lying can): the base turns about as asked',
+              moved[1] < 0 and abs(moved[1] - asked[1]) < .015,
+              f'asked {np.degrees(asked[1]):.1f} deg, turned {np.degrees(moved[1]):.1f} deg (real run: 0)')
+
     stuck = RUNS/'v9-real-1207-095845/trace.jsonl'
     if stuck.exists():
         rows = [json.loads(line) for line in stuck.open()]

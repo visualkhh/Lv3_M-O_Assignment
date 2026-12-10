@@ -290,7 +290,10 @@ class BaseDeadband:
 
     step(command (v, w), measured (v, w), dt) -> (sent (v, w), state per axis: 0 off, 1 waiting, 2 pushing)."""
 
-    def __init__(self, min_speed=(.014, .03), idle=(.001, .004), still=(.002, .006), step=(.003, .025),
+    # Turning: idle .004 -> .001 rad/s and step .025 -> .010 rad (combo 2026-12-10 15:32 / 15:34, lying can): v11
+    # stops a lying can only once it is centred (sim drive ends x 349-406 px, real 421-432) and asked -0.002..-0.004
+    # rad/s for 50 s to turn onto it; below the old idle the base never turned and the arm never came down.
+    def __init__(self, min_speed=(.014, .03), idle=(.001, .001), still=(.002, .006), step=(.003, .010),
                  stall_s=.4, coast_s=.35, push_s=2.):
         self.min_speed, self.idle, self.still, self.step_ = (np.asarray(a, float) for a in (min_speed, idle, still, step))
         self.stall_s, self.coast_s, self.push_s = stall_s, coast_s, push_s

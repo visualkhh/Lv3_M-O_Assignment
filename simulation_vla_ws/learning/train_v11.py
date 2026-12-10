@@ -280,6 +280,9 @@ def main():
     p.add_argument('--seed', type=int, default=42)
     p.add_argument('--encode-only', action='store_true', help='Fill the eye / VLM caches and exit (no output .pt)')
     p.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
+    p.add_argument('--images-on-device', action='store_true',
+                   help='Keep all wrist / Pi images on the device (default: host memory, batches copied over; the '
+                        '8 GB GPU is shared with the Isaac teachers)')
     args = p.parse_args()
     output = None
     if not args.encode_only:
@@ -424,8 +427,10 @@ def main():
         del encoder
         torch.cuda.empty_cache()
     dev = args.device
-    wrist_all = torch.tensor(np.concatenate(wrists), device=dev)
-    pi_all = torch.tensor(np.concatenate(pis), device=dev)
+    on_dev = args.images_on_device or dev == 'cpu'
+    keep = lambda a: torch.tensor(a, device=dev) if on_dev else torch.from_numpy(a).pin_memory()
+    wrist_all, pi_all = keep(np.concatenate(wrists)), keep(np.concatenate(pis))
+    images = lambda a, e: a[e] if on_dev else a[e.cpu()].to(dev, non_blocking=True)
     print(f'wrist {tuple(wrist_all.shape)}, pi {tuple(pi_all.shape)} '
           f'({(wrist_all.numel() + pi_all.numel())/1e9:.2f} GB)', flush=True)
     col = {k: torch.tensor(np.concatenate(v)) for k, v in cols.items()}
@@ -448,7 +453,8 @@ def main():
 
     def batch(i, train):
         s, v, y = col['state'][i], col['vlm'][i].float(), col['y'][i]
-        raw, pim = wrist_all[col['eye'][i]].float(), pi_all[col['eye'][i]].float() / 255
+        e = col['eye'][i]
+        raw, pim = images(wrist_all, e).float(), images(pi_all, e).float() / 255
         if train:
             w, pim = jitter_wrist(raw, gen), jitter_pi(pim, gen)
             if args.state_noise:

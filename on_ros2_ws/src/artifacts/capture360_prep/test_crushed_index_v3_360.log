@@ -1,0 +1,27 @@
+PASS t01_originals_and_constants 
+PASS t02_check_folder_360_and_480 
+mask /tmp/claude-1000/s/379779230106/scratchpad/ci360_s_ow_22l/repo/artifacts/crushed_index_v3_360/gripper_mask_360.png 6f9f8ad4 px 14613 frames 2 source run_1209_1814 coke250_crushed1_lying_multi_20261209-180953 grip median 0.01445
+PASS t03_mask_source_rule_and_refusals 
+PASS t04_m3_gripper_moved_stops 
+mask /tmp/claude-1000/s/379779230106/scratchpad/ci360_jw6xztst/repo/artifacts/crushed_index_v3_360/gripper_mask_360.png e6bb3d23 px 2231 frames 30 source run_1209_1814 coke250_crushed1_lying_multi_20261209-180953 grip median 0.01445
+RULES_v3_360.json 11cd9284
+chocoemong190_choco_crushed1_lying_multi_20261209-182200 {'item': 'chocoemong190_choco_crushed1', 'orientation': 'lying', 'frames': 723, 'selected': 204, 'auto_none': 0, 'user_x': 0, 'used': 0, 'edited': 0, 'auto_none_frac': 0.0}
+chocoemong190_choco_crushed1_standing_multi_20261209-183545 {'item': 'chocoemong190_choco_crushed1', 'orientation': 'standing', 'frames': 547, 'selected': 116, 'auto_none': 0, 'user_x': 0, 'used': 0, 'edited': 0, 'auto_none_frac': 0.0}
+coke250_crushed1_lying_multi_20261209-180953 {'item': 'coke250_crushed1', 'orientation': 'lying', 'frames': 740, 'selected': 201, 'auto_none': 0, 'user_x': 0, 'used': 0, 'edited': 0, 'auto_none_frac': 0.0}
+draft 2010 frames, to review 521
+index 2010 e8dd632c M4 {'chocoemong190_choco_crushed1_lying_multi_20261209-182200': {'frames': 204, 'frac': 0.0, 'worst_frame': None, 'worst_frac': 0.0, 'overlay': 'm4_overlay_chocoemong190_choco_crushed1_lying_multi_20261209-182200.png'}, 'chocoemong190_choco_crushed1_standing_multi_20261209-183545': {'frames': 116, 'frac': 0.0, 'worst_frame': None, 'worst_frac': 0.0, 'overlay': 'm4_overlay_chocoemong190_choco_crushed1_standing_multi_20261209-183545.png'}, 'coke250_crushed1_lying_multi_20261209-180953': {'frames': 201, 'frac': 0.0, 'worst_frame': None, 'worst_frac': 0.0, 'overlay': 'm4_overlay_coke250_crushed1_lying_multi_20261209-180953.png'}} 
+next: report to Lv3 before any extract (evaluation is a separate prereg)
+PASS t05_draft_final_end_to_end {"todo": 521, "per_folder": {"chocoemong190_choco_crushed1_lying_multi_20261209-182200": [204, 0], "chocoemong190_choco_crushed1_standing_multi_20261209-183545": [116, 0], "coke250_crushed1_lying_multi_20261209-180953": [201, 0]}, "m4": {"chocoemong190_choco_crushed1_lying_multi_20261209-182200": {"frames": 204, "frac": 0.0, "worst_frame": null, "worst_frac": 0.0, "overlay": "m4_overlay_chocoemong190_choco_crushed1_lying_multi_20261209-182200.png"}, "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {"frames": 116, "frac": 0.0, "worst_frame": null, "worst_frac": 0.0, "overlay": "m4_overlay_chocoemong190_choco_crushed1_standing_multi_20261209-183545.png"}, "coke250_crushed1_lying_multi_20261209-180953": {"frames": 201, "frac": 0.0, "worst_frame": null, "worst_frac": 0.0, "overlay": "m4_overlay_coke250_crushed1_lying_multi_20261209-180953.png"}}}
+mask /tmp/claude-1000/s/379779230106/scratchpad/ci360_4fnsslng/repo/artifacts/crushed_index_v3_360/gripper_mask_360.png e6bb3d23 px 2231 frames 30 source run_1209_1814 coke250_crushed1_lying_multi_20261209-180953 grip median 0.01445
+RULES_v3_360.json e659b2b9
+chocoemong190_choco_crushed1_lying_multi_20261209-182200 {'item': 'chocoemong190_choco_crushed1', 'orientation': 'lying', 'frames': 723, 'selected': 204, 'auto_none': 0, 'user_x': 0, 'used': 0, 'edited': 0, 'auto_none_frac': 0.0}
+coke250_crushed1_lying_multi_20261209-180953 {'item': 'coke250_crushed1', 'orientation': 'lying', 'frames': 740, 'selected': 201, 'auto_none': 0, 'user_x': 0, 'used': 0, 'edited': 0, 'auto_none_frac': 0.0}
+draft 1463 frames, to review 405
+PASS t06_final_refuses_box_outside_360 
+mask /tmp/claude-1000/s/379779230106/scratchpad/ci360_8mstr3l9/repo/artifacts/crushed_index_v3_360/gripper_mask_360.png 6f9f8ad4 px 14613 frames 2 source run_1209_1814 coke250_crushed1_lying_multi_20261209-180953 grip median 0.01445
+RULES_v3_360.json 71d5722d
+PASS t07_rules_freeze 
+mask /tmp/claude-1000/s/379779230106/scratchpad/ci360_4ssmmh1e/repo/artifacts/crushed_index_v3_360/gripper_mask_360.png 6f9f8ad4 px 14613 frames 2 source run_1209_1814 coke250_crushed1_lying_multi_20261209-180953 grip median 0.01445
+PASS t08_box_v2_360_vs_480 {"frames": 36, "median_iou": 0.974, "p10": 0.939}
+PASS t09_review_page_360 
+9/9 passed

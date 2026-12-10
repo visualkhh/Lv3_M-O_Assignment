@@ -1,0 +1,12 @@
+PASS t1_capture_robot_diff
+PASS t2_pi_capture_diff
+PASS t3_start_diff
+PASS t4_realsense_args
+PASS t5_judge_pass
+PASS t6_judge_wrong_size
+PASS t7_judge_missing_and_k
+PASS t8_judge_low_rate_warns
+PASS t9_manifest
+PASS t10_camera_scale
+PASS t11_grip_box
+11/11 passed

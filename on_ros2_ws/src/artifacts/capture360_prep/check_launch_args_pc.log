@@ -1,0 +1,5 @@
+orig ['LogInfo', 'Node', 'Node', 'Node', 'IncludeLaunchDescription', 'Node'] capture_urdf = /home/pa4/waffle-mpx-lyrical/artifacts/r6_capture_overlay_v2t/src/p3_capture_bringup/launch/capture_urdf.py
+360 ['LogInfo', 'Node', 'Node', 'Node', 'IncludeLaunchDescription', 'Node'] capture_urdf = /home/pa4/waffle-mpx-lyrical/artifacts/r6_capture_overlay_v2t/install/p3_capture_bringup/share/p3_capture_bringup/launch/capture_urdf.py
+same node types: True
+differing RealSense args: {'depth_module.depth_profile': ('640,480,30', '424,240,30'), 'depth_module.infra_profile': ('640,480,30', '424,240,30'), 'rgb_camera.color_profile': ('640,480,30', '640,360,30')}
+RESULT PASS

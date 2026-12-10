@@ -211,6 +211,18 @@ class Robot:
         yaw_file = RUNS/'camera-yaw.json'
         self.camera_yaw = math.radians(json.loads(yaw_file.read_text())['yaw_deg']) if yaw_file.exists() else 0.
         self.chain = real_arm.UrdfChain('camera_link')
+        self.guard = None
+
+    def enable_guard(self, map_yaml):
+        """Lidar corridor check on every odometry drive (learning/drive_guard.py), walls and bins from map_yaml.
+        Also handed to precise_dock (run_precise_dock)."""
+        if not getattr(self.args, 'lidar_guard', True):
+            print('라이다 통로 검사 끔 (--no-lidar-guard)', flush=True)
+            return
+        import drive_guard as DG
+        self.guard = DG.LidarGuard(self.node, self.tf, map_yaml, wait=self.args.guard_wait)
+        self.args.guard_map = str(map_yaml)
+        print(f'라이다 통로 검사: 지도 {map_yaml}, 막히면 최대 {self.args.guard_wait:.0f}초 대기', flush=True)
 
     # -- callbacks
     def _joints(self, msg):
@@ -343,6 +355,9 @@ class Robot:
                     break
                 if time.monotonic() > end:
                     raise RuntimeError(f'{label}: 주행 시간 초과')
+                if self.guard is not None:
+                    ahead = PD.relative(target, self.s['odom'][1])[0]
+                    end += self.guard.hold(v, ahead, self.spin, lambda: self.drive(0., 0.), label)
                 self.drive(v, w)
         finally:
             for _ in range(3):
@@ -681,6 +696,8 @@ def run_precise_dock(args, log_dir, expect):
            '--expect-distance', f'{expect:.3f}', '--log', str(log_dir)]
     if args.student in ('v9', 'v11'):
         cmd += ['--stop-short', f'{V9_SHORT:.2f}']
+    if getattr(args, 'guard_map', None):
+        cmd += ['--guard-map', args.guard_map, '--guard-wait', f'{args.guard_wait:.0f}']
     print('  [code] 정밀 접근: ' + ' '.join(cmd[2:]), flush=True)
     return subprocess.call(cmd, stdin=subprocess.DEVNULL)
 
@@ -879,15 +896,20 @@ def survey_bins(args, robot, arena, zones, log):
     return bins
 
 
-def place_in_bin(args, robot, arena, item, bin_map, zones, zone_dir, events, room_map=None):
+def place_in_bin(args, robot, arena, item, bin_map, zones, zone_dir, events, room_map=None, held=None):
     """Carry the held item to its bin (pose found by the survey), release it, and check from a new look. Then
     reverse out along the way in (odometry trail) until room_map (the map Nav2 runs on, with the bins) leaves room
-    to turn on the spot: the can bin sits behind the I1 stub, a straight reverse ran into it."""
+    to turn on the spot: the can bin sits behind the I1 stub, a straight reverse ran into it. held: the item's pose
+    at the dock ('upright' / 'lying'); an upright item may be released from beside the bin (G.choose_bin_approach)."""
     T = args.T
     Ti = T.inverse()
     b = dict(G.bin_for(arena, item))
     b.update(centre=Ti.point(bin_map['pose'][:2]), opening=G.wrap(bin_map['pose'][2] - T.theta))
-    pre, final, _ = G.choose_bin_pre(arena, b, zones=zones)
+    approach = G.choose_bin_approach(arena, b, item, held, zones=zones)
+    pre, final = approach['pre'], approach['final']
+    if approach['side']:
+        print(f"  수거함 옆에서 투입: 중심선에서 {approach['side']*100:+.0f} cm 비켜 서서 팔 {math.degrees(approach['yaw']):+.0f}도, "
+              f"{approach['r']*100:.1f} cm 뻗기 (앞 자세 간격 {approach['gap']*100:.0f} cm, 물품 {held})", flush=True)
     ok, text = False, ''
     trail = []
     for _ in (1, 2):
@@ -895,7 +917,8 @@ def place_in_bin(args, robot, arena, item, bin_map, zones, zone_dir, events, roo
         print(f'  {text}', flush=True)
         if ok:
             break
-    mission_log(events, step='nav-bin', item=item, ok=ok, detail=text, bin=bin_map)
+    mission_log(events, step='nav-bin', item=item, ok=ok, detail=text, bin=bin_map, held=held,
+                side=round(approach['side'], 3), gap=round(approach['gap'], 3), arm_yaw=round(approach['yaw'], 3))
     if not ok:
         return dict(placed=False, reason='nav')
     robot.wait_data()
@@ -906,7 +929,8 @@ def place_in_bin(args, robot, arena, item, bin_map, zones, zone_dir, events, roo
     G.trail_add(trail, robot.s['odom'][1], step=0.)
     bin_odom = robot.odom_from_map(bin_map['pose'])   # kept for the check look after the base has moved
     from arm_pose import tip_target
-    release = tip_target(*G.RELEASE)
+    release = tip_target(approach['r'], G.RELEASE[1], G.RELEASE[2])
+    release[0] = approach['yaw']
     robot.move_arm(release, 4., '수거함 위 놓기 자세')
     robot.open_gripper('놓기')
     robot.spin(1.)
@@ -988,6 +1012,7 @@ def cmd_run(args):
         remaining = list(arena['zones'])      # items still on the floor: every pose keeps clear of them
         grid = G.load_map(meta['map'])
         nav_grid = G.load_map(BINS_MAP) if BINS_MAP.exists() else grid    # walls + bins: room to turn after a drop
+        robot.enable_guard(BINS_MAP if BINS_MAP.exists() else meta['map'])
         robot.set_keepout(grid, arena, args.T, remaining, '시작')
         if args.survey:
             print('\n== 수거함 확인: 물품을 들기 전에 태그로 수거함 위치와 종류를 찾습니다', flush=True)
@@ -1028,7 +1053,8 @@ def cmd_run(args):
                 continue
             remaining.remove(zones[name])
             results[name] = dict(item=record['item'], **place_in_bin(args, robot, arena, record['item'], bins[record['item']],
-                                                                     remaining, zone_dir, log, room_map=nav_grid))
+                                                                     remaining, zone_dir, log, room_map=nav_grid,
+                                                                     held=(record.get('est') or {}).get('pose')))
         if args.return_home:
             ok, text = robot.navigate(args.T.pose(arena['start']), '출발점')
             print(f'  {text}', flush=True)
@@ -1207,7 +1233,8 @@ def collect_item(args, robot, arena, m, plan, t, known, bins, log):
         if k is not t and k['state'] == 'pending' and np.linalg.norm(k['centre'] - grip) < P.MERGE_RADIUS:
             k['state'] = 'collected'
     t['result'] = dict(item=record['item'], **place_in_bin(args, robot, arena, record['item'], bins[record['item']], [],
-                                                            item_dir, log, room_map=m))
+                                                            item_dir, log, room_map=m,
+                                                            held=(record.get('est') or {}).get('pose')))
 
 
 def cmd_patrol(args):
@@ -1245,6 +1272,7 @@ def cmd_patrol(args):
         pose = robot.wait_map_pose()
         print(f'현재 지도 위치 ({pose[0]:+.2f}, {pose[1]:+.2f}) m {math.degrees(pose[2]):+.0f}도 / 출발점과 '
               f'{np.linalg.norm(pose[:2] - start[:2])*100:.0f} cm', flush=True)
+        robot.enable_guard(map_yaml)
         # No virtual obstacles in the patrol (user, 18:40): if Nav2 runs with zones:=true, empty its zone mask.
         robot.load_mask(P.write_item_keepout(m, [], KEEPOUT), 'Nav2 가상 장애물 모두 지움')
         robot.open_gripper()
@@ -1373,6 +1401,10 @@ def main():
     r.add_argument('--return-home', action='store_true')
     r.add_argument('--joint-speed', type=float, default=.6)
     r.add_argument('--log', type=Path)
+    r.add_argument('--guard-wait', type=float, default=10.,
+                   help='lidar corridor check: seconds to wait for a blocked odometry drive to clear (learning/drive_guard.py)')
+    r.add_argument('--no-lidar-guard', dest='lidar_guard', action='store_false',
+                   help='odometry drives without the lidar corridor check')
     pa = sub.add_parser('patrol', help='look round at a few stops over the map, collect every item found into its bin')
     pa.add_argument('--student', choices=['v8', 'v9', 'v11'], default='v9')
     pa.add_argument('--checkpoint', type=Path)
@@ -1388,6 +1420,10 @@ def main():
     pa.add_argument('--return-home', action='store_true')
     pa.add_argument('--joint-speed', type=float, default=.6)
     pa.add_argument('--log', type=Path)
+    pa.add_argument('--guard-wait', type=float, default=10.,
+                    help='lidar corridor check: seconds to wait for a blocked odometry drive to clear (learning/drive_guard.py)')
+    pa.add_argument('--no-lidar-guard', dest='lidar_guard', action='store_false',
+                    help='odometry drives without the lidar corridor check')
     args = p.parse_args()
     {'calibrate': cmd_calibrate, 'add-bins': cmd_add_bins, 'plan': cmd_plan, 'run': cmd_run,
      'patrol': cmd_patrol}[args.command](args)

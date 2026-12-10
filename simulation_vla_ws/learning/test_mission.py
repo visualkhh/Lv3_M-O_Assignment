@@ -330,3 +330,43 @@ def test_can_bin_leaves_no_room_to_turn_straight_back():
                 assert G.turn_room(m, field, T.point(xy)) < G.TURN_ROOM, back
         else:
             assert G.turn_room(m, field, T.point(pre[:2])) >= G.TURN_ROOM, b['item']
+
+
+def _held_inside(b, approach, half, margin=G.DROP_MARGIN):
+    """The held item's rectangle (half extents along / across the arm) at the release, inside the bin's inner walls."""
+    final, r, yaw = approach['final'], approach['r'], approach['yaw']
+    h = final[2] + yaw
+    joint1 = np.asarray(final[:2]) + G.JOINT1_X*G.unit(final[2])
+    drop = joint1 + r*G.unit(h)
+    corners = G.rect(drop, (2*half[0], 2*half[1]), h)
+    D, W = ARENA['bin_size']
+    inner = G.SE2(b['opening'], *b['centre']).inverse().point(corners)
+    return (np.abs(inner[:, 0]) <= D/2 - G.BIN_WALL - margin + 1e-6).all() and \
+        (np.abs(inner[:, 1]) <= W/2 - G.BIN_WALL - margin + 1e-6).all()
+
+
+def test_bin_side_release_for_the_can_behind_the_stub():
+    can = G.bin_for(ARENA, 'can_slim')
+    straight = G.choose_bin_pre(ARENA, can, zones=ARENA['zones'])
+    up = G.choose_bin_approach(ARENA, can, 'can_slim', 'upright', zones=ARENA['zones'])
+    # beside the centre line, out of the pocket behind the I1 stub, with a much wider pre-pose gap
+    assert abs(up['side']) > .1 and up['gap'] >= straight[2] + G.SIDE_GAIN
+    assert G.footprint_at(up['final'])[:, 1].min() > .455 + .03
+    assert G.RELEASE_R_MIN <= up['r'] <= G.RELEASE[0] + 1e-9
+    assert F.within_limits(F.ik(up['r'], G.RELEASE[1] - F.SHOULDER_Z, G.RELEASE[2], up['yaw']), .0)
+    assert _held_inside(can, up, G.UPRIGHT_HALF['can_slim'])
+    # the drop moves with the base: the final pose keeps clear of the walls and the other bins
+    fp = G.footprint_at(up['final'])
+    others = [o for o in ARENA['bins'] if o is not can]
+    assert min(G.polygon_distance(fp, G.rect(o['centre'], ARENA['bin_size'], o['opening'])) for o in others) > .02
+    # a lying can (or an unknown pose) is too long to drop beside: straight, released at the bin centre as before
+    for pose in ('lying', None):
+        a = G.choose_bin_approach(ARENA, can, 'can_slim', pose, zones=ARENA['zones'])
+        assert a['side'] == 0 and a['r'] == G.RELEASE[0] and a['yaw'] == 0 and a['gap'] == pytest.approx(straight[2])
+
+
+def test_bin_side_release_only_where_needed():
+    for item in ('pet_bottle', 'paper_pack'):
+        b = G.bin_for(ARENA, item)
+        a = G.choose_bin_approach(ARENA, b, item, 'upright', zones=ARENA['zones'])
+        assert a['side'] == 0 and a['gap'] == pytest.approx(G.choose_bin_pre(ARENA, b, zones=ARENA['zones'])[2])

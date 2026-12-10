@@ -205,15 +205,90 @@ def choose_look(arena, zone, avoid, margin=.05, step_deg=15.):
     return best[1], best[2]
 
 
-def bin_poses(arena, b, gap=BIN_PRE):
+def bin_poses(arena, b, gap=BIN_PRE, side=0.):
     """(pre, final) base poses in the drawing frame for bin b. The robot faces into the open side; at pre its front
-    face is `gap` from the lip."""
+    face is `gap` from the lip. side: both poses moved this far to the robot's left of the bin's centre line (the arm
+    turns to the drop point, bin_drop)."""
     out = unit(b['opening'])
     heading = wrap(b['opening'] + math.pi)
+    left = side*unit(heading + math.pi/2)
     lip = np.asarray(b['centre']) + arena['bin_size'][0]/2*out
-    pre = lip + (gap + FRONT_X)*out
-    final = np.asarray(b['centre']) + BIN_STANDOFF*out
+    pre = lip + (gap + FRONT_X)*out + left
+    final = np.asarray(b['centre']) + BIN_STANDOFF*out + left
     return (float(pre[0]), float(pre[1]), heading), (float(final[0]), float(final[1]), heading)
+
+
+# Release beside the centre line (2026-12-10, user: "차체가 다 가지 말고 팔로 대각선으로"): the base stands to one side of
+# the straight approach and joint1 turns the arm to a drop point inside the bin, so the base keeps out of a tight
+# spot (the can bin sits behind the I1 stub: straight, the pre-pose gap is 18 cm and the base ends 11 cm into the
+# pocket). Held item half extents (m) along the arm and across it. A lying item lies along the arm (the VLA drives
+# in along its axis); can 133 x 52.5, PET 173 x 52.8, carton 118 x 50 x 37 mm. Pose unknown: lying (the larger).
+HELD_HALF = {'can_slim': (.067, .027), 'pet_bottle': (.087, .027), 'paper_pack': (.059, .025)}
+UPRIGHT_HALF = {'can_slim': (.027, .027), 'pet_bottle': (.027, .027), 'paper_pack': (.025, .025)}
+DROP_MARGIN = .01        # m: held item to the inner bin walls at the release
+GOOD_GAP = .30           # m: a straight approach with at least this pre-pose gap is kept
+SIDE_STEP, SIDE_MAX = .01, .25
+RELEASE_R_MIN = .29     # m: closer, joint3 passes its R6 limit minus 0.03 rad at the RELEASE height and pitch
+SIDE_GAIN = .05         # m: a side offset must widen the pre-pose gap this much over straight (it costs drop room)
+
+
+def bin_drop(arena, side, item, pose=None, reach=RELEASE[0], step=.005):
+    """Arm release for the base at bin_poses(..., side)[1]: (r, yaw) = finger-end distance from joint1 (m) and the
+    joint1 angle (rad, + left), for the drop point nearest joint1 that keeps the held item (HELD_HALF or
+    UPRIGHT_HALF by pose, turned with the arm) DROP_MARGIN inside the inner walls, RELEASE_R_MIN to reach from
+    joint1. None when there is no such point."""
+    D, W = arena['bin_size']
+    hx, hy = D/2 - BIN_WALL - DROP_MARGIN, W/2 - BIN_WALL - DROP_MARGIN
+    along, across = (UPRIGHT_HALF if pose == 'upright' else HELD_HALF)[item]
+    centre = BIN_STANDOFF - JOINT1_X              # bin centre ahead of joint1 (0.30 m)
+    best = None
+    for dx in np.arange(centre - hx, centre + hx + 1e-9, step):
+        for dy in np.arange(-side - hy, -side + hy + 1e-9, step):
+            r, yaw = math.hypot(dx, dy), math.atan2(dy, dx)
+            c, s_ = abs(math.cos(yaw)), abs(math.sin(yaw))
+            ex, ey = along*c + across*s_, along*s_ + across*c
+            if abs(dx - centre) + ex > hx or abs(dy + side) + ey > hy or not RELEASE_R_MIN - 1e-9 <= r <= reach + 1e-9:
+                continue
+            if best is None or r < best[0]:
+                best = (r, yaw)
+    return best
+
+
+def choose_bin_approach(arena, b, item=None, pose=None, margin=.05, step=.01, zones=(), longest=BIN_PRE):
+    """choose_bin_pre, also trying the base beside the centre line (bin_drop; pose: the held item's 'upright' /
+    'lying', None = lying) when the straight approach leaves less than GOOD_GAP: the smallest side offset reaching
+    GOOD_GAP, else the one with the largest gap if that beats straight by SIDE_GAIN. Returns dict(pre, final, gap, side, r, yaw). Straight (side 0)
+    releases at the bin centre as before; item None: straight only."""
+    sides = [0.] + ([v*k*SIDE_STEP for k in range(1, int(round(SIDE_MAX/SIDE_STEP)) + 1) for v in (1, -1)] if item else [])
+    others = [o for o in arena['bins'] if o is not b and not np.allclose(o['centre'], b['centre'])]
+    best = None
+    for side in sides:
+        drop = bin_drop(arena, side, item, pose) if side else (RELEASE[0], 0.)
+        if drop is None:
+            continue
+        final = bin_poses(arena, b, side=side)[1]
+        if side:
+            fp = footprint_at(final)
+            gaps = [segment_polygon_distance(a_, b_, fp) - arena['thickness']/2 for a_, b_ in arena['walls']]
+            gaps += [polygon_distance(fp, rect(o['centre'], arena['bin_size'], o['opening'])) for o in others]
+            if min(gaps) < margin/2:
+                continue
+        gap = longest
+        while gap >= BIN_STANDOFF - arena['bin_size'][0]/2 - FRONT_X - 1e-9:
+            pre, final = bin_poses(arena, b, gap, side)
+            if min(clearances(pre, arena, zones, bins=False).values()) >= margin:
+                break
+            gap -= step
+        else:
+            continue
+        cand = dict(pre=pre, final=final, gap=float(gap), side=float(side), r=float(drop[0]), yaw=float(drop[1]))
+        if gap >= min(GOOD_GAP, longest) - 1e-9 and (not side or best is None or gap >= best['gap'] + SIDE_GAIN):
+            return cand
+        if best is None or (gap > best['gap'] + 1e-9 and (best['side'] or gap >= best['gap'] + SIDE_GAIN)):
+            best = cand
+    if best is None:
+        raise RuntimeError(f"{b['item']} bin: no approach clears the walls/zones by {margin*100:.0f} cm")
+    return best
 
 
 def choose_bin_pre(arena, b, margin=.05, step=.01, zones=(), longest=BIN_PRE):

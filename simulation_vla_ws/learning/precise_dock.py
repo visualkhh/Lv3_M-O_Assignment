@@ -486,6 +486,10 @@ def main():
     parser.add_argument('--no-arm-calibration', dest='arm_calibration_on', action='store_false')
     parser.add_argument('--sag-file', type=Path, default=real_arm.RUNS/'arm-sag.json')
     parser.add_argument('--log', type=Path, default=real_arm.RUNS/('dock-' + datetime.now().strftime('%Y%m%d-%H%M%S')))
+    parser.add_argument('--guard-map', type=Path,
+                        help='Lidar corridor check on the drives (learning/drive_guard.py): the map Nav2 runs on, so walls '
+                             'and bins are not obstacles (mission.py passes it; needs the map TF from AMCL)')
+    parser.add_argument('--guard-wait', type=float, default=10., help='seconds to wait for a blocked drive to clear')
     args, ros_args = parser.parse_known_args()
     target = None
     if args.instruction is not None:
@@ -559,6 +563,10 @@ def main():
     base = node.create_publisher(TwistStamped, 'cmd_vel', 1)
     tf = Buffer()
     TransformListener(tf, node)
+    guard = None
+    if args.guard_map is not None:
+        import drive_guard as DG
+        guard = DG.LidarGuard(node, tf, args.guard_map, wait=args.guard_wait)
 
     def spin(seconds):
         end = time.monotonic() + seconds
@@ -695,6 +703,8 @@ def main():
                     break
                 if time.monotonic() > end:
                     raise RuntimeError(f'{label}: drive timed out')
+                if guard is not None:
+                    end += guard.hold(v, relative(target, s['odom'][1])[0], spin, lambda: drive(0., 0.), label)
                 drive(v, w)
         finally:
             for _ in range(3):

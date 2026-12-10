@@ -663,7 +663,26 @@ def label(entry):
 # ---------------------------------------------------------------- approach
 def footprint_gap(pose, m, field, floor, others=(), step=.025):
     """Smallest gap (m) between the base footprint at pose and the walls / bins / other items; -inf off the floor."""
-    poly = G.footprint_at(pose)
+    return poly_gap(G.footprint_at(pose), m, field, floor, others, step)
+
+
+def drive_gap(pose, d, m, field, floor, others=(), step=.025):
+    """footprint_gap of the strip a straight drive of d m (negative: reverse) from pose adds to the footprint: the
+    floor the base moves onto. Only that strip counts: the sides do not change, and after a bin drop the footprint
+    front already overlaps the bin it backs away from. inf for d = 0."""
+    if abs(d) < 1e-6:
+        return math.inf
+    front, rear = float(G.FOOTPRINT[:, 0].max()), float(G.FOOTPRINT[:, 0].min())
+    x0, x1 = (front, front + d) if d > 0 else (rear + d, rear)
+    y0, y1 = float(G.FOOTPRINT[:, 1].min()), float(G.FOOTPRINT[:, 1].max())
+    strip = np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])
+    c, s = math.cos(pose[2]), math.sin(pose[2])
+    return poly_gap(strip @ np.array([[c, s], [-s, c]]) + np.asarray(pose[:2], float), m, field, floor, others, step)
+
+
+def poly_gap(poly, m, field, floor, others=(), step=.025):
+    """Smallest gap (m) between the convex 4-corner polygon poly (map frame) and the walls / bins / other items
+    (item centres: ITEM_KEEP - FOOT_MARGIN + 5 cm round each counts as the item); -inf where it leaves the floor."""
     lo, hi = poly.min(0), poly.max(0)
     gx, gy = np.meshgrid(np.arange(lo[0], hi[0] + 1e-9, step), np.arange(lo[1], hi[1] + 1e-9, step))
     grid = np.stack([gx.ravel(), gy.ravel()], 1)

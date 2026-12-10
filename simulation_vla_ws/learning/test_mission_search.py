@@ -1,12 +1,15 @@
 """Offline checks of the mission's recovery paths with a stand-in robot (no ROS):
 python3 -m pytest -q learning/test_mission_search.py
 
-  back_off      straight reverse only where the footprint keeps clear of the map walls
-  grasp_at      a failed dock backs off and looks again instead of a Nav2 goal to where the robot already is
+  back_off      straight reverse only where the floor behind keeps clear of the map walls and the floor items
+  grasp_at      a failed dock or a missed grasp backs off (checked) and looks again instead of a Nav2 goal to
+                where the robot already is
+  leave_bin     a reverse out of the bin stopped by the lidar guard ends there; the mission goes on
   zone_search   after a zone fails twice: look round here, then from the patrol stop nearest the zone
   keepout       items seen and not in a bin become Nav2 keepout discs (with the taped zones)
   ask at once   a look round asks about each new item when it sees it; 'now' collects it, then the headings left
 """
+import json
 import math
 from pathlib import Path
 import sys
@@ -17,7 +20,9 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent/'sim'), str(HERE.parent/'tools')]
+import drive_guard as DG         # noqa: E402
 import mission as M              # noqa: E402
+import mission_geometry as G     # noqa: E402
 import patrol as P               # noqa: E402
 from test_patrol import box_map  # noqa: E402
 
@@ -81,6 +86,91 @@ def test_failed_dock_backs_off_instead_of_turning_on_the_spot(monkeypatch):
                          refuse=lambda xy: None)
     assert out is None
     assert robot.calls == [('straight', -.2)]          # no Nav2 goal to the pose it stood on
+
+
+def test_back_off_keeps_off_items_on_the_floor_and_ignores_a_bin_in_front():
+    """The lidar guard lets mapped walls / bins pass and floor items are below it: back_off checks the floor behind."""
+    m = box_map()
+    items = [np.array([.55, 1.0])]                 # a lying can behind the robot (rear edge at x 0.795)
+    room = M.room(m, lambda: items)                # read at each check
+    r = Robot((1.0, 1.0, 0.))
+    assert M.back_off(r, room, M.RELOOK_BACKS, 'test') == .10      # 20 / 15 cm would come within 13 cm of it
+    items[:] = [np.array([.62, 1.0])]
+    r = Robot((1.0, 1.0, 0.))
+    assert M.back_off(r, room, M.RELOOK_BACKS, 'test') == 0. and r.calls == []
+    # After a bin drop the footprint front overlaps the bin: only the floor the base backs onto counts.
+    front = Robot((2.3 - .10, 1.0, 0.))
+    assert P.footprint_gap(tuple(front.pose), m, room['field'], room['floor']) < 0.
+    assert M.back_off(front, room, (M.CLEAR_BACK, .10, .05), 'test') == M.CLEAR_BACK
+    # drive_gap looks the way the base goes: an item ahead blocks a forward shift, not a reverse.
+    ahead = [np.array([1.0 + .125 + .05, 1.0])]
+    pose = (1.0, 1.0, 0.)
+    assert P.drive_gap(pose, .10, m, room['field'], room['floor'], ahead) < P.UNBLOCK_WALL
+    assert P.drive_gap(pose, -.10, m, room['field'], room['floor'], ahead) >= P.UNBLOCK_WALL
+
+
+def test_missed_grasp_backs_off_like_a_failed_dock(monkeypatch):
+    """A missed grasp reversed 20 cm unchecked (RETRY_BACK): now the same checked back-off as a failed dock."""
+    robot = Robot((.45, 1.0, 0.))                  # wall 0.45 m behind the centre: 20 cm does not fit
+    robot.open_gripper = lambda *a, **k: 0.
+    monkeypatch.setattr(M, 'run_precise_dock', lambda *a, **k: 0)
+    monkeypatch.setattr(M, 'docked_record', lambda d: dict(item='can', instruction='pick up the can'))
+    monkeypatch.setattr(M, 'run_student', lambda *a, **k: 0)
+    monkeypatch.setattr(M, 'holding', lambda r: (False, -.0055, .01))
+    with tempfile.TemporaryDirectory() as d:
+        log = Path(d)
+        args = SimpleNamespace(room=M.room(box_map()), student='v11', ask_hold=False)
+        out = M.grasp_at(args, robot, None, (.9, 1.0), (.45, 1.0, 0.), 'item1', log/'item1', log,
+                         refuse=lambda xy: None)
+        steps = [json.loads(line) for line in (log/'mission.jsonl').read_text().splitlines()]
+    assert out is None
+    backs = [c for c in robot.calls if c[0] == 'straight']
+    assert len(backs) == 1 and -.20 < backs[0][1] < 0.
+    assert [s['back'] for s in steps if s['step'] == 'grasp-back'] == [-backs[0][1]]
+
+
+class StoppedRobot(Robot):
+    """Its reverse out of the bin is stopped by the lidar guard (drive_guard.Blocked) after `moved` m."""
+
+    def __init__(self, pose, moved=.04):
+        super().__init__(pose)
+        self.moved = moved
+
+    @property
+    def s(self):
+        return dict(odom=(0., self.pose.copy()))
+
+    def map_T_odom(self):
+        return G.SE2(0., 0., 0.)
+
+    def stop(self, label):
+        self.pose[:2] -= self.moved*np.array([math.cos(self.pose[2]), math.sin(self.pose[2])])
+        raise DG.Blocked(f'{label}: 라이다 통로 막힘 (5점이 10초 넘게 남아 있음)')
+
+    def retrace(self, trail, label, **plan):
+        self.calls.append(('retrace', plan.get('keep')))
+        self.stop(label)
+
+    def straight(self, d, label):
+        self.calls.append(('straight', round(d, 3)))
+        self.stop(label)
+
+
+def test_a_stopped_reverse_out_of_the_bin_does_not_end_the_mission():
+    """2026-12-10 21:17: an upright PET behind the robot stopped the retrace out of the bin (drive_guard.Blocked) and
+    the exception ended the mission with the item already in its bin. Now the reverse ends there and it goes on."""
+    m = box_map()
+    retrace = StoppedRobot((1.5, 1.0, 0.))
+    straight = StoppedRobot((1.5, 1.0, 0.))
+    with tempfile.TemporaryDirectory() as d:
+        log = Path(d)
+        M.leave_bin(SimpleNamespace(room=None), retrace, [(1.2, 1., 0.), (1.35, 1., 0.), (1.5, 1., 0.)], 1, m,
+                    'paper_pack', log)
+        M.leave_bin(SimpleNamespace(room=None), straight, [(1.5, 1., 0.)], 0, m, 'can', log)   # no way in
+        steps = [json.loads(line) for line in (log/'mission.jsonl').read_text().splitlines()]
+    assert retrace.calls == [('retrace', 1)] and straight.calls == [('straight', -M.CLEAR_BACK)]
+    assert [(s['step'], s['how'], s['moved']) for s in steps] == [('bin-leave', 'blocked', .04)]*2
+    assert all('라이다 통로 막힘' in s['detail'] for s in steps)
 
 
 def test_zone_search_moves_to_a_new_stop_when_nothing_is_found_here(monkeypatch):

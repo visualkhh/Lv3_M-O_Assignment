@@ -54,7 +54,6 @@ V9_FENCE = .10         # v9 base may go this far past the docking pose (stop-sho
                        # worked drove 26.8 cm before it started down
 V9_TURN = 20.          # deg either way (real v9 grasps that worked turned < 16 deg; the 18:46 push turned 50)
 V9_NO_DESCENT = 10.    # s at the fence with the arm still up -> stop, back off, dock again
-RETRY_BACK = .20       # after a missed grasp: back off so the item is 30-40 cm ahead again for precise_dock
 CHECK_BACK = .10       # after the release: back off, LOOK pose sees the whole bin floor and the tag
 CLEAR_BACK = .15       # then this much more before Nav2 takes over again
 HOLD_A = .06           # gripper current (A) that means something is held (GripGuard keeps 0.12-0.30 A; empty 0.013 A,
@@ -747,39 +746,65 @@ def grasp_zone(args, robot, arena, zone, zone_dir, events):
                     refuse=lambda seen: G.pick_refusal(arena, zone, seen, bins=args.bins_drawing))
 
 
-RELOOK_BACKS = (.20, .15, .10)   # m: straight back after a failed dock (the first that fits), then precise_dock again
+RELOOK_BACKS = (.20, .15, .10)   # m: straight back after a failed dock or a missed grasp (the first that fits),
+                                 # then precise_dock again: the item is 30-40 cm ahead of the bumper again
 
 
-def room(m):
-    """Map m with its distance field and free cells, for patrol.footprint_gap checks."""
-    return dict(m=m, field=G.distance_field(m), floor=m['free'] if 'free' in m else ~m['occ'])
+def room(m, items=()):
+    """Map m with its distance field and free cells, for patrol.footprint_gap checks. items: map-frame centres of
+    the items still on the floor, or a callable returning them (read at each check)."""
+    return dict(m=m, field=G.distance_field(m), floor=m['free'] if 'free' in m else ~m['occ'], items=items)
 
 
-def back_off(robot, room_, distances, label):
-    """Straight reverse by the first of distances whose end pose keeps the footprint UNBLOCK_WALL from the map's
-    walls and bins (room_ from room(); None: no map check). The lidar guard still watches the drive.
-    Returns the distance driven (0. when none fits or the drive was stopped)."""
+def room_items(room_):
+    items = (room_ or {}).get('items', ())
+    return [np.asarray(p, float) for p in (items() if callable(items) else items)]
+
+
+def back_off(robot, room_, distances, label, catch=True):
+    """Straight reverse by the first of distances whose strip behind the robot (patrol.drive_gap) keeps UNBLOCK_WALL
+    from the map's walls and bins and from the items still on the floor (room_ from room(); None: no check). The
+    lidar guard cannot do this: it lets points on mapped walls / bins pass (drive_guard.MAP_SLACK) and floor items are
+    below its scan plane. It still watches the drive for anything else.
+    Returns the distance driven (0. when none fits or, with catch, the drive was stopped; without catch the stop
+    is raised)."""
     import patrol as P
     pose = robot.map_pose()
+    others = room_items(room_)
     for d in distances:
-        if room_ is not None:
-            moved = (pose[0] - d*math.cos(pose[2]), pose[1] - d*math.sin(pose[2]), pose[2])
-            if P.footprint_gap(moved, room_['m'], room_['field'], room_['floor']) < P.UNBLOCK_WALL:
-                continue
+        if d <= 0:
+            continue
+        if room_ is not None and \
+                P.drive_gap(pose, -d, room_['m'], room_['field'], room_['floor'], others) < P.UNBLOCK_WALL:
+            continue
         try:
             robot.straight(-d, f'{label} {d*100:.0f} cm 뒤로')
-        except Exception as exc:     # noqa: BLE001 -- lidar guard (Blocked) or a drive timeout: look from here
+        except Exception as exc:     # noqa: BLE001 -- lidar guard (Blocked) or a drive timeout: stay here
+            if not catch:
+                raise
             print(f'  뒤로 못 감 ({exc})', flush=True)
             return 0.
         return d
-    print(f"  뒤에 {min(distances)*100:.0f} cm 자리도 없어 그 자리에서 다시 봅니다", flush=True)
+    print(f"  뒤에 {min(distances)*100:.0f} cm 자리도 없어(지도 벽, 수거함, 바닥 물품) 물러나지 않습니다", flush=True)
     return 0.
+
+
+def relook_back(args, robot, relook_map, name, events, step, label):
+    """After a failed dock or a missed grasp: back off RELOOK_BACKS (args.room) for another precise_dock look; Nav2 to
+    relook_map only when it cannot back off and is not there (2026-12-10 17:46 Nav2 to the pose the robot stood on
+    turned on the spot only). Returns the distance backed off."""
+    back = back_off(robot, getattr(args, 'room', None), RELOOK_BACKS, label)
+    mission_log(events, step=step, zone=name, back=round(back, 3))
+    if not back and np.linalg.norm(robot.map_pose()[:2] - np.asarray(relook_map[:2])) > .10:
+        ok, text = robot.navigate(relook_map, f'{name} 관찰 위치 (다시)')
+        print(f'  {text}', flush=True)
+    return back
 
 
 def grasp_at(args, robot, arena, centre_map, relook_map, name, item_dir, events, refuse, item=None):
     """Dock on the item expected at centre_map (map frame), grasp with the VLA, check the grip; after a failed dock
-    the robot backs off RELOOK_BACKS (args.room: the map check) and precise_dock looks again (Nav2 to relook_map only
-    when it cannot back off and is not there). refuse(xy drawing) -> reason not to grasp, or None.
+    or a missed grasp the robot backs off (relook_back: args.room checks the walls, bins and items on the floor) and
+    precise_dock looks again. refuse(xy drawing) -> reason not to grasp, or None.
     Returns the dock record of a held item, or None."""
     for attempt in (1, 2):
         pose = robot.map_pose()
@@ -796,13 +821,8 @@ def grasp_at(args, robot, arena, centre_map, relook_map, name, item_dir, events,
             if attempt == 1:
                 robot.wait_data()
                 robot.move_arm(F.STOW, 3., '접힌 자세 (다시 보기)')
-                # Nav2 back to relook_map turned on the spot only: the robot was already there (2026-12-10 17:46,
-                # the PET lay beside the fingers, closer than the D435's 28 cm minimum depth). Back off and look again.
-                back = back_off(robot, getattr(args, 'room', None), RELOOK_BACKS, '물품을 다시 찾으려고')
-                mission_log(events, step='dock-back', zone=name, back=round(back, 3))
-                if not back and np.linalg.norm(robot.map_pose()[:2] - np.asarray(relook_map[:2])) > .10:
-                    ok, text = robot.navigate(relook_map, f'{name} 관찰 위치 (다시)')
-                    print(f'  {text}', flush=True)
+                # 2026-12-10 17:46: the PET lay beside the fingers, closer than the D435's 28 cm minimum depth.
+                relook_back(args, robot, relook_map, name, events, 'dock-back', '물품을 다시 찾으려고')
                 continue
             return None
         if record.get('grip_xy') is not None:
@@ -827,7 +847,7 @@ def grasp_at(args, robot, arena, centre_map, relook_map, name, item_dir, events,
         robot.open_gripper()
         robot.move_arm(F.STOW, 3., '접힌 자세')
         if attempt == 1:
-            robot.straight(-RETRY_BACK, f'다시 보기 위해 {RETRY_BACK*100:.0f} cm 뒤로')
+            relook_back(args, robot, relook_map, name, events, 'grasp-back', '다시 집으려고')
     return None
 
 
@@ -984,7 +1004,11 @@ def place_in_bin(args, robot, arena, item, bin_map, zones, zone_dir, events, roo
     robot.move_arm(release, 4., '수거함 위 놓기 자세')
     robot.open_gripper('놓기')
     robot.spin(1.)
-    trail, _ = robot.retrace(trail, '확인을 위해 들어온 길로 뒤로', back=CHECK_BACK)
+    try:
+        trail, _ = robot.retrace(trail, '확인을 위해 들어온 길로 뒤로', back=CHECK_BACK)
+    except RuntimeError as exc:     # lidar guard (Blocked) or a drive timeout: the item is in, check from here
+        print(f'  확인하려고 물러나다 멈춤 ({exc}): 이 자리에서 확인합니다', flush=True)
+        mission_log(events, step='bin-check-back', item=item, how='blocked', detail=str(exc))
     robot.move_arm(F.LOOK, 3., '수거함 보기 자세')
     # Completion check from a new look: something inside the bin + gripper open.
     robot.spin(.5)
@@ -1014,20 +1038,35 @@ def place_in_bin(args, robot, arena, item, bin_map, zones, zone_dir, events, roo
     mission_log(events, step='bin', item=item, check_source=check_src, inside=info,
                 gripper_mm=round(gpos*1000, 1), complete=verdict)
     robot.move_arm(F.STOW, 3., '접힌 자세')
-    room = None
+    leave_bin(args, robot, trail, keep, room_map, item, events)
+    return dict(placed=True, complete=verdict, inside=info, check_source=check_src)
+
+
+def leave_bin(args, robot, trail, keep, room_map, item, events):
+    """Reverse out of the bin along the way in (odometry trail) until room_map leaves room to turn on the spot; with
+    no way in, straight back (back_off: walls, bins and floor items behind). A stop on the way (lidar guard Blocked:
+    2026-12-10 21:17 an upright PET 25 cm behind the footprint; a drive timeout) ends the reverse there and the next
+    Nav2 goal takes over: the item is already in its bin, the mission goes on."""
+    turn_ok = None
     if room_map is not None:
         field, map_T_odom = G.distance_field(room_map), robot.map_T_odom()
-        room = lambda p: G.turn_room(room_map, field, map_T_odom.point(p[:2]))   # noqa: E731
-    if len(trail) > 1:
-        start = robot.s['odom'][1]
-        trail, why = robot.retrace(trail, '들어온 길로 수거함에서 빠져나오기', keep=min(keep, len(trail) - 1), room=room)
-        end = robot.s['odom'][1]
-        mission_log(events, step='bin-leave', item=item, how='retrace', detail=why,
-                    moved=round(float(np.hypot(*(end[:2] - start[:2]))), 3))
-    else:
-        robot.straight(-CLEAR_BACK, '수거함에서 물러나기')
-        mission_log(events, step='bin-leave', item=item, how='straight')
-    return dict(placed=True, complete=verdict, inside=info, check_source=check_src)
+        turn_ok = lambda p: G.turn_room(room_map, field, map_T_odom.point(p[:2]))   # noqa: E731
+    start = robot.s['odom'][1]
+    try:
+        if len(trail) > 1:
+            _, detail = robot.retrace(trail, '들어온 길로 수거함에서 빠져나오기', keep=min(keep, len(trail) - 1),
+                                      room=turn_ok)
+            how = 'retrace'
+        else:
+            room_ = None if room_map is None else room(room_map, room_items(getattr(args, 'room', None)))
+            back = back_off(robot, room_, (CLEAR_BACK, .10, .05), '수거함에서', catch=False)
+            how, detail = 'straight', f'{back*100:.0f} cm 뒤로'
+    except RuntimeError as exc:     # lidar guard (Blocked) or a drive timeout
+        print(f'  수거함에서 물러나다 멈춤 ({exc}): 이 자리에서 다음 주행으로 넘어갑니다', flush=True)
+        how, detail = 'blocked', str(exc)
+    end = robot.s['odom'][1]
+    mission_log(events, step='bin-leave', item=item, how=how, detail=detail,
+                moved=round(float(np.hypot(*(end[:2] - start[:2]))), 3))
 
 
 def cmd_run(args):
@@ -1078,9 +1117,17 @@ def cmd_run(args):
         import patrol as P
         from types import SimpleNamespace
         plan = P.plan_stops(nav_grid, start[:2], avoid=[args.T.point(z['centre']) for z in arena['zones']])
-        args.room = dict(m=nav_grid, field=plan['field'], floor=plan['floor'])     # back_off checks
         known = []
         current = dict(zone=None)
+        corners = [(a*arena['zone_size']/2, b*arena['zone_size']/2) for a in (-1, 0, 1) for b in (-1, 0, 1)]
+
+        def floor_items():
+            """Items on the floor for the back-off checks (back_off): those found, and the zones still to do but the
+            one being worked on (centre, corners and edge middles of the square: its item lies anywhere in it)."""
+            return P.keepout_points(known) + [args.T.point(np.asarray(z['centre']) + o) for z in remaining
+                                              if z is not current['zone'] for o in corners]
+
+        args.room = dict(m=nav_grid, field=plan['field'], floor=plan['floor'], items=floor_items)     # back_off checks
 
         def keepout(label, extra=()):
             robot.set_keepout(grid, arena, args.T, [z for z in remaining if z is not current['zone']], label,
@@ -1317,9 +1364,11 @@ def scan_stop(robot, m, plan, known, refuse, out_dir, events, where, detector=No
         first = min(missing, key=lambda i: abs(G.wrap(h0 + i*step - odom[2])))
         pose_map = robot.wait_map_pose(5.)
 
+        items = P.keepout_points(known)
+
         def map_ok(d):
-            moved = (pose_map[0] + d*math.cos(pose_map[2]), pose_map[1] + d*math.sin(pose_map[2]), pose_map[2])
-            return P.footprint_gap(moved, m, plan['field'], plan['floor']) >= P.UNBLOCK_WALL
+            """The floor the shift moves onto keeps clear of the map walls / bins and the items seen (below the lidar)."""
+            return P.drive_gap(pose_map, d, m, plan['field'], plan['floor'], items) >= P.UNBLOCK_WALL
 
         d = P.unblock_shift(odom, G.wrap(h0 + first*step - odom[2]), obstacles, map_ok)
         mission_log(events, step='scan-shift', where=where, missing=len(missing),
@@ -1681,11 +1730,17 @@ def cmd_patrol(args):
 
         keep_last = [None]
 
-        def keepout(label, extra=()):
-            """Nav2 keepout discs on the items seen and not in a bin (known items, confirmed Pi tracks, extra)."""
+        def floor_items():
+            """Items seen and not in a bin (known items, confirmed Pi tracks): Nav2 keepout discs, back_off checks."""
             tracks = robot.s['tracks'][1] if detector is not None and robot.fresh('tracks', 5.) \
                 and robot.s['tracks'][2] == 'map' else ()
-            pts = P.keepout_points(known, tracks) + [np.asarray(e, float) for e in extra]
+            return P.keepout_points(known, tracks)
+
+        args.room['items'] = floor_items
+
+        def keepout(label, extra=()):
+            """Nav2 keepout discs on the items seen and not in a bin (floor_items) and extra."""
+            pts = floor_items() + [np.asarray(e, float) for e in extra]
             key = tuple(sorted((round(float(x), 2), round(float(y), 2)) for x, y in pts))
             if key != keep_last[0]:
                 keep_last[0] = key
@@ -1743,7 +1798,8 @@ def cmd_patrol(args):
             rel = xy - here[:2]
             d = float(np.linalg.norm(rel))
             if d < P.VIEW_NEAR + .05 and abs(G.wrap(math.atan2(rel[1], rel[0]) - here[2])) < math.radians(45.):
-                robot.straight(-(P.VIEW_NEAR + .10 - d), '찾은 물품이 너무 가까워 뒤로')
+                need = P.VIEW_NEAR + .10 - d
+                back_off(robot, args.room, [need] + [b for b in (.10, .05) if b < need], '찾은 물품이 너무 가까워')
             new = far_look(robot, m, plan, known, refuse, out_dir, log, where, detector, xy)   # Pi tracks reach 1 m
             mission_log(log, step='spot', where=where, track=t, new=len(new))
             count['found'] += len(new)

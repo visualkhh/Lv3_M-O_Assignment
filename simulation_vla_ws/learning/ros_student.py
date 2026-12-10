@@ -227,6 +227,14 @@ def main():
                              '(the teacher never moves the arm while driving). On the real carpet v11 asked joint2 '
                              '+0.1 rad during the drive, the loaded arm drooped another 0.15 rad, the camera looked from '
                              'lower and closer than in any demonstration and the drive went astray (2026-12-10). 0: off')
+    parser.add_argument('--min-turn', type=float, default=.03, metavar='RAD_S',
+                        help='Minimum turn: with the base settled (|v| < 6 mm/s), the arm still up and the gripper open, a '
+                             'turn the student keeps asking (mean of the last --turn-window decisions beyond --turn-ask) is '
+                             'sent at least this fast, in its direction. Real lying items (2026-12-10 combos): v11 asks '
+                             '~0.002 rad/s to centre the item where it asks 0.05-0.2 in sim, the base never turns and the '
+                             'arm never comes down. 0 = off')
+    parser.add_argument('--turn-ask', type=float, default=.0015, help='rad/s: mean ask that counts as a turn')
+    parser.add_argument('--turn-window', type=int, default=8, help='decisions averaged (~1 s)')
     parser.add_argument('--end-empty', type=float, default=2., metavar='S',
                         help='End the student when the gripper has been closed past -3 mm with no GripGuard contact for S s '
                              '(student clock): it closed on air or the item slipped out, and the demos never reopen to '
@@ -757,6 +765,17 @@ def main():
                     s.setdefault('descent_at', elapsed)
                 else:
                     s.pop('descent_at', None)
+                asks = s.setdefault('turn_asks', [])
+                asks.append(float(action[1])); del asks[:-args.turn_window]
+                settled = abs(action[0]) < .006 and not descending(action) and action[6] > F.GRIP_OPEN - .004
+                mean_ask = float(np.mean(asks))
+                if args.min_turn > 0 and settled and len(asks) == args.turn_window and abs(mean_ask) >= args.turn_ask \
+                        and abs(twist[1]) < args.min_turn:
+                    twist = (twist[0], math.copysign(args.min_turn, mean_ask))
+                    s['min_turns'] = s.get('min_turns', 0) + 1
+                    if s['min_turns'] == 1:
+                        print(f'  [코드] 최소 회전: VLA가 {mean_ask:+.4f} rad/s로 계속 돌려 해서 {twist[1]:+.3f} rad/s로 돌림 '
+                              f'(실물 차체는 0.02 rad/s 아래로는 안 돎)', flush=True)
                 if fence is not None:
                     twist = fence.limit(twist, base_pose)
                 # Below ~10 mm/s the real base stands still on the carpet; the simulator moved it (BaseDeadband).

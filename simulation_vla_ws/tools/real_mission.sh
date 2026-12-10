@@ -28,6 +28,11 @@
 #      tools/real_mission.sh patrol               찾을 때마다 Enter를 기다림 (s=건너뛰기, q=끝)
 #      tools/real_mission.sh patrol --auto        멈추지 않고 끝까지 (--rounds 2 = 정지점을 두 바퀴까지)
 #    결과: learning_runs/patrol-<시각>/ (mission.jsonl, patrol-map.png, r<바퀴>-stop<번호>/view*.jpg, summary.json)
+# 5) 탐지만 (주행은 Nav2 목표나 teleop로 따로): Pi 카메라 영상에 탐지기를 계속 돌려 지도 위에 물품을 표시
+#      tools/real_mission.sh detect [--log DIR]   RViz: MarkerArray /item_detector/markers, Image /item_detector/image
+#                                                  창도 같이 뜸: 탐지 영상 + 위에서 본 트랙과 목록(NOVIEW=1이면 안 띄움)
+#      tools/real_mission.sh view                 그 창만 (이미 돌고 있는 detect에 붙음)
+# 6) 탐지기 실물 데이터 촬영: tools/real_mission.sh capture --items pack=lying [can=upright ...] (tools/capture_detect.py)
 set -eo pipefail
 ASSETS=$(cd "$(dirname "$0")/.." && pwd)
 BASE_MAP=$HOME/waffle_mpx/maps/project3_arena.yaml
@@ -56,6 +61,21 @@ case "${1:-}" in
     exec python3 "$ASSETS/learning/mission.py" calibrate --map "$BASE_MAP" --bins-map "$BINS_MAP" "$@" ;;
   plan|run|patrol)
     exec python3 "$ASSETS/learning/mission.py" "$@" ;;
+  detect)
+    shift
+    if [ "${NOVIEW:-0}" != 1 ] && [ -n "${DISPLAY:-}" ]; then
+      python3 "$ASSETS/tools/detect_view.py" &        # system python3: its OpenCV has a window, the venv's has not
+      VIEW=$!
+      trap 'kill $VIEW 2>/dev/null || true' EXIT
+    fi
+    export PYTHONPATH="$HOME/waffle_mpx/.detect-deps:$PYTHONPATH"
+    ~/IsaacLab-course/.venv/bin/python "$ASSETS/learning/detect_node.py" "$@" ;;
+  view)
+    shift
+    exec python3 "$ASSETS/tools/detect_view.py" "$@" ;;
+  capture)
+    shift
+    exec python3 "$ASSETS/tools/capture_detect.py" "$@" ;;
   *)
-    sed -n '2,30p' "$0"; exit 1 ;;
+    sed -n '2,35p' "$0"; exit 1 ;;
 esac

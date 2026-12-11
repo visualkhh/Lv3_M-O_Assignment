@@ -44,5 +44,5 @@ case "${1:-}" in
     source ~/p3_capture_runtime_v13l/capture_env_v2t.bash; cd ~/p3_demo_search
     set +e
     ROS_LOG_DIR=/dev/shm/ros_log python3 auto_teach.py --episodes "${2:-30}" --item "$ITEM" --yolo; echo "종료 코드 $?" ;;
-  *) sed -n '2,7p' "$0"; exit 2 ;;
+  *) sed -n '2,6p' "$0"; exit 2 ;;
 esac

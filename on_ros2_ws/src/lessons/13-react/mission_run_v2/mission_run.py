@@ -55,7 +55,7 @@ OUT_ROOT = ROOT / 'artifacts/mission_run_v2'
 PI_DEFAULT = 'pa23@pa23.local'
 BASE = ('source ~/p3_capture_runtime_v13l/capture_env_v2t.bash && cd ~/p3_demo_search && '
         'ROS_LOG_DIR=/dev/shm/ros_log python3 search_spin.py')
-# search_spin ITEM_TOP(05dfc64d~b34d9c00 같음)과 같은 값 — 헷갈림 막기에만 씀. 시험이 search_spin 원본과 대조한다.
+# search_spin ITEM_TOP(05dfc64d~75cd37fe 같음)과 같은 값 — 헷갈림 막기에만 씀. 시험이 search_spin 원본과 대조한다.
 ITEM_TOP = {
     'coke250': dict(standing=0.133, lying=0.0525),
     'pokeball_soda220_label': dict(standing=0.170, lying=0.0528),
@@ -65,14 +65,14 @@ ITEM_TOP = {
 }
 ITEMS = tuple(ITEM_TOP)
 TOP_TOL = 0.035            # search_spin --top-tol 기본값(미션은 바꾸지 않음)
-# search_spin --standing-top-min 기본(CRUSHED-CAND-02, 05dfc64d~b34d9c00 = .062 — 사용자 확정 12-11 "네 추천대로, 문제 생기면 다시 수정").
+# search_spin --standing-top-min 기본(CRUSHED-CAND-02, 05dfc64d~75cd37fe = .062 — 사용자 확정 12-11 "네 추천대로, 문제 생기면 다시 수정").
 # 바뀌면 새 판과 함께 바꾼다. 시험이 search_spin 원본 item_top_lim·기본값과 대조한다. None은 하한 없는 옛 판(4cf28a62)용.
 STANDING_TOP_MIN = 0.062
 LYING_OPEN = False         # Lv3 O4 첫 실물 보고 뒤 Lv3가 열면 True(누운 물품은 --shape measured)
 RUN_MAX_ITEMS_UNCONFIRMED = 1   # Lv3 M3: 미션 태그 표 confirmed=false면 물품 1개
 # Lv3 M1: Pi ~/p3_demo_search 파일이 모두 이 값과 같을 때만 실행. 12-11 09:09 Pi 설치 뒤 4가 pi_state로 9개 모두 일치 확인.
 APPROVED_PI_SHA = {
-    'search_spin.py': 'b34d9c007b1293653d2c150052cb512fcedef365e09b523fea7be1e4e096535d',   # d5056462(38f15d72 + THIN-NEAR + O4-FRESH-01) + O4-NEAR-01(3, 누운 물품 .50 넘으면 .45까지 다가감). Lv3 승인·3이 12-11 11:20 Pi 설치. 종료 코드·인자·높이 거름 같음
+    'search_spin.py': '75cd37febd9f5ccfe1d2f8391c5b76a21d6d6b32042080cb9cc98a1a826d3a70',   # b34d9c00(… + O4-NEAR-01) + FRONT-FRAC-01(4, 정렬점 짝 비율 정면 ±90°·수거함 상자 짝 ≥8). Lv3 승인·4가 12-11 11:50 Pi 설치. 종료 코드·인자·높이 거름 같음
     'nav_seen.py': '23f76db75f3385e8e2f7e045736bb1797346bc0045256329ac15c86fb427fa85',
     'lying_grasp.py': '7f14cbd7caa3ef89d9034b3b3c599d97c9393286e69f9717d4fa78e54e4176f3',
     'lying_pick.py': 'c6e42fc8f753e3f1b7674d3dc47aeab5b0e3a7df2dd61f0fd3b4f98d5f260e3b',

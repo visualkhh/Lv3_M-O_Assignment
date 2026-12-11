@@ -15,7 +15,7 @@ sys.path.insert(0, str(HERE))
 import mission_run as M  # noqa: E402
 
 FAILS = []
-SS = ROOT / 'artifacts/o4_near_v1/search_spin_near.py'   # b34d9c00 = d5056462 + O4-NEAR-01(Lv3 승인, 3이 12-11 11:20 Pi 설치). 공유 pi/ 판과 같은 바이트
+SS = ROOT / 'artifacts/front_frac_v1/search_spin_frontfrac.py'   # 75cd37fe = b34d9c00 + FRONT-FRAC-01(Lv3 승인, 4가 12-11 11:50 Pi 설치). 공유 pi/ 판과 같은 바이트
 PI = ROOT / 'lessons/13-react/demo_nav_pick_test_20261207/pi'
 
 

@@ -1,18 +1,18 @@
 # 여러 물품 미션 v2 실물 명령서 (12-11, 「VLA 261210 4」, Lv3 MISSION-RUN-V2·M3 변경·YOLO 기본 켬 승인)
 
 > **판 줄(12-11):**
-> - search_spin **6bdd5f61**: 05dfc64d(쌓인 순서 867247af → 28d14f5c → 4cf28a62 → 01aaf143 → 05dfc64d) → 2fa89042(R3-FIX-01, near_closer `r3` NameError 수정) → 6bdd5f61(HELD-LIFT-01, 들기 전후 손가락 사이 깊이가 그대로면 잡음으로 인정). 둘 다 Lv3 승인·「VLA 261210 1」이 12-11 Pi 설치. 종료 코드·인자·높이 거름은 같다.
+> - search_spin **38f15d72**: 05dfc64d(쌓인 순서 867247af → 28d14f5c → 4cf28a62 → 01aaf143 → 05dfc64d) → 2fa89042(R3-FIX-01) → 6bdd5f61(HELD-LIFT-01) → edec92a1(O4-STRAIGHT, 3) → 38f15d72(LIDAR-CLUSTER, 1: 라이다 점이 덩어리일 때만 막힘으로 봄). 모두 Lv3 승인·12-11 Pi 설치. 종료 코드·인자·높이 거름은 같다.
 > - 미션 태그 표 **bin_tags_mission.json e59704ee**: 사용자 임시 대응표 30 캔·31 페트·32 팩, 실제 대응 아님.
 > - 미션 `mission_run.py` · 시험 75 PASS (SHA는 STATUS 맨 위). **YOLO 기본 켬**(사용자 12-11, Lv3 승인), 끄기는 `--no-yolo`.
 > - **카메라 640×360 launch만**(사용자 12-11). --bin 360은 Lv3 확인 대기.
 >
-> **Pi 설치 끝(12-11).** 「VLA 261210 1」이 87349677로 search_spin 05dfc64d를 설치한 뒤 2fa89042(R3-FIX-01), 6bdd5f61(HELD-LIFT-01)로 바꿨다. Claude가 미션 태그 표(0번)를 설치했다.
+> **Pi 설치 끝(12-11).** 「VLA 261210 1」이 87349677로 search_spin 05dfc64d를 설치한 뒤 2fa89042(R3-FIX-01), 6bdd5f61(HELD-LIFT-01), 38f15d72(O4-STRAIGHT+LIDAR-CLUSTER)로 바꿨다. Claude가 미션 태그 표(0번)를 설치했다.
 > - Claude가 미션의 실행 직전 검사(`pi_state`)를 읽기 전용으로 돌려 확인했다: Pi 9개 파일 SHA 모두 일치, 공유 bin_tags.json 5ad27081은 그대로.
 > - 미션은 시작할 때와 물품마다 Pi의 9개 파일 SHA를 직접 대조한다. 하나라도 다르면 바퀴·팔 0으로 멈춘다.
 >
 > **`--run`은 위 설치가 끝나고 사용자가 "로봇 사용 가능"이라고 한 뒤에만 쓴다(Lv3 Q1).**
 > **그리고 Lv3 MISSION-SHA-2FA8(12-11): 2fa89042로 단독 `--bin` 실물 1회를 돌리고 그 결과 보고(「VLA 261210 1」)를 Claude가 확인한 뒤에만, 물품 1개로 `--run`한다.** 05dfc64d·2fa89042 `--bin`은 아직 수거함 찾기나 near_closer에서 끝나, 넣기까지 간 적이 없다. 그 보고 전에는 4-1 dry만 한다.
-> - **충족(12-11):** 1의 2fa89042 `--bin` run 094239가 종료 0, 콜라 세움 넣기 성공이었다. Lv3와 Claude가 보고서를 직접 대조했다. 이제 물품 1개로 `--run`해도 된다(Lv3). 사용자 지시로 그 뒤 6bdd5f61(HELD-LIFT-01)을 설치하고 미션을 그 판으로 돌린다(Lv3 MISSION-SHA-6BDD 확인).
+> - **충족(12-11):** 1의 2fa89042 `--bin` run 094239가 종료 0, 콜라 세움 넣기 성공이었다. Lv3와 Claude가 보고서를 직접 대조했다. 이제 물품 1개로 `--run`해도 된다(Lv3). 사용자 지시로 그 뒤 6bdd5f61(HELD-LIFT-01)을 설치했다(Lv3 MISSION-SHA-6BDD 확인). 미션 1·2회차(101537·102105)는 회전 중 차체 옆 순간 라이다 점으로 종료 5가 났다. 사용자 "라이다 보완 설치 먼저 하자" → 38f15d72 설치 뒤 다시 돌린다(Lv3 MISSION-SHA-38F1 확인).
 >   - 그 실행은 그리퍼 접촉이 False였는데, 들어 올린 뒤 손가락 사이 깊이 판정으로 '잡음'이 된 경우다. 잡음 판정 보완은 1이 따로 만들고 있다.
 >   - 그 실행은 공용 표(임의 표)라 **태그 32 수거함**에 넣었다. 미션 표에서는 콜라(캔)가 **태그 30 수거함만** 받는다. 30번이 없으면 수거함을 못 찾고 종료 3(건너뜀)으로 끝난다.
 >   - 바닥 전선을 치운다(전선이 누운 캔으로 잘못 보인 적이 있다).
@@ -57,9 +57,12 @@ bash ~/waffle-mpx-lyrical/lessons/13-react/mission_run_v2/install_mission_tags_t
 
 ## 3-3. YOLO 인식 노드 (PC T5, 켜 둔다 — 자동 교사 명령서 3-3과 같음)
 ```bash
-bash ~/waffle-mpx-lyrical/lessons/13-react/yolo_item/run_node.sh
+ROS_DOMAIN_ID=23 bash ~/waffle-mpx-lyrical/lessons/13-react/yolo_item/run_node.sh
 ```
-- `yolo_item_node 준비: best 826d588a τ 0.62 CPU 4스레드, ROS_DOMAIN_ID=23`이 나오면 된다. GPU는 쓰지 않는다.
+- `yolo_item_node 준비: best 826d588a τ 0.62 CPU 4스레드, ROS_DOMAIN_ID=23`이 나오면 된다. **`ROS_DOMAIN_ID=26`이 보이면 Ctrl+C로 끄고 위 명령으로 다시 켠다.** GPU는 쓰지 않는다.
+- 12-11 실물: 그때 PC `~/.bashrc`가 `ROS_DOMAIN_ID=26`을 내보냈고, run_node.sh(162833cc)가 그 값을 그대로 써서 노드가 26으로 떴다. 미션은 `[YOLO] 시작 확인: 5 s 안에 응답 없음` → 종료 2(바퀴·팔 0)로 멈췄다(run 101241·101341).
+  - 고친 뒤: run_node.sh b14da984는 셸 값을 무시하고 YOLO_DOMAIN(없으면 23)을 쓴다. 사용자 지시("23으로 수정해야지")로 「VLA 261210 2」가 bashrc 122행도 23으로 바꿨다(백업 ~/.bashrc.bak_20261211_domain26). 열려 있던 터미널은 새 탭이나 `source ~/.bashrc` 전까지 26일 수 있다. `ROS_DOMAIN_ID=23` 접두는 그대로 둔다.
+  - 이제 PC 기본 도메인이 실물 로봇과 같은 23이다. 모의·시험은 77·78을 직접 지정한다.
 - 이 노드는 결과 글만 보낸다. 바퀴·팔 명령은 없다.
 
 ## 4. 미션 (PC T4)

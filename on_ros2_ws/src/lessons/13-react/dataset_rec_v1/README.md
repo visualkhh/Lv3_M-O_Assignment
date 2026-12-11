@@ -10,6 +10,7 @@ Lv3 DATASET-REC-01 조건부 승인(12-09, 코드·모의만) 범위로 만들�
 | `rec_bag.py` | R1 녹화기: 시작 전 검사 → `ros2 bag record -s mcap`(PC 디스크) → 끝난 뒤 검사 |
 | `calib_board.py` | R2 체커보드: 인쇄 그림·사진 자동 저장(구독만)·보정 yaml |
 | `ref_check.py` | R3 기준 자리 사진: 처음 2회 저장 / 데이터 날마다 비교 |
+| `pi_health.py` | D2(12-11): 녹화 전·후 Pi CPU·loadavg·top과 ros2_control overrun(최대·200 ms 초과 수·직전 같은 길이 비교)을 ssh로 읽기만 해서 `meta.yaml` `pi_health`에 남김. 녹화를 막지 않음(못 읽으면 ok false·이유, 0으로 안 적음). `--pi`, `--pi-log-dir`(기본 /dev/shm/ros_log), `--no-pi-health` |
 | `fake_pub.py`, `synth.py` | 시험 전용: 모의 도메인 77/78 LOCALHOST에서만 도는 가짜 카메라, 합성 체커보드 |
 | `test_dataset_rec.py` | R4 시험(순수·보정·기준·모의 ROS) |
 
@@ -38,4 +39,5 @@ python3 rec_bag.py --scene reproduce --mode 0 --position "front 25cm" --floor ca
 ```bash
 source ../../../tools/lyrical_env.bash && python3 test_dataset_rec.py          # 모의 ROS 포함(도메인 78, 몇 분)
 python3 test_dataset_rec.py --no-ros                                          # 순수·보정·기준만
+python3 test_pi_health.py                                                     # D2 Pi 기록 순수 시험
 ```

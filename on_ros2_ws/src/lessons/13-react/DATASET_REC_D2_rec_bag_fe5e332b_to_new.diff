@@ -1,0 +1,26 @@
+16a17,19
+> D2 (12-11): Pi CPU (/proc/stat, loadavg, top) and ros2_control overrun (max, count > 200 ms, same-length window before) are read
+>    over ssh before/after recording and stored in meta pi_health (read only, never blocks recording; unknown is None, not 0).
+>    --no-pi-health turns it off (mock tests).
+30a34
+> import pi_health  # noqa: E402
+209a214,216
+>     ap.add_argument('--pi', default=os.environ.get('P3_PI', 'pa23@pa23.local'), help='D2: Pi to read CPU/overrun from (ssh, read only)')
+>     ap.add_argument('--pi-log-dir', default=pi_health.DEFAULT_LOG_DIR, help='D2: Pi ROS_LOG_DIR of the camera/robot launch')
+>     ap.add_argument('--no-pi-health', action='store_true', help='D2 off (mock tests only)')
+228c235,236
+<                 tool=dict(rec_bag=spec.sha256_file(os.path.abspath(__file__)), spec=spec.sha256_file(spec.__file__)),
+---
+>                 tool=dict(rec_bag=spec.sha256_file(os.path.abspath(__file__)), spec=spec.sha256_file(spec.__file__),
+>                           pi_health=spec.sha256_file(pi_health.__file__)),
+250a259,262
+>     pi_run = None if a.no_pi_health else pi_health.ssh_runner(a.pi)
+>     hb = pi_health.before(pi_run) if pi_run else None
+>     if hb is not None:
+>         print('info D2 Pi before:', f"load {hb['loadavg']}" if hb.get('ok') else hb.get('why'), flush=True)
+288a301,305
+>     if pi_run:
+>         meta['pi_health'] = pi_health.after(pi_run, hb, a.pi_log_dir)
+>         print('info D2', pi_health.one_line(meta['pi_health']), flush=True)
+>     else:
+>         meta['pi_health'] = 'off (--no-pi-health)'

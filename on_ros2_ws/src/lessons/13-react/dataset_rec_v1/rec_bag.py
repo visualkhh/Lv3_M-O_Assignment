@@ -14,6 +14,9 @@
 3. Post-check: `ros2 bag info` saved; camera topics count within +-10 % of duration x fps, state topics >= 0.9 x fps,
    header/receive time never goes backwards, no gap > 1 s. Failure writes FAILED; the bag is never deleted.
 --set-jpeg (D1, real robot only when the user says so): sets jpeg 60 / png on the camera node, re-reads, logs before/after.
+D2 (12-11): Pi CPU (/proc/stat, loadavg, top) and ros2_control overrun (max, count > 200 ms, same-length window before) are read
+   over ssh before/after recording and stored in meta pi_health (read only, never blocks recording; unknown is None, not 0).
+   --no-pi-health turns it off (mock tests).
 Exit: 0 recorded+post ok, 1 refused (nothing recorded), 3 recorded but FAILED, 2 ROS/usage error.
 """
 import argparse
@@ -28,6 +31,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import spec  # noqa: E402
+import pi_health  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 DEFAULT_OUT = os.path.join(REPO, 'artifacts', 'dataset_rec_v1', 'bags')
@@ -207,6 +211,9 @@ def main(argv=None):
     ap.add_argument('--fps', type=int, default=15, choices=spec.FPS_CHOICES,
                     help='recording rate = camera launch fps for this session (team: 15 for rosbag; camera launches otherwise 30)')
     ap.add_argument('--preflight-only', action='store_true')
+    ap.add_argument('--pi', default=os.environ.get('P3_PI', 'pa23@pa23.local'), help='D2: Pi to read CPU/overrun from (ssh, read only)')
+    ap.add_argument('--pi-log-dir', default=pi_health.DEFAULT_LOG_DIR, help='D2: Pi ROS_LOG_DIR of the camera/robot launch')
+    ap.add_argument('--no-pi-health', action='store_true', help='D2 off (mock tests only)')
     a = ap.parse_args(argv)
 
     try:
@@ -225,7 +232,8 @@ def main(argv=None):
     meta = dict(robot=spec.ROBOT_ID, scene=a.scene, mode=a.mode, mode_text=spec.MODES[a.mode], position=a.position,
                 floor=a.floor, light=a.light, memo=a.memo, name=name, started_local=t0.isoformat(timespec='seconds'),
                 ros_domain_id=os.environ.get('ROS_DOMAIN_ID'), rmw=os.environ.get('RMW_IMPLEMENTATION'),
-                tool=dict(rec_bag=spec.sha256_file(os.path.abspath(__file__)), spec=spec.sha256_file(spec.__file__)),
+                tool=dict(rec_bag=spec.sha256_file(os.path.abspath(__file__)), spec=spec.sha256_file(spec.__file__),
+                          pi_health=spec.sha256_file(pi_health.__file__)),
                 team_repo=team_commit(a.team_repo), with_picam=a.with_picam,
                 picam_note=None if a.with_picam else 'excluded: our side does not use the Pi camera (user 12-09 18:40)',
                 topics=spec.record_topics(a.with_picam), fps=a.fps, preflight=dict(ok=ok, lines=lines))
@@ -248,6 +256,10 @@ def main(argv=None):
         print('PREFLIGHT OK (--preflight-only, nothing recorded)')
         pr.close()
         return 0
+    pi_run = None if a.no_pi_health else pi_health.ssh_runner(a.pi)
+    hb = pi_health.before(pi_run) if pi_run else None
+    if hb is not None:
+        print('info D2 Pi before:', f"load {hb['loadavg']}" if hb.get('ok') else hb.get('why'), flush=True)
     nodes_before = set(pr.nodes())
     cmd = ['ros2', 'bag', 'record', '-s', 'mcap', '-o', bag, '--disable-keyboard-controls', '--topics'] + spec.record_topics(a.with_picam)
     proc = subprocess.Popen(cmd, start_new_session=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -286,6 +298,11 @@ def main(argv=None):
         signal.signal(signal.SIGINT, old)
     out = proc.stdout.read() if proc.stdout else ''
     pr.close()
+    if pi_run:
+        meta['pi_health'] = pi_health.after(pi_run, hb, a.pi_log_dir)
+        print('info D2', pi_health.one_line(meta['pi_health']), flush=True)
+    else:
+        meta['pi_health'] = 'off (--no-pi-health)'
     os.makedirs(bag, exist_ok=True)
     with open(os.path.join(bag, 'recorder_output.txt'), 'w') as f:
         f.write(out)

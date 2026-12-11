@@ -214,16 +214,16 @@ def rec(args, env_extra=None, timeout=120):
     return p.returncode, p.stdout + p.stderr
 
 
-def base_args(out, secs=4, extra=()):
+def base_args(out, secs=4, extra=(), pi_health=False):
     return ['--scene', 'reproduce', '--mode', '0', '--position', 'front 25cm', '--floor', 'carpet', '--light', 'ceiling',
-            '--secs', str(secs), '--no-calib', '--out', out] + list(extra)
+            '--secs', str(secs), '--no-calib', '--out', out] + ([] if pi_health else ['--no-pi-health']) + list(extra)
 
 
-def one(name, fake_args, rec_extra, want_rc, tmp, secs=4, env_extra=None, post=None, no_ref=True):
+def one(name, fake_args, rec_extra, want_rc, tmp, secs=4, env_extra=None, post=None, no_ref=True, pi_health=False):
     out = os.path.join(tmp, 'bags_' + name.split()[0])
     fk = Fake(fake_args, os.path.join(tmp, f'fake_{name.split()[0]}.log'))
     try:
-        rc, txt = rec(base_args(out, secs, (['--no-ref'] if no_ref else []) + rec_extra), env_extra)
+        rc, txt = rec(base_args(out, secs, (['--no-ref'] if no_ref else []) + rec_extra, pi_health), env_extra)
         extra = post(out, txt) if post else (True, '')
     finally:
         fk.stop()
@@ -254,6 +254,36 @@ def t_ros(tmp):
                 and m['d3']['allow_exact'] == sorted(spec.INFRA_PUBLISHERS))
         return good, f'counts {m["postcheck"]["counts"]} d3 {m["d3"]["publishers"]}'
     one('I1 normal 4 s record', [], [], 0, tmp, post=post_ok)
+
+    # D2 (12-11): Pi CPU·overrun 기록 — 가짜 ssh(PATH 심): 상태 명령은 이 PC에서 그대로, 로그 명령은 지금−2 s(구간 안)·지금−100 s(밖) 줄
+    shim = os.path.join(tmp, 'sshshim')
+    os.makedirs(shim, exist_ok=True)
+    with open(os.path.join(shim, 'ssh'), 'w') as f:
+        f.write('#!/usr/bin/env python3\nimport subprocess, sys, time\ncmd = sys.argv[-1]\n'
+                'if "Overrun detected" in cmd:\n    n = time.time()\n    print("---CTL---")\n    print("#FILE /dev/shm/ros_log/ros2_control_node_1.log")\n'
+                '    w = "[WARN] [%.9f] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. '
+                'The loop took %s ms (missed cycles : %d)."\n    print(w % (n - 2, "250.5", 12))\n    print(w % (n - 100, "999.0", 49))\n'
+                '    print("---LAUNCH---")\nelse:\n    sys.exit(subprocess.call(["bash", "-c", cmd]))\n')
+    os.chmod(os.path.join(shim, 'ssh'), 0o755)
+
+    def post_pi(out, txt):
+        b = bagdir(out)
+        if not b:
+            return False, 'no bag'
+        h = yaml.safe_load(open(os.path.join(b, 'meta.yaml')))['pi_health']
+        o = h.get('overrun') or {}
+        good = (h['ok'] and o.get('n_overrun') == 1 and o.get('max_ms') == 250.5 and o.get('n_over_200ms') == 1
+                and h['overrun_before_same_length']['n_overrun'] == 0 and h['cpu_busy_pct'] is not None and 'info D2 Pi 상태: CPU' in txt)
+        return good, f'pi_health overrun {o} cpu {h.get("cpu_busy_pct")}'
+    one('I22 D2 pi_health (fake ssh): overrun in window 1, max 250.5, >200 1, before-window 0, CPU recorded', [], ['--pi', 'x@localhost'], 0, tmp,
+        env_extra={'PATH': shim + os.pathsep + os.environ.get('PATH', '')}, post=post_pi, pi_health=True)
+
+    def post_pi_fail(out, txt):
+        b = bagdir(out)
+        h = yaml.safe_load(open(os.path.join(b, 'meta.yaml')))['pi_health'] if b else {}
+        return (b is not None and h.get('ok') is False and 'why' in h and 'overrun' not in h), f'why {h.get("why")}'
+    one('I23 D2 Pi unreachable -> still records (rc 0), pi_health ok false + why, no overrun numbers', [],
+        ['--pi', 'nobody@pi-health-test.invalid'], 0, tmp, post=post_pi_fail, pi_health=True)
 
     def post_refused(out, txt):
         return (bagdir(out) is None and os.path.isdir(os.path.join(out, '_refused'))), 'nothing recorded'

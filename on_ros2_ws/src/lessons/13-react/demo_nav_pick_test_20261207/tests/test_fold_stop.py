@@ -69,7 +69,7 @@ for (kind, ref), stop in sorted(S.FOLD_STOP.items()):
     if v1:
         same_v1.append(S.fold_phases(S.FOLD_NOMINAL_START[kind], S.FOLD_REFS[ref], off) == v1(S.FOLD_NOMINAL_START[kind], S.FOLD_REFS[ref], off))
 check('F2 8경로 모두 S = 결과 멈출 지점, 목표 = 마지막 관절(j2·j3)만 12 tick 당긴 S′', all(ok2) and len(ok2) == 8 and S.FOLD_PULL == 12, ok2)
-PULL = REPO / 'artifacts' / 'urdf20261210_fold_stop_pull_v4_250a0110' / 'result.json'   # 12-10 밤 늦게: smooth 250a0110(멈춤 잠금 제거)로 재계산(수치 v1·v3와 같음)
+PULL = REPO / 'artifacts' / 'urdf20261210_fold_stop_pull_v5_ebd87cfe' / 'result.json'   # 12-10 밤: smooth ebd87cfe(UNFOLD-NOBATT, 배터리 검사만 바뀜)로 재계산 — cases·summary가 v4(250a0110)와 바이트 같음(「VLA 261210 2」 F2 실패 알림)
 pr = json.loads(PULL.read_text())
 check('F2 S′ FCL 결과가 지금 smooth로 계산됨(SHA 대조)', pr['smooth_sha256'] == hashlib.sha256((PI / 'smooth_arm_move.py').read_bytes()).hexdigest(),
       (pr['smooth_sha256'][:8], hashlib.sha256((PI / 'smooth_arm_move.py').read_bytes()).hexdigest()[:8]))

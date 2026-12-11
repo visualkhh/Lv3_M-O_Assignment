@@ -1,6 +1,7 @@
 # 수거함 보기 자세 실물 1회 명령서 (12-10 낮, BIN-LOOK-V1)
 
-> **【12-11 10시 최신 Pi 판】 search_spin 2fa89042**(Lv3 R3-FIX-01 승인·Pi 설치, launch 켠 채 search_spin.py만 교체, 이전본 Pi `search_spin.py.05dfc64d`): 05dfc64d에서 수거함 정렬점 다시 맞추기(near_closer)가 `NameError r3`로 종료 1(운반 자세로 멈춤)이던 것만 고침. 명령은 바뀐 것 없음.
+> **【12-11 11시 반 최신 Pi 판】 search_spin 6bdd5f61**(Lv3 HELD-LIFT-01 승인, 사용자 "설치해 지금 비어있어" 뒤 설치. search_spin.py만 교체, 이전본 Pi `search_spin.py.2fa89042`): 잡았는데 빈손으로 판정하던 것(093130 — 눌린 빈 캔 + 360 화면 아래쪽 캔) 보완. 잡은 직후·들기 뒤 깊이 유효 변화 < .25 + 그리퍼가 목표 + .0005 이상에서 멈춤 → 잡음. 명령은 그대로. 한계: 닫기가 3 s 시간 초과로 목표 전에 끝나면 빈손을 잡음으로 볼 수 있음(빈손 운반, 안전 문제 아님). 첫 실물 몇 회는 RUNLOG lift_check의 dv·grip_over_tgt를 사진과 대조해 보고.
+> (그 앞 판) **【12-11 10시】 search_spin 2fa89042**(Lv3 R3-FIX-01 승인·Pi 설치, launch 켠 채 search_spin.py만 교체, 이전본 Pi `search_spin.py.05dfc64d`): 05dfc64d에서 수거함 정렬점 다시 맞추기(near_closer)가 `NameError r3`로 종료 1(운반 자세로 멈춤)이던 것만 고침. 명령은 바뀐 것 없음.
 > (그 앞 판) **【12-11 설치됨 09:09】 search_spin 05dfc64d**(Lv3 설치 승인, 「VLA 261210 1」이 스크립트 87349677로 1회 설치, Pi 백업 `~/p3_demo_search/backup_261211090855`). search_spin이 불러오는 파일 전체가 PC 승인본과 같다: nav_seen 23f76db7·yolo_check 94e79b7a·auto_teach cf9f68e2·bin_tags 5ad27081·lying_grasp 7f14cbd7·lying_pick c6e42fc8·orbit_auto_roi 1d2875a6·camera_scale 230a8bdd·표 8a361a05, v13l의 arm_ik 75fe011c·orbit_simple_ctl 61b4cc6a·orbit_simple_v2 7b324940. **§0 설치는 이미 끝났으니 다시 하지 않는다.** 아래 86160748 줄은 이전 판이다.
 > - 05dfc64d에서 --bin이 달라지는 점:
 >   - 운반 중 180° 가까운 회전은 수거함 쪽으로 돈다. 라이다 점에 막히면 0.5 s마다 다시 보고, 비면 이어 돈다(TURN-SIDE).

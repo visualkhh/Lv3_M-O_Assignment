@@ -1,0 +1,109 @@
+--- base_2fa89042.py	2026-12-11 09:46:34.129390723 +0900
++++ search_spin_heldlift.py	2026-12-11 09:47:42.378539335 +0900
+@@ -541,6 +541,38 @@
+     return True if lh is True else grip_held
+ 
+ 
++# HELD-LIFT-01(12-11, 사용자 "네, 고쳐줘"): 잡은 직후(들기 전)와 들기 뒤 같은 영역의 깊이 유효 비율을 비교한다.
++#   12-10~11 실물 12회(480·360): 잡음 10회의 변화는 −.02~+.01이었고, 빈손 2회(144026·205911)는 +.73·+.79였다.
++#   093130(360, 캔이 화면 아래쪽): 들기 뒤 유효 .72라 옛 기준(< .5)으로는 빈손 오판이었지만, 변화는 −.02라 잡음이다.
++#   그리퍼(콜라): 목표 관절 .0033(A표 44.1 mm). 빈손 2회는 .0036(목표 도착 — 닫기 루프가 |g−목표| < .0005에서 멈춤)이었고,
++#   잡음 10회는 .0039 이상이었다. 손가락 사이가 비면 목표까지 닫히므로, 이 조건으로 '허공을 쥔 채 화면이 안 바뀜'을 거른다.
++LIFT_DV_MAX = 0.25         # 들기 전→뒤 유효 비율 변화가 이보다 작으면 화면이 그대로(물품이 카메라와 같이 올라감)
++GRIP_REACHED_TOL = 0.0005  # grip_close_g3가 '목표 도착'으로 멈추는 관절 차이와 같음(이만큼 못 미쳐 멈춰야 손가락 사이에 뭔가 있음)
++GRIP_LAST = {}             # grip_close_g3가 남기는 마지막 그리퍼 관절·목표(HELD-LIFT-01 비교용)
++
++
++def region_valid_frac(depth_mm, region):
++    """깊이 한 장의 영역(x0,x1,y0,y1 비율) 안 유효(>0) 비율. 영역이 비면 None."""
++    d = np.asarray(depth_mm)
++    H, W = d.shape[:2]
++    r = d[int(region[2] * H):int(region[3] * H), int(region[0] * W):int(region[1] * W)]
++    return round(float((r > 0).mean()), 3) if r.size else None
++
++
++def lift_unchanged_held(frac_before, frac_after, g, tgt, dv_max=LIFT_DV_MAX, tol=GRIP_REACHED_TOL):
++    """HELD-LIFT-01: (들기 뒤 − 들기 전) 유효 비율 < dv_max이고 그리퍼가 목표 + tol 이상에서 멈췄으면 True(들려 있음).
++    값이 하나라도 None·NaN이면 None(비교 안 함, 기존 판정 그대로)."""
++    vals = (frac_before, frac_after, g, tgt)
++    if any(v is None for v in vals):
++        return None
++    try:
++        if not all(math.isfinite(float(v)) for v in vals):
++            return None
++    except (TypeError, ValueError):
++        return None
++    return bool((frac_after - frac_before) < dv_max and g >= tgt + tol)
++
++
+ CORR_AHEAD = 0.35    # 운반 중 앞 통로 검사 길이 상한(범퍼 앞, m)
+ CORR_MARGIN = 0.10   # 갈 거리 너머 여유(m)
+ 
+@@ -2440,6 +2472,7 @@
+         성공 = 접촉했고 손끝 간격 ∈ [폭−6, 폭+2] mm. 그리퍼 전류는 안 나옴(위치 정체로만 판단).
+         Lv3 MEAS-GRIP-01 (1): 간격은 고정 A표(grip_table) 구간 보간. 환산 불가면 판정 안 함(None, 잡음으로 보지 않음)."""
+         tgt = max(GRIP_CLOSED, gap_to_joint(width - 0.010))
++        GRIP_LAST.clear()   # HELD-LIFT-01: 이번 닫기 값만 비교에 씀
+         print(f'  그리퍼 닫기(G3): 물품 폭 {width * 1000:.1f} mm → 목표 간격 {joint_to_gap(tgt) * 1000:.1f} mm (관절 {tgt:.4f}), 2.0 s', flush=True)
+         grip_pub.publish(JointTrajectory(joint_names=['gripper_left_joint'], points=[JointTrajectoryPoint(
+             positions=[tgt], velocities=[0.0], time_from_start=dmsg(2.0))]))
+@@ -2459,6 +2492,7 @@
+             grip_pub.publish(JointTrajectory(joint_names=['gripper_left_joint'], points=[JointTrajectoryPoint(
+                 positions=[g], velocities=[0.0], time_from_start=dmsg(0.2))]))
+             spin(0.3)
++        GRIP_LAST.update(g=g, tgt=tgt)   # HELD-LIFT-01
+         gap = table_gap(grip_table, g)
+         gap_old = joint_to_gap(g) if g is not None else None
+         if gap is None:
+@@ -2907,6 +2941,13 @@
+                     print(f'    보정 뒤 손끝 차이 앞 {(gx - pb[0]) * 100:+.1f} cm·옆 {(gy - pb[1]) * 100:+.1f} cm', flush=True)
+             held = grip_close_g3(grip_w)
+             save_photo('grasp', 'item', dict(held_reference_only=held))
++            t_g = max((stamp_s(x) for x in S['depth']), default=float('-inf'))   # HELD-LIFT-01: 잡은 직후 받은 깊이보다 늦은 것
++            dl_b, d_before = time.monotonic() + 1.0, None
++            while d_before is None and time.monotonic() < dl_b:
++                spin(0.05)
++                d_before = fresh_after(list(S['depth']), t_g, stamp_s)
++            if d_before is None:
++                print('들기 전 깊이: 1 s 안에 새 프레임이 안 옴 → 들기 전후 비교 안 함', flush=True)
+             arm_to(jl, 2.5, '5/들기', tol=0.25)
+             t_ref = max((stamp_s(x) for x in S['depth']), default=float('inf'))   # 들기 완료 때까지 받은 깊이보다 늦은 것만
+             dl, d_new = time.monotonic() + 1.0, None
+@@ -2922,15 +2963,34 @@
+                     lh, lfrac = lift_held(img_array(d_new), region=lift_region_for(inf_.k, inf_.width, inf_.height, CS))   # 12-10 360도 같은 시야
+                 except Exception as e:   # noqa: BLE001
+                     print(f'들기 확인 깊이 오류 {e} → unknown, 그리퍼 판정 그대로', flush=True)
+-            RUNLOG.append(dict(lift_check=dict(grip_held=held, depth_valid=lfrac, lift_held='unknown' if lh is None else lh)))
+-            if lh and not held:
++            lh_old, fb, dv, lu = lh, None, None, None
++            if d_new is not None and d_before is not None:
++                try:
++                    inf_ = S['info']
++                    reg = lift_region_for(inf_.k, inf_.width, inf_.height, CS)
++                    fb = region_valid_frac(img_array(d_before), reg)
++                    dv = None if fb is None or lfrac is None else round(lfrac - fb, 3)
++                    lu = lift_unchanged_held(fb, lfrac, GRIP_LAST.get('g'), GRIP_LAST.get('tgt'))
++                except Exception as e:   # noqa: BLE001
++                    print(f'들기 전후 깊이 비교 오류 {e} → 비교 안 함', flush=True)
++            if lu and lh is not True:
++                lh = True
++            g_l, t_l = GRIP_LAST.get('g'), GRIP_LAST.get('tgt')
++            RUNLOG.append(dict(lift_check=dict(grip_held=held, depth_valid=lfrac, lift_held='unknown' if lh is None else lh,
++                                               lift_held_old='unknown' if lh_old is None else lh_old, depth_valid_before=fb, dv=dv,
++                                               grip_over_tgt=None if g_l is None or t_l is None else round(g_l - t_l, 4),
++                                               unchanged_held='unknown' if lu is None else lu)))
++            if lh_old and not held:
+                 print(f'그리퍼 간격으로는 빈손이지만 들어 올린 뒤 손가락 사이 깊이 유효 {lfrac}(< {LIFT_VALID_MAX}) → 물품이 들려 있음(눌리는 빈 캔 등)', flush=True)
++            elif lu and not lh_old and not held:
++                print(f'그리퍼 간격으로는 빈손이지만 들기 전후 깊이 유효 {fb}→{lfrac}(변화 {dv:+.2f} < {LIFT_DV_MAX})로 화면이 그대로이고 '
++                      f'그리퍼가 목표보다 {(g_l - t_l):.4f} 덜 닫혀 멈춤 → 물품이 같이 들림(HELD-LIFT-01)', flush=True)
+             elif lh is False and held:
+                 print(f'주의: 그리퍼는 잡음인데 들어 올린 뒤 손가락 사이 깊이 유효 {lfrac} → 물품이 안 보임', flush=True)
+             held = held_after_lift(held, lh)
+             print('*** 들어 올림(잡음 판정은 참고용, 근거 없음): ' + ('물품 잡음' if held else ('판정 불가(A표 환산 불가)' if held is None else '빈손')) + ' ***', flush=True)
+             keep_rec = bin_front is not None and bool(held)
+-            af_lift(dict(held=held, lift_held=lh, depth_valid=lfrac), keep=keep_rec)   # 12-10: 들기 판정까지(V2: --bin 잡음이면 운반까지 계속)
++            af_lift(dict(held=held, lift_held=lh, depth_valid=lfrac, depth_valid_before=fb, dv=dv), keep=keep_rec)   # 12-10: 들기 판정까지(V2: --bin 잡음이면 운반까지 계속)
+             if keep_rec:
+                 af_begin('carry')
+             spin(1.0)

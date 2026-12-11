@@ -1,6 +1,9 @@
 # TRASH-GRASP O4 첫 실물 실행 명령서 — 누운 콜라 1개(사람 감시)
 
-> **상태(12-11 11:20): Pi search_spin `b34d9c00` 설치 끝**(3이 87349677로 1회, 백업 `~/p3_demo_search/backup_261211112037` = d5056462). T7 갱신.
+> **상태(12-11 11:50): Pi search_spin `75cd37fe`**(4가 Lv3 FRONT-FRAC-01 승인으로 설치). 75cd37fe는 b34d9c00에 수거함 정렬점 재고정(--bin 경로)만 바꾼 판이다. 짝 비율은 정면 ±90° 점으로만 세고, 수거함 상자 짝이 8개 이상이어야 한다.
+>   - Claude가 diff로 확인했다. 누운 물품 흐름(O4·FRESH·NEAR)과 lying 두 파일(7f14cbd7·c6e42fc8)은 그대로이고, 이 명령서(누운 물품 혼자, --bin 없음)에는 영향이 없다.
+>
+> (이전) **상태(12-11 11:20): Pi search_spin `b34d9c00` 설치 끝**(3이 87349677로 1회, 백업 `~/p3_demo_search/backup_261211112037` = d5056462). T7 갱신.
 >   - b34d9c00 = d5056462 + O4-NEAR-01(patch_near 7f1f1104, Lv3 승인): 누운 물품을 찾은 base 거리가 **.50 m보다 멀면 .45 m까지 다가가** 다시 찾은 뒤 재기를 한다.
 >     - .50·.45는 **Claude 제안값**이다. 근거는 실물 처음 재기 짧은 변 오차다: .45 m −3 mm, .58 +6.5, .62 +14.5, .89 +56(C로 잘못 건너뜀).
 >     - 시야 검증: artifacts/o4_near_v1/near_fov.json에서 누운 콜라·초코는 .375~.80, 포켓볼은 .40~.775에서 전체가 보인다.
@@ -52,7 +55,7 @@
 ```bash
 sha256sum ~/p3_demo_search/search_spin.py ~/p3_demo_search/lying_pick.py ~/p3_demo_search/lying_grasp.py | cut -c1-8
 ```
-- `b34d9c00`, `c6e42fc8`, `7f14cbd7` 순서로 나와야 한다. 다르면(다른 세션이 그 뒤 새 판을 설치했으면) 실행하지 않고 Claude에게 알린다. Claude가 그 판에서 O4 함수가 그대로인지 확인한 뒤 이 줄을 고친다.
+- `75cd37fe`, `c6e42fc8`, `7f14cbd7` 순서로 나와야 한다. 다르면(다른 세션이 그 뒤 새 판을 설치했으면) 실행하지 않고 Claude에게 알린다. Claude가 그 판에서 O4 함수가 그대로인지 확인한 뒤 이 줄을 고친다.
 
 ## 배치 (로봇을 켜기 전에 놓는다) — 거리는 로봇 중심(바퀴축) 기준, 범퍼는 중심 +7 cm
 
@@ -134,6 +137,10 @@ bash ~/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/pull_p
 ```
 ```bash
 cd ~/waffle-mpx-lyrical && python3 lessons/13-react/o4_first_run_report.py $(ls -t artifacts/o4_run_$(date +%Y%m%d)/reports/pick_*.json | head -1)
+```
+- **(12-11 11:40 드라이버 overlay v2u, Lv3 WHEEL-WRITE-DIAG-01 조건 2)** launch를 끄기 전에 **Pi T2**에서 아래를 실행한다. 나온 줄을 Claude에게 붙여 주면 「VLA 261210 1」에게 전한다. 안 나오면 '없음'이라고 적는다.
+```bash
+grep -h "WHEEL-WRITE-DIAG" $(ls -t /dev/shm/ros_log/ros2_control_node_*.log ~/.ros/log/ros2_control_node_*.log 2>/dev/null | head -1) | tail -20
 ```
 - 마지막 명령이 Lv3 보고 4가지를 뽑는다: ① dz_sag 실측 ② 도착 뒤 손가락–바닥 여유 ③ 잡음 여부(참고용) ④ 들기 전류.
 - 같은 출력에 종료 코드와 누운 물품 기록(끝 쪽 다시 재기 결과·φ 창 판정)도 나온다. Lv3 12-11이 이 둘을 보고 항목에 더했다.

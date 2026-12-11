@@ -39,40 +39,35 @@ ssh $P3_PI 'cd ~/waffle-mpx-lyrical && git log -1 --format=%h && git status --sh
 - diff에 들어 있는 yaml(`enforce_command_limits` 등)과 관절 한계 설정은 **로봇 23 기준**입니다.
 
 
-| Pi 위치 | 저장소 원본 | 방법 |
-|---|---|---|
-| `~/p3_r6_frames_v3_20261203` | `$R/artifacts/pi_runtime_snapshot_20261210/p3_r6_frames_v3_20261203/` | 복사 → Pi에서 `build_r6_overlay_inactive.py`. 메시 stl은 기본 저장소 것(같은 SHA) |
-| `~/p3_capture_overlay_v2t` | `$R/artifacts/r6_capture_overlay_v2t/src` → `~/p3_capture_overlay_v2t/src` | Pi에서 `bash pi/p0p4_overlay_build_v2t.sh`(STOP·FAILED·not found 0이어야 함) |
-| `~/p3_capture_runtime_v13l` | `$R/artifacts/pi_runtime_snapshot_20261210/p3_capture_runtime_v13l/` | 그대로 복사 + 아래 새 판 2개 덮어쓰기 |
-| `~/p3_demo_search` | `$R/artifacts/pi_runtime_snapshot_20261210/p3_demo_search/` | **생성된 launch 4개 빼고** 복사 → 설치 스크립트 |
-
+**2-1. 사본 복사·빌드·설치 (스크립트 하나, PC에서)** — 2-0 뒤, launch가 꺼진 상태에서.
 ```bash
-cd $R/artifacts/pi_runtime_snapshot_20261210
-rsync -a p3_r6_frames_v3_20261203/ $P3_PI:p3_r6_frames_v3_20261203/
-rsync -a $R/artifacts/r6_capture_overlay_v2t/src/ $P3_PI:p3_capture_overlay_v2t/src/
-rsync -a p3_capture_runtime_v13l/ $P3_PI:p3_capture_runtime_v13l/
-rsync -a --exclude pi_pick_demo.launch.py --exclude start_pick_demo.sh --exclude pi_pick_demo_360.launch.py --exclude start_pick_demo_360.sh p3_demo_search/ $P3_PI:p3_demo_search/
+P3_PI=$P3_PI ROBOT_DOMAIN=$ROBOT_DOMAIN R=$R bash $R/lessons/13-react/team_pi_setup/team_pi_setup.sh
 ```
-- launch 4개는 각 Pi에서 설치 스크립트가 그 Pi 홈 경로로 새로 만드는 파일입니다(사본에는 로봇 23 경로 `/home/pa23`이 박혀 있음). 사본을 같이 넣으면 설치 스크립트가 "relay 말고 다른 줄도 바뀜"으로 멈추므로 뺍니다.
-- 사본(12-10 19:30) 뒤에 바뀐 파일을 덮어씁니다.
-  ```bash
-  P=$R/lessons/13-react/demo_nav_pick_test_20261207/pi
-  scp $P/unfold_only.sh $P/pi_exec_cont.py $P3_PI:p3_capture_runtime_v13l/
-  scp $P/smooth_arm_move.py $P3_PI:p3_demo_search/
-  bash $P/install_grip_table_to_pi.sh
-  ```
-  - 설치 스크립트는 `P3_PI`를 씁니다. search_spin·auto_teach·nav_seen·YOLO 확인·누운 집기·그리퍼 표 등을 복사하고, import·표 SHA를 확인하고, launch를 그 Pi 경로로 다시 만듭니다.
-  - 끝에 `Pi SHA:` 목록이 나옵니다. `search_spin.py`가 PC `$P/search_spin.py`와 같아야 합니다.
+하는 일(하나라도 실패하면 "멈춤:"과 이유를 보이고 멈춥니다. 고친 뒤 다시 돌리면 이미 된 단계는 건너뜁니다):
+1. Pi 확인: 로봇 23 Pi(홈 `/home/pa23`)면 거부, launch 실행 중이면 거부, `~/arm_poses.json`(내 영점)이 있어야 함(내용을 화면에 보여 줌). **영점이 로봇 23 값과 똑같으면 멈춤** — 직접 재서 같게 나온 경우에만 `~/zero_check.json`(`{"robot": "r<번호>", "measured_on_this_robot": true, "date": "YYYY-MM-DD"}`)을 Pi 홈에 두고 다시. 2-0 colcon build가 되어 있어야 함.
+2. 복사: `~/p3_r6_frames_v3_20261203`(R6 관절 한계 overlay 원본), `~/p3_capture_overlay_v2t/src`(새 드라이버 원본), `~/p3_capture_runtime_v13l`, `~/p3_demo_search`(launch 4개 빼고), **`~/p3_capture_release_v13m`(펴기 smooth_arm_move가 쓰는 모듈·SDK 검토 기록)**, R6 메시 16개(13개는 Pi 수업 저장소에서, `project3_*` 3개는 이 저장소 `team_pi_setup/meshes`에서, SHA 대조).
+3. 로봇 23 경로 맞춤(`pi_home_fix.py`, 원본은 `*_r23.*`로 남김):
+   - 펴기 SDK 검토 기록의 경로 `/home/pa23` → 내 Pi 홈. SHA는 그대로라 내 Pi의 dynamixel_sdk 4파일이 수업 저장소 원본과 같아야 합니다.
+   - `capture_env.bash`가 로봇 23에만 있는 옛 overlay v2를 불러 펴기가 바로 멈추던 것 → v2t로.
+   - R6 빌드 기록: 로봇 23 `build_result.json`을 치우고, 보호 파일 목록을 내 Pi 기준으로(waffle 소스 5개는 로봇 23과 같아야 함 = 2-0 확인).
+4. R6 overlay 빌드(`build_r6_overlay_inactive.py --execute`) → 5. v2t 드라이버 빌드(`p0p4_overlay_build_v2t.sh`, 로그에 STOP·FAILED·not found 0).
+6. 사본(12-10 19:30) 뒤 바뀐 파일 덮어쓰기(`unfold_only.sh`·`pi_exec_cont.py`·`smooth_arm_move.py`) + 설치 스크립트(search_spin·auto_teach 등 복사, import·표 SHA 확인, launch를 내 Pi 경로로 다시 만듦). 끝에 `Pi SHA:` 목록의 `search_spin.py`가 PC `$R/lessons/13-react/demo_nav_pick_test_20261207/pi/search_spin.py`와 같아야 합니다.
+7. ROS 도메인을 `ROBOT_DOMAIN`으로(`capture_env.bash`·`capture_env_v2t.bash`).
+8. 확인: 펴기 도구 import·SDK 검토·Drive Mode 근거(포트는 안 엶) → `펴기 import·SDK·Drive Mode 근거: 됨`.
+9. 끝 안내: 바퀴 방향 먼저 확인(2-0, 바퀴 띄우고), 그리퍼 A표는 로봇 23 실측, 첫 펴기는 받친 채.
+- 다시 만든 보호 기록은 `~/p3_r6_frames_v3_20261203/protected_meta.json`(로봇 23 판 SHA·만든 시각·호스트)에 남습니다.
+
+- PC에서 가짜 팀원 Pi 홈으로 1~8을 흉내 내 R6·v2t 빌드, launch 생성, search_spin·auto_teach import, 펴기 SDK 검토까지 통과했습니다. **실제 팀원 Pi에서 처음부터 돌려 본 적은 없습니다.** 멈추면 그 줄을 캔 담당에게 보내 주세요.
+- 이 스크립트는 로봇을 움직이지 않습니다(포트·노드 안 씀). 펴기·launch는 §3에서 사람이 합니다.
+
 - **로봇마다 꼭 바꿀 것(Pi):**
-  - ROS 도메인: `capture_env.bash`·`capture_env_v2t.bash`가 23으로 고정입니다. 내 로봇 번호로 바꿉니다.
-    ```bash
-    ssh $P3_PI "sed -i 's/ROS_DOMAIN_ID=23/ROS_DOMAIN_ID=$ROBOT_DOMAIN/' ~/p3_capture_runtime_v13l/capture_env.bash ~/p3_capture_runtime_v13l/capture_env_v2t.bash && grep -n ROS_DOMAIN_ID ~/p3_capture_runtime_v13l/capture_env*.bash"
-    ```
+  - ROS 도메인: 2-1 스크립트 7단계가 바꿉니다. 스크립트를 다시 돌리면 다시 맞춥니다.
   - **팔 영점 = Pi의 `~/arm_poses.json`** (`_j1_front` + `_offsets`). launch·search_spin·펴기(smooth)·그리퍼 표가 모두 **이 파일**을 읽습니다. 수업 때 자기 로봇에서 잰 값이 들어 있어야 합니다.
     - **⚠ 저장소의 `ros2_ws/src/arm_poses.json`, `ros2_ws/src/lessons/13-react/arm_poses.json`, 스냅숏 안 `capture_profile.json`의 영점(`.7563 / .0245, .6243, .0276`)은 로봇 23 값입니다. 내 Pi에 절대 복사하지 않습니다**(같은 폴더 `README_ARM_POSES.md`). 아래 §2 복사 명령은 이 파일을 Pi로 보내지 않습니다. 로봇마다 모터 영점이 다르면 팔 자세가 틀어집니다(펴기·집기 각도가 어긋나 충돌 위험).
     - 먼저 확인합니다: `ssh $P3_PI cat ~/arm_poses.json` — 파일이 없거나 값이 로봇 23과 똑같으면(직접 재서 같게 나온 게 아니라면) 실행하지 말고 캔 담당에게 묻습니다.
     - 첫 펴기는 팔 아래를 손으로 받친 채 합니다.
-  - 그리퍼 표(`gripper_tip_table_v1.json`, A표)와 카메라 처짐 보정(4.35°, search_spin 안)도 로봇 23에서 잰 값입니다. 다른 로봇에서는 잡음 판정·바닥 거리 계산이 틀릴 수 있습니다.
+  - **그리퍼 표(A표 `gripper_tip_table_v1.json` 8a361a05)는 로봇 23 실측입니다. 내 그리퍼는 대응이 다를 수 있어 잡음·빈손 판정이 틀릴 수 있습니다 → MEAS-GRIP 재측정 권장(캔 담당에게).**
+  - 그리퍼 표, 카메라 처짐 보정(4.35°, search_spin 안), 펴기 Drive Mode 근거(`drive_mode_evidence.json`)도 로봇 23에서 잰 값입니다. `capture_profile.json`(launch가 요구하는 파일)의 영점은 원주 촬영에만 쓰여 집기·자동 교사에는 쓰이지 않습니다. 다른 로봇에서는 잡음 판정·바닥 거리 계산이 틀릴 수 있습니다.
 - **바퀴 규칙:** PC에서 `/cmd_vel`을 직접 내지 않습니다. 바퀴는 Pi의 `pi_exec_cont`(search_spin·auto_teach가 `/robot_task`로 맡김)로만 움직입니다. 키보드 조종(teleop) 같은 PC 도구를 같이 켜지 않습니다.
 
 ## 3. 매번: 실행 순서 (터미널 5개)

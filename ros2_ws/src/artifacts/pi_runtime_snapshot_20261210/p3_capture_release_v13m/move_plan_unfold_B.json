@@ -1,0 +1,29 @@
+{
+ "schema": "r6_capture_move_plan_v2",
+ "kind": "unfold",
+ "ok": true,
+ "from_present": true,
+ "chosen_order": "from_present_q3pre80_q4_q3_q2_q1",
+ "offsets": [
+  0.7563,
+  0.0245,
+  0.6243,
+  0.0276
+ ],
+ "frame_profile": "r6-logical-v2",
+ "target_ticks": [
+  3410,
+  1886,
+  3178,
+  1540
+ ],
+ "envelope_id": "capture_side_v2",
+ "envelope_sha256": "644ab4ec86526b552f3ec33b5058d2db55a14bd3b43a3241718f9d4fddd46816",
+ "fold_plan_sha256": "8b762293b6f9091001eb89845990b4178f2230b5ee78babc1163546b2f19b49e",
+ "excess_current_margin_ma": 250.0,
+ "start_tolerance_ticks": 12,
+ "max_expected_current_ma": 540.0,
+ "start_ticks": null,
+ "waypoints": [],
+ "decision": "User 2026-12-04: start from ANY present pose (read at preflight); no model FCL path check; user watches, Ctrl+C"
+}

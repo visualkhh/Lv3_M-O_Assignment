@@ -1,0 +1,84 @@
+{
+ "manifest_sha256": "084d0824f4b9544dd3707f95ecdd2773af586ea45023d64fa8c28684ff0f1e28",
+ "review_turn": "user-direct-20261204-fix-operator-timeout-and-notice",
+ "stage": 1,
+ "approved_actions": [
+  "capture-move",
+  "snapshot"
+ ],
+ "capture_move": {
+  "plan_sha256": {
+   "unfold": "313c2737f840d548a5c07bd174310d4dfc226895d2132493cd411da7f7a92fb8",
+   "fold": "8b762293b6f9091001eb89845990b4178f2230b5ee78babc1163546b2f19b49e"
+  },
+  "fold_plan_referenced_by_unfold": "8b762293b6f9091001eb89845990b4178f2230b5ee78babc1163546b2f19b49e",
+  "initial_state": {
+   "state": "stopped_recovery",
+   "start_ticks": [
+    2573,
+    715,
+    3499,
+    2484
+   ],
+   "held_goal_ticks": [
+    2573,
+    715,
+    3499,
+    2484
+   ]
+  },
+  "free_retry": true,
+  "operator_watch": true,
+  "budget_per_boot": {
+   "unfold": 99,
+   "fold": 99
+  },
+  "automatic_retry": false,
+  "max_current_limit_ma": 900,
+  "profile": {
+   "vel": 8,
+   "acc": 3
+  },
+  "power_off_requires": "fold status folded_on_support"
+ },
+ "snapshot": {
+  "allowed_only_if": "capture-move preflight refused on start-pose mismatch (>23 tick) AND reports/capture_move_state.json records that attempt with start_mismatch=true",
+  "budget_per_boot": 1,
+  "read_only": true,
+  "enforced_by": "receipt and procedure (r6_pose_operator is the unchanged v12 file)",
+  "after": "re-planned plan has a new SHA and needs re-review and a new receipt"
+ },
+ "state_lock": {
+  "file": "reports/capture_move_state.json",
+  "enforced_by": "record only in free_retry mode",
+  "rules": [
+   "History is preserved; free_retry=true does not block a later manual retry."
+  ]
+ },
+ "decision": "User 2026-12-04: skip the load probe; unfold with --operator-watch, user watches and presses Ctrl+C; then orbit",
+ "conditions": [
+  "Manual MOVE confirmation, no other serial user, user watches and can Ctrl+C.",
+  "900 mA current cap and 56-tick bias cap remain; no torque/wheel/gripper writes.",
+  "Retry reads actual present; no automatic retry or automatic launch."
+ ],
+ "limitations": [
+  "L3-18 accepted exception, ONLY for unfold-plan samples 2..7 (j3 lifting, j4 still folded) and ONLY for the 3 approved lidar pairs base_scan~link5 / base_scan~gripper_left_link / base_scan~gripper_right_link: model shows new contact with j2 +-6 / j3 +6 (on-path lag); real arm did not touch the lidar at read6. Operator watches the first ~20 s and the start of the j1 rotation and presses Ctrl+C (goal=present hold, no torque write) at any sign of contact.",
+  "Folded support pairs already < 1.2 mm in the plan may approach 0 mm under sag (model folded approximation); no -1 contact.",
+  "Gravity model / K=16 mA/tick are estimates; friction or catch is caught only by the response check."
+ ],
+ "excluded": [
+  "release (149/199 writes)",
+  "start-inspect",
+  "snapshot outside the start-mismatch condition",
+  "measure/capture launch",
+  "orbit",
+  "zero",
+  "limit changes"
+ ],
+ "stage2_requires": [
+  "Pi overlay P0~P4 results",
+  "stage-1 measured report (current, arrival time, event log)",
+  "separate receipt"
+ ],
+ "change_note": "Actual stall compensation duration is accounted in operator-watch travel timeout; misleading lock footer removed."
+}

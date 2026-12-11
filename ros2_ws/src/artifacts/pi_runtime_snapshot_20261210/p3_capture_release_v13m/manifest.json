@@ -1,0 +1,295 @@
+{
+ "status": "operator_setup_candidate",
+ "release": "pi_capture_release_v13m",
+ "deploy_allowed": false,
+ "ssh_executed": false,
+ "review": "Lv3 REQ-20261204-L3-01~15",
+ "files": [
+  {
+   "name": "arm_frames.py",
+   "sha256": "162caceb4baec464a3a35d1e6afedaa2814ecb49427583ff81812fb2d53d4e08",
+   "bytes": 1043,
+   "source": "artifacts/pi_capture_release_v12/arm_frames.py",
+   "v12_sha256": "162caceb4baec464a3a35d1e6afedaa2814ecb49427583ff81812fb2d53d4e08"
+  },
+  {
+   "name": "arm_ik.py",
+   "sha256": "75fe011c90119a1c2f49bed119a9f55953e507b791ead6c6b741addfe173212f",
+   "bytes": 3940,
+   "source": "artifacts/pi_capture_release_v12/arm_ik.py",
+   "v12_sha256": "75fe011c90119a1c2f49bed119a9f55953e507b791ead6c6b741addfe173212f"
+  },
+  {
+   "name": "arm_r6_safety.py",
+   "sha256": "e6a3de1a0258f9b07030eb327397fcc1df06d53ac3e619eb6a06f5f20824c896",
+   "bytes": 2448,
+   "source": "artifacts/pi_capture_release_v12/arm_r6_safety.py",
+   "v12_sha256": "e6a3de1a0258f9b07030eb327397fcc1df06d53ac3e619eb6a06f5f20824c896"
+  },
+  {
+   "name": "camera_mesh_audit.py",
+   "sha256": "bf9e533ba49116ddb70d22ab2cf71a4687c9c6d39df2f6e63effd7b905b739d3",
+   "bytes": 4173,
+   "source": "lessons/13-react/camera_mesh_audit.py",
+   "v12_sha256": null
+  },
+  {
+   "name": "capture_limits.py",
+   "sha256": "111651cb45189034a64657c8e13bcdfbad29634e1ccff51bde70086aa46efdc2",
+   "bytes": 2940,
+   "source": "lessons/13-react/capture_limits.py",
+   "v12_sha256": null
+  },
+  {
+   "name": "capture_limits_v2.py",
+   "sha256": "e45103c04694c72fd60287ada045075dddeb8e71ac080989f089bc3648daa688",
+   "bytes": 2244,
+   "source": "lessons/13-react/capture_limits_v2.py",
+   "v12_sha256": null
+  },
+  {
+   "name": "capture_products.py",
+   "sha256": "64029cf221c6ddc35576c50c48cc1a3bcc40b0fff2c9e3f3a7e24c369f5c31e1",
+   "bytes": 13234,
+   "source": "lessons/13-react/capture_products.py",
+   "v12_sha256": "0109567e1f1791f646cac99d47ec1d5ba7a00d6a15a5f2e6cd1eaddb21a7608f"
+  },
+  {
+   "name": "capture_session_qc.py",
+   "sha256": "8d99eccdfefb040e621c4a3016fb35ec36c79b4a2904eb291130e759829772f9",
+   "bytes": 5961,
+   "source": "lessons/13-react/capture_session_qc.py",
+   "v12_sha256": null
+  },
+  {
+   "name": "joint_frames_relay.py",
+   "sha256": "0a9061811abca2572269575fe6693b77919720c6bee6339a80d5a74d1eea1de7",
+   "bytes": 4004,
+   "source": "artifacts/pi_capture_release_v12/joint_frames_relay.py",
+   "v12_sha256": "0a9061811abca2572269575fe6693b77919720c6bee6339a80d5a74d1eea1de7"
+  },
+  {
+   "name": "make_capture_profile.py",
+   "sha256": "a4a3a7884e22e4937fb0a95764c450834bac86c8ba771d71a10bc2bc80725b43",
+   "bytes": 27750,
+   "source": "lessons/13-react/make_capture_profile.py",
+   "v12_sha256": null
+  },
+  {
+   "name": "nominal_urdf_fk.py",
+   "sha256": "1ea7b13f5d5a5d1320cbafe86f48f983943f745fe31c84cbfb00bf9aa00ecc54",
+   "bytes": 3057,
+   "source": "artifacts/pi_capture_release_v12/nominal_urdf_fk.py",
+   "v12_sha256": "1ea7b13f5d5a5d1320cbafe86f48f983943f745fe31c84cbfb00bf9aa00ecc54"
+  },
+  {
+   "name": "opencr_current_snapshot.py",
+   "sha256": "3621f7d93e75a413975cd2db65c97ed77dc7cdd3f22f6d63543c2b15e177aa83",
+   "bytes": 7890,
+   "source": "lessons/13-react/opencr_current_snapshot.py",
+   "v12_sha256": null
+  },
+  {
+   "name": "opencr_readonly.py",
+   "sha256": "90b4faab567aab70f5cdab8b304f0f1d03ffdfa88c2fbf8812ac3e80b0465ae7",
+   "bytes": 4870,
+   "source": "artifacts/pi_capture_release_v12/opencr_readonly.py",
+   "v12_sha256": "90b4faab567aab70f5cdab8b304f0f1d03ffdfa88c2fbf8812ac3e80b0465ae7"
+  },
+  {
+   "name": "opencr_torque_release.py",
+   "sha256": "fecc8f4a75aa9380d17e4e4077255acc97f8a4910ec2b706f690b1459d0ca8ce",
+   "bytes": 2409,
+   "source": "artifacts/pi_capture_release_v12/opencr_torque_release.py",
+   "v12_sha256": "fecc8f4a75aa9380d17e4e4077255acc97f8a4910ec2b706f690b1459d0ca8ce"
+  },
+  {
+   "name": "orbit_capture_adapter.py",
+   "sha256": "c75e9e4faadda48db58f7800d6dbb0ddcf1843f9ad9a3d94438d9bd863c6d651",
+   "bytes": 6508,
+   "source": "lessons/13-react/orbit_capture_adapter.py",
+   "v12_sha256": "ea003d2494bfd0ac18779ad3da00ccfeaf43487e7493c39a6bab520940d299bf"
+  },
+  {
+   "name": "orbit_capture_contract.py",
+   "sha256": "acd1a3d046e8890cde05331efb765262c309e95601609ea3c1a9c7ce26c00d26",
+   "bytes": 5898,
+   "source": "lessons/13-react/orbit_capture_contract.py",
+   "v12_sha256": "9323074e5bd2b1db0e8aed8456c1a13710654b3ab98e837db01beee3a5146813"
+  },
+  {
+   "name": "orbit_capture_model.py",
+   "sha256": "5909587181dbd9b854b1c0c2593e8379ce96c7b26800e9d3e52f4978435e7a68",
+   "bytes": 10255,
+   "source": "lessons/13-react/orbit_capture_model.py",
+   "v12_sha256": "e08aae02257845166113ac132408556a77785cf5c028f3a80ce962a01e9a2fc5"
+  },
+  {
+   "name": "orbit_capture_ros.py",
+   "sha256": "be4c6fde3895bf82dd54eb58b3b5dfce6e66eb9eb4fa7438e481c998b7dbe1bc",
+   "bytes": 24525,
+   "source": "lessons/13-react/orbit_capture_ros.py",
+   "v12_sha256": "4f39a381f36ea3c221caa0fd571d1f5f2a7d0a7589d28dfeca0cf114a961eeb2"
+  },
+  {
+   "name": "orbit_protocol.py",
+   "sha256": "515b9c2bd61a5b725e28a12e053f11e555f9fac8e86738741ac5306c9651fef7",
+   "bytes": 1912,
+   "source": "artifacts/pi_capture_release_v12/orbit_protocol.py",
+   "v12_sha256": "515b9c2bd61a5b725e28a12e053f11e555f9fac8e86738741ac5306c9651fef7"
+  },
+  {
+   "name": "orbit_r6_rig.py",
+   "sha256": "6068a083ad80e91da63bf2e66b6fea32ea6e84aab4877d15d719a0e8bc55b34e",
+   "bytes": 5668,
+   "source": "lessons/13-react/orbit_r6_rig.py",
+   "v12_sha256": "7e774f01865b7d8b15b4eaba84d2f4ca539cf68f91549aa794bb0494c6956152"
+  },
+  {
+   "name": "pi_all.launch.py",
+   "sha256": "ed50e84d708b151223757a4cc0e7a4a0493a882986cab933fef3c7f390a98b08",
+   "bytes": 4352,
+   "source": "artifacts/pi_capture_release_v12/pi_all.launch.py",
+   "v12_sha256": "ed50e84d708b151223757a4cc0e7a4a0493a882986cab933fef3c7f390a98b08"
+  },
+  {
+   "name": "pi_arm_exec.py",
+   "sha256": "dbe52da896e21a0f13d263d1833cb3c1d392466646f83e7c9f80d962b5848fa9",
+   "bytes": 19042,
+   "source": "lessons/13-react/pi_arm_exec.py",
+   "v12_sha256": "e49b213660e55270b489931aecd247a781f5a377b7e6bb4e7d869354a4eba06e"
+  },
+  {
+   "name": "pi_cam_relay.py",
+   "sha256": "b3f8612873d16f0c1292784dc7aef4b3994b2e4dc8808cb5e0150d4e44b4b441",
+   "bytes": 3287,
+   "source": "artifacts/pi_capture_release_v12/pi_cam_relay.py",
+   "v12_sha256": "b3f8612873d16f0c1292784dc7aef4b3994b2e4dc8808cb5e0150d4e44b4b441"
+  },
+  {
+   "name": "pi_capture.launch.py",
+   "sha256": "a283fec5dc8a756592e1e3d4da4d3be1fcfcbffc8f16ad2a191bbcbb9b02c070",
+   "bytes": 3810,
+   "source": "artifacts/r6_capture_overlay_v2/pi/pi_capture.launch.py",
+   "v12_sha256": null
+  },
+  {
+   "name": "pi_exec_cont.py",
+   "sha256": "df5e4ec782aaa7b8a51bab4568076682f4644cbb24328d087f2889f2fdb7fc85",
+   "bytes": 12836,
+   "source": "artifacts/pi_capture_release_v12/pi_exec_cont.py",
+   "v12_sha256": "df5e4ec782aaa7b8a51bab4568076682f4644cbb24328d087f2889f2fdb7fc85"
+  },
+  {
+   "name": "pi_pick_ik.py",
+   "sha256": "992e1b8d3e0afc3365a9a3054a02d45c2a23206a35bfb7f98625ee301ecf5e44",
+   "bytes": 67550,
+   "source": "artifacts/pi_capture_release_v12/pi_pick_ik.py",
+   "v12_sha256": "992e1b8d3e0afc3365a9a3054a02d45c2a23206a35bfb7f98625ee301ecf5e44"
+  },
+  {
+   "name": "pick_r6_guard.py",
+   "sha256": "ec084641659d53a187c242eca383848e8c80a46085aff2f8ecbd500833b4391e",
+   "bytes": 1887,
+   "source": "artifacts/pi_capture_release_v12/pick_r6_guard.py",
+   "v12_sha256": "ec084641659d53a187c242eca383848e8c80a46085aff2f8ecbd500833b4391e"
+  },
+  {
+   "name": "r6_capture_move.py",
+   "sha256": "103994160ac010ab93b3dd13cded392d181e3f8c565e8926cfdba27ae2906907",
+   "bytes": 57711,
+   "source": "lessons/13-react/r6_capture_move.py",
+   "v12_sha256": null
+  },
+  {
+   "name": "r6_launch_guard.py",
+   "sha256": "121f65b63e8fb3475f854e6b4ba78965bb5bcb8e15b55e52a15517afd1e9b07d",
+   "bytes": 916,
+   "source": "artifacts/pi_capture_release_v12/r6_launch_guard.py",
+   "v12_sha256": "121f65b63e8fb3475f854e6b4ba78965bb5bcb8e15b55e52a15517afd1e9b07d"
+  },
+  {
+   "name": "r6_pose_operator.py",
+   "sha256": "f64a41fc5bbe8bb5401071f95f83d8f6c749beddc1d8b7a41d9c49aa684a0829",
+   "bytes": 14659,
+   "source": "artifacts/pi_capture_release_v12/r6_pose_operator.py",
+   "v12_sha256": "f64a41fc5bbe8bb5401071f95f83d8f6c749beddc1d8b7a41d9c49aa684a0829"
+  },
+  {
+   "name": "stage2_guard.py",
+   "sha256": "2fc180babb08e4c570f534615d976c5a1f608d6d234eac588b7828655f43087e",
+   "bytes": 4481,
+   "source": "lessons/13-react/stage2_guard.py",
+   "v12_sha256": null
+  }
+ ],
+ "auxiliary_files": [
+  {
+   "name": "move_plan_fold_B.json",
+   "sha256": "8b762293b6f9091001eb89845990b4178f2230b5ee78babc1163546b2f19b49e",
+   "bytes": 9175,
+   "source": "artifacts/capture_pose_v2/move_plan_v6_from_present/move_plan_fold_B.json",
+   "v12_sha256": null
+  },
+  {
+   "name": "move_plan_unfold_B.json",
+   "sha256": "313c2737f840d548a5c07bd174310d4dfc226895d2132493cd411da7f7a92fb8",
+   "bytes": 775,
+   "source": "artifacts/capture_pose_v2/move_plan_v6_from_present/move_plan_unfold_B.json",
+   "v12_sha256": null
+  },
+  {
+   "name": "r6.urdf",
+   "sha256": "7185a9f46218d196e962219c27dfef5ff4671dd9d80cffac8d595de1bf0a636c",
+   "bytes": 24847,
+   "source": "artifacts/r6_nominal_v1/robot.urdf",
+   "v12_sha256": null
+  },
+  {
+   "name": "reviewed_overlay.json",
+   "sha256": "089bc7b61fffe39ce9a489c7134ae9d8d54a65b0feed6960f044337f57d03844",
+   "bytes": 11653,
+   "source": "artifacts/pi_capture_release_v12/reviewed_overlay.json",
+   "v12_sha256": "089bc7b61fffe39ce9a489c7134ae9d8d54a65b0feed6960f044337f57d03844"
+  },
+  {
+   "name": "reviewed_sdk_sources.json",
+   "sha256": "7dd7e363dd4ba226b8dbefa88921dd6dbe0c761f2108c5475962496dde13dd9f",
+   "bytes": 748,
+   "source": "artifacts/pi_capture_release_v12/reviewed_sdk_sources.json",
+   "v12_sha256": "7dd7e363dd4ba226b8dbefa88921dd6dbe0c761f2108c5475962496dde13dd9f"
+  },
+  {
+   "name": "SHA256SUMS",
+   "sha256": "34e29e65ffd1a42246e9bc27079cc7b0196fc15df5b61918e8047c75cbe6709e"
+  }
+ ],
+ "sha256sums_sha256": "6e73d40e7f637419acd3a4d2d6996d7e41451e945ae36debe1ae013d41781083",
+ "base_release": "pi_capture_release_v12",
+ "base_manifest_sha256": "919083e4f6313e64796cd22ec3e4b3d106cfb2f00333331f70a226662004f246",
+ "source_directory": "/home/pa4/waffle-mpx-lyrical/lessons/13-react",
+ "coordinate_frame_profile": "r6-logical-v2",
+ "capture_profile_schema": "r6_orbit_capture_v5",
+ "capture_envelope": {
+  "id": "capture_side_v2",
+  "sha256": "644ab4ec86526b552f3ec33b5058d2db55a14bd3b43a3241718f9d4fddd46816"
+ },
+ "auto_home_default": false,
+ "orbit_execution_ready": false,
+ "mission_execution_ready": false,
+ "blockers": [
+  "Pi overlay v2 build (p0p4_overlay_build_v3.sh into ~/p3_capture_overlay_v2) not done; pi_capture.launch.py unusable until then",
+  "Verified capture profile (make_capture_profile build) not yet measured",
+  "Stage 2 (measure bringup, profile measure, orbit launch) needs a separate receipt"
+ ],
+ "omitted": [
+  "twist_probe.py",
+  "test files",
+  "overlay src (separate Pi build path)",
+  "withdrawn plans 8111bd77/c836a0a3",
+  "retracted read3 plans 46ce37a8/f2e3c472"
+ ],
+ "rollback": "New folder only; v12, v13d and Pi home/install are unchanged. Delete the v13h folder to roll back (the v13d state file stays the original).",
+ "scope_note": "Operator steps are scoped by operation_approval.json; orbit/mission permission is not implied.",
+ "change_note": "User-requested operator compensation time accounting and accurate retry notice; v13k preserved."
+}

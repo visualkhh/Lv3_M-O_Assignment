@@ -1,0 +1,7 @@
+{
+  "kind": "v13k derivative",
+  "tests": "29 passed; slow-compensation regression",
+  "torque_writes_added": false,
+  "current_limit_ma": 900,
+  "free_retry": true
+}

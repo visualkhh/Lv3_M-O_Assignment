@@ -1,0 +1,74 @@
+--- artifacts/trash_grasp_o4_candidate/search_spin_28d14f5c_on_867247af.py	2026-12-10 23:03:14.114465748 +0900
++++ artifacts/confirm_early_v1/early_on_search_spin_28d14f5c_on_867247af.py	2026-12-10 23:05:06.561911478 +0900
+@@ -1499,7 +1499,7 @@
+         f['cam_xy'] = (T[0][3], T[1][3])
+         return f
+ 
+-    def gather(kind, n=10, timeout=8.0):
++    def gather(kind, n=10, timeout=8.0, done=None):
+         """정지 상태 n장. 그동안 새 정합(LO)·본 바닥 깊이 넣기는 쉼(12-10 사용자: Pi가 바빠 8 s에 5장만 처리) — 멈춰 있어 놓치는 것 없음."""
+         out, last, t0 = [], None, time.monotonic()
+         GATHER_C[0] = []   # YOLO-LINK-01: out과 같은 순서의 컬러 메시지
+@@ -1511,6 +1511,8 @@
+                 r = with_limits(kind, lambda: one_frame(last))
+                 if r:
+                     out.append(r[0]); last = r[1]; GATHER_C[0].append(LAST_C[0])
++                    if done is not None and done(out):   # CONFIRM-EARLY-01: 판정이 이미 정해짐(같은 자리 수는 장이 늘어도 줄지 않음)
++                        break
+         finally:
+             LO['pause'] = prev; GATHER[0] = False
+         return out
+@@ -1543,28 +1545,32 @@
+         """정지 10장 → 같은 자리(±3 cm)에 a.confirm_need장 이상 보이는 후보 → pick()이 쓰는 res 형식, 아니면 None.
+         near가 있으면 그 점 near_r 안의 후보만. allow_grip_zone이면 '그리퍼 자리'로만 빠진 후보도 near 8 cm 안이면 씀.
+         avoid=(xy, r)이면 그 원 안 후보는 뺌(--bin: 물품 찾기에서 수거함 자리)."""
+-        fr = gather(kind)
+-        per = []
+-        for f in fr:
+-            cs = list(f.get('candidates') or [])
+-            if avoid is not None:
+-                cs = [c for c in cs if math.dist(c['xy'], avoid[0]) >= avoid[1]]
+-            if allow_grip_zone and near is not None:   # 12-10 14:31: 다시 재기(link1 앞 .42 ≈ 차체 중심 .33)는 R_MIN .35 안이라 '거리'로도 빠짐 → 가까워서 빠진 것만 같이 받음
+-                cs += [c for c in f.get('rejected', []) if c.get('why') and set(c['why']) <= {'그리퍼 자리', '거리'}
+-                       and ('거리' not in c['why'] or c.get('dist', 9) < OAR.R_MIN) and math.dist(c['xy'], near) < 0.08]
+-            if near is not None:
+-                cs = [c for c in cs if math.dist(c['xy'], near) < near_r]
+-            per.append(cs)
+-        best = None
+-        for cs in per:
+-            for c in cs:
+-                hits = [next((q for q in cs2 if math.dist(q['xy'], c['xy']) < 0.03), None) for cs2 in per]
+-                k = sum(h is not None for h in hits)
+-                key = (k, -c.get('dist', 9))
+-                if best is None or key > best[0]:
+-                    best = (key, hits)
++        def score(fr):   # CONFIRM-EARLY-01: 아래 판정과 gather 조기 종료가 같은 계산을 씀
++            per = []
++            for f in fr:
++                cs = list(f.get('candidates') or [])
++                if avoid is not None:
++                    cs = [c for c in cs if math.dist(c['xy'], avoid[0]) >= avoid[1]]
++                if allow_grip_zone and near is not None:   # 12-10 14:31: 다시 재기(link1 앞 .42 ≈ 차체 중심 .33)는 R_MIN .35 안이라 '거리'로도 빠짐 → 가까워서 빠진 것만 같이 받음
++                    cs += [c for c in f.get('rejected', []) if c.get('why') and set(c['why']) <= {'그리퍼 자리', '거리'}
++                           and ('거리' not in c['why'] or c.get('dist', 9) < OAR.R_MIN) and math.dist(c['xy'], near) < 0.08]
++                if near is not None:
++                    cs = [c for c in cs if math.dist(c['xy'], near) < near_r]
++                per.append(cs)
++            best = None
++            for cs in per:
++                for c in cs:
++                    hits = [next((q for q in cs2 if math.dist(q['xy'], c['xy']) < 0.03), None) for cs2 in per]
++                    k = sum(h is not None for h in hits)
++                    key = (k, -c.get('dist', 9))
++                    if best is None or key > best[0]:
++                        best = (key, hits)
++            return best
++        early = kind == 'item' and not allow_grip_zone   # CONFIRM-EARLY-01: 물품 찾기 확인만(다시 재기·수거함은 10장 그대로)
++        fr = gather(kind, done=(lambda out: (lambda b: b is not None and b[0][0] >= a.confirm_need)(score(out))) if early else None)
++        best = score(fr)
+         row = dict(confirm=kind, same_spot=best[0][0] if best else 0, frames=len(fr), need=a.confirm_need,
+-                   near=None if near is None else [round(near[0], 3), round(near[1], 3)], grip_zone=allow_grip_zone)
++                   near=None if near is None else [round(near[0], 3), round(near[1], 3)], grip_zone=allow_grip_zone, early=early)
+         if best is None or best[0][0] < a.confirm_need:   # 12-10 16시: 실패 원인을 알 수 있게 장마다 후보·빠진 후보(자리·사유·거리)
+             row['detail'] = [dict(c=[[round(c['xy'][0], 3), round(c['xy'][1], 3)] for c in (f.get('candidates') or [])][:4],
+                                   r=[[round(c['xy'][0], 3), round(c['xy'][1], 3), c.get('why'), round(c.get('dist', -1), 3)]

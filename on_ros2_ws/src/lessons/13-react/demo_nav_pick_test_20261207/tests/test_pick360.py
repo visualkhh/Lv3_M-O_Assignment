@@ -185,7 +185,7 @@ def t7_search_spin():
     hits = [i + 1 for i, l in enumerate(code) if re.search(r'(?<![\d.])(480|640)(?![\d.])', l)]
     check('T7 search_spin 코드 줄에 640·480 화소 상수 없음(360은 회전 각도에만 쓰임)', not hits, hits)
     # [대체됨 12-10 16시] 옛 기대: d4de2aa8 고정(그 뒤 판은 모두 실패). Lv3: 지금 설치 대상(승인본)을 기대 — 설치 때마다 이 값과 명령서를 같이 고침.
-INSTALLED = '87db2d26'   # 12-10 밤 Lv3 BIN-RESET-02 승인·Pi 설치본(50ebef14 + 원위치 지나온 길 되짚기·놓은 뒤 .15 후진). 그 앞 50ebef14: 12-10 밤 Lv3 ITEM-COLOR-01 승인·Pi 설치본(09758447 WALL-SPLIT + 콜라 빨강 비율 확인·Ctrl+C 두 번). 그 앞 4dc5b195: 12-10 밤 Lv3 BIN-RESET-01 승인·Pi 설치본(533f9827 SPEED-X2·CUTLOOK·BIN-NEAR-FIT·SNAPHOME 포함) — 새 판 설치 승인 때 바꿈
+INSTALLED = '05dfc64d'   # 12-11 Lv3 설치 승인·Pi 설치본(최종 판 1회: 867247af ALIGN-TRY→28d14f5c O4→4cf28a62 CONFIRM-EARLY→01aaf143 1의 5패치(TURN-SIDE·NEAR-CLOSER·SENSOR-WAIT·TIMEOUT-RC·BINTAGS-PROV)→LOWOBS·높이 하한 .062, 스크립트 87349677). 그 앞 86160748: 12-10 밤 Lv3 YOLO-LINK-01 설치 승인·Pi 설치본(89bd89ce + --yolo 찾기 확인·ITEM-COLOR bgr8 고침). 그 앞 89bd89ce: 12-10 밤 Lv3 BIN-WALL-FIT-01 승인·Pi 설치본(87db2d26 + 벽에 붙은 수거함 정렬점 맞춤, nav_seen 23f76db7). 그 앞 87db2d26: 12-10 밤 Lv3 BIN-RESET-02 승인·Pi 설치본(50ebef14 + 원위치 지나온 길 되짚기·놓은 뒤 .15 후진). 그 앞 50ebef14: 12-10 밤 Lv3 ITEM-COLOR-01 승인·Pi 설치본(09758447 WALL-SPLIT + 콜라 빨강 비율 확인·Ctrl+C 두 번). 그 앞 4dc5b195: 12-10 밤 Lv3 BIN-RESET-01 승인·Pi 설치본(533f9827 SPEED-X2·CUTLOOK·BIN-NEAR-FIT·SNAPHOME 포함) — 새 판 설치 승인 때 바꿈
 check(f'T7 search_spin = Pi 설치 승인본 {INSTALLED}', sha(PI / 'search_spin.py')[:8] == INSTALLED, sha(PI / 'search_spin.py')[:8])
 
 

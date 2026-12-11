@@ -197,7 +197,8 @@ check('B9 틀린 표 4가지 모두 거부', nerr == 4, nerr)
 check('B9 파일 없으면 기본값(확인 전)', L(os.path.join(tmp, 'none.json'))['source'].startswith('기본값') and L(os.path.join(tmp, 'none.json'))['confirmed'] is False)
 tags = [dict(tag_id=30, roi=(1, 1, 2, 2), xy=(1.0, 0.0), side_px=20, depth=1.0), dict(tag_id=31, roi=(5, 5, 2, 2), xy=(1.5, 0.5), side_px=20, depth=1.2)]
 g = ns(['frame_result'], img_array=lambda m: m, seen_add=lambda d, T: None, pose=lambda: (0, 0, 0), tag_bins=lambda *x: [dict(t) for t in tags],
-       S=dict(info=types.SimpleNamespace(k=[1] * 9)), BIN_CUT=[True], BIN_ACCEPT=[{31}], BIN_TAGS=[c2])
+       S=dict(info=types.SimpleNamespace(k=[1] * 9)), BIN_CUT=[True], BIN_ACCEPT=[{31}], BIN_TAGS=[c2],
+       a=types.SimpleNamespace(shape='off'))   # TRASH-GRASP O4: frame_result가 --shape measured일 때만 깊이 장 보관
 f = g['frame_result'](np.zeros((2, 2)), np.zeros((2, 2)), np.eye(4))
 check('B9 frame_result: 받을 번호(31)만 후보, 30은 다른 종류로 rejected', f['ok'] and [c['tag_id'] for c in f['candidates']] == [31]
       and f['candidates'][0]['bin_cat'] == 'pet' and len(f['rejected']) == 1 and '다른 종류' in f['rejected'][0]['why'], f['rejected'])

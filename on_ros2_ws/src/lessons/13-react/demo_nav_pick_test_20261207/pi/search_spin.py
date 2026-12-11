@@ -39,6 +39,8 @@ try:
 except ImportError:   # 없으면 시작 거부(camera_check)
     CS = None
 from orbit_auto_roi import combine, find_roi  # noqa: E402
+import lying_grasp as LG  # noqa: E402  TRASH-GRASP O3/O4(--shape measured일 때만 씀)
+import lying_pick as LP  # noqa: E402  TRASH-GRASP O4
 FLOOR_ZMAX = 0.03   # 12-10 14:31 실물(cokeremeasure_2612101431·1352·1358): 패널 가까이서 바닥 후보(z<.10)에 패널 밑단이 섞여
 _fit_floor0 = OAR.fit_floor   # 바닥 비율 .494 < .5 → '바닥 평면을 못 찾음'. 바닥 후보를 모형 높이 .03 아래로만(모자라면 원래대로).
 
@@ -121,7 +123,8 @@ def load_bin_tags(path):
     ic = d.get('item_category')
     if not isinstance(ic, dict) or any(v not in BIN_CATS for v in ic.values()):
         raise ValueError(f'item_category 종류가 {list(BIN_CATS)} 밖: {ic}')
-    return dict(confirmed=d['confirmed'], tags={int(k): v for k, v in tg.items()}, item_category=dict(ic), source=src)
+    return dict(confirmed=d['confirmed'], tags={int(k): v for k, v in tg.items()}, item_category=dict(ic), source=src,
+                provisional=d.get('provisional') is True)   # BINTAGS-PROV-01: 문구·기록에만 씀(받는 번호는 confirmed로만)
 
 
 def bin_tag_accept(cfg, item):
@@ -131,9 +134,10 @@ def bin_tag_accept(cfg, item):
     want = sorted(k for k, v in cfg['tags'].items() if v == cat)
     if not cfg['confirmed']:
         return set(BIN_TAG_IDS), (f'태그 대응 확인 전(임의 표) → 모든 수거함 태그 받음, 이 물품({item}) 종류 {cat}의 표상 번호 {want}')
+    head = '임시 대응표(실제 대응 아님)' if cfg.get('provisional') else '태그 대응 확인됨'   # BINTAGS-PROV-01(Lv3): 받는 번호는 같음, 문구만
     if not want:
-        return set(), f'태그 대응 확인됨, 그러나 물품 {item}의 종류를 표에서 못 찾음 → 수거함 인정 안 함'
-    return set(want), f'태그 대응 확인됨: 물품 {item} = {cat} → 태그 {want}만 수거함으로 받음'
+        return set(), f'{head}, 그러나 물품 {item}의 종류를 표에서 못 찾음 → 수거함 인정 안 함'
+    return set(want), f'{head}: 물품 {item} = {cat} → 태그 {want}만 수거함으로 받음'
 
 
 def tag_bins(rgb, dep, K, T, base_xy, half_depth=0.098):
@@ -315,6 +319,22 @@ ITEM_TOP = {   # 물품 꼭대기 높이(m) — TRACK_ITEMS_MEASURED / AGENTS �
     'chocoemong190_choco': dict(standing=0.118, lying=0.045),
     'chocoemong190_matcha': dict(standing=0.118, lying=0.045),
 }
+# CRUSHED-CAND-02(12-11 사용자: 세운 채 찌그러진 물품도 기본으로 찾음): 세움 꼭대기 하한 = min(기대−top_tol, 이 값).
+# 근거 artifacts/crushed_candidate_v1/lowtop(원주 20회차를 세움 찾기로 판정): 세운 찌그러짐 꼭대기 p5 콜라2 .078·초코2 .068 → .062면 99 %
+# 통과(지금 .098/.083은 0 %). 누운 정상 물품 꼭대기 p95 ≤ .059 → .062면 세움 후보 0~1.2 %(하한 .02면 70~100 %가 세움 후보가 되어
+# 세움 집기 높이(꼭대기−.012 ≈ .04)로 누운 물품을 잡으려 함). 자동 교사 실제 14회차: 대상 밖 후보 장 .098 26 → .065 27 → .02 42(바닥 전선 .03~.06).
+STANDING_TOP_MIN = 0.062
+
+
+def item_top_lim(item, orientation, tol, standing_min=STANDING_TOP_MIN):
+    """물품 꼭대기 높이 허용 (하한, 상한) 또는 None. 세움 하한만 찌그러짐을 위해 standing_min까지 내림."""
+    exp = ITEM_TOP.get(item, {}).get(orientation) if item else None
+    if exp is None:
+        return None
+    lo = exp - tol
+    if orientation == 'standing':
+        lo = min(lo, standing_min)
+    return max(0.02, lo), exp + tol
 ITEM_GRIP_W = {   # 위에서 잡는 높이(꼭대기 −.012)의 물품 폭(m): 콜라 지름, 포켓볼 뚜껑, 초코에몽 얇은 면
     'coke250': 0.0525, 'pokeball_soda220_label': 0.023, 'pokeball_soda220_nolabel': 0.023,
     'chocoemong190_choco': 0.037, 'chocoemong190_matcha': 0.037,
@@ -531,6 +551,106 @@ def corridor_len(d, full=CORR_AHEAD, margin=CORR_MARGIN):
     return min(full, max(0.0, d) + margin)
 
 
+# ---------------- 12-10 밤 APPROACH-LOWOBS-01(Lv3 조건부 승인): 다시 재기 전 접근 중 낮은 장애물(라이다 .132 아래) ----------------
+# 근거: artifacts/approach_lowobs_v1/cand(실제 접근 6회차를 이 함수로 재생, 회전 끝난 장부터 = 실제 코드와 같음, grid_summary_v2.txt
+# + 가짜 누운 캔 상자 6.6×6.6×5.3). 회전 끝난 자리에서 상자 앞면이 범퍼 앞 ≥ .24 m면 6/6, .19 m는 왼쪽 옆 .12만 5/6, .14 m는 오른쪽 .12 6/6·
+# 가운데 5/6·가운데 오른쪽 .06 3/6·왼쪽 .12 1/6, .09 m 이하는 대부분 못 봄. 왼쪽이 약한 까닭: 깊이(D435 스테레오)는 가까운 그리퍼 손가락의
+# 왼쪽에 그림자(깊이 0)가 생김 — 컬러로는 바닥이 보여도 깊이가 없음(why_left_ep001.jpg). 사각 = 범퍼 앞 ~.10 m 안·왼쪽 앞 ~.20 m 안·
+# 가운데 오른쪽 일부. 높이 3 cm 미만(nav_seen OBST_H)도 못 봄.
+LOWOBS_CROP_FRAC = 0.0375   # 깊이 좌우 가장자리 버림(화면 폭 비율, 폭 640이면 24 px) — 재생 거짓 막힘 2/6의 원인(222416 왼쪽 아래 모서리·211023 오른쪽 끝 잡음)
+LOWOBS_NEED = 2         # 장애물 칸 확인 = 연속으로 장애물을 본 장 수 ≥ 이것(가장자리 버림과 함께 재생 6/6 거짓 막힘 0)
+LOWOBS_MARGIN = 0.03    # 접근 띠 반폭 = 차체 반폭 .155 + 이것
+LOWOBS_CELL = 0.025     # nav_seen 칸과 같은 크기(m)
+LOWOBS_DT = 0.3         # 깊이 처리 간격(s) — Pi CPU(CPU-GUARD-01), seen_add와 같음
+LOWOBS_SAY = 30.0       # 기다리는 동안 살아 있음 알림 간격(s)
+
+
+def lowobs_item_r(item, orientation):
+    """대상 물품 제외 반경(Lv3: 대상 깊이 덩어리를 장애물로 세지 않음) = 바닥에서 본 물품 반 길이(세움 = 반폭, 눕힘 = 높이 절반) + .10, 최소 .12.
+    +.10 = 대상 자리 오차(≤ .04) + 칸 대각 .035 + 한 칸 .025. 재생(접근 6회차, 띠를 대상 중심 .03 m까지 늘린 stop_x .20)에서 세운 콜라 덩어리는
+    반경 .09까지 남고 .10부터 0 → 한 칸 더. 물품 모르면 .15. (stop_x .42면 띠 끝이 대상 중심 앞 ≈ .25 m라 보통 띠에 안 닿음)"""
+    t = ITEM_TOP.get(item)
+    if t is None:
+        return 0.15
+    half = t['standing'] / 2 if orientation == 'lying' else max(ITEM_HALF_W.get(item, 0.031), ITEM_HALF_DEPTH.get(item, 0.031))
+    return max(0.12, half + 0.10)
+
+
+def lowobs_cells(xy, cell=LOWOBS_CELL):
+    xy = np.asarray(xy, float).reshape(-1, 2)
+    return set(map(tuple, np.floor(xy / cell).astype(int).tolist())) if len(xy) else set()
+
+
+def lowobs_frame(cnt, dep_mm, K, T, crop_frac=LOWOBS_CROP_FRAC, step=4, cell=LOWOBS_CELL):
+    """깊이 한 장 → cnt(odom 칸 → 장애물로 연속 본 장 수) 갱신. 이 장에 장애물 점(바닥 위 nav_seen.OBST_H)이 있는 칸은 +1, 바닥 점만 있는 칸은 지움
+    (나중 관측이 이김 — 치운 물체·한 장 잡음). 좌우 crop_frac(폭 비율)을 버리고 그리퍼 손가락(nav_seen.finger_mask)을 뺌(재생과 같은 순서).
+    반환 (장애물 칸 수, 바닥 칸 수) 또는 None(점 부족·바닥 못 맞춤 → cnt 안 바꿈)."""
+    dep = np.asarray(dep_mm)
+    c = int(round(crop_frac * dep.shape[1]))   # 화소 상수 없이 메시지 크기로(test_pick360 T7)
+    if c > 0:
+        dep = dep.copy()
+        dep[:, :c] = 0
+        dep[:, -c:] = 0
+    P = NS.depth_to_odom(dep, K, T, step, drop=NS.finger_mask(dep, step))
+    if len(P) < 200:
+        return None
+    h = NS.floor_heights(P)
+    if h is None:
+        return None
+    o = (h >= NS.OBST_H[0]) & (h <= NS.OBST_H[1])
+    ko = lowobs_cells(P[o, :2], cell)
+    kf = lowobs_cells(P[np.abs(h) <= NS.FLOOR_H, :2], cell) - ko
+    for k in ko:
+        cnt[k] = cnt.get(k, 0) + 1
+    for k in kf:
+        cnt.pop(k, None)
+    return len(ko), len(kf)
+
+
+def lowobs_clear_foot(cnt, x, y, th, foot=FOOT, cell=LOWOBS_CELL):
+    """차체 바닥 사각형 안(칸 중심) 칸의 수를 지움 — 지금 차체가 그 위(nav_seen.mark_rect와 같은 규칙)."""
+    if not cnt:
+        return 0
+    c, s_ = math.cos(th), math.sin(th)
+    n = 0
+    for k in list(cnt):
+        dx, dy = (k[0] + 0.5) * cell - x, (k[1] + 0.5) * cell - y
+        bx, by = c * dx + s_ * dy, -s_ * dx + c * dy
+        if foot[0] <= bx <= foot[1] and foot[2] <= by <= foot[3]:
+            del cnt[k]; n += 1
+    return n
+
+
+def lowobs_rekey(cnt, G, cell=LOWOBS_CELL):
+    """LO가 odom을 고치면(G) 칸 중심을 옮겨 다시 칸에 넣음(겹치면 큰 수)."""
+    out = {}
+    for k, v in cnt.items():
+        p = NS.apply_pt(G, ((k[0] + 0.5) * cell, (k[1] + 0.5) * cell))
+        nk = (math.floor(p[0] / cell), math.floor(p[1] / cell))
+        out[nk] = max(out.get(nk, 0), v)
+    return out
+
+
+def lowobs_band(cnt, x, y, tgt, ahead, item_r, need=LOWOBS_NEED, margin=LOWOBS_MARGIN, front=FOOT[1], half_w=FOOT[3], cell=LOWOBS_CELL):
+    """남은 접근 띠: 대상 쪽 방향으로 차체 앞 끝(front)부터 ahead m 더, 반폭 half_w+margin, 대상 원 item_r 안 표본은 뺌(재생 replay_corridor와 같음).
+    → 확인된(need장 이상) 장애물 칸 [(칸 중심 odom x, y, 장 수, 앞 끝에서 앞쪽 거리)] 가까운 순."""
+    if ahead <= 0 or not cnt:
+        return []
+    hd = math.atan2(tgt[1] - y, tgt[0] - x)
+    c, s_ = math.cos(hd), math.sin(hd)
+    S_, L_ = np.meshgrid(np.arange(front, front + ahead + 1e-9, cell / 2),
+                         np.arange(-(half_w + margin), half_w + margin + 1e-9, cell / 2), indexing='ij')
+    px, py = x + c * S_ - s_ * L_, y + s_ * S_ + c * L_
+    keep = np.hypot(px - tgt[0], py - tgt[1]) >= item_r
+    hits = {}
+    for X_, Y_, d in zip(px[keep].tolist(), py[keep].tolist(), (S_[keep] - front).tolist()):
+        k = (math.floor(X_ / cell), math.floor(Y_ / cell))
+        n = cnt.get(k, 0)
+        if n >= need and (k not in hits or d < hits[k][1]):
+            hits[k] = (n, d)
+    return sorted((((k[0] + 0.5) * cell, (k[1] + 0.5) * cell, n, d) for k, (n, d) in hits.items()), key=lambda r: r[3])
+
+
 FINAL_MOVE_MAX = 0.20   # 12-10 Lv3 d98dcc20 조건: 카메라로 마지막 잰 뒤 odom 이동이 이보다 길면 팔 안 내림(설계상 약 .12, 기하 안전 장치)
 
 
@@ -539,7 +659,30 @@ def final_move_ok(moved, lim=FINAL_MOVE_MAX):
     return moved <= lim
 
 
-def align_dist(front, n, sight_xy, lo=0.30, hi=0.45):
+ALIGN_LO = 0.30          # align_dist 하한(정렬점 앞 끝 바깥 최소 거리)
+ALIGN_TRY_STEP = 0.025   # 12-10 밤 ALIGN-TRY-01: 본 바닥 길이 없을 때 정렬점을 이만큼씩 수거함 쪽으로 당겨 다시 찾음(ALIGN_LO까지)
+TURN_TIE_DEG = 30.0   # 12-10 밤 TURN-SIDE-01(사용자 "수거함 보고 왼쪽에서 콜라 찾았으면 우측으로 돌아야지", run 222419 +178°):
+                      # 운반 중 서서 돌 각이 180°에 이만큼 가까우면(150° 넘음) 두 방향 길이가 거의 같음 → 짧은 쪽 대신 목표 쪽으로.
+TURN_MIN_CARRY = math.radians(25)   # carry_goto가 서서 도는 방향 차이(기존 25°와 같음, carry_turn이 끝났는지 볼 때)
+ROT_RECHECK_S = 0.5   # TURN-SIDE-01: 운반 중 회전이 라이다 점으로 막히면 멈춘 자리에서 이 간격으로 다시 봄(222419 점은 정지 직후 scan에 없었음)
+
+
+def turn_pick(err_deg, pref_sign, clear):
+    """TURN-SIDE-01: 운반 중 서서 돌 각 고르기. err_deg = 짧은 쪽 각(−180~180), pref_sign = 목표 쪽(+1 왼·−1 오른·0 모름),
+    clear(deg) = 라이다 회전 궤적 검사 통과 여부. 짧은 쪽 먼저, 단 |err| > 180−TURN_TIE_DEG이고 목표 쪽을 알면 목표 쪽 먼저.
+    먼저 고른 쪽이 막히면 반대 방향(360−|err|). → (deg, 이유) 또는 (None, 이유: 두 방향 모두 막힘)."""
+    alt = err_deg - math.copysign(360.0, err_deg)
+    tie = abs(err_deg) > 180.0 - TURN_TIE_DEG and pref_sign != 0
+    order = [alt, err_deg] if tie and math.copysign(1.0, alt) == pref_sign else [err_deg, alt]
+    for i, d in enumerate(order):
+        if clear(d):
+            why = ('짧은 쪽' if d == err_deg else '반대쪽') + (' — 180°에 가까워 목표 쪽' if tie and i == 0 else '') \
+                + ('(먼저 고른 쪽이 라이다 점으로 막힘)' if i else '')
+            return d, why
+    return None, '두 방향 모두 라이다 회전 궤적 검사에 막힘'
+
+
+def align_dist(front, n, sight_xy, lo=ALIGN_LO, hi=0.45):
     """정렬점 = 앞 끝 + n × 이 거리. 수거함을 본 자리를 n 방향으로 투영한 거리를 [lo, hi]로 자름(본 시선 위에 둠)."""
     proj = (sight_xy[0] - front[0]) * n[0] + (sight_xy[1] - front[1]) * n[1]
     return min(hi, max(lo, proj))
@@ -590,11 +733,15 @@ def pi_sees_item(ranges, angle_min, inc, range_max, item_xy, r_item, half_deg=20
     return len(seen), (min(seen) if seen else None), sorted(allr)
 from orbit_simple_ctl import pi_front  # noqa: E402
 from orbit_simple_v2 import img_array, stamp_s, tf_to_mat, yaw_of  # noqa: E402
+import yolo_check as YC  # noqa: E402  YOLO-LINK-01(--yolo일 때만 씀)
 import nav_seen as NS  # noqa: E402  12-10 SEEN-FLOOR-V1(라이다 위치 보정·본 바닥 격자)
 
 BIN_REF_MIN = 8               # Lv3 Q4: 수거함 본 자리 기준 scan에 수거함 외곽(+.03) 안 점이 이만큼 없으면 정렬점 재고정 불가 → 운반 안 함
 RELOC_MAX_D = 0.20            # Lv3 Q4: 정렬점 라이다 재고정 보정이 수거함 중심을 이보다 많이 옮기거나
 RELOC_MAX_TH = math.radians(10)   # 이보다 많이 돌리면 넣지 않음(13)
+NEAR_MAX_TH = math.radians(16)    # 12-10 밤 BIN-WALL-FIT-01: 정렬점 가까이 맞춤(bin_near)만 회전 창 ±16°(중심 창은 RELOC_MAX_D 그대로).
+                                  # 벽에 붙은 수거함 재생: 211025 기억 방향과 실제 수거함 방향 차 11.5°(수거함이 방 벽과 ~8° 틀어져 놓임)·194612 6.4°.
+                                  # 넣기 직전 옆 오차 검사(Lv3 C2 drop_lateral_ok)는 그대로라 틀리게 맞추면 놓지 않음
 NEAR_LOOK_DEG = 20.0   # 12-10 밤 BIN-NEAR-LOOK-01: 정렬점에서 수거함 정면으로 돌 때 이만큼 덜 돈 자리에서 한 번 더 잼(든 물품 라이다 그림자 비키기)
 SEEN_SHORTER = 0.10           # 본 바닥 길이 되짚기보다 이만큼 이상 짧을 때만 씀
 
@@ -656,6 +803,8 @@ def main():
     ap.add_argument('--hold-max', type=float, default=60.0, help='든 채 기다리는 최대 시간(s), 지나면 자동으로 내려놓음(10..120)')
     ap.add_argument('--hold-ma', type=float, default=850.0, help='든 채 팔 전류가 이 값을 넘으면 바로 내려놓음')
     ap.add_argument('--no-photo', action='store_true', help='기록 사진 저장 안 함')
+    ap.add_argument('--yolo', action='store_true', help='YOLO-LINK-01(Lv3 승인 73193a44): 찾기 확인 후보의 정체를 PC yolo_item_node에 확인 '
+                    '(찾기 확인 단계만, 후보 빼기만, 기본 꺼짐. PC에서 lessons/13-react/yolo_item/run_node.sh 먼저)')
     ap.add_argument('--photo-dir', default=None, help='12-10 자동 교사: 기록 사진을 이 폴더에(회차 폴더, 없으면 launch 폴더)')
     ap.add_argument('--approach-frames', default=None,
                     help='12-10 사용자(모방 학습 자료): 집기 시작(찾은 뒤)부터 들기 판정까지 컬러·깊이·명령·관절을 --approach-hz로 이 폴더에')
@@ -669,16 +818,25 @@ def main():
     ap.add_argument('--guard-learn-near', action='store_true', help='지형 배우기 회차: 가까운 칸도 ~2 s 보이면 원래 있던 것으로(멈춘 동안 포함)')
     ap.add_argument('--guard-freeze', action='store_true', help='지형 고정 회차: --guard-map 칸만 원래 있던 것, 새로 배우지 않음')
     ap.add_argument('--no-lo', action='store_true', help='12-10: 라이다 위치 보정(LO) 끔(odom만)')
+    ap.add_argument('--no-lowobs', action='store_true', help='12-10 밤 APPROACH-LOWOBS-01 끔: 다시 재기 전 접근 중 카메라 낮은 장애물 검사(기본 켬)')
     ap.add_argument('--guard', action='store_true', help='12-10 자동 교사: 바퀴가 움직이는 중 라이다 --guard-r m 안에 처음 보는 물체가 '
                     '나타나면 바퀴 정지 → --guard-clear 초 동안 비면 계속, --guard-wait 초 안에 안 비키면 정지(종료 4)')
     ap.add_argument('--guard-r', type=float, default=0.45, help='라이다 중심에서 이 거리(m) 안(라이다는 .25 m 안 점을 안 씀)')
     ap.add_argument('--guard-wait', type=float, default=120.0, help='처음 보는 물체가 비키기를 기다리는 최대 시간(s). '
                     '사용자 12-10: 자동 집기 교사는 2분 기다리고 그 안에 비면 계속, 지나면 정지')
     ap.add_argument('--guard-clear', type=float, default=1.0, help='이만큼(s) 계속 비어야 다시 움직임')
+    ap.add_argument('--sensor-wait', type=float, default=5.0,
+                    help='SENSOR-WAIT-01: odom·joint_states·scan이 끊기면 바퀴를 세우고 이만큼(s) 기다림, 다시 오면 계속·안 오면 종료 4. '
+                         '12-10 회복된 끊김 최대 1.48 s. inf 가능')
     ap.add_argument('--no-console-log', action='store_true', help='화면 글을 reports/console_<run>.log에 남기지 않음(기본은 남김)')
     ap.add_argument('--item', default=None, help='물품 key(높이로 후보 거름)')
     ap.add_argument('--orientation', default='standing', choices=['standing', 'lying'])
+    ap.add_argument('--shape', default='off', choices=['off', 'measured'],
+                    help='TRASH-GRASP O4(Lv3 승인): measured + --orientation lying이면 누운 물품을 끝 쪽 자리에서 다시 재고(O1) '
+                         'O2 창 안에서만 φ .9 수직으로 집음. 기본 off(누운 물품은 집지 않음 — 지금과 같음)')
     ap.add_argument('--top-tol', type=float, default=0.035, help='물품 꼭대기 높이 허용 오차(m)')
+    ap.add_argument('--standing-top-min', type=float, default=STANDING_TOP_MIN,
+                    help=f'세운 물품 꼭대기 하한(m, 기본 {STANDING_TOP_MIN}: 세운 채 찌그러진 물품 포함). .02 = 하한 없음(누운 물품도 세움 후보)')
     ap.add_argument('--bin-probe', type=float, default=None,
                     help='12-10 BIN-TAG 시험: 정면에서 수거함 보기 자세로 든 뒤 바퀴는 안 움직이고 이 초 동안 태그(번호·한 변 화소·깊이·범퍼~태그)만 출력 → 정면으로 돌아와 끝')
     ap.add_argument('--home', action='store_true', help='12-10: 정지(Abort) 뒤 운반·들기 자세에 남은 팔을 정면 자세로만(바퀴 0, 그리퍼 그대로)')
@@ -709,6 +867,7 @@ def main():
         ap.error('--speed 는 0.5~2.0 (Pi pi_exec_cont twist 상한 .16 m/s·.40 rad/s = 12-10 전 속도의 2배)')
     SPD = a.speed                       # SPEED-X2: 바퀴 기본값·상한 ×SPD, 팔 이동 시간 ÷SPD
     a.vx *= SPD; a.wz *= SPD; a.search_wz *= SPD
+    YOLO, LAST_C, GATHER_C = [None], [None], [[]]   # YOLO-LINK-01: 요청기(--yolo일 때만), one_frame 마지막 컬러, gather 컬러들
     RUN_ID = [time.strftime('%Y%m%dT%H%M%S')]   # 12-10: RUNLOG·화면 글·사진 메타를 같은 run으로 묶음
     CONSOLE = [None]
     if not a.no_console_log:
@@ -810,10 +969,12 @@ def main():
     def mono():
         return time.monotonic() - GUARD['paused_s']
     SEEN = [None]       # --bin: NS.SeenFloor
+    LOWOBS = dict(on=False, cnt={}, t=0.0, stamp=None, n=0, photos=0, tried=set(), item_r=0.10, blocks=0)   # APPROACH-LOWOBS-01
     REF = [None]        # --bin: 수거함 본 자리 기준 scan dict(pts, P, n_bin, ok)
     BREF = [None]       # --bin: 수거함 기억값 dict(front, n, center, sight) — LO가 제자리에서 고침
     ROUTE = []          # 운반 경유점(odom) — LO가 제자리에서 고침
     PICKED = [None]     # 집은 물품 odom 자리
+    RAW = deque(maxlen=12)   # TRASH-GRASP O4: --shape measured일 때만 frame_result 깊이 장(깊이 mm, K, odom←카메라 T)
     SEEN_T = [0.0, None]   # 마지막 깊이 넣은 시각, 마지막 차체 표시 pose
 
     def odom_at(t):
@@ -861,6 +1022,8 @@ def main():
         return None, None
 
     def lo_apply(G):
+        if LOWOBS['cnt']:   # APPROACH-LOWOBS-01
+            LOWOBS['cnt'] = lowobs_rekey(LOWOBS['cnt'], G)
         if TRAIL[0]:
             TRAIL[0][:] = [NS.apply_pt(G, p) for p in TRAIL[0]]
         B = BREF[0]
@@ -1036,8 +1199,40 @@ def main():
             super().__init__(msg)
             self.detail = detail
 
+    SENSOR_LIMS = (('odom', .5), ('js', 1.0), ('scan', .6))
+
+    def sensor_wait(still):
+        """SENSOR-WAIT-01(12-11): 0.3 s 더 받아도 끊긴 센서가 있으면 바로 종료하지 않고 바퀴를 세워 기다림.
+        12-10 실물 58회 끊김 75번 중 72번은 0.3 s 안에 회복, 종료 4 세 번(142607·151928·202958)은 모두 odom만 0.8~1.0 s.
+        odom·js(둘 다 Pi ros2_control)가 함께 1.0~1.4 s 끊기고 scan은 받던 경우가 있어 Pi 쪽 발행이 잠깐 멎은 것으로 봄(가설).
+        --sensor-wait 안에 세 센서가 모두 이어 들어오면(0.1 s 간격 3번) 계속 — 멈춘 시간은 --guard 정지처럼 mono()에서 빼
+        접근 루프의 '2초 동안 안 다가감'·시간 상한이 안 걸리게 함. 못 받으면 지금처럼 그 센서 끊김으로 종료(4).
+        기다리는 동안 든 채(CARRY)면 팔 전류 감시(carry_watch)를 계속."""
+        t_start = time.monotonic()
+        ages0 = {k: round(t_start - S['t'].get(k, 0), 2) for k, _ in SENSOR_LIMS}
+        stop()
+        lim_txt = '무한' if math.isinf(a.sensor_wait) else f'{a.sensor_wait:g} s'
+        print(f'[센서 끊김] {",".join(still)} 안 옴(받은 지 {ages0}) → 바퀴 정지, {lim_txt} 안에 다시 오면 계속', flush=True)
+        ok_n = 0
+        while True:
+            spin(0.1)
+            now = time.monotonic()
+            ok_n = ok_n + 1 if all(now - S['t'].get(k, 0) <= lim for k, lim in SENSOR_LIMS) else 0
+            if CARRY[0]:
+                carry_watch()
+            if ok_n >= 3:
+                break
+            if now - t_start > a.sensor_wait:
+                RUNLOG.append(dict(sensor_wait=dict(stale=still, ages0=ages0, waited_s=round(now - t_start, 2), recovered=False)))
+                k = next((k for k, lim in SENSOR_LIMS if now - S['t'].get(k, 0) > lim), still[0])
+                raise Abort(f'{k} 끊김(마지막 받은 지 {now - S["t"].get(k, 0):.2f} s, {now - t_start:.1f} s 기다려도 안 돌아옴)')
+        dur = time.monotonic() - t_start
+        GUARD['paused_s'] += dur
+        RUNLOG.append(dict(sensor_wait=dict(stale=still, ages0=ages0, waited_s=round(dur, 2), recovered=True)))
+        print(f'[센서 끊김] {dur:.1f} s 뒤 다시 받음 → 계속', flush=True)
+
     def check():
-        lims = (('odom', .5), ('js', 1.0), ('scan', .6))
+        lims = SENSOR_LIMS
         now = time.monotonic()
         stale = [k for k, lim in lims if now - S['t'].get(k, 0) > lim]
         if stale:   # 12-08: 영상 처리로 콜백이 밀렸을 수 있음 → 0.3 s 받아 본 뒤 다시 판단(바퀴 명령은 그대로, Pi가 0.5 s 무명령이면 멈춤)
@@ -1047,7 +1242,7 @@ def main():
             still = [k for k, lim in lims if now - S['t'].get(k, 0) > lim]
             RUNLOG.append(dict(stale=gaps, recovered=not still))
             if still:
-                raise Abort(f'{still[0]} 끊김(마지막 받은 지 {now - S["t"].get(still[0], 0):.2f} s)')
+                sensor_wait(still)   # SENSOR-WAIT-01: 바로 종료 대신 세워서 기다림
         if not ARM_FREE[0] and max(abs(x - y) for x, y in zip(arm(), ARM0[0])) > 0.05:
             raise Abort('팔 관절이 시작보다 0.05 rad 넘게 바뀜')
         guard_check()
@@ -1383,14 +1578,15 @@ def main():
         if exp is None:
             return look_once()
         saved = {k: getattr(OAR, k) for k in ('TOP_MIN', 'TOP_MAX')}
-        OAR.TOP_MIN, OAR.TOP_MAX = max(0.02, exp - a.top_tol), exp + a.top_tol
+        lo_top, hi_top = item_top_lim(a.item, a.orientation, a.top_tol, a.standing_top_min)   # CRUSHED-CAND-02
+        OAR.TOP_MIN, OAR.TOP_MAX = lo_top, hi_top
         try:
             roi, why, res = look_once()
             if roi is not None:   # 조각 합치기(merge) 뒤 꼭대기가 다시 커질 수 있어 한 번 더 확인
                 tops = [f['candidates'][0]['top'] for f in res if f.get('ok') and f.get('candidates')]
                 top = float(np.median(tops)) if tops else None
-                if top is None or abs(top - exp) > a.top_tol:
-                    return None, f'덩어리 꼭대기 {top} m ≠ {a.item} {a.orientation} {exp} m', res
+                if top is None or not lo_top <= top <= hi_top:
+                    return None, f'덩어리 꼭대기 {top} m가 {a.item} {a.orientation} 범위 {lo_top:.3f}~{hi_top:.3f} m 밖', res
             return roi, why, res
         finally:
             for k, v in saved.items():
@@ -1425,8 +1621,8 @@ def main():
         if kind == 'bin':
             new = dict(BIN_LIM)
         else:
-            exp = ITEM_TOP.get(a.item, {}).get(a.orientation) if a.item else None
-            new = {} if exp is None else dict(TOP_MIN=max(0.02, exp - a.top_tol), TOP_MAX=exp + a.top_tol)
+            lim = item_top_lim(a.item, a.orientation, a.top_tol, a.standing_top_min)   # CRUSHED-CAND-02
+            new = {} if lim is None else dict(TOP_MIN=lim[0], TOP_MAX=lim[1])
         saved = {k: getattr(OAR, k) for k in new}
         for k, v in new.items():
             setattr(OAR, k, v)
@@ -1451,12 +1647,15 @@ def main():
         except Exception:
             return None
         f = frame_result(c, d, T)
+        LAST_C[0] = c   # YOLO-LINK-01: 이 판정을 만든 깊이와 짝인 컬러(같은 stamp)
         return f, stamp_s(d)
 
     def frame_result(c, d, T):
         """한 장 판정. 수거함(BIN_CUT 켜짐)은 태그만으로(크기 기준 안 씀), 물품은 끊은 깊이 find_roi + 같은 장 태그 수거함 근처 제외."""
         dep = img_array(d)
         seen_add(dep, T)
+        if a.shape == 'measured':
+            RAW.append((dep, list(S['info'].k), T))   # TRASH-GRASP O4: 누운 물품 재기(lying_pick)용
         base = pose()[:2]
         try:
             tags = tag_bins(img_array(c), dep, S['info'].k, T, base)
@@ -1473,17 +1672,16 @@ def main():
         else:
             f = drop_near_bins(find_roi_split(cut_range_edges(dep, S['info'].k, T) if ITEM_CUT else dep, S['info'].k, T, base), tags)   # WALL-SPLIT-01
             if a.item in ITEM_COLOR:   # ITEM-COLOR-01: 정체(색) 확인 — 전선·어댑터 같은 바닥 물체를 물품으로 잡지 않음
-                col = img_array(c) if c is not None and getattr(c, 'encoding', '') in ('rgb8', 'bgr8') else None
-                if col is not None and c.encoding == 'bgr8':
-                    col = col[:, :, ::-1]
+                col = img_array(c) if c is not None and getattr(c, 'encoding', '') in ('rgb8', 'bgr8') else None   # img_array는 rgb8·bgr8 모두 RGB로 돌려줌
                 f = drop_wrong_color(f, col, a.item)
         f['tags'] = [dict(id=t['tag_id'], side_px=t['side_px'], depth=t['depth'], xy=[round(v, 3) for v in t['xy']]) for t in tags]
         f['cam_xy'] = (T[0][3], T[1][3])
         return f
 
-    def gather(kind, n=10, timeout=8.0):
+    def gather(kind, n=10, timeout=8.0, done=None):
         """정지 상태 n장. 그동안 새 정합(LO)·본 바닥 깊이 넣기는 쉼(12-10 사용자: Pi가 바빠 8 s에 5장만 처리) — 멈춰 있어 놓치는 것 없음."""
         out, last, t0 = [], None, time.monotonic()
+        GATHER_C[0] = []   # YOLO-LINK-01: out과 같은 순서의 컬러 메시지
         prev = LO['pause']
         LO['pause'] = True; GATHER[0] = True
         try:
@@ -1491,37 +1689,67 @@ def main():
                 spin(0.05); check()
                 r = with_limits(kind, lambda: one_frame(last))
                 if r:
-                    out.append(r[0]); last = r[1]
+                    out.append(r[0]); last = r[1]; GATHER_C[0].append(LAST_C[0])
+                    if done is not None and done(out):   # CONFIRM-EARLY-01: 판정이 이미 정해짐(같은 자리 수는 장이 늘어도 줄지 않음)
+                        break
         finally:
             LO['pause'] = prev; GATHER[0] = False
         return out
+
+    def yolo_confirm(hits, colors):
+        """YOLO-LINK-01: 후보를 본 장(hits) 가운데 처음·가운데·끝 3장의 컬러(같은 stamp)를 PC에 물음 → (통과?, 이유). 응답 없음·불일치는 뺌."""
+        idx = [i for i, h in enumerate(hits) if h is not None and i < len(colors) and colors[i] is not None]
+        sel = [idx[j] for j in YC.pick_frames(len(idx))]
+        rec = YOLO[0].check([(colors[i], hits[i]['roi']) for i in sel], a.item)
+        jpegs = rec.pop('_jpeg', [])
+        rec.update(t=round(mono(), 2), frames=sel, cand_xy=[round(v, 3) for v in hits[idx[0]]['xy']] if idx else None)
+        RUNLOG.append(dict(yolo=rec))
+        print(f"[YOLO] {len(sel)}장 → {'통과' if rec['ok'] else '뺌'}: {rec['why']} (기다림 {rec.get('wait_ms')} ms)", flush=True)
+        if jpegs and not a.no_photo:   # 사진 로그: 보낸 바로 그 장(나중 장 아님)
+            try:
+                d = photo_dir(); who = ITEM_SHORT.get(a.item, 'item'); base = f'{who}yolo_{time.strftime("%y%m%d%H%M%S")}'
+                k0 = 1; b0 = base
+                while os.path.exists(os.path.join(d, base + '.json')):
+                    k0 += 1; base = f'{b0}_{k0}'
+                for k, jb in enumerate(jpegs):
+                    with open(os.path.join(d, f'{base}_{k}.jpg'), 'wb') as fh:
+                        fh.write(jb)
+                with open(os.path.join(d, base + '.json'), 'w', encoding='utf-8') as fh:
+                    json.dump(dict(tag='yolo', kind='item', item=a.item, run=RUN_ID[0], yolo=rec), fh, ensure_ascii=False)
+            except Exception as e:   # noqa: BLE001  기록 실패는 동작에 영향 없음
+                print(f'[YOLO] 사진 저장 실패 {e}', flush=True)
+        return rec['ok'], rec['why']
 
     def confirm(kind, near=None, near_r=0.10, allow_grip_zone=False, avoid=None):
         """정지 10장 → 같은 자리(±3 cm)에 a.confirm_need장 이상 보이는 후보 → pick()이 쓰는 res 형식, 아니면 None.
         near가 있으면 그 점 near_r 안의 후보만. allow_grip_zone이면 '그리퍼 자리'로만 빠진 후보도 near 8 cm 안이면 씀.
         avoid=(xy, r)이면 그 원 안 후보는 뺌(--bin: 물품 찾기에서 수거함 자리)."""
-        fr = gather(kind)
-        per = []
-        for f in fr:
-            cs = list(f.get('candidates') or [])
-            if avoid is not None:
-                cs = [c for c in cs if math.dist(c['xy'], avoid[0]) >= avoid[1]]
-            if allow_grip_zone and near is not None:   # 12-10 14:31: 다시 재기(link1 앞 .42 ≈ 차체 중심 .33)는 R_MIN .35 안이라 '거리'로도 빠짐 → 가까워서 빠진 것만 같이 받음
-                cs += [c for c in f.get('rejected', []) if c.get('why') and set(c['why']) <= {'그리퍼 자리', '거리'}
-                       and ('거리' not in c['why'] or c.get('dist', 9) < OAR.R_MIN) and math.dist(c['xy'], near) < 0.08]
-            if near is not None:
-                cs = [c for c in cs if math.dist(c['xy'], near) < near_r]
-            per.append(cs)
-        best = None
-        for cs in per:
-            for c in cs:
-                hits = [next((q for q in cs2 if math.dist(q['xy'], c['xy']) < 0.03), None) for cs2 in per]
-                k = sum(h is not None for h in hits)
-                key = (k, -c.get('dist', 9))
-                if best is None or key > best[0]:
-                    best = (key, hits)
+        def score(fr):   # CONFIRM-EARLY-01: 아래 판정과 gather 조기 종료가 같은 계산을 씀
+            per = []
+            for f in fr:
+                cs = list(f.get('candidates') or [])
+                if avoid is not None:
+                    cs = [c for c in cs if math.dist(c['xy'], avoid[0]) >= avoid[1]]
+                if allow_grip_zone and near is not None:   # 12-10 14:31: 다시 재기(link1 앞 .42 ≈ 차체 중심 .33)는 R_MIN .35 안이라 '거리'로도 빠짐 → 가까워서 빠진 것만 같이 받음
+                    cs += [c for c in f.get('rejected', []) if c.get('why') and set(c['why']) <= {'그리퍼 자리', '거리'}
+                           and ('거리' not in c['why'] or c.get('dist', 9) < OAR.R_MIN) and math.dist(c['xy'], near) < 0.08]
+                if near is not None:
+                    cs = [c for c in cs if math.dist(c['xy'], near) < near_r]
+                per.append(cs)
+            best = None
+            for cs in per:
+                for c in cs:
+                    hits = [next((q for q in cs2 if math.dist(q['xy'], c['xy']) < 0.03), None) for cs2 in per]
+                    k = sum(h is not None for h in hits)
+                    key = (k, -c.get('dist', 9))
+                    if best is None or key > best[0]:
+                        best = (key, hits)
+            return best
+        early = kind == 'item' and not allow_grip_zone   # CONFIRM-EARLY-01: 물품 찾기 확인만(다시 재기·수거함은 10장 그대로)
+        fr = gather(kind, done=(lambda out: (lambda b: b is not None and b[0][0] >= a.confirm_need)(score(out))) if early else None)
+        best = score(fr)
         row = dict(confirm=kind, same_spot=best[0][0] if best else 0, frames=len(fr), need=a.confirm_need,
-                   near=None if near is None else [round(near[0], 3), round(near[1], 3)], grip_zone=allow_grip_zone)
+                   near=None if near is None else [round(near[0], 3), round(near[1], 3)], grip_zone=allow_grip_zone, early=early)
         if best is None or best[0][0] < a.confirm_need:   # 12-10 16시: 실패 원인을 알 수 있게 장마다 후보·빠진 후보(자리·사유·거리)
             row['detail'] = [dict(c=[[round(c['xy'][0], 3), round(c['xy'][1], 3)] for c in (f.get('candidates') or [])][:4],
                                   r=[[round(c['xy'][0], 3), round(c['xy'][1], 3), c.get('why'), round(c.get('dist', -1), 3)]
@@ -1530,6 +1758,11 @@ def main():
         if best is None or best[0][0] < a.confirm_need:
             return None, f'10장 중 같은 자리 {best[0][0] if best else 0}장(필요 {a.confirm_need})', fr
         res = [dict(ok=True, candidates=[h], cam_xy=f['cam_xy']) for h, f in zip(best[1], fr) if h is not None]
+        if YOLO[0] is not None and kind == 'item' and not allow_grip_zone:   # YOLO-LINK-01: 찾기 확인만(다시 재기·운반·수거함 아님), 바퀴는 멈춘 채
+            ok_y, why_y = yolo_confirm(best[1], list(GATHER_C[0]))
+            if not ok_y:
+                return None, why_y, fr
+            return res, f'{best[0][0]}/{len(fr)}장, {why_y}', fr
         return res, f'{best[0][0]}/{len(fr)}장', fr
 
     def find_bin_with_look():
@@ -1758,6 +1991,8 @@ def main():
                 best = (m, math.degrees(t), (round(float(X[i]), 3), round(float(Y[i]), 3)))
         return best if detail else best[:2]
 
+    ROT_TO = [False]   # TIMEOUT-RC-01: 마지막 rotate()가 시간 초과로 끝났나(명령 각을 .03 rad 안으로 못 채움)
+
     def rotate(deg):
         print(f'제자리 {deg:+.0f}° 회전 — 라이다는 바닥 위 .132 m 아래 물체(누운 물품·세운 초코에몽)를 못 봅니다. 주변을 눈으로 확인하세요(이상하면 Ctrl+C).', flush=True)
         gap, at, pt = sweep_gap(deg, detail=True)
@@ -1770,13 +2005,18 @@ def main():
         goal = math.radians(deg)
         wz = min(a.wz, CARRY_WZ * SPD) if CARRY[0] else a.wz     # Lv3 BIN-V2-01 C3: 든 채 회전 ≤ .15 rad/s × SPEED-X2
         tr = Turn()
+        ROT_TO[0] = False
         t0 = mono()
         while True:
             spin(0.05); check()
             if CARRY[0]:
                 carry_watch()                               # C3: 든 채 회전 중에도 팔 전류 900 mA 감시
             done = tr.done()
-            if abs(goal - done) < 0.03 or mono() - t0 > abs(deg) / math.degrees(wz) * 2.5 + 2:
+            if abs(goal - done) < 0.03:
+                break
+            if mono() - t0 > abs(deg) / math.degrees(wz) * 2.5 + 2:   # TIMEOUT-RC-01: 시간 초과는 따로 표시(돌려주는 값·멈춤은 그대로)
+                ROT_TO[0] = True
+                RUNLOG.append(dict(rotate_timeout=dict(cmd_deg=round(deg, 1), done_deg=round(math.degrees(done), 1), s=round(mono() - t0, 1))))
                 break
             guard_turn(math.degrees(goal - done), done)
             send(0, math.copysign(wz if abs(goal - done) > 0.15 else max(0.08 * SPD, wz * 0.5), goal - done))
@@ -2273,7 +2513,213 @@ def main():
         save_photo('pickend', 'item', dict(hold='end', hold_end=why, hold_s=dur, peak_ma=round(peak) if ma0 else None, js_age_s=js_age()))
         print(f'든 채 {dur} s ({why}), 최대 {peak:.0f} mA → 내려놓기', flush=True)
 
+    def pick_lying(res, bin_front=None):
+        """TRASH-GRASP O4(Lv3 승인, --shape measured · --orientation lying): 누운 물품 → O1 재기(끝 쪽 자리·±15° 한 번) → O2 창 안에서만
+        φ .9 수직 집기 → grasp_tail(세운 물품과 같은 내리기·처짐 보정·닫기·들기·확인·운반·놓기).
+        - 끝 쪽 자리(물품 중심이 link1 앞 --premeasure-x) 이동: 본 바닥 길(빈손 원 .25, 출발 둘레 .20 면제 — reset_return과 같음) + follow_route
+          (운반과 같은 앞 통로·막힘 검사·우회/대기). 길 없으면 다른 끝, 둘 다 없으면 14.
+        - 집는 자리: 지금 집는 자리 접근과 같은 루프(앞 라이다·Pi .30 정지·2초 정체)로 x_target까지, 잰 뒤 이동 ≤ FINAL_MOVE_MAX.
+        - 물품까지 r이 O2 창 밖이면 odom 직진 한 번(앞: 같은 루프, 뒤: forward_back 뒤 띠 검사)으로 맞춤, 그래도 밖이면 팔 안 내림(14).
+        - 견딤 < 인식 오차는 기록만(lying_grasp.records, Lv3 Q2)."""
+        t = target_of(res)
+        if t is None:
+            print('대상 좌표 없음'); return 3
+        if a.item not in LG.ITEM_VARIANTS:
+            print(f'누운 물품 표(lying_grasp.LYING)에 없는 물품 {a.item} → 집기 안 함'); return 7
+        q0, _ = logical_now()
+        if home_of(q0) is None:
+            print(f'팔이 정면·B 자세가 아님 {[round(v, 3) for v in q0]} → 집기 안 함'); return 7
+        q0 = list(FRONT_REF if home_of(q0) == 'front' else B_REF)
+        ITEM_T[0] = None
+        af_begin('approach', stage='found', goal=t)
+        lx = float(tf_pt('base_footprint', 'link1', (0.0, 0.0, 0.0))[0])
+        sb = a.premeasure_x + lx            # 끝 쪽 자리: 차체 중심에서 물품 중심까지(link1 앞 premeasure_x)
+        rec = dict(odom_found=[round(t[0], 3), round(t[1], 3)], standoff_link1=a.premeasure_x, standoff_base=round(sb, 4),
+                   win_tol=LP.WIN_TOL, o2=LG.O2_RESULTS_SHA)
+        RUNLOG.append(dict(lying=rec))
+        print(f'[누운 물품] 찾은 자리 odom ({t[0]:.3f},{t[1]:.3f}) → 정지해서 재기(O1)', flush=True)
+
+        def frames_now():
+            RAW.clear(); gather('item')
+            return list(RAW)
+
+        def go_spot(sp):
+            if SEEN[0] is None:
+                return False, '본 바닥 지도 없음'
+            here = pose()
+            route, ln = SEEN[0].plan(here[:2], sp[:2], r=NS.ROBOT_R, start_free_r=NS.START_FREE_R, goal_heading=sp[2])
+            if route is None:
+                return False, f'본 바닥 길 없음({ln})'
+            if route:
+                follow_route(route, '누운 물품 끝 쪽 자리', (lambda: ROUTE[-1], sp[2], FAR))
+            fine_to(sp)
+            x, y, yaw = pose()
+            cxy = (sp[0] + sb * math.cos(sp[2]), sp[1] + sb * math.sin(sp[2]))
+            rotate(math.degrees(math.remainder(math.atan2(cxy[1] - y, cxy[0] - x) - yaw, 2 * math.pi)))
+            return True, dict(len=round(float(ln), 3), n=len(route), err=round(math.dist((x, y), sp[:2]), 3))
+
+        def fine_to(sp, tol=0.006):
+            """follow_route는 경유점 .04 안에서 멈춤 → 끝 쪽 자리에 곧장 맞춤(본 바닥 길 도착 원 안, ≤ .04 m). 옆으로 어긋나면 다가가는 방향이
+            축과 틀어져(.02 m면 3.5°) 긴 띠가 닫는 방향으로 더 잡힘(.133·sin 3.5° = .008). 회전은 rotate(라이다 회전 궤적), 직진은 앞 라이다 .33."""
+            x, y, yaw = pose()
+            d = math.dist((x, y), sp[:2])
+            if d <= tol:
+                return
+            rotate(math.degrees(math.remainder(math.atan2(sp[1] - y, sp[0] - x) - yaw, 2 * math.pi)))
+            t0 = mono(); best = (float('inf'), mono())
+            while True:
+                spin(0.05); check()
+                x, y, yaw = pose()
+                d = math.dist((x, y), sp[:2])
+                err = math.remainder(math.atan2(sp[1] - y, sp[0] - x) - yaw, 2 * math.pi)
+                if d <= tol or abs(err) > math.radians(60) or mono() - t0 > 15 or front() < 0.33:
+                    break
+                if d < best[0] - 0.002:
+                    best = (d, mono())
+                elif mono() - best[1] > 2.0:
+                    break
+                send(min(a.vx, 0.6 * d + 0.01), max(-0.12 * SPD, min(0.12 * SPD, 1.5 * err)))
+            stop(); spin(0.5)
+
+        def look_here(centre):
+            RAW.clear()
+            res2, why2, _ = confirm('item', near=tuple(centre), near_r=0.10, allow_grip_zone=True)
+            return list(RAW), res2 is not None, why2
+
+        ctx = LP.Ctx(item=a.item, standoff_base=sb, fit_floor=OAR.fit_floor, pose=pose, frames=frames_now, go_spot=go_spot,
+                     look=look_here, rotate=rotate, log=lambda m: print(m, flush=True),
+                     photo=lambda tag, extra=None: save_photo(tag, 'item', extra or {}))
+        out = LP.run_flow(ctx, t)
+        rec.update(flow=out['rec'], why=out['why'])
+        if out['code'] is not None:
+            print(f'[누운 물품] {out["why"]} → 팔 안 움직이고 끝({out["code"]})', flush=True)
+            RUNLOG.append(dict(pick_stop='lying', why=out['why'])); return out['code']
+        t, variant = out['t'], out['variant']
+        v = LG.LYING[variant]
+        rec['variant'] = variant
+        af_end(True)
+        af_begin('precise', stage='lying', goal=t)
+        TEACH['goal'] = t
+        dy = a.grasp_dy
+        if dy is None:
+            try:
+                dy = float(json.load(open(os.path.expanduser('~/p3_demo_search/grasp_calib.json')))['dy'])
+            except Exception:
+                dy = 0.0
+        rem_xy = pose()[:2]
+
+        def approach_x(stop_x, label, tol=0.005):
+            """물품 중심이 link1 앞 stop_x까지(pick 집는 자리 접근과 같은 루프). 창 맞추기는 tol .001(작은 dx도 움직이게)."""
+            x, y, yaw = pose()
+            rotate(math.degrees(math.remainder(math.atan2(t[1] - y, t[0] - x) - yaw, 2 * math.pi)))
+            t0 = mono(); best = (float('inf'), mono())
+            while True:
+                spin(0.05); check()
+                p1 = tf_pt('link1', 'odom', (t[0], t[1], 0.0))
+                remain = p1[0] - stop_x
+                if remain <= tol or mono() - t0 > 40:
+                    break
+                if remain < best[0] - 0.003:
+                    best = (remain, mono())
+                elif mono() - best[1] > 2.0:
+                    print(f'{label}: 2초 동안 안 다가감 → Pi 안전 정지로 보임(앞 라이다 {front():.2f} m). 이 자리(link1 앞 {p1[0]:.3f} m)에서 계속', flush=True)
+                    break
+                send(min(a.vx, 0.6 * remain + 0.015), max(-0.12 * SPD, min(0.12 * SPD, 1.5 * math.atan2(p1[1], p1[0]))))
+            stop(); spin(0.8)
+
+        def target_now():
+            p1 = tf_pt('link1', 'odom', (t[0], t[1], 0.0))
+            floor = tf_pt('link1', 'base_footprint', (0.0, 0.0, 0.0))[2]
+            gx, gy = p1[0], p1[1] + dy
+            g, why = LG.grasp_params(variant, gx, gy, floor, tol=LP.WIN_TOL)
+            return gx, gy, floor, g, why
+
+        approach_x(v['x_target'], '누운 물품 집는 자리 접근')
+        gx, gy, floor, g, why = target_now()
+        rec['first'] = dict(gx=round(gx, 4), gy=round(gy, 4), r=round(math.hypot(gx, gy), 4), ok=g is not None, why=why)
+        if g is None:
+            dx = LP.window_dx(math.hypot(gx, gy), variant)
+            print(f'[누운 물품] {why} → odom 직진 {dx:+.3f} m로 맞춤', flush=True)
+            if dx > 0:
+                approach_x(gx - dx, '누운 물품 창 맞추기(앞)', tol=0.001)
+            elif dx < 0:
+                forward_back(-dx)
+            gx, gy, floor, g, why = target_now()
+            rec['fix'] = dict(dx=round(dx, 4), gx=round(gx, 4), gy=round(gy, 4), r=round(math.hypot(gx, gy), 4), ok=g is not None, why=why)
+        moved = math.dist(rem_xy, pose()[:2])
+        rec['moved_since_measure_m'] = round(moved, 3)
+        if g is None:
+            print(f'[누운 물품] 맞춘 뒤에도 {why}', flush=True)
+            RUNLOG.append(dict(pick_stop='lying_window', why=why)); return LP.SKIP_CODE
+        if not final_move_ok(moved):
+            print(f'[누운 물품] 잰 뒤 odom {moved:.3f} m 이동 > {FINAL_MOVE_MAX} m → 집기 안 함(팔 안 내림)', flush=True)
+            RUNLOG.append(dict(pick_stop='lying_final', why=f'moved {moved:.3f} > {FINAL_MOVE_MAX}')); return LP.SKIP_CODE
+        gz, phi = g['gz'], g['phi']
+        jg = arm_ik.ik_phi(gx, gy, gz, phi)                  # O2가 계산한 φ 그대로(다른 φ로 바꾸지 않음)
+        jp = arm_ik.ik_phi(gx, gy, gz + 0.06, phi) if jg is not None else None
+        if jp is None and jg is not None:
+            jp, _ = arm_ik.ik(gx, gy, gz + 0.06)
+        jl = arm_ik.ik_phi(gx, gy, gz + 0.08, phi) if jg is not None else None
+        if jl is None and jg is not None:
+            jl, _ = arm_ik.ik(gx, gy, gz + 0.08)
+        MEAS = [dict(stage='lying', variant=variant, odom=[round(t[0], 3), round(t[1], 3)], r=g['r'], dz=g['dz'],
+                     width_max=out['meas']['width_max'], moved_since_measure_m=round(moved, 3))]
+        print(f'[누운 물품] {variant}: 집기 목표 link1 ({gx:.3f},{gy:.3f},{gz:.3f}) r {g["r"]:.3f}, 바닥 {floor:.3f}, φ {phi}, dz {g["dz"]}, '
+              f'닫는 폭 {g["grip_w"]}, 넣는 깊이 {g["inside"]} | 기록만: {g.get("note", "")}', flush=True)
+        RUNLOG.append(dict(grasp_target_link1=[round(gx, 3), round(gy, 3), round(gz, 3)], target_odom=[round(t[0], 3), round(t[1], 3)], dy=dy,
+                           phi=phi, lying=dict(variant=variant, grasp={k: g[k] for k in g if k not in ('gx', 'gy', 'gz')}), candidates=MEAS))
+        PICKED[0] = (float(t[0]), float(t[1]))
+        if jg is None or jp is None or jl is None:
+            print(f'IK 실패(φ {phi} 고정, R6): link1 앞 {gx:.3f} m·높이 {gz:.3f} m → 팔 안 움직임'); return 8
+
+        def lower_two_step():
+            """Lv3 O4 F4(충돌 방지): S1 목표 +.03까지 내려 명령 FK − 실제 FK 차(처짐 dz_sag·ex·ey)를 재고 그만큼 옮긴 최종 목표로(같은 φ IK, 없으면 14).
+            S2 최종 도착 뒤 실제 관절 FK로 손가락–바닥 여유(lying_pick.finger_clearance) < .002면 닫지 않고 +.06 위로 올린 뒤 14.
+            → (None, 최종 관절) 또는 (14, None). 12-10 14:41 세운 집기 실측 처짐 1.45 cm > O2 손가락–바닥 .002(900 mA 정지는 닿은 뒤)."""
+            rl = dict(stage_dz=LP.LOWER_STAGE_DZ, need=LP.FINGER_FLOOR_MIN)
+            RUNLOG.append(dict(lying_lower=rl))
+
+            def abort(why):
+                rl['abort'] = why
+                print(f'[누운 물품] {why} → 닫지 않고 위로(+.06)·팔 복귀, 14', flush=True)
+                arm_to(jp, 2.0, '4x/위로(+.06)', tol=0.25)
+                save_photo('lyingabort', 'item', dict(why=why))
+                go_home(q0)
+                return LP.SKIP_CODE, None
+
+            r4 = lambda v: [round(float(u), 4) for u in v]  # noqa: E731
+            jh = arm_ik.ik_phi(gx, gy, gz + LP.LOWER_STAGE_DZ, phi)
+            if jh is None:
+                return abort(f'목표 +{LP.LOWER_STAGE_DZ} m 같은 φ IK 없음 → 내리지 않음')
+            arm_to(jh, 2.5, f'4a/내리기(목표 +{LP.LOWER_STAGE_DZ})', tol=0.25)
+            cur, _ = logical_now()
+            pa, pha = arm_ik.fk(cur)
+            pc, _ = arm_ik.fk(jh)
+            tgt, e = LP.sag_target((gx, gy, gz), pc, pa)
+            rl['stage'] = dict(cmd=r4(pc), actual=r4(pa), phi_actual=round(pha, 4), ex=round(e[0], 4), ey=round(e[1], 4), dz_sag=round(e[2], 4))
+            print(f'[누운 물품] +{LP.LOWER_STAGE_DZ} 자세 처짐: 높이 {e[2] * 100:+.1f} cm·앞 {e[0] * 100:+.1f}·옆 {e[1] * 100:+.1f} → 그만큼 옮겨 내림', flush=True)
+            jf = arm_ik.ik_phi(tgt[0], tgt[1], tgt[2], phi)
+            rl['final_cmd'] = r4(tgt)
+            if jf is None:
+                return abort('처짐 보정 목표 같은 φ IK 없음 → 내리지 않음')
+            arm_to(jf, 2.5, '4b/내리기(처짐 보정)', tol=0.25)
+            cur, _ = logical_now()
+            pf, phf = arm_ik.fk(cur)
+            clr = LP.finger_clearance(pf[2] - floor, phf)
+            rl['final'] = dict(actual=r4(pf), phi_actual=round(phf, 4), pad_above_floor=round(pf[2] - floor, 4),
+                               clearance=None if clr is None else round(clr, 4), miss=r4((gx - pf[0], gy - pf[1], gz - pf[2])))
+            if clr is None or clr < LP.FINGER_FLOOR_MIN:
+                return abort(f'도착 뒤 손가락–바닥 여유 {"판정 불가(φ 표 밖)" if clr is None else f"{clr * 1000:.1f} mm"} < {LP.FINGER_FLOOR_MIN * 1000:.0f} mm')
+            print(f'[누운 물품] 도착: 손가락–바닥 여유 {clr * 1000:.1f} mm, 목표와 차 높이 {(gz - pf[2]) * 100:+.1f} cm', flush=True)
+            return None, jf
+
+        return grasp_tail(gx, gy, gz, phi, jg, jp, jl, q0, bin_front, MEAS, g['grip_w'],
+                          dict(inside=g['inside'], grip_w=g['grip_w'], drop_window=list(v['drop_window']), lying=variant),
+                          lower=lower_two_step)
+
     def pick(res, bin_front=None):
+        if a.shape == 'measured' and a.orientation == 'lying':
+            return pick_lying(res, bin_front)   # TRASH-GRASP O4(기본 off라 지금 동작 그대로)
         t = target_of(res)
         tops = [f['candidates'][0]['top'] for f in res if f.get('ok') and f.get('candidates')]
         if t is None or not tops:
@@ -2301,6 +2747,9 @@ def main():
         # 12-10 사용자: 찾은 뒤부터 들기 판정까지 접근 장면(V2: approach 단계, 교사 목표 = 물품 중심(LO 고침))
         af_begin('approach', stage='found', goal=lambda: ITEM_T[0])
         MEAS = [dict(stage='first', odom=[round(t[0], 3), round(t[1], 3)])]
+        if a.orientation == 'standing' and top < exp_top - a.top_tol:   # CRUSHED-CAND-02
+            print(f'꼭대기 {top * 100:.1f} cm < 기대 {exp_top * 100:.1f}−{a.top_tol * 100:.1f} cm → 세운 채 찌그러진 물품으로 봄(집는 높이는 잰 꼭대기−1.2 cm)', flush=True)
+            RUNLOG.append(dict(crushed_standing=dict(top=round(top, 4), exp=exp_top, lo=round(item_top_lim(a.item, a.orientation, a.top_tol, a.standing_top_min)[0], 4))))
         print(f'대상 odom ({t[0]:.3f},{t[1]:.3f})(앞면→중심 보정), 높이 {top * 100:.1f} cm → 정면 회전·link1 앞 {a.premeasure_x} m에서 다시 재기', flush=True)
 
         def drive_to(t, stop_x, label):
@@ -2310,6 +2759,11 @@ def main():
             x, y, yaw = pose()
             t = cur()
             rotate(math.degrees(math.remainder(math.atan2(t[1] - y, t[0] - x) - yaw, 2 * math.pi)))
+            low = LOWOBS['on']   # APPROACH-LOWOBS-01: 이 접근(다시 재기 전)만
+            if low:
+                n0, b0 = LOWOBS['n'], LOWOBS['blocks']
+                print(f'[낮은 장애물] 감시 켬: 남은 접근 띠(폭 ±{FOOT[3] + LOWOBS_MARGIN:.3f} m)에 카메라로 {LOWOBS_NEED}장 넘게 본 낮은 장애물이면 정지'
+                      f'(사각: 범퍼 앞 ~.10 m 안·왼쪽 앞 ~.20 m 안, 3 cm 미만)', flush=True)
             t0 = mono(); best = (float('inf'), mono())
             while True:
                 spin(0.05); check()
@@ -2318,6 +2772,17 @@ def main():
                 remain = p1[0] - stop_x
                 if remain <= 0.005 or mono() - t0 > 40:
                     break
+                if low:
+                    lowobs_tick()
+                    x, y, yaw = pose()
+                    hits = lowobs_band(LOWOBS['cnt'], x, y, t, remain, LOWOBS['item_r'])
+                    if hits:
+                        how = lowobs_blocked(hits, cur, stop_x, label)
+                        if how == 'detour':
+                            x, y, yaw = pose(); t = cur()
+                            rotate(math.degrees(math.remainder(math.atan2(t[1] - y, t[0] - x) - yaw, 2 * math.pi)))
+                        t0 = mono(); best = (float('inf'), mono())   # 기다리기·우회 시간은 40 s·2 s 판정에 안 셈
+                        continue
                 if remain < best[0] - 0.003:
                     best = (remain, mono())
                 elif mono() - best[1] > 2.0:
@@ -2326,6 +2791,9 @@ def main():
                     break
                 send(min(a.vx, 0.6 * remain + 0.015), max(-0.12 * SPD, min(0.12 * SPD, 1.5 * math.atan2(p1[1], p1[0]))))
             stop(); spin(0.8)
+            if low:
+                RUNLOG.append(dict(lowobs_summary=dict(label=label, frames=LOWOBS['n'] - n0, blocks=LOWOBS['blocks'] - b0,
+                                                       cells_now=sum(1 for v in LOWOBS['cnt'].values() if v >= LOWOBS_NEED))))
 
         p1 = tf_pt('link1', 'odom', (t[0], t[1], 0.0))
         rem_xy = pose()[:2]
@@ -2407,27 +2875,37 @@ def main():
         PICKED[0] = (float(t[0]), float(t[1]))
         if not (jg and jp and jl):
             print(f'IK 실패: link1 앞 {gx:.3f} m·높이 {gz:.3f} m는 R6 관절 범위 밖(서 있는 물품은 약 .37 m, 누운 물품은 약 .32 m까지) → 팔 안 움직임'); return 8
+        return grasp_tail(gx, gy, gz, phi, jg, jp, jl, q0, bin_front, MEAS, ITEM_GRIP_W[a.item])
+
+    def grasp_tail(gx, gy, gz, phi, jg, jp, jl, q0, bin_front, MEAS, grip_w, G_extra=None, lower=None):
+        """pick()의 집기 뒤 공통 부분(물품 위→내리기→처짐 보정→닫기→들기→확인→운반/내려놓기). TRASH-GRASP O4: pick_lying도 씀.
+        본문은 앞 판 pick()과 같고 닫는 폭(grip_w)·deliver/reset에 넘기는 G_extra(inside·grip_w·drop_window·lying)만 인자로 받음."""
         save_photo('prepick', 'item', dict(grasp_target_link1=[round(gx, 3), round(gy, 3), round(gz, 3)], candidates=MEAS))
         try:
             leave_home(q0)
             grip_to(GRIP_OPEN_CMD, '열기')
             arm_to(jp, 3.0, '3/물품 위', tol=0.2)
-            arm_to(jg, 2.5, '4/내리기', tol=0.25)
-            # 12-10 14:41 실물: 내린 자세에서 j3가 .049 rad 덜 가 손끝이 목표보다 .9 cm 짧고 1.45 cm 낮음(콜라 앞 허공에서 닫힘).
-            # 실제 관절 FK로 수평 차이만 다시 겨눔(높이는 그대로: 낮아진 만큼 물품 옆면을 더 깊게 잡음).
-            cur, _ = logical_now()
-            pa, _ = arm_ik.fk(cur)
-            ex, ey = gx - pa[0], gy - pa[1]
-            RUNLOG.append(dict(sag=dict(target=[round(gx, 4), round(gy, 4), round(gz, 4)], actual=[round(v, 4) for v in pa], ex=round(ex, 4), ey=round(ey, 4))))
-            jf, why_sag = sag_aim((gx, gy, gz), pa, phi, arm_ik.ik_phi)
-            print(f'처짐 보정: {why_sag}', flush=True)
-            RUNLOG[-1]['sag']['decision'] = why_sag
-            if jf is not None:
-                arm_to(jf, 1.5, '4b/처짐 보정', tol=0.25)
-                cur, _ = logical_now(); pb, _ = arm_ik.fk(cur)
-                RUNLOG.append(dict(sag_after=dict(actual=[round(v, 4) for v in pb], ex=round(gx - pb[0], 4), ey=round(gy - pb[1], 4))))
-                print(f'    보정 뒤 손끝 차이 앞 {(gx - pb[0]) * 100:+.1f} cm·옆 {(gy - pb[1]) * 100:+.1f} cm', flush=True)
-            held = grip_close_g3(ITEM_GRIP_W[a.item])
+            if lower is not None:   # TRASH-GRASP O4 누운 물품: Lv3 F4 두 단계 내리기(S1)·도착 뒤 손가락–바닥 확인(S2)
+                code_, jg = lower()   # 이후 내려놓기·deliver·reset은 보정한 최종 관절을 씀
+                if code_ is not None:
+                    return code_
+            else:
+                arm_to(jg, 2.5, '4/내리기', tol=0.25)
+                # 12-10 14:41 실물: 내린 자세에서 j3가 .049 rad 덜 가 손끝이 목표보다 .9 cm 짧고 1.45 cm 낮음(콜라 앞 허공에서 닫힘).
+                # 실제 관절 FK로 수평 차이만 다시 겨눔(높이는 그대로: 낮아진 만큼 물품 옆면을 더 깊게 잡음).
+                cur, _ = logical_now()
+                pa, _ = arm_ik.fk(cur)
+                ex, ey = gx - pa[0], gy - pa[1]
+                RUNLOG.append(dict(sag=dict(target=[round(gx, 4), round(gy, 4), round(gz, 4)], actual=[round(v, 4) for v in pa], ex=round(ex, 4), ey=round(ey, 4))))
+                jf, why_sag = sag_aim((gx, gy, gz), pa, phi, arm_ik.ik_phi)
+                print(f'처짐 보정: {why_sag}', flush=True)
+                RUNLOG[-1]['sag']['decision'] = why_sag
+                if jf is not None:
+                    arm_to(jf, 1.5, '4b/처짐 보정', tol=0.25)
+                    cur, _ = logical_now(); pb, _ = arm_ik.fk(cur)
+                    RUNLOG.append(dict(sag_after=dict(actual=[round(v, 4) for v in pb], ex=round(gx - pb[0], 4), ey=round(gy - pb[1], 4))))
+                    print(f'    보정 뒤 손끝 차이 앞 {(gx - pb[0]) * 100:+.1f} cm·옆 {(gy - pb[1]) * 100:+.1f} cm', flush=True)
+            held = grip_close_g3(grip_w)
             save_photo('grasp', 'item', dict(held_reference_only=held))
             arm_to(jl, 2.5, '5/들기', tol=0.25)
             t_ref = max((stamp_s(x) for x in S['depth']), default=float('inf'))   # 들기 완료 때까지 받은 깊이보다 늦은 것만
@@ -2468,7 +2946,7 @@ def main():
                     if a.reset:   # BIN-RESET-01: 물품은 그대로, 출발점으로만 돌아옴
                         reset_return(9)
                     return 9
-                Gd = dict(gx=gx, gz=gz, phi=phi, jg=jg, jp=jp, jl=jl)
+                Gd = dict(gx=gx, gz=gz, phi=phi, jg=jg, jp=jp, jl=jl, **(G_extra or {}))   # O4: 누운 물품은 inside·grip_w 등
                 rc = deliver(bin_front, Gd, q0)
                 if a.reset:
                     reset_cycle(Gd, q0, rc)
@@ -2585,6 +3063,68 @@ def main():
         print(f'[운반] {why} → 본 바닥 칸 안 우회 길 없음({"; ".join(str(t.get("why")) for t in tried)}) → 정지 대기', flush=True)
         wait_clear(why, ahead)
 
+    def turn_pref(goal):
+        """TURN-SIDE-01: 목표(goal[0] = 정렬점·돌아갈 자리, 점 또는 함수) 방위 부호(+1 왼·−1 오른). 목표가 없거나 ±5°·±175° 안이면 0(짧은 쪽)."""
+        if goal is None:
+            return 0.0
+        g = goal[0]() if callable(goal[0]) else goal[0]
+        if g is None:
+            return 0.0
+        x, y, yaw = pose()
+        b = math.degrees(math.remainder(math.atan2(g[1] - y, g[0] - x) - yaw, 2 * math.pi))
+        return 0.0 if abs(b) < 5.0 or abs(b) > 175.0 else math.copysign(1.0, b)
+
+    def carry_turn(wp_of, label, goal):
+        """TURN-SIDE-01(12-10 밤, run 222419): 운반 중 경유점(wp_of) 쪽으로 서서 돌기.
+        ① 180°에 가까우면 목표 쪽으로(turn_pick). ② 돌기 전·도는 중 라이다 점으로 막히면(rotate의 Blocked — 멈춤은 그대로 바로)
+        멈춘 자리에서 ROT_RECHECK_S마다 지금 자세 기준 두 방향을 다시 봄: 비는 쪽이 있으면 그쪽으로 남은 만큼 돎(다시 막히면 또 멈추고 봄).
+        두 방향 모두 계속 막히면 운반 막힘과 같은 정지 대기(--bin-wait, 기본 무한 — 사용자 12-10 대기 정책), 넘으면 처음 막힘 기록 그대로 종료 5.
+        멈추는 기준(시작 전 여유 --sweep-margin·도는 중 −.01)·검사 주기(0.3 s)는 바꾸지 않음."""
+        ok = lambda d: sweep_gap(d)[0] >= a.sweep_margin   # noqa: E731
+
+        def err_now():
+            wp = wp_of() if callable(wp_of) else wp_of
+            x, y, yaw = pose()
+            return math.degrees(math.remainder(math.atan2(wp[1] - y, wp[0] - x) - yaw, 2 * math.pi))
+
+        first_bk, t0, t_say, n_chk, n_clear = None, None, None, 0, 0
+        while True:
+            e = err_now()
+            if abs(e) <= math.degrees(TURN_MIN_CARRY):
+                return
+            pref = turn_pref(goal)
+            deg, why = turn_pick(e, pref, ok)
+            RUNLOG.append(dict(carry_turn=dict(label=label, short_deg=round(e, 1), pref=pref, deg=None if deg is None else round(deg, 1),
+                                               why=why, recheck=n_chk)))
+            n_clear = n_clear + 1 if deg is not None else 0
+            if deg is not None and (n_chk == 0 or n_clear >= 2):   # 막힌 뒤에는 두 번 연속(1 s) 비어야 돎 — 깜박이는 점에 돌기·멈춤 반복 방지
+                if deg != e:
+                    print(f'[운반] {label}: 서서 {deg:+.0f}° 돎({why}, 짧은 쪽은 {e:+.0f}°)', flush=True)
+                if n_chk:
+                    print(f'[운반] {label}: 다시 보니 비었음({n_chk}번째, {time.monotonic() - t0:.1f} s) → 돎', flush=True)
+                try:
+                    rotate(deg)
+                    return
+                except Blocked as bk:
+                    first_bk = first_bk or bk; n_clear = 0
+                    print(f'[운반] {label}: 회전이 라이다 점으로 막혀 멈춤 → 멈춘 자리에서 {ROT_RECHECK_S} s마다 다시 봄'
+                          f'(두 번 연속 비면 비는 쪽으로 이어 돎·둘 다 막히면 기다림. 위 「종료 코드 5」는 --bin-wait 넘게 안 비킬 때만)', flush=True)
+            elif deg is None:
+                stop()
+                if n_chk == 0:
+                    print(f'[운반] {label}: {why} → 멈춘 자리에서 {ROT_RECHECK_S} s마다 다시 봄', flush=True)
+            if t0 is None:
+                t0 = t_say = time.monotonic()
+            if time.monotonic() - t0 >= a.bin_wait:
+                RUNLOG.append(dict(carry_turn_wait=dict(label=label, checks=n_chk, waited_s=round(time.monotonic() - t0, 1), cleared=False)))
+                if first_bk is not None:
+                    raise first_bk
+                raise Blocked(f'[운반] {label}: 서서 돌 두 방향이 {a.bin_wait:.0f} s 동안 라이다 점으로 막힘 → 든 채 정지(팔 아래 받치기)')
+            spin(ROT_RECHECK_S); check_wheels(); carry_watch(); n_chk += 1
+            if time.monotonic() - t_say >= 30.0:
+                t_say = time.monotonic()
+                print(f'[운반] {label}: 아직 두 방향 회전이 막힘 {t_say - t0:.0f} s — 기다리는 중', flush=True)
+
     def carry_goto(wp_of, label, tol=0.04, rest_of=0.0, goal=None):
         """든 채로 odom 점까지(≤ .04 m/s, Lv3 B3). wp_of는 점 또는 점을 돌려주는 함수(LO가 경유점을 고치면 고친 점으로).
         rest_of: 이 점 다음 남은 길 길이(m, 또는 함수) — 앞 통로 길이 = min(.35, 이 점까지 + 남은 길 + .10).
@@ -2603,8 +3143,8 @@ def main():
                 raise Abort(f'[운반] {label}: 120 s 안에 못 감(남은 {d:.2f} m) → 든 채 정지(팔 아래 받치기)')
             if abs(err) > math.radians(25):
                 stop(); spin(0.3)
-                rotate(math.degrees(err))
-                best = (float('inf'), mono()); continue
+                carry_turn(wp_of, label, goal)   # TURN-SIDE-01: 방향 고르기·막히면 멈춘 자리에서 다시 봄
+                best = (float('inf'), mono()); t0 = mono(); continue
             ahead = corridor_len(d + (rest_of() if callable(rest_of) else rest_of))
             hits = corridor_hits(ahead)
             if front() < 0.35 or hits:
@@ -2714,6 +3254,8 @@ def main():
             view = dict(turn_deg=round(turn, 1), first_deg=round(first, 1), rest_deg=round(rest, 1), n_a=0 if ptsA is None else len(ptsA),
                         n_b=len(ptsB), merged=False)
             pts = np.asarray(ptsB, float)
+            lb = np.asarray(lidar_xy(), float)
+            org = np.tile(lb, (len(pts), 1))   # BIN-WALL-FIT-01: 점마다 라이다 원점(정면 장 base 좌표)
             if ptsA is not None:
                 D = NS.se2_inv(PB) @ PA
                 T, rms, frac = icp_remote(ptsB, ptsA, NS.se2_xyth(D))
@@ -2722,10 +3264,14 @@ def main():
                             odom_minus_icp_deg=round(math.degrees(NS.se2_xyth(D)[2] - NS.se2_xyth(T)[2]), 2))
                 if ok_i:
                     pts = np.vstack([pts, NS.se2_apply_pts(T, ptsA)])
+                    org = np.vstack([org, np.tile(NS.se2_apply_pts(T, lb[None, :])[0], (len(ptsA), 1))])
                     view['merged'] = True
             Po = NS.se2_apply_pts(PB, pts)
+            Oo = NS.se2_apply_pts(PB, org)
             t0 = mono()
-            f = NS.bin_fit_near(Po, B['center'], B['n'], max_d=RELOC_MAX_D, max_th=RELOC_MAX_TH)
+            # BIN-WALL-FIT-01(사용자 "벽에 거의 붙어있거나 아예붙어있어"): 뒷벽 점 상한·빔 관통 벌점·안쪽 점 벌점·한쪽 옆벽(+관통 0) 받기, 회전 창 ±16°
+            f = NS.bin_fit_near(Po, B['center'], B['n'], max_d=RELOC_MAX_D, max_th=NEAR_MAX_TH, origin=Oo,
+                                back_cap=NS.NEAR_BACK_CAP, ray_pen=NS.NEAR_RAY_PEN, one_side=NS.NEAR_ONE_SIDE)
             dt = mono() - t0
             near = [[round(float(q[0]), 3), round(float(q[1]), 3)] for q in Po if math.dist(q, B['center']) < 0.6]
             RUNLOG.append(dict(bin_near=dict(ok=f['ok'], why=f['why'], before=dict(center=[round(v, 3) for v in B['center']],
@@ -2734,7 +3280,9 @@ def main():
                                              shift=f['shift'], rot_deg=f['rot_deg'], n_in=f['n_in'], n_back=f['n_back'],
                                              n_left=f['n_left'], n_right=f['n_right'], rms=f['rms'], second=f['second'],
                                              n_roi=f['n_roi'], dt=round(dt, 3), max_d=RELOC_MAX_D,
-                                             max_deg=math.degrees(RELOC_MAX_TH), views=view, pts_near=near)))
+                                             max_deg=math.degrees(NEAR_MAX_TH), views=view, pts_near=near,
+                                             n_viol=f.get('n_viol'), n_inside=f.get('n_inside'), fit='wall_v1',
+                                             origin=[round(float(v_), 3) for v_ in Oo[0]] if len(Oo) else None)))
             two = '두 장 합침' if view['merged'] else '정면 한 장(덜 돈 장 정합 안 됨)'
             if not f['ok']:
                 return None, f'{f["why"]} [{two}]'
@@ -2762,6 +3310,55 @@ def main():
             print(f'[본 바닥] {name} (바닥 {len(SEEN[0].F)}·장애물 {len(SEEN[0].O)}·지나간 {len(SEEN[0].R)}칸)', flush=True)
         except Exception as e:   # noqa: BLE001
             print(f'[본 바닥] 기록 실패 {e!r}', flush=True)
+
+    NEAR_CLOSER_D = ALIGN_LO   # NEAR-CLOSER-01: 다시 볼 정렬점 거리(수거함 앞 끝 바깥) = 승인된 align_dist 범위 하한
+
+    def near_closer(ad, why1):
+        """NEAR-CLOSER-01(12-10 밤, run 202249): 정렬점(앞 끝 바깥 ad)에서 bin_near 실패 → 같은 n 위 NEAR_CLOSER_D 자리까지 곧장 다가가 bin_near 한 번 더.
+        본 바닥 길(plan_carry, 면제 없음)·방향 차이 ≤ 25°일 때만. 못 가면 처음 실패 그대로(→ 내려놓기 13). → (res, why)."""
+        B = BREF[0]
+        if ad - NEAR_CLOSER_D < 0.04:
+            return None, f'{why1}; 더 다가갈 거리 없음(정렬점 {ad:.2f} m)'
+        if SEEN[0] is None:
+            return None, f'{why1}; 본 바닥 지도 없음 → 다가가 다시 보기 안 함'
+        fr = B.get('front') or (B['center'][0] + B['n'][0] * BIN_HALF_DEPTH, B['center'][1] + B['n'][1] * BIN_HALF_DEPTH)
+        tgt = (fr[0] + B['n'][0] * NEAR_CLOSER_D, fr[1] + B['n'][1] * NEAR_CLOSER_D)
+        face = math.atan2(-B['n'][1], -B['n'][0])
+        x, y, yaw = pose()
+        err = math.remainder(math.atan2(tgt[1] - y, tgt[0] - x) - yaw, 2 * math.pi)
+        sp, sl, sr = NS.plan_carry(SEEN[0], (x, y), tgt, goal_heading=face)
+        rec = dict(first_why=why1, from_ad=round(ad, 3), to_ad=NEAR_CLOSER_D, target=r3(tgt), dist=round(math.hypot(tgt[0] - x, tgt[1] - y), 3),
+                   err_deg=round(math.degrees(err), 1), seen_ok=sp is not None, seen_why=None if sp is not None else sl)
+        if sp is None or abs(err) > math.radians(25):
+            RUNLOG.append(dict(near_closer=rec))
+            why = f'.30까지 본 바닥 길 없음({sl})' if sp is None else f'다가갈 방향이 정면에서 {math.degrees(err):+.0f}°(> 25°)'
+            return None, f'{why1}; {why} → 다가가 다시 보기 안 함'
+        print(f'[수거함] 정렬점 맞춤 실패({why1}) → 수거함 쪽으로 {rec["dist"]:.2f} m 다가가(앞 끝 바깥 {NEAR_CLOSER_D:.2f} m) 한 번 더 맞춤', flush=True)
+        save_photo('bincloser', 'bin', dict(first_why=why1, target=r3(tgt)))
+        t0 = mono(); best = (float('inf'), mono()); stopped = None
+        while True:
+            spin(0.05); check_wheels(); carry_watch()
+            x, y, yaw = pose()
+            d = math.hypot(tgt[0] - x, tgt[1] - y)
+            along = (tgt[0] - x) * math.cos(yaw) + (tgt[1] - y) * math.sin(yaw)
+            if along <= 0.01 or mono() - t0 > 20:
+                break
+            if d < best[0] - 0.003:
+                best = (d, mono())
+            elif mono() - best[1] > 2.0:
+                stopped = round(d, 3)
+                print(f'[수거함] 2초 동안 안 다가감 → Pi 안전 정지로 보임(남은 {d:.2f} m, 앞 {front():.2f} m). 이 자리에서 다시 맞춤', flush=True)
+                break
+            e2 = math.remainder(math.atan2(tgt[1] - y, tgt[0] - x) - yaw, 2 * math.pi)
+            send(min(0.04 * SPD, 0.6 * d + 0.01), max(-0.10 * SPD, min(0.10 * SPD, 1.5 * e2)))
+        stop(); spin(0.5)
+        x, y, yaw = pose()
+        rec.update(moved_to=r3((x, y)), left=round(math.hypot(tgt[0] - x, tgt[1] - y), 3), pi_stop_left=stopped)
+        turn2 = math.degrees(math.remainder(face - yaw, 2 * math.pi))
+        res, why2 = bin_near(turn2)
+        rec.update(ok=res is not None, why=why2)
+        RUNLOG.append(dict(near_closer=rec))
+        return res, (f'.30에서 다시 맞춤: {why2}' if res is not None else f'{why1}; .30에서 다시: {why2}')
 
     def deliver(B, G, q0):
         """든 물품을 수거함 앞 입구로 넣기. B = 수거함(front, n, center, sight), G = 집기 자세(gx, gz, phi, jg, jp, jl).
@@ -2839,11 +3436,27 @@ def main():
         face = math.atan2(-n[1], -n[0])
         sp, sl, sr = (None, 'SEEN 없음', None) if SEEN[0] is None else NS.plan_carry(SEEN[0], here, align, goal_heading=face,
                                                                                    start_free_r=NS.START_FREE_R)   # SEEN-START-01: 출발 면제 .20
+        # 12-10 밤 ALIGN-TRY-01(사용자 "왜 되짚기가 된거지?", run 222419): 정렬점(.45) 회전 원 421칸 중 안 본 칸 2개(가장자리 .25~.28)로 본 바닥 길이
+        # 거부돼 출발점까지 1.14 m 되짚기(178° 돌기 두 번) → 회전 중 정지(5). 정렬점 .40이면 원이 다 본 바닥이라 0.21 m 곧장(오른쪽).
+        # → 본 바닥 길이 없거나 충분히 짧지 않으면 정렬점 거리를 .025씩 줄여(align_dist 범위 하한 ALIGN_LO까지) 다시 찾음. Q1 회전 원 조건은 그대로.
+        tries = [(round(ad, 3), sp is not None)]
+        if SEEN[0] is not None and (sp is None or sl > back_len - SEEN_SHORTER):
+            ad2 = ad - ALIGN_TRY_STEP
+            while ad2 >= ALIGN_LO - 1e-9:
+                al2 = (bfr[0] + n[0] * ad2, bfr[1] + n[1] * ad2)
+                sp2, sl2, sr2 = NS.plan_carry(SEEN[0], here, al2, goal_heading=face, start_free_r=NS.START_FREE_R)
+                tries.append((round(ad2, 3), sp2 is not None))
+                if sp2 is not None and sl2 <= path_len([here] + wps + [al2]) - SEEN_SHORTER:
+                    ad, align, sp, sl, sr = ad2, al2, sp2, sl2, sr2
+                    back = [here] + wps + [align]; back_len = path_len(back)
+                    print(f'[수거함] 정렬점 앞 끝 바깥 {tries[0][0]:.2f} m에서는 본 바닥 길 없음 → {ad:.3f} m로 당겨 본 바닥 길 찾음', flush=True)
+                    break
+                ad2 -= ALIGN_TRY_STEP
         use_seen = sp is not None and sl <= back_len - SEEN_SHORTER
         route = sp if use_seen else wps + [align]
         total = sl if use_seen else back_len
         RUNLOG.append(dict(carry_plan=[r3(p) for p in [here] + route], carry_len=round(total, 3), align_d=round(ad, 3),
-                           carry_kind='seen' if use_seen else 'retrace', retrace_len=round(back_len, 3),
+                           carry_kind='seen' if use_seen else 'retrace', retrace_len=round(back_len, 3), align_tries=tries,
                            seen_len=round(sl, 3) if sp is not None else None, seen_r=sr, seen_why=None if sp is not None else sl,
                            seen_cells=None if SEEN[0] is None else dict(F=len(SEEN[0].F), O=len(SEEN[0].O), R=len(SEEN[0].R))))
         seen_save('seenmap', [(back, (255, 140, 0))] + ([([here] + sp, (0, 170, 0))] if sp is not None else []))
@@ -2884,6 +3497,8 @@ def main():
         how = '가까이 수거함 맞춤' if near_mode else '라이다 재고정'
         if near_mode:          # BIN-NEAR-LOOK-01: 20° 덜 돈 자리 scan + 정면 scan(돌기는 bin_near 안에서)
             res_rl, why_rl = bin_near(turn)
+            if res_rl is None:   # NEAR-CLOSER-01: 승인 범위 하한 .30까지 다가가 한 번 더(run 202249 옆벽 점 부족)
+                res_rl, why_rl = near_closer(ad, why_rl)
         else:
             rotate(turn)
             res_rl, why_rl = bin_reloc()
@@ -2895,7 +3510,8 @@ def main():
         print(f'[수거함] {how}({why_rl}) → 수거함 중심 ({center[0]:.3f},{center[1]:.3f})', flush=True)
         RUNLOG.append(dict(bin_reloc_used=dict(center=r3(center), front=r3(bfr), n=r3(n), how=how)))
         # 5) 앞 끝이 link1 앞 stop_x가 될 때까지 .04 m/s(물품은 턱 위, 입구로 들어감)
-        stop_x = a.bin_front_x if a.bin_front_x is not None else bin_stop_front_x(cx)
+        ins_t = G.get('inside', BIN_INSIDE)   # TRASH-GRASP O4: 누운 물품은 O2 놓기 창 안 값(포켓볼 .098), 세운 물품은 BIN_INSIDE 그대로
+        stop_x = a.bin_front_x if a.bin_front_x is not None else bin_stop_front_x(cx, ins_t)
         t0 = mono(); best = (float('inf'), mono())
         while True:
             spin(0.05); check_wheels(); carry_watch()
@@ -2914,10 +3530,10 @@ def main():
         inside, lat = cx - p1[0], p1[1]
         print(f'[수거함] 앞 끝 link1 x {p1[0]:.3f} y {lat:+.3f}(입구 반폭 .12) → 물품 중심이 앞 끝 안쪽 {inside:.3f} m', flush=True)
         # 6) 안쪽 BIN_INSIDE − .02 못 되면 팔을 더 뻗음(잡은 각 가까운 것부터, 옆은 ±.04까지 가운데로)
-        if inside < BIN_INSIDE - 0.02:
+        if inside < ins_t - 0.02:
             yy = max(-0.04, min(0.04, lat))
             for k in (0.0, 0.01, 0.02, 0.03, 0.04):
-                want = p1[0] + BIN_INSIDE - k
+                want = p1[0] + ins_t - k
                 if want <= cx + 0.005:
                     break
                 j, ph = ik_near(want, yy, G['gz'] + dz, cphi)
@@ -2929,7 +3545,10 @@ def main():
         tip_y = arm_ik.fk(cur)[0][1]
         lok, ld, llim = drop_lateral_ok(lat, tip_y, r_item)
         RUNLOG.append(dict(bin_final=dict(front_link1=r3(p1[:2]), inside=round(inside, 3), lateral=round(lat, 3), tip_y=round(tip_y, 3),
-                                          lateral_diff=round(ld, 3), lateral_limit=round(llim, 3), bin_half_w=BIN_HALF_W, stop_x=stop_x)))
+                                          lateral_diff=round(ld, 3), lateral_limit=round(llim, 3), bin_half_w=BIN_HALF_W, stop_x=stop_x,
+                                          inside_target=ins_t, drop_window=G.get('drop_window'),   # O4 기록(놓기 창 밖이어도 기록만)
+                                          in_drop_window=None if not G.get('drop_window') else
+                                          bool(G['drop_window'][0] <= inside <= G['drop_window'][1]))))
         if inside < 0.03:
             raise Abort(f'물품 중심이 앞 끝 안쪽 {inside:.3f} m뿐(팔 더 못 뻗음) → 놓지 않고 든 채 정지(팔 아래 받치기)')
         if not lok:   # Lv3 C2: 놓기 직전 옆 오차
@@ -3134,7 +3753,7 @@ def main():
             pl = (x + math.cos(yaw) * 0.198, y + math.sin(yaw) * 0.198)   # deliver가 놓은 자리(손끝 약 .198 앞)
             ok_back, rec['back_d'] = reset_back_off(pl, r_item)
             return reset_return(code, avoid=pl) if ok_back else False
-        held = grip_close_g3(ITEM_GRIP_W[a.item])
+        held = grip_close_g3(G.get('grip_w', ITEM_GRIP_W[a.item]))   # O4: 누운 물품은 잡은 폭
         arm_to(G['jl'], 2.5, '원위치/들기', tol=0.25)
         rec.update(regrab=True, held_reference_only=held, off=[round(off[0], 3), round(off[1], 3)])
         save_photo('resetgrab', 'item', dict(held_reference_only=held))
@@ -3177,11 +3796,18 @@ def main():
         return reset_return(code, avoid=PLACED[0])
 
     def check_wheels():
-        """운반 중: 센서 끊김만 검사(팔은 일부러 움직였으므로 B 대비 검사 안 함)."""
+        """운반 중: 센서 끊김만 검사(팔은 일부러 움직였으므로 B 대비 검사 안 함).
+        SENSOR-WAIT-01: check()처럼 0.3 s 더 받아 보고, 그래도 끊겼으면 세워서 기다림(전에는 바로 종료)."""
         now = time.monotonic()
-        for k, lim in (('odom', .5), ('js', 1.0), ('scan', .6)):
-            if now - S['t'].get(k, 0) > lim:
-                raise Abort(f'{k} 끊김')
+        stale = [k for k, lim in SENSOR_LIMS if now - S['t'].get(k, 0) > lim]
+        if stale:
+            gaps = {k: round(now - S['t'].get(k, 0), 2) for k in stale}
+            spin(0.3)
+            now = time.monotonic()
+            still = [k for k, lim in SENSOR_LIMS if now - S['t'].get(k, 0) > lim]
+            RUNLOG.append(dict(stale=gaps, recovered=not still, where='carry'))
+            if still:
+                sensor_wait(still)
         guard_check()
 
     def rear_gap(dist):
@@ -3189,6 +3815,96 @@ def main():
         X, Y = scan_xy()
         m = (X < FOOT[0] - 0.005) & (X > FOOT[0] - dist - 0.05) & (np.abs(Y) < FOOT[3] + 0.05)
         return float((FOOT[0] - X[m]).min()) if m.any() else float('inf')
+
+    def lowobs_tick():
+        """APPROACH-LOWOBS-01: 차체 아래 칸 수를 지우고, 새 깊이 한 장(LOWOBS_DT 간격)을 장애물 칸 수에 넣음. 실패하면 그 장만 빠짐."""
+        x, y, th = pose()
+        lowobs_clear_foot(LOWOBS['cnt'], x, y, th)
+        if not S['depth'] or S['info'] is None or time.monotonic() - LOWOBS['t'] < LOWOBS_DT:
+            return
+        d = S['depth'][-1]
+        if stamp_s(d) == LOWOBS['stamp']:
+            return
+        try:
+            T = cam_fix(tf_to_mat(buf.lookup_transform('odom', d.header.frame_id, Time(), timeout=Duration(seconds=0.1))))
+        except Exception:   # noqa: BLE001
+            return
+        LOWOBS['t'] = time.monotonic(); LOWOBS['stamp'] = stamp_s(d)
+        try:
+            if lowobs_frame(LOWOBS['cnt'], img_array(d), list(S['info'].k), T) is not None:
+                LOWOBS['n'] += 1
+        except Exception as e:   # noqa: BLE001
+            print(f'[낮은 장애물] 깊이 처리 실패 {e!r}', flush=True)
+
+    def lowobs_blocked(hits, t_of, stop_x, label):
+        """APPROACH-LOWOBS-01 D2(Lv3: 사용자 대기 규칙 WAIT-POLICY-01을 따름). 남은 접근 띠에 확인된 낮은 장애물 → 바퀴 정지 →
+        (1) 본 바닥 지도(--bin)가 있고 처음 막은 칸이면: 그 칸을 지도 장애물로 넣고 멈출 자리(대상 앞 link1 stop_x)까지 본 바닥 칸 안 우회
+            (누운 물품 끝 쪽 자리 go_spot과 같은 plan + follow_route) → 'detour'
+        (2) 우회 길이 없거나 같은 칸으로 이미 우회했으면 그 자리에서 기다림: 띠가 비면(그 칸에 바닥만 보이면) 'clear'.
+            자동 교사(--guard)는 --guard-wait(기본 120 s) 뒤 정지(종료 5, 상세 기록), 그 밖은 무한 대기(30 s마다 알림, Ctrl+C로 끝냄).
+        사각(범퍼 앞 ~.10 m 안·왼쪽 앞 ~.20 m 안)에 든 칸은 다시 볼 수 없어 치워도 안 비워질 수 있음 → 알림에 적음."""
+        stop()
+        LOWOBS['blocks'] += 1
+        x, y, yaw = pose()
+        t = t_of()
+        first = hits[0]
+        info = dict(label=label, n_cells=len(hits), nearest_ahead_m=round(first[3], 3), frames=LOWOBS['n'],
+                    cells=[[round(h[0], 3), round(h[1], 3), h[2], round(h[3], 3)] for h in hits[:8]], pose=[round(x, 3), round(y, 3), round(yaw, 3)])
+        print(f'[낮은 장애물] {label}: 남은 접근 띠에 카메라로 {LOWOBS_NEED}장 넘게 본 장애물 칸 {len(hits)}개'
+              f'(가장 가까운 것 범퍼 앞 {first[3]:.2f} m) → 바퀴 정지', flush=True)
+        if LOWOBS['photos'] < 3:   # 막힘 사진(한 실행 3장까지 — BLOCK_N과 같은 방식)
+            LOWOBS['photos'] += 1
+            info['photo'] = save_photo('lowobs', 'item', dict(lowobs=info))
+        RUNLOG.append(dict(lowobs=info))
+        keys = {(math.floor(h[0] / LOWOBS_CELL), math.floor(h[1] / LOWOBS_CELL)) for h in hits}
+        if SEEN[0] is not None and not keys <= LOWOBS['tried']:
+            LOWOBS['tried'] |= keys
+            n_mark = SEEN[0].mark_obstacles([(h[0], h[1]) for h in hits])
+            l1x = tf_pt('base_footprint', 'link1', (0.0, 0.0, 0.0))[0]
+            hd = math.atan2(t[1] - y, t[0] - x)
+            dd = stop_x + l1x
+            sp = (t[0] - dd * math.cos(hd), t[1] - dd * math.sin(hd), hd)
+            route, ln = SEEN[0].plan((x, y), sp[:2], r=NS.ROBOT_R, start_free_r=NS.START_FREE_R, goal_heading=hd)
+            RUNLOG.append(dict(lowobs_detour=dict(cells_marked=n_mark, found=route is not None, why=None if route is not None else str(ln),
+                                                  n=None if route is None else len(route), len=None if route is None else round(float(ln), 3),
+                                                  spot=[round(v, 3) for v in sp])))
+            if route is not None:
+                print(f'[낮은 장애물] 본 바닥 칸 안 우회: {len(route)}점 {float(ln):.2f} m → 멈출 자리(대상 link1 앞 {stop_x:.2f} m)', flush=True)
+                if route:
+                    follow_route(route, '낮은 장애물 우회', (lambda: ROUTE[-1], hd, FAR))
+                return 'detour'
+            print(f'[낮은 장애물] 본 바닥 칸 안 우회 길 없음({ln}) → 그 자리에서 기다림', flush=True)
+        lim = a.guard_wait if a.guard else float('inf')
+        lim_txt = '무한' if math.isinf(lim) else f'{lim:.0f} s(자동 교사)'
+        print(f'[낮은 장애물] 정지 대기(최대 {lim_txt}) — 그 칸에 바닥만 보이면 다시 감. 범퍼 앞 ~.10 m 안·왼쪽 앞 ~.20 m 안은 카메라 사각이라 치워도 '
+              f'안 비워질 수 있음(그때는 Ctrl+C)', flush=True)
+        t_w = time.monotonic(); t_say = t_w
+        while True:
+            spin(0.2); check()
+            lowobs_tick()
+            x, y, yaw = pose()
+            t = t_of()
+            remain = tf_pt('link1', 'odom', (t[0], t[1], 0.0))[0] - stop_x
+            now_hits = lowobs_band(LOWOBS['cnt'], x, y, t, remain, LOWOBS['item_r'])
+            waited = time.monotonic() - t_w
+            if not now_hits:
+                RUNLOG.append(dict(lowobs_wait=label, waited_s=round(waited, 1), cleared=True))
+                print(f'[낮은 장애물] 띠가 비어 다시 감({waited:.0f} s 기다림)', flush=True)
+                return 'clear'
+            if waited > lim:
+                h0 = now_hits[0]
+                c, s_ = math.cos(yaw), math.sin(yaw)
+                dx, dy = h0[0] - x, h0[1] - y
+                pt = (c * dx + s_ * dy, -s_ * dx + c * dy)
+                RUNLOG.append(dict(lowobs_wait=label, waited_s=round(waited, 1), cleared=False, n_cells=len(now_hits)))
+                det = block_report(f'{label}: 낮은 장애물이 {lim:.0f} s 동안 안 비킴(자동 교사 대기 규칙)', 'blocklowobs',
+                                   f'손목 D435 깊이(좌우 폭 {LOWOBS_CROP_FRAC * 100:.2f} % 버림, 그리퍼 손가락 뺌) — 바닥 위 {NS.OBST_H[0]:.2f}~{NS.OBST_H[1]:.2f} m 점을 '
+                                   f'{LOWOBS_NEED}장 넘게 연속으로 본 칸 {len(now_hits)}개가 남은 접근 띠(폭 ±{FOOT[3] + LOWOBS_MARGIN:.3f} m) 안',
+                                   pt, h0[3], dict(cells=[[round(h[0], 3), round(h[1], 3), h[2]] for h in now_hits[:8]], waited_s=round(waited, 1)))
+                raise Blocked(f'{label}: 낮은 장애물이 {lim:.0f} s 동안 안 비킴 → 정지', det)
+            if time.monotonic() - t_say >= LOWOBS_SAY:
+                t_say = time.monotonic()
+                print(f'[낮은 장애물] 아직 막힘 {waited:.0f} s(칸 {len(now_hits)}개, 가장 가까운 것 범퍼 앞 {now_hits[0][3]:.2f} m) — 기다리는 중', flush=True)
 
     def forward_back(dist):
         """후진 dist m. 시작 전과 매 순간 뒤 띠(뒤 끝 ~ dist+.05)에 라이다 점이 있으면 정지(뒤로 가지 않음)."""
@@ -3299,6 +4015,16 @@ def main():
         print(f'[카메라] {cam_why}', flush=True)
         if not cam_ok:
             print('카메라 화면을 다룰 수 없음 → 시작 안 함'); return done(2)
+        if a.yolo and a.bin_probe is None and not a.home and a.turn is None and a.move is None:   # YOLO-LINK-01 Q3: 노드 없이 돌지 않게
+            if a.item not in YC.CLASSES:
+                print(f'--yolo: {a.item}은 YOLO 클래스가 아님({YC.CLASSES}) → 시작 안 함'); return done(2)
+            YOLO[0] = YC.YoloClient(node, spin, RUN_ID[0])
+            spin(1.0)
+            ok_p, why_p = YOLO[0].ping(S['color'][-1])
+            RUNLOG.append(dict(yolo_ping=dict(ok=ok_p, why=why_p, model8=YC.MODEL8, tau=YC.TAU)))
+            print(f'[YOLO] 시작 확인: {why_p}', flush=True)
+            if not ok_p:
+                print('PC yolo_item_node 응답 없음 — PC에서 lessons/13-react/yolo_item/run_node.sh 켜기 → 시작 안 함(바퀴·팔 0)'); return done(2)
         ARM0[0] = arm()
         if not a.no_lo and (a.bin or a.turn is not None or a.move is not None or (a.guard and a.guard_map)):
             lo_start()   # 12-10: 자동 교사(--guard-map)는 집기 실행도 LO — 지형 칸이 odom 어긋남을 따라가게
@@ -3308,6 +4034,8 @@ def main():
             guard_map_load()
         if a.bin:
             SEEN[0] = NS.SeenFloor()
+        LOWOBS['on'] = not a.no_lowobs   # APPROACH-LOWOBS-01(기본 켬)
+        LOWOBS['item_r'] = lowobs_item_r(a.item, a.orientation)
         if effort_ma() is None and a.bin:   # Lv3 K1: --bin은 운반 전류 감시가 필요
             print('팔 전류(joint_states effort)를 못 받음 → --bin은 운반 중 900 mA 감시가 필요해 시작 안 함'); return done(2)
         save_photo('start', 'bin' if a.bin else 'item', dict(front=round(front(), 3), mode=dict(bin=a.bin, pick=a.pick, approach=a.approach, turn=a.turn, move=a.move)))
@@ -3320,7 +4048,7 @@ def main():
                 print(f'수거함 태그 표 {a.bin_tags} 모양이 틀림({e}) → --bin 시작 안 함'); return done(2)
             BIN_ACCEPT[0], why_tag = bin_tag_accept(BIN_TAGS[0], a.item)
             print(f'[태그 표] {BIN_TAGS[0]["source"]}: {why_tag}', flush=True)
-            RUNLOG.append(dict(bin_tags=dict(source=BIN_TAGS[0]['source'], confirmed=BIN_TAGS[0]['confirmed'],
+            RUNLOG.append(dict(bin_tags=dict(source=BIN_TAGS[0]['source'], confirmed=BIN_TAGS[0]['confirmed'], provisional=BIN_TAGS[0].get('provisional', False),
                                              tags={str(k): v for k, v in BIN_TAGS[0]['tags'].items()}, accept=sorted(BIN_ACCEPT[0]), why=why_tag)))
         if (a.bin or a.bin_probe is not None) and cv2 is None:
             print('OpenCV(cv2)를 못 불러옴 → 수거함 태그를 못 보므로 --bin·--bin-probe 시작 안 함'); return done(2)
@@ -3330,23 +4058,32 @@ def main():
             return done(arm_home())
         if a.turn is not None:
             got = rotate(a.turn)
+            if ROT_TO[0]:   # TIMEOUT-RC-01(Lv3 MISSION-RUN-V2 Q4b (c)): 시간 안에 명령 각을 못 채움 → 0 아님
+                print(f'회전 시간 초과: {got:.1f}° (명령 {a.turn:+.0f}°) → 종료 코드 10'); return done(10)
             print(f'회전 끝: {got:.1f}° (명령 {a.turn:+.0f}°)'); return done(0)
         if a.move is not None:
             if a.move >= 0 and front() < a.move + 0.30:
-                print(f'앞 {front():.2f} m라 {a.move} m 전진 안 함(Pi는 .30 m 미만이면 막음)'); return 5
+                print(f'앞 {front():.2f} m라 {a.move} m 전진 안 함(Pi는 .30 m 미만이면 막음)'); return done(5)   # TIMEOUT-RC-01: K2 종료 코드 기록
             if a.move < 0 and rear_gap(-a.move) < float('inf'):   # 12-10 16시: 후진도 뒤 띠 검사(forward_back과 같은 방식)
                 print(f'뒤 {rear_gap(-a.move):.2f} m에 물체 → {-a.move} m 후진 안 함'); return done(5)
-            x0, y0, _ = pose(); t0 = mono()
+            x0, y0, _ = pose(); t0 = mono(); mv_to = False
             while True:
                 spin(0.05); check()
                 x, y, _ = pose(); d = math.hypot(x - x0, y - y0)
-                if d >= abs(a.move) - 0.005 or mono() - t0 > abs(a.move) / 0.04 + 3:
+                if d >= abs(a.move) - 0.005:
+                    break
+                if mono() - t0 > abs(a.move) / 0.04 + 3:   # TIMEOUT-RC-01: 시간 초과는 따로 표시
+                    mv_to = True
+                    RUNLOG.append(dict(move_timeout=dict(cmd_m=a.move, done_m=round(d, 3), s=round(mono() - t0, 1))))
                     break
                 if a.move < 0 and rear_gap(abs(a.move) - d) < float('inf'):
                     stop(); print(f'[후진] {d:.2f} m 간 뒤 뒤 {rear_gap(abs(a.move) - d):.2f} m에 물체 → 멈춤'); return done(5)
                 send(math.copysign(min(a.vx, 0.6 * (abs(a.move) - d) + 0.02), a.move), 0.0)
             stop(); spin(0.4)
-            x, y, _ = pose(); print(f'이동 끝: {math.hypot(x - x0, y - y0):.3f} m'); return done(0)
+            x, y, _ = pose(); got_m = math.hypot(x - x0, y - y0)
+            if mv_to:   # TIMEOUT-RC-01(Lv3 MISSION-RUN-V2 Q4b (c))
+                print(f'이동 시간 초과: {got_m:.3f} m (명령 {a.move} m) → 종료 코드 10'); return done(10)
+            print(f'이동 끝: {got_m:.3f} m'); return done(0)
         if a.bin:
             af_begin('bin_search')   # V2: 수거함 보기 자세·회전~태그 찾음
             bres, code = find_bin_with_look()

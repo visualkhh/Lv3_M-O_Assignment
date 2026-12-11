@@ -1,0 +1,176 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/nav_seen_fcdedd09.py	2026-12-10 20:40:15.264049327 +0900
++++ demo_nav_pick_test_20261207/pi/nav_seen.py	2026-12-10 22:04:30.137471507 +0900
+@@ -569,6 +569,18 @@
+ NEAR_MIN_SIDE = 2     # 옆벽 점 하한(양쪽 각각 — 옆 위치를 정하려면 두 옆벽이 다 보여야 함)
+ NEAR_MIN_ALL = 8      # 전체 하한(기준 scan 하한 BIN_REF_MIN과 같은 값)
+ NEAR_AMBIG = 2        # 최고 점수와 옆·앞뒤로 .04 넘게 떨어진 자리 점수 차이가 이 이하면 모호 → 거부
++# 12-10 밤 BIN-WALL-FIT-01(사용자 "벽에 거의 붙어있거나 아예붙어있어"): 3실행(194612·202249·211025) 모두 긴 방 벽을 수거함 뒷벽으로 잡아
++# (뒷벽 점 36~41) 창 경계까지 밀려 실패. 방 벽은 어디로 옮겨도 뒷벽 점이 많아 옆 위치를 못 정함 →
++NEAR_BACK_CAP = 8     # 점수에서 뒷벽 점은 이만큼까지만 셈(옆 위치는 옆벽이 정함)
++NEAR_BACK_OVER = 0.1  # 상한 넘는 뒷벽 점은 하나당 이만큼만(방향은 뒷벽 직선이 정하게 — 211025 상한만 두면 방향이 −11.5°로 흔들림)
++NEAR_RAY_PEN = 2.0    # 라이다 빔이 모형 벽을 지나 뒤에 닿은 점(빔 관통) 하나당 벌점 — 진짜 수거함이면 그 빔은 벽에 막혔어야 함
++NEAR_RAY_MARGIN = 0.03   # 빔 끝 이만큼 앞까지만 관통으로 셈(벽 위 점·벽 바로 뒤 방 벽 틈 .03 안은 관통 아님)
++NEAR_RAY_END = 0.01   # 벽 선분 양끝 이만큼은 관통 검사에서 뺌(벽 끝을 스치는 빔)
++NEAR_RAY_ON = 0.03    # 모형 벽에서 이 거리 안 점은 관통으로 안 셈(벽 두께 .003·잡음 — 211025 오른벽 점이 비스듬한 빔이라 .014 밖에서 관통으로 잡힘)
++NEAR_IN_PEN = 1.0     # 수거함 안쪽(벽에서 .03 넘게 안) 점 하나당 벌점 — 빈 수거함 안은 라이다 면에 비어 있음(211025: 진짜 뒷벽 점을 옆벽으로 쓰는
++                      # 다른 자리가 같은 점수로 '모호'). 안에 든 키 큰 물품은 벌점이 되어 거부 쪽(내려놓고 끝)으로만 감
++NEAR_ONE_SIDE = 3     # 한쪽 옆벽만 보일 때(정렬점이 수거함 가운데서 조금 비켜 서면 먼 쪽 옆벽 안쪽 면은 빔과 거의 나란해 안 보임)
++                      # 그 옆벽 점이 이만큼 이상 + 빔 관통 0이면 옆 위치를 정한 것으로 봄(폭 .246 알려짐)
+ 
+ 
+ def _near_dist(q, hd, hw):
+@@ -581,10 +593,37 @@
+     return np.stack([back, left, right], -1)
+ 
+ 
+-def bin_fit_near(P_odom, center, n, half_depth=0.098, half_w=0.12, max_d=0.20, max_th=math.radians(10), tol=NEAR_TOL):
++def _ray_hits(q, o, hd, hw, margin=NEAR_RAY_MARGIN, end=NEAR_RAY_END):
++    """수거함 좌표 점 q(G×N×2)와 그 빔 원점 o(G×N×2 또는 브로드캐스트)에서, 빔(o→q)이 끝 margin 앞에서 모형 벽(뒷벽 s=−hd, 옆벽 t=±hw,
++    양끝 end 뺌)을 지나가면 True(G×N). 모형 좌표는 축 정렬이라 선분마다 한 식."""
++    d = q - o
++    L = np.hypot(d[..., 0], d[..., 1])
++    lim = 1.0 - margin / np.maximum(L, 1e-9)
++    hit = np.zeros(q.shape[:-1], bool)
++    with np.errstate(divide='ignore', invalid='ignore'):
++        u = (-hd - o[..., 0]) / d[..., 0]                       # 뒷벽 s = −hd
++        t = o[..., 1] + u * d[..., 1]
++        hit |= (u > 0) & (u < lim) & (np.abs(t) <= hw - end)
++        for sgn in (1.0, -1.0):                                  # 옆벽 t = ±hw
++            u = (sgn * hw - o[..., 1]) / d[..., 1]
++            s_ = o[..., 0] + u * d[..., 0]
++            hit |= (u > 0) & (u < lim) & (s_ >= -hd + end) & (s_ <= hd - end)
++    return hit
++
++
++def _inside(q, hd, hw, on=NEAR_RAY_ON):
++    """수거함 좌표 점이 모형 안쪽(뒷벽·옆벽에서 on 넘게 안, 앞 끝 s=hd 안)인가."""
++    return (q[..., 0] > -hd + on) & (q[..., 0] < hd) & (np.abs(q[..., 1]) < hw - on)
++
++
++def bin_fit_near(P_odom, center, n, half_depth=0.098, half_w=0.12, max_d=0.20, max_th=math.radians(10), tol=NEAR_TOL,
++                 origin=None, back_cap=None, ray_pen=0.0, one_side=None):
+     """정렬점 scan 점(odom)에 수거함 모형(안쪽 뒷벽 s=−hd, 옆벽 t=±hw, 앞 턱은 라이다 면 아래라 없음)을 맞춤.
+     찾는 창: 중심 이동 ≤ max_d, 회전 ≤ max_th(Lv3 Q4 재고정 한계와 같음). 거친 격자(.02 m·2°) → 고운 격자(.005 m·.5°).
+-    → dict(ok, why, center, n, shift, rot_deg, n_in, n_back, n_left, n_right, rms, second). 수거함 자리만 알려 줌(odom·지도는 안 고침)."""
++    → dict(ok, why, center, n, shift, rot_deg, n_in, n_back, n_left, n_right, rms, second). 수거함 자리만 알려 줌(odom·지도는 안 고침).
++    12-10 밤 BIN-WALL-FIT-01(벽에 붙은 수거함): origin(라이다 원점 odom, (2,) 또는 점마다 (N,2))을 주면 빔 관통 수(n_viol)를 셈.
++    back_cap = 점수에서 뒷벽 점 상한, ray_pen = 빔 관통 하나당 벌점, one_side = 한쪽 옆벽 점만으로 받는 하한(빔 관통 0일 때).
++    기본값(None·0)이면 예전과 같음."""
+     c = np.asarray(center, float)
+     nv = np.asarray(n, float); nv = nv / (np.linalg.norm(nv) or 1.0)
+     pv = np.array([-nv[1], nv[0]])
+@@ -592,9 +631,14 @@
+     v = P - c
+     st = np.stack([v @ nv, v @ pv], 1)
+     lim = max_d + NEAR_ROI
+-    st = st[(np.abs(st[:, 0]) <= half_depth + lim) & (np.abs(st[:, 1]) <= half_w + lim)]
++    keep = (np.abs(st[:, 0]) <= half_depth + lim) & (np.abs(st[:, 1]) <= half_w + lim)
++    st = st[keep]
++    so = None
++    if origin is not None:
++        O = np.broadcast_to(np.asarray(origin, float).reshape(-1, 2), P.shape)[keep] - c
++        so = np.stack([O @ nv, O @ pv], 1)
+     out = dict(ok=False, why='', center=(float(c[0]), float(c[1])), n=(float(nv[0]), float(nv[1])), shift=0.0, rot_deg=0.0,
+-               n_in=0, n_back=0, n_left=0, n_right=0, rms=None, second=None, n_roi=int(len(st)))
++               n_in=0, n_back=0, n_left=0, n_right=0, rms=None, second=None, n_roi=int(len(st)), n_viol=None)
+     if len(st) < NEAR_MIN_ALL:
+         out['why'] = f'수거함 근처 점 {len(st)}개 < {NEAR_MIN_ALL}'
+         return out
+@@ -607,13 +651,25 @@
+             cth, sth = math.cos(th), math.sin(th)
+             Rm = np.array([[cth, sth], [-sth, cth]])          # R(−θ)
+             q = (st @ Rm.T)[None, :, :] - (off @ Rm.T)[:, None, :]
+-            d = _near_dist(q, half_depth, half_w).min(-1)
++            D3 = _near_dist(q, half_depth, half_w)
++            d = D3.min(-1)
+             inl = d <= tol
+-            sc = inl.sum(1) + (1.0 - np.where(inl, d / tol, 1.0)).sum(1) * 1e-3   # 점 수, 같으면 더 가까운 쪽
++            if back_cap is None:
++                sc = inl.sum(1) + (1.0 - np.where(inl, d / tol, 1.0)).sum(1) * 1e-3   # 점 수, 같으면 더 가까운 쪽
++            else:
++                w_ = D3.argmin(-1)
++                nb_ = (inl & (w_ == 0)).sum(1)
++                sc = (np.minimum(nb_, back_cap) + NEAR_BACK_OVER * np.maximum(nb_ - back_cap, 0) + (inl & (w_ > 0)).sum(1)
++                      + (1.0 - np.where(inl, d / tol, 1.0)).sum(1) * 1e-3)
++            if so is not None and ray_pen:
++                qo = (so @ Rm.T)[None, :, :] - (off @ Rm.T)[:, None, :]
++                sc = sc - ray_pen * (_ray_hits(q, qo, half_depth, half_w) & (d > NEAR_RAY_ON)).sum(1)
++                sc = sc - NEAR_IN_PEN * _inside(q, half_depth, half_w).sum(1)
+             best.append(sc.reshape(A.shape))
+         return np.stack(best)                                 # θ × a × b
+ 
+-    th0 = np.radians(np.arange(-10, 10.01, 2.0))
++    mdeg = 2.0 * math.floor(math.degrees(max_th) / 2.0 + 1e-9)   # 12-10 밤: 회전 격자를 창(max_th)에 맞춤(예전엔 ±10° 고정 — 기본 창과 같아 결과 같음)
++    th0 = np.radians(np.arange(-mdeg, mdeg + 0.01, 2.0))
+     g0 = np.arange(-max_d, max_d + 1e-9, 0.02)
+     S0 = scores(th0, g0, g0)
+     k = np.unravel_index(int(np.argmax(S0)), S0.shape)
+@@ -635,7 +691,8 @@
+ 
+     # 다듬기: 격자 최고 자리의 수거함 점을 맡은 벽에 붙인 채 점-선 최소제곱(가우스-뉴턴 5번, 수치 미분). 격자는 점 수로만 골라 각이 .5°~2° 거침.
+     x = np.array([a_, b_, th])
+-    for _ in range(5):
++    xg = x.copy()
++    for _ in range(8):
+         q = model_q(x)
+         D = _near_dist(q, half_depth, half_w)
+         w = D.argmin(-1)
+@@ -650,9 +707,12 @@
+         r0 = resid(x)
+         J = np.stack([(resid(x + e) - r0) / 1e-5 for e in np.eye(3) * 1e-5], 1)
+         dx = np.linalg.lstsq(J, -r0, rcond=None)[0]
+-        if abs(dx[0]) > 0.02 or abs(dx[1]) > 0.02 or abs(dx[2]) > math.radians(2):   # 격자 근처를 못 벗어나게
++        # 격자 근처를 못 벗어나게. 12-10 밤 BIN-WALL-FIT-01: 한 걸음 한계(±.02·±2°) 대신 격자 자리에서 누적 한계(±.03·±7°).
++        # 뒷벽 점 상한을 쓰면 점 수가 ±6° 회전에 평평해(tol .015 안) 격자 각이 5° 넘게 틀릴 수 있고, 예전 한 걸음 ±2° 한계면 다듬기를 바로 그만둠
++        xn = x + dx
++        if abs(xn[0] - xg[0]) > 0.03 or abs(xn[1] - xg[1]) > 0.03 or abs(xn[2] - xg[2]) > math.radians(7):
+             break
+-        x = x + dx
++        x = xn
+         if np.abs(dx[:2]).max() < 1e-4 and abs(dx[2]) < 1e-4:
+             break
+     a_, b_, th = float(x[0]), float(x[1]), float(x[2])
+@@ -662,27 +722,38 @@
+     dmin, which = D.min(-1), D.argmin(-1)
+     inl = dmin <= tol
+     nb, nl, nr = (int((inl & (which == j)).sum()) for j in range(3))
++    nviol = None
++    if so is not None:
++        R_ = np.array([[cth, sth], [-sth, cth]])
++        qo = so @ R_.T - R_ @ np.array([a_, b_])
++        nviol = int((_ray_hits(q, qo, half_depth, half_w) & (dmin > NEAR_RAY_ON)).sum())
++        out['n_inside'] = int(_inside(q, half_depth, half_w).sum())
+     shift = math.hypot(a_, b_)
+     newc = c + a_ * nv + b_ * pv
+     newn = cth * nv + sth * pv
+     out.update(center=(float(newc[0]), float(newc[1])), n=(float(newn[0]), float(newn[1])), shift=round(shift, 4),
+                rot_deg=round(math.degrees(th), 2), n_in=int(inl.sum()), n_back=nb, n_left=nl, n_right=nr,
+                rms=round(float(np.sqrt(np.mean(dmin[inl] ** 2))), 4) if inl.any() else None, second=second,
+-               a=round(a_, 4), b=round(b_, 4))
++               a=round(a_, 4), b=round(b_, 4), n_viol=nviol)
+     why = []
+     if inl.sum() < NEAR_MIN_ALL:
+         why.append(f'수거함 점 {int(inl.sum())}개 < {NEAR_MIN_ALL}')
+     if nb < NEAR_MIN_BACK:
+         why.append(f'뒷벽 점 {nb}개 < {NEAR_MIN_BACK}')
+-    if nl < NEAR_MIN_SIDE or nr < NEAR_MIN_SIDE:
+-        why.append(f'옆벽 점 왼 {nl}·오른 {nr}개(각 {NEAR_MIN_SIDE} 필요, 옆 위치를 못 정함)')
++    one = one_side is not None and nviol == 0 and max(nl, nr) >= one_side
++    if (nl < NEAR_MIN_SIDE or nr < NEAR_MIN_SIDE) and not one:
++        why.append(f'옆벽 점 왼 {nl}·오른 {nr}개(각 {NEAR_MIN_SIDE} 필요' + (f', 한쪽만이면 {one_side} + 빔 관통 0' if one_side is not None else '')
++                   + ', 옆 위치를 못 정함)')
++    if nviol:
++        why.append(f'빔 관통 {nviol}개(라이다 빔이 맞춘 수거함 벽을 지나 뒤에 닿음 — 그 자리에 벽 없음)')
+     if shift > max_d - 0.01 or abs(th) > max_th - math.radians(0.5):
+         why.append(f'창 경계(중심 {shift * 100:.1f} cm·{math.degrees(th):+.1f}°) — 실제 어긋남이 창보다 클 수 있음')
+     if second >= math.floor(best0) - NEAR_AMBIG:
+         why.append(f'모호(다른 자리 점수 {second:.0f} ≥ 최고 {math.floor(best0):.0f} − {NEAR_AMBIG})')
+     out['ok'] = not why
+-    out['why'] = '; '.join(why) if why else (f'수거함 점 {int(inl.sum())}개(뒷벽 {nb}·왼 {nl}·오른 {nr}), rms {out["rms"]}, '
+-                                               f'중심 {shift * 100:.1f} cm·{math.degrees(th):+.1f}°')
++    out['why'] = '; '.join(why) if why else (f'수거함 점 {int(inl.sum())}개(뒷벽 {nb}·왼 {nl}·오른 {nr}'
++                                               + (f', 빔 관통 {nviol}' if nviol is not None else '') + (', 한쪽 옆벽' if one and min(nl, nr) < NEAR_MIN_SIDE else '')
++                                               + f'), rms {out["rms"]}, 중심 {shift * 100:.1f} cm·{math.degrees(th):+.1f}°')
+     return out
+ 
+ 

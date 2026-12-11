@@ -1,6 +1,18 @@
 # 자동 집기 교사 사용 안내 (12-10, AUTO-TEACH-01)
 
-> **【12-10 밤 늦게 최신 Pi 판】 search_spin 87db2d26·nav_seen fcdedd09**(「VLA 261210 1」 Lv3 BIN-RESET-02 승인·설치): 50ebef14(WALL-SPLIT·콜라 빨강 비율·Ctrl+C) 그대로 + `--reset` 원위치가 본 바닥 길이 없으면 지나온 길을 되짚어 출발 자리로 돌아감, 놓은 뒤 돌기 전에 곧장 .15 m 후진(못 하면 그 자리에서 끝), 무작위 자리는 돌아갈 길이 놓은 물품과 떨어진 자리만. `--reset` 없이 돌리면 동작 같음. 명령은 바뀐 것 없음.
+> **【12-11 09:09 설치된 지금 Pi 판】 search_spin 05dfc64d**·nav_seen 23f76db7·auto_teach cf9f68e2·yolo_check 94e79b7a·lying_grasp 7f14cbd7·lying_pick c6e42fc8(Lv3 설치 승인, 「VLA 261210 1」이 87349677로 설치, 백업 ~/p3_demo_search/backup_261211090855, 2가 Pi SHA 다시 읽어 같음 확인). 아래 86160748 배너는 지난 판 설명이다. 실행 전에 Pi에서 `sha256sum ~/p3_demo_search/search_spin.py | cut -c1-8`로 확인한다. 명령은 그대로이고, 달라지는 것은 다음과 같다.
+> - 물품 찾기 확인이 같은 자리 3장이면 바로 끝난다(CONFIRM-EARLY, 5~9 s → 2~3 s 예상). 다시 재기·수거함은 10장 그대로다.
+> - 다가가는 중 낮은 장애물(높이 3~40 cm)이 앞 띠에 보이면 멈춘다(LOWOBS, 기본 켬, `--no-lowobs`로 끔). 자동 교사는 `--guard`라 120 s 안에 안 치워지면 search_spin 종료 5 → 자동 교사가 멈춘다. **사각: 범퍼 앞 ~.10 m 안, 왼쪽 앞 ~.20 m 안**(그리퍼 손가락 왼쪽의 깊이 그림자 때문, 사용자가 위험으로 받아들임).
+> - 세운 채 찌그러진 물품도 찾는다(세움 높이 하한 .062, `--standing-top-min`. 값은 사용자 결정 대기).
+> - 센서 메시지가 끊기면 세운 채 5 s 기다린다(SENSOR-WAIT, `--sensor-wait`).
+> - **회차 사이 후진·회전(`--move`·`--turn`)이 시간 초과로 끝나면 종료 10**(예전에는 0이라 계속 갔음). 자동 교사는 "뒤로 가기 종료 코드 10" 또는 "회전 종료 코드 10"을 띄우고 멈춘다. 로봇 둘레를 확인하고 다시 시작한다.
+> - `--bin` 운반 회전 방향·정렬점 다시 맞추기(1의 TURN-SIDE·NEAR-CLOSER)는 `--bin`에서만 쓰여 자동 교사 동작과는 상관없다.
+>
+> **【12-10 밤 Pi 판(지난 판, 12-11 05dfc64d로 바뀜)】 search_spin 86160748·nav_seen 23f76db7·auto_teach cf9f68e2·yolo_check 94e79b7a**(「VLA 261210 2」 Lv3 YOLO-LINK-01 설치 승인·설치): 89bd89ce 그대로 + `--yolo`(기본 꺼짐) — 찾기 확인 단계 후보를 PC YOLO로 정체 확인(3장 중 2장 맞음이면 통과, 응답 없으면 그 후보 안 감). 켜려면 아래 **3-3**과 4의 `--yolo`.
+>
+> (그 앞 판) search_spin 89bd89ce·nav_seen 23f76db7(「VLA 261210 1」 Lv3 BIN-WALL-FIT-01 승인·설치): 87db2d26 그대로 + `--bin` 정렬점에서 벽에 붙은 수거함을 라이다로 맞추는 방식만 바뀜(방 벽을 뒷벽으로 잡지 않음, 가까이 맞춤 회전 창 ±16°). 라이다가 수거함을 못 보면 예전처럼 13(내려놓고 끝). 명령은 바뀐 것 없음.
+>
+> (그 앞 판) search_spin 87db2d26·nav_seen fcdedd09(「VLA 261210 1」 Lv3 BIN-RESET-02 승인·설치): 50ebef14(WALL-SPLIT·콜라 빨강 비율·Ctrl+C) 그대로 + `--reset` 원위치가 본 바닥 길이 없으면 지나온 길을 되짚어 출발 자리로 돌아감, 놓은 뒤 돌기 전에 곧장 .15 m 후진(못 하면 그 자리에서 끝), 무작위 자리는 돌아갈 길이 놓은 물품과 떨어진 자리만. `--reset` 없이 돌리면 동작 같음. 명령은 바뀐 것 없음.
 >
 > **【12-10 밤 늦게 — 담당 「VLA 261210 2」】 지금 Pi search_spin은 50ebef14·nav_seen fcdedd09·pi_exec_cont b3a135a2**(12-10 밤 Lv3 ITEM-COLOR-01 승인·설치: 콜라 후보는 상자 안 빨강 비율 ≥.08일 때만 물품(바닥 전선·어댑터를 누운 캔으로 잡던 것 제거, 빠진 물체는 본 바닥 지도에 장애물로 남음) + WALL-SPLIT-01(벽 앞 콜라가 벽과 한 덩어리로 묶이던 것 나눔) + Ctrl+C 두 번 처리. 그 앞 4dc5b195 = 「VLA 261210 1」 BIN-RESET-01 Lv3 승인·설치: `--bin` 끝 자동 원위치 `--reset`은 기본 꺼짐이라 자동 교사 동작 같음, nav_seen plan goal_free_r 기본 0. 그 앞 search_spin 533f9827 = 「VLA 261210 1」 SPEED-X2 Lv3 승인·설치: 사용자 지시로 팔·주행 속도 2배 — `--speed` 기본 2.0, 바퀴 기본값·상한 ×2, 팔 이동 시간 ÷2, 멈춤·안정 대기는 그대로, Pi twist 상한 .16/.40. auto_teach bdc13a7a는 파일 그대로 같이 빨라짐. 그 앞 search_spin 79a45a38: 「VLA 261210 1」 SELF-MASK-01 승인·설치: 본 바닥 지도에 깊이를 넣을 때 화면 아래 그리퍼 손가락 덩어리와 가장자리 12 px를 버림 → 차체 앞 가짜 장애물 제거. 그 앞 e046d382 = SEEN-START-01: 본 바닥 지도에서 차체가 지나간 칸의 옛 장애물 표시 지움·출발 반경 .20 면제, --bin 운반 경로만 바뀜). 그 앞 f3536c0f = BIN-NEAR-LOOK-01(--bin 정렬점), 아래 CUTLOOK 포함. 9ffda98c = Lv3 AUTO-TEACH-CUTLOOK-01 승인·설치판(이전 c9e04ce3 보관): 물품 찾기 중 화면 **위** 가장자리에만 잘린 물품 크기 덩어리가 보이면 바퀴를 세우고 카메라를 보기 자세(j4 −.20)로 들어 같은 자리 10장 확인 → 확인되면 그대로 집기, 끝나면 정면 복귀(사진 suspectcut). 첫 실물 보고: suspectcut 사진·cut_look 결과·max_gap. 그 앞 판: c9e04ce3(「VLA 261210 1」 BIN-NEAR-FIT-01, --bin 운반만)·aec3f922(아래 SNAPHOME). 처음 고친 판: search_spin **aec3f922**(Lv3 AUTO-TEACH-SNAPHOME-01, 이전 66da2854는 Pi에 `search_spin.py.66da2854`로 보관). 20261210T191729 실행에서 회차 1·2 모두 코크를 못 찾았다. 원인: 집기 뒤 "시작 자세 복귀"가 처진 실제값을 목표로 써서 실행마다 처짐이 쌓였다(j2 −.249 → −.183). 그래서 카메라가 7.6° 더 아래를 봤고, .75 m 코크의 윗부분이 화면 밖으로 잘려 "화면 가장자리에 걸림"으로 빠졌다. 고친 것: 물품 찾기 직전에 정면·B 근처면 설계 자세로 다시 맞추고, 복귀 목표를 설계 자세로 고정. "지형 배우기 1~5회차"는 원래대로 처음 5번의 집기 교사 동안 라이다 칸을 배우는 것이다(제자리 5바퀴가 아님). 화면의 "1바퀴째"는 물품 찾기 회전이다. 나머지 파일·명령은 아래와 같다.
 >
@@ -25,6 +37,8 @@
 | 근접 물체가 2분 안에 안 비킴 | search_spin 종료 4 → 자동 교사 멈춤. 바퀴 정지, **launch는 켜진 채, 팔은 정면 자세로 토크 유지**(Pi 전원 끄기는 사용자 답 대기 — 아래 '정할 것') |
 | search_spin이 4(센서·전류·막힘), 2(시작 거부), 7, 130(Ctrl+C) 등으로 끝남 | 바로 멈춤 |
 | 뒤로 가기가 막힘(5) | 멈춤 |
+| 회차 사이 후진·회전이 시간 초과(10) | 멈춤 — "뒤로 가기 종료 코드 10" / "회전 종료 코드 10". 둘레 확인 뒤 다시 시작 |
+| 다가가는 중 낮은 장애물이 120 s 안에 안 치워짐(5, blocklowobs) | 멈춤. 사진 `lowobs_*`·RUNLOG `lowobs` 줄 확인 |
 | (새 판) 앞으로 못 감 — 후진·회전해도 나아갈 방향 없음, 제자리 회전 막힘 | search_spin 종료 5 → 멈춤. `reports/pick_<run>.json`의 `blocked`와 `console_<run>.log`에 방향(8방위·각도)·감지(라이다 /scan, 어떤 계산·값)·D435 사진 `blockfwd_*`/`blockrot_*` 경로·라이다 그림 `*_scan.png` |
 | (새 판) PC가 회차 자료를 안 가져감 | 로봇 정지 상태로 끝없이 기다림(30 s마다 글). PC 3-2를 켜면 이어 감. 그만두려면 STOP 파일(자료는 Pi RAM에 남음) |
 | (새 판) 회차 자료 폴더(/dev/shm) 여유 < 300 MB | 회차 시작 전 멈춤 |
@@ -50,15 +64,12 @@ bash ~/p3_capture_runtime_v13l/unfold_only.sh
 ```
 - 배터리 조건 없음: 사용자 12-10 밤 "배터리 조건 아예 없애" → unfold_only.sh e16988d5가 smooth ebd87cfe에 `--no-battery-check`를 넘긴다(전압은 `요약:` 줄에 기록만). stopped·hold가 나면 팔을 받쳐서 보고한다(잠금 파일은 없다, smooth 250a0110부터).
 
-## 2. 집기 launch (Pi T1, 켜 둔다)
-```bash
-bash ~/p3_demo_search/start_pick_demo.sh
-```
-- (새 판, Lv3 Q2 승인 뒤) 팀 규격 D435 640×360·깊이 424×240@30으로 하려면 위 대신:
+## 2. 집기 launch (Pi T1, 켜 둔다, 640×360 — 사용자 12-11 "realsense의 RGB카메라는 무조건 640*360")
 ```bash
 bash ~/p3_demo_search/start_pick_demo_360.sh
 ```
-- 360으로 처음 하는 집기는 1회 하고 결과를 보고한다(360 실물 0회). 보고에 넣을 것(Lv3 Q2): 태그 인식 거리(화면 글 `[태그] … 한 변 … px 깊이 … m`), 접근 장면 저장 중 최대 간격(끝 줄 `저장 중 최대 간격 js … scan …`, `episode.json`의 `max_gap_s`), 들기 확인 `depth_valid`(`pick_<run>.json`의 `lift_check`). search_spin은 시작 때 `[카메라] 640x360 fx … 배율 .750`을 찍는다. `camera_info 거부`가 나오면 시작하지 않는다(종료 2).
+- D435 컬러 640×360·깊이 424×240@30. 화면 글 `[카메라] 640x360 fx 454.4 배율 0.750`이 보여야 한다. `640x480`이면 Ctrl+C로 끄고 360 launch로 다시 켠다. `start_pick_demo.sh`(480)는 쓰지 않는다.
+- (12-10 밤 기록) 360 자동 교사 실물은 191729·205842·205910 세 번 돌았다(fx 454.4). 360 첫 보고 항목은 아래 그대로 둔다. 보고에 넣을 것(Lv3 Q2): 태그 인식 거리(화면 글 `[태그] … 한 변 … px 깊이 … m`), 접근 장면 저장 중 최대 간격(끝 줄 `저장 중 최대 간격 js … scan …`, `episode.json`의 `max_gap_s`), 들기 확인 `depth_valid`(`pick_<run>.json`의 `lift_check`). search_spin은 시작 때 `[카메라] 640x360 fx … 배율 .750`을 찍는다. `camera_info 거부`가 나오면 시작하지 않는다(종료 2).
 - Claude가 설치한 뒤 새로 켠 launch여야 Pi 카메라 중계가 빠진다(make_demo_launch 89822576). "subscriber is inactive"가 뜨면 실행하지 않고 보고한다.
 
 ## 3. 감시 (PC T3, 켜 둔다)
@@ -73,10 +84,22 @@ python3 ~/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/aut
 - Pi `/dev/shm/auto_teach/<세션>/ep_NNN/`에 `READY`가 생기면 `~/waffle-mpx-lyrical/artifacts/auto_teach_data/<세션>/ep_NNN/`로 가져와 sha256을 맞춰 본 뒤 **목록에 적힌 파일만** Pi에서 지운다. 끝나면 Pi의 자동 교사가 다음 회차로 간다.
 - 받은 기록: 회차 폴더의 `PULLED.json`, 전체 `pull_log.jsonl`. Ctrl+C로 끝낸다(가져가던 회차는 다음에 다시 받음).
 
+## 3-3. (YOLO, 쓸 때만) PC 인식 노드 (PC T5, 켜 둔다)
+```bash
+bash ~/waffle-mpx-lyrical/lessons/13-react/yolo_item/run_node.sh
+```
+- `yolo_item_node 준비: best 826d588a τ 0.62 CPU 4스레드, ROS_DOMAIN_ID=23`이 나오면 된다. GPU는 안 쓴다(Ollama·LLM과 같이 켜도 됨).
+- 요청마다 `[YOLO] … 검출 … ms`가 한 줄씩 나온다. 기록은 `artifacts/yolo_link_v1/node_<시각>.jsonl`. Ctrl+C로 끝.
+- 이 노드는 결과 글만 보낸다(바퀴·팔 명령 없음). 꺼진 채 `--yolo`로 시작하면 Pi 쪽이 `PC yolo_item_node 응답 없음 … 시작 안 함`(종료 2, 바퀴·팔 0)으로 멈춘다.
+
 ## 4. 실행 (Pi T2, launch가 떠 있고 팔이 정면 자세일 때)
 ```bash
 source ~/p3_capture_runtime_v13l/capture_env_v2t.bash && cd ~/p3_demo_search && ROS_LOG_DIR=/dev/shm/ros_log python3 auto_teach.py --episodes 10 --item coke250; echo "종료 코드 $?"
 ```
+- **YOLO로 정체 확인하며 돌리기(새 판):** 위 명령 끝 `--item coke250` 뒤에 ` --yolo`를 붙인다(3-3 노드를 먼저 켠다).
+  - 화면에 `[YOLO] 시작 확인: 응답 맞음`이 나오고, 찾을 때마다 `[YOLO] 3장 → 통과/뺌: …`이 나온다.
+  - 빠진 후보는 그 자리를 건너뛰고 계속 돈다. 사진 `cokeyolo_*.jpg`(보낸 그 장 3장)와 `.json`이 회차 photos/에 남는다.
+  - 집기 직전 다시 재기·운반·수거함에는 쓰지 않는다(가까운 장면은 YOLO가 약함).
 - `--episodes`는 꼭 적는다(정한 횟수가 없으면 시작 안 함).
 - (새 판) 바꿀 수 있는 것 더: `--frames-hz 2`(접근 장면 Hz, 0이면 안 남김, 최대 5), `--guard-learn-episodes 5`(지형 배우는 회차 수, 세션마다 새로 배움), `--no-transfer`(PC 옮기기를 기다리지 않음 — 자료가 RAM에 쌓이고 재부팅 때 사라짐).
 - 바꿀 수 있는 것: `--back-min .25 --back-max .50`(m), `--turn-min 30 --turn-max 180`(도), `--guard-wait 120`(s), `--max-consec-fail 2`, `--seed 숫자`(같은 무작위 값 다시).

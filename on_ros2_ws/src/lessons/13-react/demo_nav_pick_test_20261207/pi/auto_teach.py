@@ -214,6 +214,7 @@ def main(argv=None):
     ap.add_argument('--min-free-mb', type=float, default=1000.0, help='회차 시작 전 Pi 디스크 여유 하한(MB, 명령서 1-0)')
     ap.add_argument('--seed', type=int, default=None, help='무작위 seed(없으면 시각). session.json에 남김')
     ap.add_argument('--no-lying-check', action='store_true', help='세운 캔을 못 찾았을 때 누운 캔 찾기를 안 함')
+    ap.add_argument('--yolo', action='store_true', help='YOLO-LINK-01: search_spin --yolo로 찾기 확인 후보 정체를 PC yolo_item_node에 확인(기본 꺼짐, PC에서 run_node.sh 먼저)')
     ap.add_argument('--search-spin', type=Path, default=BASE / 'search_spin.py')
     ap.add_argument('--python', default=sys.executable)
     ap.add_argument('--out-root', type=Path, default=BASE / 'auto_teach')
@@ -267,7 +268,8 @@ def main(argv=None):
         learn = ep <= a.guard_learn_episodes
         common = ['--guard', '--guard-wait', f'{a.guard_wait:g}', '--guard-map', str(gmap),
                   '--guard-learn-near' if learn else '--guard-freeze', '--photo-dir', str(ep_dir / 'photos')]
-        pick_args = ['--pick', '--item', a.item, '--orientation', 'standing', '--rounds', '1'] + common
+        yolo_args = ['--yolo'] if a.yolo else []   # YOLO-LINK-01(Lv3 승인 73193a44): 물품 찾기(집기·누운 캔 찾기)에만, 뒤로·회전에는 안 붙임
+        pick_args = ['--pick', '--item', a.item, '--orientation', 'standing', '--rounds', '1'] + common + yolo_args
         if a.frames_hz > 0:
             pick_args += ['--approach-frames', str(ep_dir / 'approach'), '--approach-hz', f'{a.frames_hz:g}']
         row = dict(ep=ep, t0=time.strftime('%Y-%m-%dT%H:%M:%S'), seed=seed, free_mb=round(free), data_free_mb=round(dfree),
@@ -280,7 +282,7 @@ def main(argv=None):
             rc, rep = run_ss(a, pick_args, f'{ep} 집기'); reps.append(rep)
             row.update(pick_rc=rc, pick_report=rep)
             if rc == 3 and not a.no_lying_check and not STATE['stop']:
-                lrc, lrep = run_ss(a, ['--item', a.item, '--orientation', 'lying', '--rounds', '1'] + common, f'{ep} 누운 캔 찾기'); reps.append(lrep)
+                lrc, lrep = run_ss(a, ['--item', a.item, '--orientation', 'lying', '--rounds', '1'] + common + yolo_args, f'{ep} 누운 캔 찾기'); reps.append(lrep)
                 row.update(lying_rc=lrc, lying_report=lrep)
                 if lrc == 0:
                     row['outcome'] = 'lying'

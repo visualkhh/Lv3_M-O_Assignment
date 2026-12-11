@@ -217,15 +217,16 @@ check('무한 대기 중에도 팔 전류 900 mA → 든 채 정지', ok)
 # ---------------- 후진 뒤 띠 검사(--move 음수)
 i_mv = text.find('if a.move is not None:')
 seg = text[i_mv:text.find('if a.bin:', i_mv)]
-check('--move 음수: 시작 전 rear_gap → 5, 가는 중 rear_gap → 멈춤 5', 'if a.move < 0 and rear_gap(-a.move) < float(\'inf\')' in seg
-      and 'if a.move < 0 and rear_gap(abs(a.move) - d) < float(\'inf\')' in seg and seg.count('return done(5)') == 2)
+check('--move 음수: 시작 전 rear_gap → 5, 가는 중 rear_gap → 멈춤 5(+앞 막힘 done(5))', 'if a.move < 0 and rear_gap(-a.move) < float(\'inf\')' in seg
+      and 'if a.move < 0 and rear_gap(abs(a.move) - d) < float(\'inf\')' in seg and seg.count('return done(5)') == 3)   # TIMEOUT-RC-01: 앞 막힘 거부 `return 5`도 done(5)로(Lv3 K2 종료 코드 기록) → 3곳
 
 # ---------------- 확인 3장(사용자 12-10)·정지 확인 중 LO·본 바닥 쉼
 check('--confirm-need 기본 3', "ap.add_argument('--confirm-need', type=int, default=3" in text)
 LO = dict(pause=False)
 GATHER = [False]
 seen = []
-env = dict(LO=LO, GATHER=GATHER, time=types.SimpleNamespace(monotonic=iter(np.arange(0, 100, 0.5)).__next__),
+env = dict(LO=LO, GATHER=GATHER, GATHER_C=[[]], LAST_C=[None], YOLO=[None],   # YOLO-LINK-01: --yolo 꺼짐 값
+           time=types.SimpleNamespace(monotonic=iter(np.arange(0, 100, 0.5)).__next__),
            spin=lambda s: seen.append((LO['pause'], GATHER[0])), check=lambda: None,
            with_limits=lambda k, f: f(), one_frame=lambda last: ({'f': 1}, None))
 exec(compile(ast.Module([NESTED['gather']], []), str(SRC), 'exec'), env)

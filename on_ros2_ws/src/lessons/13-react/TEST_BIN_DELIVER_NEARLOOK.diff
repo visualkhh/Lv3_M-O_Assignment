@@ -1,0 +1,61 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/test_bin_deliver_9d98b0d2.py	2026-12-10 19:53:39.259061139 +0900
++++ demo_nav_pick_test_20261207/tests/test_bin_deliver.py	2026-12-10 19:55:42.285239865 +0900
+@@ -113,12 +113,13 @@
+ 
+ def run_deliver(lidar_x=0.083, item='coke250', trail=None, sight=(0.0, 0.0), start=(0.6, 0.0, 0.0), bin_front=(-0.40, 0.0),
+                 n=(1.0, 0.0), max_carry=3.0, block_at=None, reloc=('ok', 0.0, 0.0, 0.0, None), ref_pts=20, ref_heading=math.pi,
+-                wz_off_after_recheck=False, seen=None, near_u=None, lo_on=True):
++                wz_off_after_recheck=False, seen=None, near_u=None, lo_on=True, shadow_deg=0.0):
+     """가짜 차체(odom 적분)·팔(FK)·라이다(든 물품 원기둥 + 막는 물체). bin_front: 수거함 앞 끝 odom, n: 바깥(본 쪽) 방향.
+     reloc: 정렬점 라이다 재고정 가짜 ICP 결과 — ('ok', dx, dy, 회전°, 회전 중심 또는 None=수거함 중심) = 수거함 중심을 그만큼 고치는 G,
+     ('fail',) = 정합 실패. ref_pts: 수거함 본 자리 기준 scan에서 수거함 앞면 점 수. seen: NS.SeenFloor 또는 None.
+     near_u: (da, db) — 12-10 밤 BIN-NEAR-FIT: 수거함 중심에서 1.0 m 안이면 scan에 진짜 수거함 ㄷ자(안쪽 뒷벽·옆벽, 1 cm 간격)를
+-    추정 중심 + da·n + db·옆에 넣음(None이면 안 넣음). lo_on: LO 켜짐."""
++    추정 중심 + da·n + db·옆에 넣음(None이면 안 넣음). lo_on: LO 켜짐.
++    shadow_deg: 12-10 밤 BIN-NEAR-LOOK — 든 물품 라이다 그림자 흉내(차체 정면 ±shadow° 안·.25 m 넘는 점을 뺌, 0이면 없음)."""
+     st = dict(x=start[0], y=start[1], yaw=start[2], q=None, grip=-0.002, t=0.0, vx=0.0, wz=0.0, rechecked=False)
+     log = dict(sent=[], arm=[], grip=[], photos=[], rot=[], back=[], home=0, path=[])
+     gz = FLOOR + ITEMS[item] - 0.012
+@@ -232,6 +233,9 @@
+             u += [tuple(tc + nn * sv + pp * sg * 0.12) for sv in np.arange(-0.098, 0.0981, 0.02) for sg in (1, -1)]
+             face = []          # 가까이서는 앞면 가짜 점 대신 ㄷ자
+         pts = NS.se2_apply_pts(NS.se2_inv(P), np.array((face if ref_pts else []) + u + far))
++        if shadow_deg > 0:
++            keep = ~((np.abs(np.degrees(np.arctan2(pts[:, 1], pts[:, 0]))) < shadow_deg) & (np.hypot(pts[:, 0], pts[:, 1]) > 0.25))
++            pts = pts[keep]
+         return pts, P
+ 
+     def fake_icp(A, Bp, init=(0.0, 0.0, 0.0), **k):
+@@ -376,6 +380,32 @@
+ rc, log, rl, st, p1 = run_deliver(trail=tr, ref_pts=20, near_u=(0.0, 0.03), reloc=('ok', 0.0, 0.03, 0.0, None))
+ check('기준 scan 충분하면 그대로 ICP 재고정(가까이 맞춤 안 씀)', rc == 0 and any('bin_reloc' in r for r in rl) and not any('bin_near' in r for r in rl),
+       dict(rc=rc))
++# 12-10 밤 BIN-NEAR-LOOK-01(run 194612: 든 콜라 그림자가 정면 뒷벽을 가림): 20° 덜 돈 자리 scan + 정면 scan을 합쳐 맞춤
++def near_case(shadow, near_u=(0.0, 0.03), **kw):
++    rc, log, rl, st, p1 = run_deliver(trail=tr, ref_pts=3, near_u=near_u, sight=(0.8, 0.0), shadow_deg=shadow, **kw)
++    nr = next((r['bin_near'] for r in rl if 'bin_near' in r), None)
++    return rc, log, rl, nr
++NEAR_ROT = []
++for sh in (0.0, 14.0):
++    rc, log, rl, nr = near_case(sh)
++    v = nr and nr['views']
++    NEAR_ROT.append((sh, log['rot'], v and (v['turn_deg'], v['first_deg'], v['rest_deg'])))
++    check(f'LOOK 그림자 ±{sh:.0f}°: 두 장 합쳐 맞춤 → 넣기 0·옆 +.03 고침', rc == 0 and nr and nr['ok'] and v['merged'] and abs(nr['after']['center'][1] - 0.03) <= 0.005,
++          dict(rc=rc, why=nr and nr['why'], views=v))
++    turn = v['turn_deg']
++    check(f'LOOK 그림자 ±{sh:.0f}°: 덜 돈 각 = turn − 부호·20, 마저 돈 각 합 = turn(|turn| ≥ 20이면 추가 회전 0)',
++          abs(v['first_deg'] - (turn - math.copysign(20.0, turn if turn != 0 else 1.0))) < 0.2 and abs(v['first_deg'] + v['rest_deg'] - turn) < 0.5,
++          v)
++print('   기록: 정렬점 회전(그림자, rotate 기록, (turn, 덜 돈, 마저))', NEAR_ROT)
++# 정면 한 장만으로는 못 맞추는 그림자인지(합치기가 필요한 경우인지) 직접 확인 — B 장만 맞춰 봄
++_rc, _log, _rl, _nr = near_case(14.0)
++_b = [r for r in _rl if 'bin_near' in r][0]['bin_near']
++_P = np.array(_b['pts_near'])
++print('   기록: 그림자 ±14° 합친 장 수거함 근처 점', len(_P), '뒷벽', _b['n_back'], '왼', _b['n_left'], '오른', _b['n_right'])
++rc, log, rl, nr = near_case(14.0, near_u=None)
++check('LOOK 수거함 없음(그림자 ±14°): 13·넣기 없음·두 장 시도 기록', rc == 13 and nr and not nr['ok'] and '두 장 합침' in nr['why'] + ''.join(
++      r.get('bin_put_back', '') for r in rl) and not any('bin_final' in r for r in rl), dict(rc=rc, why=nr and nr['why']))
++check('내려놓기 문구: "지금 자리에 내려놓고"', '지금 자리에 내려놓고 끝' in SRC.read_text())
+ rc, log, rl, rel, pb = q4_13('ICP 실패', reloc=('fail',))
+ check('Q4 ICP 실패: 사유가 정합 품질', rel is not None and not rel['ok'] and '정합 품질' in pb['bin_put_back'], pb['bin_put_back'])
+ rc, log, rl, rel, pb = q4_13('보정 .22 m(> .20)', reloc=('ok', 0.0, 0.22, 0.0, None), sight=(1.0, 0.0))

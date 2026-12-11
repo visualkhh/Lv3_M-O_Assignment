@@ -1,0 +1,37 @@
+test_align_try.py: 결과: 10/10 전부 통과
+test_approach_guardmap.py: 결과: ALL PASS
+test_auto_teach.py: 결과: ALL PASS
+test_bin_deliver.py: 결과: ALL PASS
+test_bin_look.py: 전부 통과  search_spin 28d14f5c
+test_bin_near_fit.py: 결과: ALL PASS
+test_bin_reset.py: 25/25 passed
+test_bin_wall_fit.py: 결과: ALL PASS
+test_block_reloc.py: 결과: ALL PASS
+test_carry_detour.py: 결과: ALL PASS
+test_cut_look.py: 결과: ALL PASS
+test_episode_fields.py: 5/5 passed
+test_grip_inside.py: tick .018 = 1266 FAILS 0
+test_guard.py: 결과: ALL PASS
+test_hangup_stop.py: 결과: ALL PASS
+test_install_sim.py: 결과: ALL PASS (다른 세션 프로세스가 끝난 뒤 다시 돌림)
+test_item_color.py: 결과: ALL PASS
+test_llm_pick_cmd.py: 결과: ALL PASS
+test_lo_replay.py: 결과: ALL PASS
+test_lo_solver.py: 결과: ALL PASS
+test_lying_grasp.py: ALL PASS
+test_lying_hook.py: ALL PASS
+test_lying_pick.py: ALL PASS
+test_nav_seen.py: 결과: ALL PASS
+test_o4_report.py: ALL PASS (복사 트리에 o4_first_run_report 연결 뒤)
+test_photo_log.py: 모두 통과
+test_pick360.py: 실패 1
+test_pick_measure_b1.py: 결과: ALL PASS
+test_search_spin_logic.py: 결과: ALL PASS
+test_seen_start.py: 11/11 passed
+test_self_mask.py: 11/11 passed
+test_snap_home.py: 결과: ALL PASS
+test_speed_x2.py: 10/10 passed
+test_teach_phases.py: 결과: ALL PASS
+test_wall_split.py: 8/8 passed
+test_yolo_check.py: ALL PASS
+test_yolo_link.py: ALL PASS

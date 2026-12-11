@@ -1,0 +1,120 @@
+--- /home/pa4/waffle-mpx-lyrical/artifacts/search_spin_89bd89ce.py.bak	2026-12-10 22:08:12.217789126 +0900
++++ search_spin.py	2026-12-10 22:08:12.228789142 +0900
+@@ -590,6 +590,7 @@
+     return len(seen), (min(seen) if seen else None), sorted(allr)
+ from orbit_simple_ctl import pi_front  # noqa: E402
+ from orbit_simple_v2 import img_array, stamp_s, tf_to_mat, yaw_of  # noqa: E402
++import yolo_check as YC  # noqa: E402  YOLO-LINK-01(--yolo일 때만 씀)
+ import nav_seen as NS  # noqa: E402  12-10 SEEN-FLOOR-V1(라이다 위치 보정·본 바닥 격자)
+ 
+ BIN_REF_MIN = 8               # Lv3 Q4: 수거함 본 자리 기준 scan에 수거함 외곽(+.03) 안 점이 이만큼 없으면 정렬점 재고정 불가 → 운반 안 함
+@@ -659,6 +660,8 @@
+     ap.add_argument('--hold-max', type=float, default=60.0, help='든 채 기다리는 최대 시간(s), 지나면 자동으로 내려놓음(10..120)')
+     ap.add_argument('--hold-ma', type=float, default=850.0, help='든 채 팔 전류가 이 값을 넘으면 바로 내려놓음')
+     ap.add_argument('--no-photo', action='store_true', help='기록 사진 저장 안 함')
++    ap.add_argument('--yolo', action='store_true', help='YOLO-LINK-01(Lv3 승인 73193a44): 찾기 확인 후보의 정체를 PC yolo_item_node에 확인 '
++                    '(찾기 확인 단계만, 후보 빼기만, 기본 꺼짐. PC에서 lessons/13-react/yolo_item/run_node.sh 먼저)')
+     ap.add_argument('--photo-dir', default=None, help='12-10 자동 교사: 기록 사진을 이 폴더에(회차 폴더, 없으면 launch 폴더)')
+     ap.add_argument('--approach-frames', default=None,
+                     help='12-10 사용자(모방 학습 자료): 집기 시작(찾은 뒤)부터 들기 판정까지 컬러·깊이·명령·관절을 --approach-hz로 이 폴더에')
+@@ -712,6 +715,7 @@
+         ap.error('--speed 는 0.5~2.0 (Pi pi_exec_cont twist 상한 .16 m/s·.40 rad/s = 12-10 전 속도의 2배)')
+     SPD = a.speed                       # SPEED-X2: 바퀴 기본값·상한 ×SPD, 팔 이동 시간 ÷SPD
+     a.vx *= SPD; a.wz *= SPD; a.search_wz *= SPD
++    YOLO, LAST_C, GATHER_C = [None], [None], [[]]   # YOLO-LINK-01: 요청기(--yolo일 때만), one_frame 마지막 컬러, gather 컬러들
+     RUN_ID = [time.strftime('%Y%m%dT%H%M%S')]   # 12-10: RUNLOG·화면 글·사진 메타를 같은 run으로 묶음
+     CONSOLE = [None]
+     if not a.no_console_log:
+@@ -1454,6 +1458,7 @@
+         except Exception:
+             return None
+         f = frame_result(c, d, T)
++        LAST_C[0] = c   # YOLO-LINK-01: 이 판정을 만든 깊이와 짝인 컬러(같은 stamp)
+         return f, stamp_s(d)
+ 
+     def frame_result(c, d, T):
+@@ -1476,9 +1481,7 @@
+         else:
+             f = drop_near_bins(find_roi_split(cut_range_edges(dep, S['info'].k, T) if ITEM_CUT else dep, S['info'].k, T, base), tags)   # WALL-SPLIT-01
+             if a.item in ITEM_COLOR:   # ITEM-COLOR-01: 정체(색) 확인 — 전선·어댑터 같은 바닥 물체를 물품으로 잡지 않음
+-                col = img_array(c) if c is not None and getattr(c, 'encoding', '') in ('rgb8', 'bgr8') else None
+-                if col is not None and c.encoding == 'bgr8':
+-                    col = col[:, :, ::-1]
++                col = img_array(c) if c is not None and getattr(c, 'encoding', '') in ('rgb8', 'bgr8') else None   # img_array는 rgb8·bgr8 모두 RGB로 돌려줌
+                 f = drop_wrong_color(f, col, a.item)
+         f['tags'] = [dict(id=t['tag_id'], side_px=t['side_px'], depth=t['depth'], xy=[round(v, 3) for v in t['xy']]) for t in tags]
+         f['cam_xy'] = (T[0][3], T[1][3])
+@@ -1487,6 +1490,7 @@
+     def gather(kind, n=10, timeout=8.0):
+         """정지 상태 n장. 그동안 새 정합(LO)·본 바닥 깊이 넣기는 쉼(12-10 사용자: Pi가 바빠 8 s에 5장만 처리) — 멈춰 있어 놓치는 것 없음."""
+         out, last, t0 = [], None, time.monotonic()
++        GATHER_C[0] = []   # YOLO-LINK-01: out과 같은 순서의 컬러 메시지
+         prev = LO['pause']
+         LO['pause'] = True; GATHER[0] = True
+         try:
+@@ -1494,11 +1498,35 @@
+                 spin(0.05); check()
+                 r = with_limits(kind, lambda: one_frame(last))
+                 if r:
+-                    out.append(r[0]); last = r[1]
++                    out.append(r[0]); last = r[1]; GATHER_C[0].append(LAST_C[0])
+         finally:
+             LO['pause'] = prev; GATHER[0] = False
+         return out
+ 
++    def yolo_confirm(hits, colors):
++        """YOLO-LINK-01: 후보를 본 장(hits) 가운데 처음·가운데·끝 3장의 컬러(같은 stamp)를 PC에 물음 → (통과?, 이유). 응답 없음·불일치는 뺌."""
++        idx = [i for i, h in enumerate(hits) if h is not None and i < len(colors) and colors[i] is not None]
++        sel = [idx[j] for j in YC.pick_frames(len(idx))]
++        rec = YOLO[0].check([(colors[i], hits[i]['roi']) for i in sel], a.item)
++        jpegs = rec.pop('_jpeg', [])
++        rec.update(t=round(mono(), 2), frames=sel, cand_xy=[round(v, 3) for v in hits[idx[0]]['xy']] if idx else None)
++        RUNLOG.append(dict(yolo=rec))
++        print(f"[YOLO] {len(sel)}장 → {'통과' if rec['ok'] else '뺌'}: {rec['why']} (기다림 {rec.get('wait_ms')} ms)", flush=True)
++        if jpegs and not a.no_photo:   # 사진 로그: 보낸 바로 그 장(나중 장 아님)
++            try:
++                d = photo_dir(); who = ITEM_SHORT.get(a.item, 'item'); base = f'{who}yolo_{time.strftime("%y%m%d%H%M%S")}'
++                k0 = 1; b0 = base
++                while os.path.exists(os.path.join(d, base + '.json')):
++                    k0 += 1; base = f'{b0}_{k0}'
++                for k, jb in enumerate(jpegs):
++                    with open(os.path.join(d, f'{base}_{k}.jpg'), 'wb') as fh:
++                        fh.write(jb)
++                with open(os.path.join(d, base + '.json'), 'w', encoding='utf-8') as fh:
++                    json.dump(dict(tag='yolo', kind='item', item=a.item, run=RUN_ID[0], yolo=rec), fh, ensure_ascii=False)
++            except Exception as e:   # noqa: BLE001  기록 실패는 동작에 영향 없음
++                print(f'[YOLO] 사진 저장 실패 {e}', flush=True)
++        return rec['ok'], rec['why']
++
+     def confirm(kind, near=None, near_r=0.10, allow_grip_zone=False, avoid=None):
+         """정지 10장 → 같은 자리(±3 cm)에 a.confirm_need장 이상 보이는 후보 → pick()이 쓰는 res 형식, 아니면 None.
+         near가 있으면 그 점 near_r 안의 후보만. allow_grip_zone이면 '그리퍼 자리'로만 빠진 후보도 near 8 cm 안이면 씀.
+@@ -1533,6 +1561,11 @@
+         if best is None or best[0][0] < a.confirm_need:
+             return None, f'10장 중 같은 자리 {best[0][0] if best else 0}장(필요 {a.confirm_need})', fr
+         res = [dict(ok=True, candidates=[h], cam_xy=f['cam_xy']) for h, f in zip(best[1], fr) if h is not None]
++        if YOLO[0] is not None and kind == 'item' and not allow_grip_zone:   # YOLO-LINK-01: 찾기 확인만(다시 재기·운반·수거함 아님), 바퀴는 멈춘 채
++            ok_y, why_y = yolo_confirm(best[1], list(GATHER_C[0]))
++            if not ok_y:
++                return None, why_y, fr
++            return res, f'{best[0][0]}/{len(fr)}장, {why_y}', fr
+         return res, f'{best[0][0]}/{len(fr)}장', fr
+ 
+     def find_bin_with_look():
+@@ -3310,6 +3343,16 @@
+         print(f'[카메라] {cam_why}', flush=True)
+         if not cam_ok:
+             print('카메라 화면을 다룰 수 없음 → 시작 안 함'); return done(2)
++        if a.yolo and a.bin_probe is None and not a.home and a.turn is None and a.move is None:   # YOLO-LINK-01 Q3: 노드 없이 돌지 않게
++            if a.item not in YC.CLASSES:
++                print(f'--yolo: {a.item}은 YOLO 클래스가 아님({YC.CLASSES}) → 시작 안 함'); return done(2)
++            YOLO[0] = YC.YoloClient(node, spin, RUN_ID[0])
++            spin(1.0)
++            ok_p, why_p = YOLO[0].ping(S['color'][-1])
++            RUNLOG.append(dict(yolo_ping=dict(ok=ok_p, why=why_p, model8=YC.MODEL8, tau=YC.TAU)))
++            print(f'[YOLO] 시작 확인: {why_p}', flush=True)
++            if not ok_p:
++                print('PC yolo_item_node 응답 없음 — PC에서 lessons/13-react/yolo_item/run_node.sh 켜기 → 시작 안 함(바퀴·팔 0)'); return done(2)
+         ARM0[0] = arm()
+         if not a.no_lo and (a.bin or a.turn is not None or a.move is not None or (a.guard and a.guard_map)):
+             lo_start()   # 12-10: 자동 교사(--guard-map)는 집기 실행도 LO — 지형 칸이 odom 어긋남을 따라가게

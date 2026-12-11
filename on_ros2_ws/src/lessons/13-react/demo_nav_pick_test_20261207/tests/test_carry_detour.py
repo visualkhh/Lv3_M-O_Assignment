@@ -98,7 +98,8 @@ cells_item = s5._cells(s5._to_map(np.array(itempt)))
 check('D5 수거함 둘레·든 물품 점은 장애물 칸 아님', not (cells_bin & s5.O) and not (cells_item & s5.O) and (s5._cells(s5._to_map(np.array(wall[:1]))) <= s5.O))
 # D6 정적
 cg = text[text.index('    def carry_goto('):text.index('    def ik_near(')]
-check('D6 carry_goto: 막힘 2곳 모두 carry_blocked + 120 s 시계 다시 시작', cg.count('carry_blocked(') == 2 and cg.count('t0 = mono(); continue') == 2 and 'wait_clear(' not in cg)
+check('D6 carry_goto: 막힘 2곳 모두 carry_blocked + 120 s 시계 다시 시작(TURN-SIDE-01: 서서 돌기 대기 뒤도 다시 시작 → 3곳)',
+      cg.count('carry_blocked(') == 2 and cg.count('t0 = mono(); continue') == 3 and 'wait_clear(' not in cg)
 dl = text[text.index('        ROUTE[:] = list(route)'):text.index('        # 4) 수거함 정면')]
 check('D6 deliver: Detour 받아 ROUTE 바꾸고 처음부터, 후진 먼저', 'except Detour as dt' in dl and 'ROUTE[:] = dt.route; k = 0' in dl and 'forward_back(dt.back)' in dl)
 fb = text[text.index('    def forward_back(dist):'):text.index('    def search(kind):')]

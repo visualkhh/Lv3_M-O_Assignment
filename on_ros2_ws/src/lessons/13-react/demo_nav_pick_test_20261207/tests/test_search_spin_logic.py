@@ -23,7 +23,7 @@ def ns_with(names, **env):
     g = dict(math=math, np=np, RUNLOG=[], CARRY=[None], TRAIL=[None], time=types.SimpleNamespace(monotonic=env.pop('monotonic', lambda: 0.0)), **CONST)
     g.update(env)
     for nm in names:
-        for _k, _v in (('mono', lambda _e=g: _e['time'].monotonic()), ('guard_check', lambda: None), ('guard_tick', lambda: None), ('GATHER', [False]), ('LO_PTS', 250)):   # 12-10 16시 --guard·mono·확인 중 쉼
+        for _k, _v in (('mono', lambda _e=g: _e['time'].monotonic()), ('guard_check', lambda: None), ('guard_tick', lambda: None), ('GATHER', [False]), ('LO_PTS', 250), ('YOLO', [None]), ('LAST_C', [None]), ('GATHER_C', [[]])):   # 12-10 16시 --guard·mono·확인 중 쉼
             g.setdefault(_k, _v)
         exec(compile(ast.Module([NESTED[nm]], []), str(SRC), 'exec'), g)
     return g
@@ -66,11 +66,11 @@ def frames(hit_idx, xy=(1.0, 0.0), extra_rej=None):
 
 for need, hits, want in ((5, range(5), True), (5, range(4), False), (8, range(7), False), (5, [0, 2, 4, 6, 9], True)):
     fr = frames(list(hits))
-    g = ns_with(['confirm'], gather=lambda kind, n=10: fr, a=types.SimpleNamespace(confirm_need=need))
+    g = ns_with(['confirm'], gather=lambda kind, n=10, done=None: fr, a=types.SimpleNamespace(confirm_need=need))
     res, why, _ = g['confirm']('item')
     check(f'confirm 필요 {need}, 같은 자리 {len(list(hits))}장', bool(res) == want, why)
 fr = frames([0, 1], extra_rej=range(2, 8))
-g = ns_with(['confirm'], gather=lambda kind, n=10: fr, a=types.SimpleNamespace(confirm_need=5))
+g = ns_with(['confirm'], gather=lambda kind, n=10, done=None: fr, a=types.SimpleNamespace(confirm_need=5))
 check('confirm 그리퍼 자리 불허(기본)', g['confirm']('item', near=(1.0, 0.0))[0] is None)
 res, why, _ = g['confirm']('item', near=(1.0, 0.0), allow_grip_zone=True)
 check('confirm 그리퍼 자리 허용(near 8 cm)', bool(res), why)
@@ -188,7 +188,7 @@ g = dict(math=math, np=np, os=os, json=_json, time=__import__('time'), RUNLOG=RL
          a=NS(no_photo=False, item='coke250', orientation='standing', photo_dir=None),
          PHOTO_ROOT=os.path.join(tmp, 'photos'), PHOTO_MIN_FREE_MB=1, ITEM_SHORT={'coke250': 'coke'}, print=lambda *x, **k: None)
 for nm in ('photo_dir', 'save_photo'):
-    for _k, _v in (('mono', lambda _e=g: _e['time'].monotonic()), ('guard_check', lambda: None), ('guard_tick', lambda: None), ('GATHER', [False]), ('LO_PTS', 250)):   # 12-10 16시 --guard·mono·확인 중 쉼
+    for _k, _v in (('mono', lambda _e=g: _e['time'].monotonic()), ('guard_check', lambda: None), ('guard_tick', lambda: None), ('GATHER', [False]), ('LO_PTS', 250), ('YOLO', [None]), ('LAST_C', [None]), ('GATHER_C', [[]])):   # 12-10 16시 --guard·mono·확인 중 쉼
         g.setdefault(_k, _v)
     exec(compile(ast.Module([NESTED[nm]], []), str(SRC), 'exec'), g)
 n1 = g['save_photo']('suspect', 'item', dict(x=1)); n2 = g['save_photo']('suspect', 'item')

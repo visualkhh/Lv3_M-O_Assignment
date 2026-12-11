@@ -1,0 +1,1376 @@
+{
+ "src": "sameframe_v1.json 5f6e8a0b",
+ "rule": "b7daad7d",
+ "note": "truth = 재생에서 사람이 시트로 본 결과(진짜 콜라 38 / 전선·어댑터 9·수거함 벽 12)",
+ "rows": [
+  {
+   "f": "at205910_errors/cokeend_2612102102.json",
+   "res": [
+    360,
+    640
+   ],
+   "orient": "lying",
+   "roi": [
+    168,
+    108,
+    40,
+    42
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "at205910_errors/cokefound_2612102102.json",
+   "res": [
+    360,
+    640
+   ],
+   "orient": "lying",
+   "roi": [
+    168,
+    108,
+    38,
+    42
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "at205910_errors/cokereject_2612102101.json",
+   "res": [
+    360,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    218,
+    22,
+    54,
+    88
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9587,
+     223.8,
+     23.8,
+     265.4,
+     117.9
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "at205910_errors/cokereject_2612102102.json",
+   "res": [
+    360,
+    640
+   ],
+   "orient": "lying",
+   "roi": [
+    148,
+    140,
+    172,
+    104
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "at205910_errors/cokestart_2612102101.json",
+   "res": [
+    360,
+    640
+   ],
+   "orient": "lying",
+   "roi": [
+    382,
+    122,
+    84,
+    66
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "at205910_errors/cokesuspect_2612102101.json",
+   "res": [
+    360,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    214,
+    22,
+    58,
+    88
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9591,
+     223.9,
+     23.8,
+     265.2,
+     118.1
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "at205910_errors/cokesuspect_2612102102.json",
+   "res": [
+    360,
+    640
+   ],
+   "orient": "lying",
+   "roi": [
+    148,
+    138,
+    78,
+    50
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "at205910_errors/cokesuspect_2612102102_2.json",
+   "res": [
+    360,
+    640
+   ],
+   "orient": "lying",
+   "roi": [
+    168,
+    108,
+    40,
+    44
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "auto_teach_data/20261210T205910/ep_001/photos/cokefound_2612102059.json",
+   "res": [
+    360,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    274,
+    2,
+    54,
+    78
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9386,
+     289.8,
+     1.0,
+     321.3,
+     86.1
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "auto_teach_data/20261210T205910/ep_001/photos/cokesuspect_2612102059.json",
+   "res": [
+    360,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    278,
+    2,
+    52,
+    78
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9415,
+     289.9,
+     0.9,
+     321.3,
+     86.2
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "auto_teach_data/20261210T205910/ep_003/photos/cokeend_2612102105.json",
+   "res": [
+    360,
+    640
+   ],
+   "orient": "lying",
+   "roi": [
+    522,
+    168,
+    68,
+    38
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "auto_teach_data/20261210T205910/ep_003/photos/cokefound_2612102105.json",
+   "res": [
+    360,
+    640
+   ],
+   "orient": "lying",
+   "roi": [
+    522,
+    170,
+    70,
+    34
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "auto_teach_data/20261210T205910/ep_003/photos/cokesuspect_2612102105.json",
+   "res": [
+    360,
+    640
+   ],
+   "orient": "lying",
+   "roi": [
+    522,
+    170,
+    68,
+    36
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "bin_run_20261210T202958_cokefail/cokereject_2612102030.json",
+   "res": [
+    360,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    84,
+    40,
+    80,
+    108
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.953,
+     96.5,
+     44.6,
+     162.6,
+     157.5
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "bin_run_20261210T202958_cokefail/cokereject_2612102030_2.json",
+   "res": [
+    360,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    132,
+    38,
+    68,
+    106
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9604,
+     135.9,
+     40.4,
+     195.5,
+     151.8
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "bin_run_20261210T202958_cokefail/cokereject_2612102031.json",
+   "res": [
+    360,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    130,
+    80,
+    82,
+    132
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9527,
+     136.2,
+     84.6,
+     211.1,
+     220.8
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "bin_run_20261210T202958_cokefail/cokesuspect_2612102030.json",
+   "res": [
+    360,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    84,
+    42,
+    78,
+    106
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9532,
+     96.4,
+     44.5,
+     162.8,
+     157.4
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "bin_run_20261210T202958_cokefail/cokesuspect_2612102030_2.json",
+   "res": [
+    360,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    132,
+    38,
+    68,
+    106
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9604,
+     136.0,
+     40.4,
+     196.2,
+     151.4
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "bin_run_20261210T202958_cokefail/cokesuspect_2612102031.json",
+   "res": [
+    360,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    130,
+    80,
+    82,
+    132
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9504,
+     135.3,
+     84.7,
+     211.6,
+     221.0
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261208153600/cokefound_2612081541.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    250,
+    30,
+    82,
+    166
+   ],
+   "dets": [
+    [
+     "chocoemong190_choco",
+     0.9519,
+     480.1,
+     80.8,
+     577.3,
+     153.6
+    ],
+    [
+     "coke250",
+     0.9506,
+     249.1,
+     28.4,
+     333.8,
+     195.7
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261208153600/cokesuspect_2612081541.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    250,
+    32,
+    80,
+    162
+   ],
+   "dets": [
+    [
+     "chocoemong190_choco",
+     0.9526,
+     480.1,
+     81.7,
+     577.1,
+     153.9
+    ],
+    [
+     "coke250",
+     0.9492,
+     249.1,
+     28.8,
+     333.6,
+     195.7
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210133634/cokefound_2612101351.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    444,
+    56,
+    184,
+    88
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210133634/cokefound_2612101358.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    212,
+    26,
+    222,
+    130
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210133634/cokefound_2612101358.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    92,
+    30,
+    106,
+    154
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210133634/cokenotfound_2612101351.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    300,
+    30,
+    220,
+    98
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210133634/cokesuspect_2612101351.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    444,
+    56,
+    190,
+    78
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210133634/cokesuspect_2612101351.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    340,
+    118,
+    72,
+    108
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210133634/cokesuspect_2612101358.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    114,
+    64,
+    112,
+    76
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210133634/cokesuspect_2612101358.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    256,
+    102,
+    104,
+    146
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210133634/cokesuspect_2612101358_2.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    218,
+    56,
+    204,
+    118
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210133634/cokesuspect_2612101358_2.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    358,
+    150,
+    102,
+    128
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210133634/cokesuspect_2612101358_2.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    92,
+    64,
+    46,
+    96
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210133634/cokesuspect_2612101358_2.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    176,
+    38,
+    112,
+    24
+   ],
+   "dets": [],
+   "truth": "false",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210142954/cokefound_2612101430.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    112,
+    80,
+    86,
+    146
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9526,
+     119.0,
+     83.6,
+     194.0,
+     237.3
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210142954/cokefound_2612101436.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    92,
+    82,
+    96,
+    162
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9498,
+     100.3,
+     89.1,
+     186.3,
+     254.6
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210142954/cokefound_2612101440.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    104,
+    90,
+    98,
+    168
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9501,
+     112.6,
+     97.6,
+     200.0,
+     269.4
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210142954/cokefound_2612101448.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    118,
+    62,
+    88,
+    150
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9523,
+     125.6,
+     68.2,
+     202.2,
+     221.9
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210142954/cokefound_2612101453.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    132,
+    52,
+    94,
+    146
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9575,
+     149.5,
+     58.3,
+     221.4,
+     209.0
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210142954/cokefound_2612101503.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    166,
+    32,
+    72,
+    128
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9537,
+     175.7,
+     38.1,
+     235.2,
+     169.7
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210142954/cokesuspect_2612101430.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    112,
+    80,
+    86,
+    146
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9539,
+     117.8,
+     83.6,
+     193.5,
+     237.5
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210142954/cokesuspect_2612101436.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    92,
+    82,
+    98,
+    160
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9504,
+     100.4,
+     89.4,
+     186.2,
+     253.0
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210142954/cokesuspect_2612101440.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    104,
+    90,
+    98,
+    168
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9514,
+     112.6,
+     97.6,
+     200.0,
+     270.1
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210142954/cokesuspect_2612101448.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    118,
+    62,
+    88,
+    150
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9516,
+     125.3,
+     68.7,
+     202.3,
+     220.5
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210142954/cokesuspect_2612101453.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    132,
+    52,
+    94,
+    146
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9581,
+     149.7,
+     58.4,
+     221.5,
+     209.6
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210142954/cokesuspect_2612101503.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    164,
+    30,
+    74,
+    130
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9553,
+     175.7,
+     38.2,
+     234.9,
+     170.0
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210152441/cokefound_2612101558.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    102,
+    28,
+    78,
+    124
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9563,
+     113.8,
+     32.8,
+     176.7,
+     158.0
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210152441/cokefound_2612101611.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    188,
+    126,
+    102,
+    204
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9333,
+     194.1,
+     132.1,
+     282.2,
+     282.6
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210152441/cokesuspect_2612101557.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    102,
+    28,
+    78,
+    122
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9555,
+     113.8,
+     32.9,
+     176.6,
+     158.2
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210152441/cokesuspect_2612101611.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    188,
+    124,
+    102,
+    200
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9372,
+     193.9,
+     132.2,
+     282.0,
+     329.5
+    ],
+    [
+     "coke250",
+     0.933,
+     193.7,
+     132.3,
+     281.9,
+     263.3
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210190814/cokefound_2612101909.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    96,
+    28,
+    68,
+    110
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9604,
+     104.1,
+     31.5,
+     160.5,
+     145.4
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210190814/cokesuspect_2612101909.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    96,
+    28,
+    68,
+    110
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9614,
+     104.2,
+     31.8,
+     160.2,
+     145.0
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210194538/cokefound_2612101946.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    58,
+    38,
+    82,
+    126
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9579,
+     68.2,
+     43.6,
+     138.7,
+     172.8
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210194538/cokesuspect_2612101946.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    54,
+    38,
+    86,
+    128
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9578,
+     68.1,
+     43.6,
+     138.4,
+     172.8
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210202236/cokefound_2612102023.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    94,
+    14,
+    68,
+    110
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9624,
+     101.9,
+     19.8,
+     159.3,
+     132.2
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210202236/cokesuspect_2612102023.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    92,
+    14,
+    70,
+    110
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9618,
+     101.7,
+     19.9,
+     159.1,
+     132.0
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210210940/cokefound_2612102110.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    400,
+    10,
+    60,
+    102
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9403,
+     409.6,
+     12.0,
+     457.1,
+     119.8
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210210940/cokereject_2612102110.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    244,
+    12,
+    60,
+    104
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9512,
+     254.4,
+     14.5,
+     296.5,
+     122.7
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210210940/cokesuspect_2612102110.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    246,
+    12,
+    58,
+    104
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9532,
+     254.1,
+     14.3,
+     296.4,
+     122.7
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  },
+  {
+   "f": "demo_photos/launch_261210210940/cokesuspect_2612102110_2.json",
+   "res": [
+    480,
+    640
+   ],
+   "orient": "standing",
+   "roi": [
+    400,
+    10,
+    60,
+    104
+   ],
+   "dets": [
+    [
+     "coke250",
+     0.9382,
+     409.3,
+     11.5,
+     457.4,
+     119.9
+    ]
+   ],
+   "truth": "item",
+   "item": "coke250"
+  }
+ ]
+}

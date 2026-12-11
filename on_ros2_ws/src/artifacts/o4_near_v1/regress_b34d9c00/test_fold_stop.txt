@@ -1,0 +1,82 @@
+PASS F1 결과 SHA = 상수 
+PASS F1 멈출 지점 8경로 = 결과 
+PASS F1 접힘 기록·출발 tick = 결과 
+PASS F1 출발 tick = 이 offsets의 to_tick(TARGETS) 
+PASS F1 기준 고르기 허용 100 tick < 기록끼리 최소 차이의 절반 236
+PASS F2 8경로 모두 S = 결과 멈출 지점, 목표 = 마지막 관절(j2·j3)만 12 tick 당긴 S′ [True, True, True, True, True, True, True, True]
+PASS F2 S′ FCL 결과가 지금 smooth로 계산됨(SHA 대조) ('ebd87cfe', 'ebd87cfe')
+PASS F2 S′는 8경로 모두 원래 경로 위, 구간 최소 ≥ 원래 경로 최소(13.7 mm) {'all_on_original_path': True, 'min_segment_m': 0.014, 'all_segment_ge_ref_path_min': True, 'min_at_S_prime_m': 0.014, 'min_over_0_m': 0.014, 'min_over_6_m': 0.014, 'min_over_12_m': 0.014, 'min_over_18_m': 0.0129, 'min_over_24_m': 0.0118, 'min_over_30_m': 0.0107, 'min_over_36_m': 0.0095, 'min_over_40_m': 0.0088, 'min_over_52_m': 0.0065}
+PASS F2 S′+12(hold 걸려도 S) ≥13.7 mm, S′+24 ≥10 mm (0.014, 0.0118)
+PASS F2 역순 단계 = v1 fold_phases(FCL 계산과 같은 단계) [True, True, True, True, True, True, True, True]
+PASS F3 정면에서 j3 +40 tick(>.05 rad) → 거부·쓰기 0(목표 되읽기 sentinel 포함) ('fold_stop은 정면·B ±33 tick(≈.05 rad)에서만 시작: 지금 [2541, 1886, 3218, 1540], 가장 가까운 front에서 40 tick', [])
+PASS F3 접힌 자세 등 정면·B 밖 → 거부·쓰기 0 
+PASS F3 offsets가 계산 때와 다름 → 거부·쓰기 0 offsets가 접기 계산 때와 다름(front: [2504, 1886, 3178, 1540] ≠ [2541, 1886, 3178, 1540])
+PASS F3 없는 기준 → 거부·쓰기 0 접힘 기준 fold_9999 없음
+PASS F3 overlap → 거부·쓰기 0 fold_stop은 sequential만
+PASS F4 front→fold_1209 도착(처짐 모형) ('', [2712, 840, 3178, 1540], [2716, 830, 3178, 1540], '7.1s')
+PASS F4 fold_1209 모든 커밋 목표가 출발~멈출 지점 사이(넘는 목표 0) []
+PASS F4 fold_1209 토크 주소(149·199) 쓰기 0 
+PASS F4 capture→fold_1208 도착(처짐 모형) ('', [3430, 840, 3198, 1560], [3430, 830, 3198, 1560], '6.0s')
+PASS F4 fold_1208 모든 커밋 목표가 출발~멈출 지점 사이(넘는 목표 0) []
+PASS F4 fold_1208 토크 주소(149·199) 쓰기 0 
+PASS F4 front→fold_0EQ 도착(처짐 모형) ('', [3497, 955, 3256, 1540], [3501, 945, 3274, 1540], '11.8s')
+PASS F4 fold_0EQ 모든 커밋 목표가 출발~멈출 지점 사이(넘는 목표 0) []
+PASS F4 fold_0EQ 토크 주소(149·199) 쓰기 0 
+PASS F5 j2 처짐 20: 보상 없이 모자란 채 끝(넘는 목표 0) ('', [], [0, 20, 0, 0])
+PASS F8 j2가 멈출 지점을 20 tick 넘음 → hold(움직이는 중 또는 끝 검사) ('fold_stop past stop point [0, 20, 0, 0] ticks > 12', [2716, 810, 3178, 1540])
+PASS F8 j2 8 tick 넘침(≤12) → 끝, 넘는 커밋 목표 0 ('', [0, 8, 0, 0])
+PASS F8 fold_0EQ j3 20 tick 넘침 → hold fold_stop past stop point [0, 0, 20, 0] ticks > 12
+PASS F8 fold_0EQ 중간 단계 j2 20 tick 넘침 → 움직이는 중 hold(다음 단계 시작 전) fold_stop joint2 past phase target 945 by 16 ticks > 12 (처짐·관성 넘침)
+PASS F8 근거: S에서 넘침 12 tick까지 ≥10 mm(옛 계산), S′에서는 24 tick까지 ≥10 mm (0.0118, 0.0118)
+PASS F6 보고서 없음 → 거부(쓰기 0) ('exit', 'fold_stop 시작 거부(쓰기 0): 이번 부팅 smooth 펴기 보고서 중 reached가 없음(v13m으로 폈거나 smooth가 멈춤) → 손으로 접는다 | 살펴본 보고서: []')
+PASS F6 부팅 전 보고서만 → 거부 ('exit', 'fold_stop 시작 거부(쓰기 0): 이번 부팅 smooth 펴기 보고서 중 reached가 없음(v13m으로 폈거나 smooth가 멈춤) → 손으로 접는다 | 살펴본 보고서: []')
+PASS F6 시작 자세가 기록과 안 맞음(12-08 [2414,921,..]) → 거부 ('exit', 'fold_stop 시작 거부(쓰기 0): 이번 부팅 가장 최근 reached 펴기 보고서 smooth_front_20261210T100000.json의 시작 자세가 접힘 기록과 관절마다 ≤100 tick이 아님 → 손으로 접는다 | 살펴본 보고서: [{"report": "smooth_front_20261210T100000.json", "sha256": "e0af87fa0a06c8c97cb87434570c516510cea7401157cbf5265c5eb83f2d2154", "status": "reached", "start": [2414, 921, 3497, 2375], "nearest": "fold_1209", "max_dev": 302}]')
+PASS F6 stopped 보고서(더 최근·1208 근처)는 근거 아님 → 가장 최근 reached(1209) ('fold_1209', [{'report': 'smooth_front_b.json', 'sha256': '7933f06457c773baf51bdacee3e6dcfd2ebc7846e26dc5bcd9b3bda6d76e06b5', 'status': 'stopped', 'start': [3411, 712, 3500, 2550], 'nearest': 'fold_1208', 'max_dev': 3}, {'report': 'smooth_front_a.json', 'sha256': 'c94254c1ecad110bfd026974df40ec27d62ce7111d151b15beab41628561fa7c', 'status': 'reached', 'start': [2720, 695, 3530, 2500], 'nearest': 'fold_1209', 'max_dev': 13}])
+PASS F6 근거에 보고서 SHA256 c94254c1
+PASS F6 뒤 팔 이동 보고서 목록·출발 tol만 확인한다는 메모 (['pick_20261210T1.json', 'smooth_front_b.json'], '이 보고서 뒤의 다른 팔 이동은 따지지 않음 — fold_stop은 출발 자세(정면·B ±33 tick)만 확인하고 시작')
+PASS F6 가장 최근 reached가 안 맞으면 더 오래된 맞는 reached로 내려가지 않고 거부 이번 부팅 가장 최근 reached 펴기 보고서 smooth_front_c.json의 시작 자세가 접힘 기록과 관절마다 ≤100 tick이 아님 → 손으로 접는다
+PASS F6 stopped만 있으면 거부(12-09처럼 smooth 멈춤 → v13m 마무리) 이번 부팅 smooth 펴기 보고서 중 reached가 없음(v13m으로 폈거나 smooth가 멈춤) → 손으로 접는다
+팔 → fold_stop fold_1209 (vel 12, acc 4, sequential). Drive Mode: fake. 이상하면 Ctrl+C = 그 자리 정지(토크 유지).
+fold_stop: 접힘 기준 fold_1209 — 근거 {"report": "smooth_front_20261210T100500.json", "report_sha256": "c94254c1ecad110bfd026974df40ec27d62ce7111d151b15beab41628561fa7c", "status": "reached", "start": [2720, 695, 3530, 2500], "ref_ticks": [2716, 690, 3532, 2513], "max_dev": 13, "later_reports_same_dir": [], "later_arm_moves_note": "이 보고서 뒤의 다른 팔 이동은 따지지 않음 — fold_stop은 출발 자세(정면·B ±33 tick)만 확인하고 시작", "checked": [{"report": "smooth_front_20261210T100500.json", "sha256": "c94254c1ecad110bfd026974df40ec27d62ce7111d151b15beab41628561fa7c", "status": "reached", "start": [2720, 695, 3530, 2500], "nearest": "fold_1209", "max_dev": 13}]}. 멈출 지점에서 끝(토크 유지). 그 뒤: 팔을 받친다 → 정상 종료·전원 OFF → 손으로 마저 접는다.
+battery {"volt": 12.4, "raw": 1240}
+fold_stop_plan {"ref": "fold_1209", "start_kind": "front", "stop_S": [2716, 818, 3178, 1540], "target_S_prime": [2716, 830, 3178, 1540], "pull": 12, "phases": [[1, 2716], [2, 830]], "result_sha256": "5e7794f011d4f9a93f58d136a201f4aca78dd7aa4d2802151d1205a9ec965444"}
+gripper {"present_tick": 2022, "present_m": 0.0006}
+start {"present": [2541, 1886, 3178, 1540], "held_goal": [2541, 1886, 3178, 1540], "target": [2716, 830, 3178, 1540], "phases": [[1, 2716], [2, 830]]}
+block_read {"result": "block read failed: AttributeError(\"'Bus' object has no attribute 'dead'\")"}
+phase {"n": 1, "joint": 1, "frm": 2541, "to": 2716, "first_goal": 2601}
+phase {"n": 2, "joint": 2, "frm": 1886, "to": 830, "first_goal": 1826}
+done {"fold_stop": true, "present": [2712, 840, 3178, 1540], "err": [4, -10, 0, 0], "short": [4, 10, 0, 0], "battery_min_v": 12.4, "peak_current_ma": [404, 404, 404, 404], "lead_commits": 99, "commits": {"n": 101, "median_ms": 0.0, "max_ms": 0.0, "soft_cum_s": [0.0, 0.0, 0.0, 0.0]}, "logical": [0.2623, -1.8775, 1.1091, -0.8069], "current_ma": [404, 404, 404, 404]}
+요약: {"battery_raw": 1240, "battery_v": 12.4, "battery_min_v": 12.4, "sag_bias_joint_short_maxmA": [], "peak_current_ma": [404, 404, 404, 404], "lead_commits": 99, "throttled": 0, "commits": {"n": 101, "median_ms": 0.0, "max_ms": 0.0, "soft_cum_s": [0.0, 0.0, 0.0, 0.0]}, "end_err": [4, -10, 0, 0]}
+{"status": "reached", "error": null, "report": "/tmp/fold_stop_vuu7yiw5/home/p3_demo_search/reports/smooth_fold_stop_20261211T111536.json"}
+PASS F7 이번 부팅 보고서(1209 근처) → fold_1209 골라 reached·잠금 없음 (0, {'report': 'smooth_front_20261210T100500.json', 'report_sha256': 'c94254c1ecad110bfd026974df40ec27d62ce7111d151b15beab41628561fa7c', 'status': 'reached', 'start': [2720, 695, 3530, 2500], 'ref_ticks': [2716, 690, 3532, 2513], 'max_dev': 13, 'later_reports_same_dir': [], 'later_arm_moves_note': '이 보고서 뒤의 다른 팔 이동은 따지지 않음 — fold_stop은 출발 자세(정면·B ±33 tick)만 확인하고 시작', 'checked': [{'report': 'smooth_front_20261210T100500.json', 'sha256': 'c94254c1ecad110bfd026974df40ec27d62ce7111d151b15beab41628561fa7c', 'status': 'reached', 'start': [2720, 695, 3530, 2500], 'nearest': 'fold_1209', 'max_dev': 13}]})
+PASS F7 보고서에 S·S′·당김·근거 보고서 SHA {'t': 180728.946, 'kind': 'fold_stop_plan', 'ref': 'fold_1209', 'start_kind': 'front', 'stop_S': [2716, 818, 3178, 1540], 'target_S_prime': [2716, 830, 3178, 1540], 'pull': 12, 'phases': [[1, 2716], [2, 830]], 'result_sha256': '5e7794f011d4f9a93f58d136a201f4aca78dd7aa4d2802151d1205a9ec965444'}
+PASS F7 reached 뒤 토크 쓰기 0 
+팔 → fold_stop fold_1209 (vel 12, acc 4, sequential). Drive Mode: fake. 이상하면 Ctrl+C = 그 자리 정지(토크 유지).
+fold_stop: 접힘 기준 fold_1209 — 근거 {"report": "smooth_front_20261210T100500.json", "report_sha256": "c94254c1ecad110bfd026974df40ec27d62ce7111d151b15beab41628561fa7c", "status": "reached", "start": [2720, 695, 3530, 2500], "ref_ticks": [2716, 690, 3532, 2513], "max_dev": 13, "later_reports_same_dir": [], "later_arm_moves_note": "이 보고서 뒤의 다른 팔 이동은 따지지 않음 — fold_stop은 출발 자세(정면·B ±33 tick)만 확인하고 시작", "checked": [{"report": "smooth_front_20261210T100500.json", "sha256": "c94254c1ecad110bfd026974df40ec27d62ce7111d151b15beab41628561fa7c", "status": "reached", "start": [2720, 695, 3530, 2500], "nearest": "fold_1209", "max_dev": 13}]}. 멈출 지점에서 끝(토크 유지). 그 뒤: 팔을 받친다 → 정상 종료·전원 OFF → 손으로 마저 접는다.
+battery {"volt": 12.4, "raw": 1240}
+fold_stop_plan {"ref": "fold_1209", "start_kind": "front", "stop_S": [2716, 818, 3178, 1540], "target_S_prime": [2716, 830, 3178, 1540], "pull": 12, "phases": [[1, 2716], [2, 830]], "result_sha256": "5e7794f011d4f9a93f58d136a201f4aca78dd7aa4d2802151d1205a9ec965444"}
+gripper {"present_tick": 2022, "present_m": 0.0006}
+start {"present": [2541, 1886, 3178, 1540], "held_goal": [2541, 1886, 3178, 1540], "target": [2716, 830, 3178, 1540], "phases": [[1, 2716], [2, 830]]}
+block_read {"result": "block read failed: AttributeError(\"'Bus' object has no attribute 'dead'\")"}
+phase {"n": 1, "joint": 1, "frm": 2541, "to": 2716, "first_goal": 2601}
+phase {"n": 2, "joint": 2, "frm": 1886, "to": 830, "first_goal": 1826}
+held_at_present {"reason": "fold_stop short of stop point [0, 1056, 0, 0] ticks > 30", "present": [2716, 1886, 3178, 1540], "goal_before": [2716, 1826, 3178, 1540], "peak_current_ma": [404, 404, 404, 404], "lead_commits": 11, "commits": {"n": 14, "median_ms": 0.0, "max_ms": 0.0, "soft_cum_s": [0.0, 0.0, 0.0, 0.0]}}
+요약: {"battery_raw": 1240, "battery_v": 12.4, "battery_min_v": null, "sag_bias_joint_short_maxmA": [], "peak_current_ma": [404, 404, 404, 404], "lead_commits": 11, "throttled": 0, "commits": {"n": 14, "median_ms": 0.0, "max_ms": 0.0, "soft_cum_s": [0.0, 0.0, 0.0, 0.0]}, "end_err": null}
+{"status": "stopped", "error": "Hold('fold_stop short of stop point [0, 1056, 0, 0] ticks > 30')", "report": "/tmp/fold_stop_vuu7yiw5/home/p3_demo_search/reports/smooth_fold_stop_20261211T111538.json"}
+완료 안 됨. 팔은 토크 ON으로 그 자리를 유지합니다. 전원·토크를 끄지 말고 받칠 준비를 하세요. 보고서 /tmp/fold_stop_vuu7yiw5/home/p3_demo_search/reports/smooth_fold_stop_20261211T111538.json
+PASS F7 중간 고착 hold → stopped·종료 2·토크 쓰기 0·잠금 파일 없음(12-10 밤 사용자·Lv3: 잠금 제거) (2, "Hold('fold_stop short of stop point [0, 1056, 0, 0] ticks > 30')")
+팔 → fold_stop fold_1209 (vel 12, acc 4, sequential). Drive Mode: fake. 이상하면 Ctrl+C = 그 자리 정지(토크 유지).
+fold_stop: 접힘 기준 fold_1209 — 근거 {"report": "smooth_front_20261210T100500.json", "report_sha256": "c94254c1ecad110bfd026974df40ec27d62ce7111d151b15beab41628561fa7c", "status": "reached", "start": [2720, 695, 3530, 2500], "ref_ticks": [2716, 690, 3532, 2513], "max_dev": 13, "later_reports_same_dir": [], "later_arm_moves_note": "이 보고서 뒤의 다른 팔 이동은 따지지 않음 — fold_stop은 출발 자세(정면·B ±33 tick)만 확인하고 시작", "checked": [{"report": "smooth_front_20261210T100500.json", "sha256": "c94254c1ecad110bfd026974df40ec27d62ce7111d151b15beab41628561fa7c", "status": "reached", "start": [2720, 695, 3530, 2500], "nearest": "fold_1209", "max_dev": 13}]}. 멈출 지점에서 끝(토크 유지). 그 뒤: 팔을 받친다 → 정상 종료·전원 OFF → 손으로 마저 접는다.
+battery {"volt": 12.4, "raw": 1240}
+fold_stop_plan {"ref": "fold_1209", "start_kind": "front", "stop_S": [2716, 818, 3178, 1540], "target_S_prime": [2716, 830, 3178, 1540], "pull": 12, "phases": [[1, 2716], [2, 830]], "result_sha256": "5e7794f011d4f9a93f58d136a201f4aca78dd7aa4d2802151d1205a9ec965444"}
+gripper {"present_tick": 2022, "present_m": 0.0006}
+start {"present": [2541, 1886, 3178, 1540], "held_goal": [2541, 1886, 3178, 1540], "target": [2716, 830, 3178, 1540], "phases": [[1, 2716], [2, 830]]}
+block_read {"result": "block read failed: AttributeError(\"'Bus' object has no attribute 'dead'\")"}
+phase {"n": 1, "joint": 1, "frm": 2541, "to": 2716, "first_goal": 2601}
+phase {"n": 2, "joint": 2, "frm": 1886, "to": 830, "first_goal": 1826}
+done {"fold_stop": true, "present": [2716, 830, 3178, 1540], "err": [0, 0, 0, 0], "short": [0, 0, 0, 0], "battery_min_v": 12.4, "peak_current_ma": [404, 404, 404, 404], "lead_commits": 99, "commits": {"n": 101, "median_ms": 0.0, "max_ms": 0.0, "soft_cum_s": [0.0, 0.0, 0.0, 0.0]}, "logical": [0.2684, -1.8929, 1.1091, -0.8069], "current_ma": [404, 404, 404, 404]}
+요약: {"battery_raw": 1240, "battery_v": 12.4, "battery_min_v": 12.4, "sag_bias_joint_short_maxmA": [], "peak_current_ma": [404, 404, 404, 404], "lead_commits": 99, "throttled": 0, "commits": {"n": 101, "median_ms": 0.0, "max_ms": 0.0, "soft_cum_s": [0.0, 0.0, 0.0, 0.0]}, "end_err": [0, 0, 0, 0]}
+{"status": "reached", "error": null, "report": "/tmp/fold_stop_vuu7yiw5/home/p3_demo_search/reports/smooth_fold_stop_20261211T111545.json"}
+PASS F7 stopped 뒤 다음 실행도 그대로 진행(잠금 없음) → reached 0
+
+모두 통과

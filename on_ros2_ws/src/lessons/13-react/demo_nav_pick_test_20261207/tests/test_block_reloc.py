@@ -137,6 +137,7 @@ check('B4 사방 막힘 → Blocked(5) + blockfwd 상세 기록', err is not Non
 # B5: rotate 시작 전 막힘
 rep = []
 g = ns(['Blocked', 'rotate'], a=types.SimpleNamespace(sweep_margin=0.05, wz=0.2), sweep_gap=lambda deg, detail=False: (0.02, 40.0, (0.30, 0.20)),
+       fresh_wait=lambda *x, **k: None,   # O4-FRESH-01: 새 값 흉내
        block_report=lambda *x, **k: rep.append(x) or {}, CARRY=[0.0])
 try:
     g['rotate'](90); err = None

@@ -54,6 +54,7 @@ def env(turn=None, move=None, rot_eff=1.0, lin_eff=1.0, front_m=2.0):
         codes.append(c); return c
     g = dict(math=math, mono=lambda: T[0], spin=spin, send=send, stop=stop, pose=lambda: (P[0], P[1], P[2]), check=lambda: None,
              CARRY=[None], carry_watch=lambda: None, sweep_gap=lambda d, detail=False: (1.0, 0.0, None), guard_turn=lambda *x: None,
+             fresh_wait=lambda *x, **k: None,   # O4-FRESH-01: rotate 앞 센서 새 값 확인(새 값 흉내)
              block_report=lambda *x: None, Blocked=Blocked, a=A, RUNLOG=log, print=lambda *x, **k: None, CARRY_WZ=0.15, SPD=2.0,
              front=lambda: front_m, rear_gap=lambda d: float('inf'), done=done)
     exec(CODE, g)

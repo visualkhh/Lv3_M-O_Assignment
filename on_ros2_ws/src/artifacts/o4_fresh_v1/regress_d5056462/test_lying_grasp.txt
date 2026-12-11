@@ -1,0 +1,65 @@
+PASS T1 끝에서 본 누운 콜라 width_max≈.0525
+PASS T1 S1≈.0525·L1≈.133
+PASS T1 접힌 각 ≈ 0
+PASS T1 end 단계 → grasp
+PASS T2 축 30° width_max > .060
+PASS T2 end 단계 → turn ±15°
+PASS T3 가운데 띠는 작게 잼
+PASS T3 띠 최댓값은 여전히 > W_MAX → grasp 아님
+PASS T3 가짜 값: mid .034·max .067 → turn(가운데 띠였다면 grasp였을 것)
+PASS T4 찌그러진 눕힘 → skip C
+PASS T5 move_end
+PASS T5 두 자리 모두 중심에서 .40
+PASS T5 가까운 자리 먼저
+PASS T5 자리는 긴 축 선 위
+PASS T5 heading이 물품을 봄
+PASS T5 robot_xy 없이 first → 오류
+PASS T6 measure_lying 점 모자람 → None
+PASS T6 end에서 None → turn
+PASS T6 turned에서 None → skip
+PASS T6 first에서 None → skip
+PASS T7 처음→끝 자리 실패→돌아서 성공 = move_end, turn, grasp
+PASS T7 돌아서도 실패 → skip
+PASS T7 끝 자리에서 바로 성공 → grasp
+PASS T8 초코 H .049 → 좁은 면
+PASS T8 초코 H .038 → 넓은 면
+PASS T8 콜라
+PASS T8 모르는 물품 → skip
+PASS T9 콜라 .29 → dz 0·gz=바닥+H/2
+PASS T9 콜라 .31 → 창 밖 None
+PASS T9 콜라 .27 → 창 밖 None
+PASS T9 옆 .03이어도 반경 .2896이면 창 안
+PASS T9 포켓볼 .32 → 놓기 깊이 .098·dz .0125
+PASS T9 포켓볼 .3225 → 창 밖
+PASS T10 콜라 tol 0 < .010 기록 True
+PASS T10 그래도 action grasp
+PASS T11 축이 +20° 쪽이면 +1
+PASS T11 축이 −20° 쪽이면 −1
+PASS T12 results.json SHA
+PASS T12 coke250_lying 창 (0.275, 0.305)
+PASS T12 coke250_lying dz 표
+PASS T12 coke250_lying 빈 물품 전류 범위
+PASS T12 coke250_lying 놓기 창·깊이
+PASS T12 coke250_lying 옆 견딤(대칭) 0.0
+PASS T12 coke250_lying 패드가 가운데 높이 덮음 True
+PASS T12 choco_lying_narrow 창 (0.275, 0.305)
+PASS T12 choco_lying_narrow dz 표
+PASS T12 choco_lying_narrow 빈 물품 전류 범위
+PASS T12 choco_lying_narrow 놓기 창·깊이
+PASS T12 choco_lying_narrow 옆 견딤(대칭) 0.0
+PASS T12 choco_lying_narrow 패드가 가운데 높이 덮음 True
+PASS T12 choco_lying_wide 창 (0.315, 0.315)
+PASS T12 choco_lying_wide dz 표
+PASS T12 choco_lying_wide 빈 물품 전류 범위
+PASS T12 choco_lying_wide 놓기 창·깊이
+PASS T12 choco_lying_wide 옆 견딤(대칭) 0.0
+PASS T12 choco_lying_wide 패드가 가운데 높이 덮음 False
+PASS T12 pokeball_lying 창 (0.32, 0.32)
+PASS T12 pokeball_lying dz 표
+PASS T12 pokeball_lying 빈 물품 전류 범위
+PASS T12 pokeball_lying 놓기 창·깊이
+PASS T12 pokeball_lying 옆 견딤(대칭) 0.0
+PASS T12 pokeball_lying 패드가 가운데 높이 덮음 False
+PASS T13 band_widths 같음
+PASS T13 footprint = min_rect
+ALL PASS

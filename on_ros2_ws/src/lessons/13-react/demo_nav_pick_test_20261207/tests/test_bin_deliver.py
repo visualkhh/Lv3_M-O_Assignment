@@ -276,6 +276,7 @@ def run_deliver(lidar_x=0.083, item='coke250', trail=None, sight=(0.0, 0.0), sta
                        ('sweep_gap', lambda d, **k: (float('inf'), 0.0)),   # TURN-SIDE-01 carry_turn: 회전 궤적에 라이다 점 없음 흉내
                        ('NEAR_CLOSER_D', M['ALIGN_LO']),   # NEAR-CLOSER-01(main 안 대입문)
                        ('ROT_TO', [False]),   # TIMEOUT-RC-01(main 안 대입문, rotate가 씀)
+                       ('fresh_wait', lambda *x, **k: None),   # O4-FRESH-01: rotate 앞 센서 새 값 확인(여기서는 항상 새 값 흉내)
                        ('af_end', lambda *x, **k: None), ('af_begin', lambda *x, **k: None), ('af_route', lambda *x, **k: None)):   # 12-10 16시 --guard·mono·확인 중 쉼
             env.setdefault(_k, _v)
         exec(compile(ast.Module([NESTED[nm]], []), str(SRC), 'exec'), env)
@@ -468,6 +469,7 @@ def run_rotate(carry, effort, wz=0.20):
                        ('TEACH', dict(goal=None, wp=None, n_wp=None, rest=None, yaw_last=None, turned=0.0)),   # 12-10 V2 교사 기록(기록 없음 흉내)
                        ('sweep_gap', lambda d, **k: (float('inf'), 0.0)),   # TURN-SIDE-01 carry_turn: 회전 궤적에 라이다 점 없음 흉내
                        ('ROT_TO', [False]),   # TIMEOUT-RC-01(main 안 대입문, rotate가 씀)
+                       ('fresh_wait', lambda *x, **k: None),   # O4-FRESH-01: rotate 앞 센서 새 값 확인(여기서는 항상 새 값 흉내)
                        ('af_end', lambda *x, **k: None), ('af_begin', lambda *x, **k: None), ('af_route', lambda *x, **k: None)):   # 12-10 16시 --guard·mono·확인 중 쉼
             env.setdefault(_k, _v)
         exec(compile(ast.Module([NESTED[nm]], []), str(SRC), 'exec'), env)

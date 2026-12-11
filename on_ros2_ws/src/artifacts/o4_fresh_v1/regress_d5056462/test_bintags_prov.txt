@@ -1,0 +1,7 @@
+PASS P0 미션 표가 confirmed·provisional true True, True
+PASS P1 미션 표 → 임시 문구·받는 번호 같음 [30] | 임시 대응표(실제 대응 아님): 물품 coke250 = can → 태그 [30]만 수거함으로 받음
+PASS P2 provisional 없으면 지금 문구 | 태그 대응 확인됨: 물품 coke250 = can → 태그 [30]만 수거함으로 받음
+PASS P3 공유 표(확인 전) 그대로 [30, 31, 32] | 태그 대응 확인 전(임의 표) → 모든 수거함 태그 받음, 이 물품(coke250) 종류 can의 표상 번호 [30]
+PASS P4 provisional "yes" → 지금과 같음(거부 안 함) | 태그 대응 확인됨: 물품 coke250 = can → 태그 [30]만 수거함으로 받음
+PASS P5 RUNLOG bin_tags에 provisional
+FAILS 0

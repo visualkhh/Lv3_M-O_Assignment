@@ -607,6 +607,32 @@ def lidar_cluster_keep(x, y, min_pts=LIDAR_MIN_PTS, link_d=LIDAR_LINK_D):
     return keep
 
 
+THIN_NEAR_R = 1.5      # THIN-NEAR-01(12-11 사용자 "네, 넣어"): 이 안(base 원점 기준, m)에서 뺀 점은 따로 세고 위치를 남김
+THIN_NEAR_KEEP = 40    # 남기는 묶음 수: 원점에 가까운 순(같은 거리는 나중 것) — 실물 scan 6장에서 1.5 m 안 뺀 묶음은 대부분 1 m 밖 잡음이라 최근 순이면 가까운 것이 밀림
+THIN_CLOSE_R = 0.6     # 따로 세는 가까운 거리(m): 회전 궤적(대체로 .3 m 안)·뒤 띠(.4 m까지)보다 넉넉히
+
+
+def thin_near_groups(x, y, keep, near_r=THIN_NEAR_R, link_d=LIDAR_LINK_D):
+    """LIDAR-CLUSTER로 뺀 점(keep False) 중 base 원점에서 near_r 안인 점을 각도 순서로 이어진 묶음(이웃 간격 ≤ link_d)별로
+    → [dict(x, y, n, r)]: 묶음 중심 x·y(m), 점 수, 원점 거리. 기록용(판단에 안 씀)."""
+    x = np.asarray(x, float)
+    y = np.asarray(y, float)
+    keep = np.asarray(keep, bool)
+    idx = np.flatnonzero(~keep & (np.hypot(x, y) < near_r))
+    groups = []
+    i = 0
+    while i < len(idx):
+        j = i
+        while (j + 1 < len(idx) and idx[j + 1] == idx[j] + 1
+               and float(np.hypot(x[idx[j + 1]] - x[idx[j]], y[idx[j + 1]] - y[idx[j]])) <= link_d):
+            j += 1
+        g = idx[i:j + 1]
+        cx, cy = float(x[g].mean()), float(y[g].mean())
+        groups.append(dict(x=round(cx, 3), y=round(cy, 3), n=int(len(g)), r=round(float(np.hypot(cx, cy)), 3)))
+        i = j + 1
+    return groups
+
+
 CORR_AHEAD = 0.35    # 운반 중 앞 통로 검사 길이 상한(범퍼 앞, m)
 CORR_MARGIN = 0.10   # 갈 거리 너머 여유(m)
 
@@ -718,6 +744,10 @@ def lowobs_band(cnt, x, y, tgt, ahead, item_r, need=LOWOBS_NEED, margin=LOWOBS_M
 
 
 STRAIGHT_MAX = 0.60     # O4-STRAIGHT-01: 본 바닥 지도 없이 끝 쪽 자리로 직선 이동하는 최대 거리(실물 095939·100027 끝 쪽 자리 .41·.46 m; 배치 .50~.60 + standoff .328이면 가까운 끝은 ≤ .6)
+NEAR_D_MAX = 0.50       # O4-NEAR-01(Claude 제안값): 누운 물품을 찾은 base 거리가 이보다 멀면 다가가 다시 찾음. 실물 처음 재기 짧은 변 오차
+                        # .449 m −3 mm(103100)·.584 m +6.5(095939)·.616 m +14.5(100027)·.89 m +56(095430 → C로 잘못 건너뜀), 참값 .0525
+NEAR_D_GOAL = 0.45      # O4-NEAR-01: 다가가 멈출 base 거리(실물 성공 .449). 시야 검증 artifacts/o4_near_v1/near_fov_calc.py(FK FRONT·640×360
+                        # 공장 K·기울기 ±4.5°·좌우 ±10°·축 0~170°·가장자리 8 px): 누운 콜라·초코 .375~.80, 포켓볼 .40~.775에서 전체 보임
 SWEEP_MIN = 0.03        # O4-STRAIGHT-01 Lv3 조건 1(.03은 Claude 제안값): 시작 회전·직진·자리 회전 동안 차체 바닥 사각형(FOOT)과 누운 물품 외곽
                         # 최소 거리. 누운 물품(높이 ≤ .0525)은 라이다(.132)에 안 보여 rotate 궤적 검사로 못 봄. 정면 자세 팔·그리퍼 최저 ≈ .19 m라 차체만 봄.
 
@@ -1333,6 +1363,44 @@ def main():
         GUARD['paused_s'] += dur
         RUNLOG.append(dict(sensor_wait=dict(stale=still, ages0=ages0, waited_s=round(dur, 2), recovered=True)))
         print(f'[센서 끊김] {dur:.1f} s 뒤 다시 받음 → 계속', flush=True)
+
+    FRESH_KEYS = ('scan', 'odom', 'js')   # O4-FRESH-01
+
+    def fresh_wait(label, tmax=1.0):
+        """O4-FRESH-01(12-11 Lv3): 부른 시각(Pi 시계 time.time())보다 늦은 헤더 stamp의 scan·odom·js를 받을 때까지 spin → check().
+        Pi 드라이버 stamp와 time.time()은 같은 시계(103100 접근 장면 74장: time.time() − scan stamp .04~.12 s).
+        tmax 안에 못 받으면 sensor_wait(기존 규칙: 바퀴 정지, --sensor-wait 안에 못 받으면 Abort 4).
+        그 뒤에도 tmax 안에 늦은 stamp가 없으면 Abort → 회전·팔 명령 0."""
+        t0 = time.time()
+        m0 = m1 = time.monotonic()
+
+        def late():
+            out = []
+            for k in FRESH_KEYS:
+                m = S.get(k)
+                try:
+                    if m is None or stamp_s(m) <= t0:
+                        out.append(k)
+                except AttributeError:   # 헤더 없는 값은 새 값으로 치지 않음
+                    out.append(k)
+            return out
+        lt = late()
+        waited = False
+        while lt:
+            spin(0.02)
+            lt = late()
+            if lt and time.monotonic() - m1 > tmax:
+                if waited:
+                    RUNLOG.append(dict(fresh_wait=dict(label=label, late=lt, waited_s=round(time.monotonic() - m0, 2), ok=False)))
+                    raise Abort(f'{label}: {",".join(lt)} 새 값(부른 뒤 stamp)이 안 옴 → 움직이지 않음')
+                waited = True
+                sensor_wait(lt)
+                m1 = time.monotonic()
+                lt = late()
+        dt = time.monotonic() - m0
+        if dt >= 0.3 or waited:
+            RUNLOG.append(dict(fresh_wait=dict(label=label, waited_s=round(dt, 2), via_sensor_wait=waited, ok=True)))
+        check()
 
     def check():
         lims = SENSOR_LIMS
@@ -2045,7 +2113,9 @@ def main():
                 relocate(a.fwd)   # 12-10 사용자: 막히면 후진·회전 확인, 안 되면 종료 코드 5
         return None
 
-    THIN = dict(calls=0, dropped=0, max_dropped=0)   # LIDAR-CLUSTER-01 기록
+    THIN = dict(calls=0, dropped=0, max_dropped=0,   # LIDAR-CLUSTER-01 기록(뺀 점 전체 — 1.9 m 밖 점은 간격 > .03이라 다 들어감)
+                dropped_near=0, max_dropped_near=0, calls_with_near=0, dropped_close=0)   # THIN-NEAR-01: THIN_NEAR_R·THIN_CLOSE_R 안에서 뺀 점
+    THIN_NEAR = []   # THIN-NEAR-01: 가까이서 뺀 점 묶음(가까운 순 THIN_NEAR_KEEP개)
 
     def scan_xy(raw=False):
         """지금 scan → base_footprint 점(X, Y), 각도 순서. 기본은 LIDAR-CLUSTER-01로 가는 점(덩어리 < LIDAR_MIN_PTS)을 뺌.
@@ -2062,6 +2132,23 @@ def main():
         keep = lidar_cluster_keep(X, Y)
         nd = int((~keep).sum())
         THIN['calls'] += 1; THIN['dropped'] += nd; THIN['max_dropped'] = max(THIN['max_dropped'], nd)
+        try:   # THIN-NEAR-01(12-11 사용자 "네, 넣어"): 가까이서 뺀 점 따로 세기·위치 남기기 — 기록만, 실패해도 판단은 그대로
+            gs = thin_near_groups(X, Y, keep)
+            nn = sum(g['n'] for g in gs)
+            THIN['dropped_near'] += nn; THIN['max_dropped_near'] = max(THIN['max_dropped_near'], nn)
+            THIN['dropped_close'] += sum(g['n'] for g in gs if g['r'] < THIN_CLOSE_R)
+            if gs:
+                THIN['calls_with_near'] += 1
+                try:
+                    od = [round(v, 3) for v in pose()]
+                except Exception:   # noqa: BLE001
+                    od = None
+                t = time.strftime('%H:%M:%S')
+                THIN_NEAR[:0] = [dict(g, t=t, odom=od) for g in gs]   # 새 것을 앞에 → 같은 거리면 나중 것이 남음(정렬은 안정)
+                THIN_NEAR.sort(key=lambda q: q['r'])
+                del THIN_NEAR[THIN_NEAR_KEEP:]
+        except Exception:   # noqa: BLE001
+            pass
         return X[keep], Y[keep]
 
     ARM_PTS = (('end_effector_link', .04), ('link5', .04), ('camera_link', .06), ('link4', .04), ('link3', .04))
@@ -2108,6 +2195,7 @@ def main():
 
     def rotate(deg):
         print(f'제자리 {deg:+.0f}° 회전 — 라이다는 바닥 위 .132 m 아래 물체(누운 물품·세운 초코에몽)를 못 봅니다. 주변을 눈으로 확인하세요(이상하면 Ctrl+C).', flush=True)
+        fresh_wait(f'제자리 {deg:+.0f}° 회전 전')   # O4-FRESH-01: 옛 scan으로 회전 궤적을 판단하지 않게(측정 중 ~7 s 무spin 뒤)
         gap, at, pt = sweep_gap(deg, detail=True)
         if gap < a.sweep_margin:
             msg = f'{deg:.0f}° 돌면 {at:.0f}° 지점에서 차체·팔과 라이다 점이 {gap:.2f} m → 제자리 회전 안 함(여유 {a.sweep_margin} m)'
@@ -2789,6 +2877,76 @@ def main():
             res2, why2, _ = confirm('item', near=tuple(centre), near_r=0.10, allow_grip_zone=True)
             return list(RAW), res2 is not None, why2
 
+        def near_first(t0_):
+            """O4-NEAR-01: 찾은 base 거리 > NEAR_D_MAX → 물품 쪽으로 NEAR_D_GOAL까지 다가가 confirm으로 다시 찾음 → (ok, 새 t, 이유).
+            세운 물품 다시 재기 전 접근(drive_to)과 같은 규칙: 정면 회전(rotate: 라이다 회전 궤적·센서 새 값), 남은 접근 띠 낮은 장애물
+            (대상 제외 LOWOBS['item_r'])이면 lowobs_blocked(본 칸 우회/대기), 2 s 안 줄면 Pi 안전 정지로 보고 그 자리, 40 s 상한.
+            바퀴는 send(Pi /robot_task)만. 다시 못 찾으면 팔 안 움직이고 건너뜀."""
+            af_stage('drive:누운 물품 가까이')
+            x, y, yaw = pose()
+            d0 = math.hypot(t0_[0] - x, t0_[1] - y)
+            stop_x = NEAR_D_GOAL - lx   # link1 앞 거리(lowobs_blocked 대기 루프와 같은 기준)
+            nrec = dict(d_found=round(d0, 3), d_max=NEAR_D_MAX, d_goal=NEAR_D_GOAL, odom_found=[round(t0_[0], 3), round(t0_[1], 3)])
+            print(f'[누운 물품] 찾은 거리 {d0:.2f} m > {NEAR_D_MAX} m → {NEAR_D_GOAL} m까지 다가가 다시 찾기'
+                  f'(멀면 짧은 변을 크게 잼: 실물 .62 m +14.5 mm·.89 m +56 mm)', flush=True)
+            rotate(math.degrees(math.remainder(math.atan2(t0_[1] - y, t0_[0] - x) - yaw, 2 * math.pi)))
+            low = LOWOBS['on']
+            n0, b0 = LOWOBS['n'], LOWOBS['blocks']
+            tm = mono(); best = (float('inf'), mono()); end = 'arrive'
+            while True:
+                spin(0.05); check()
+                p1 = tf_pt('link1', 'odom', (t0_[0], t0_[1], 0.0))
+                remain = p1[0] - stop_x
+                if remain <= 0.005:
+                    break
+                if mono() - tm > 40:
+                    end = 'timeout'; break
+                if low:
+                    lowobs_tick()
+                    x, y, yaw = pose()
+                    hits = lowobs_band(LOWOBS['cnt'], x, y, t0_, remain, LOWOBS['item_r'])
+                    if hits:
+                        how = lowobs_blocked(hits, lambda: t0_, stop_x, '누운 물품 가까이')
+                        if how == 'detour':
+                            x, y, yaw = pose()
+                            rotate(math.degrees(math.remainder(math.atan2(t0_[1] - y, t0_[0] - x) - yaw, 2 * math.pi)))
+                        tm = mono(); best = (float('inf'), mono())   # 기다리기·우회 시간은 40 s·2 s 판정에 안 셈
+                        continue
+                if remain < best[0] - 0.003:
+                    best = (remain, mono())
+                elif mono() - best[1] > 2.0:
+                    end = 'stall'
+                    print(f'[누운 물품] 가까이 가기: 2초 동안 안 다가감 → Pi 안전 정지로 보임(앞 라이다 {front():.2f} m). 이 자리에서 다시 찾음', flush=True)
+                    break
+                send(min(a.vx, 0.6 * remain + 0.015), max(-0.12 * SPD, min(0.12 * SPD, 1.5 * math.atan2(p1[1], p1[0]))))
+            stop(); spin(0.8)
+            x, y, yaw = pose()
+            nrec.update(end=end, d_now=round(math.hypot(t0_[0] - x, t0_[1] - y), 3))
+            if low:
+                nrec.update(lowobs_frames=LOWOBS['n'] - n0, lowobs_blocks=LOWOBS['blocks'] - b0)
+            res2, why2, _ = confirm('item', near=tuple(t0_), near_r=0.10)
+            t2 = target_of(res2) if res2 is not None else None
+            if t2 is None:
+                nrec.update(ok=False, why=f'다가간 자리에서 다시 못 찾음({why2})')
+                RUNLOG.append(dict(lying_near=nrec))
+                return False, None, nrec['why']
+            x, y, yaw = pose()
+            nrec.update(ok=True, odom_near=[round(t2[0], 3), round(t2[1], 3)], shift=round(math.dist(t2, t0_), 3),
+                        d_after=round(math.hypot(t2[0] - x, t2[1] - y), 3))
+            RUNLOG.append(dict(lying_near=nrec))
+            print(f'[누운 물품] 다가가 다시 찾음: 거리 {nrec["d_after"]:.2f} m, 찾은 자리와 {nrec["shift"] * 100:.1f} cm 차이', flush=True)
+            return True, t2, None
+
+        x_, y_, _ = pose()
+        if math.hypot(t[0] - x_, t[1] - y_) > NEAR_D_MAX:
+            ok_n, t_n, why_n = near_first(t)
+            if not ok_n:
+                save_photo('lyingskip', 'item', dict(stage='near', why=why_n))
+                print(f'[누운 물품] {why_n} → 팔 안 움직이고 끝({LP.SKIP_CODE})', flush=True)
+                RUNLOG.append(dict(pick_stop='lying', why=why_n)); return LP.SKIP_CODE
+            t = t_n
+            rec['odom_near'] = [round(t[0], 3), round(t[1], 3)]
+
         ctx = LP.Ctx(item=a.item, standoff_base=sb, fit_floor=OAR.fit_floor, pose=pose, frames=frames_now, go_spot=go_spot,
                      look=look_here, rotate=rotate, log=lambda m: print(m, flush=True),
                      photo=lambda tag, extra=None: save_photo(tag, 'item', extra or {}))
@@ -2798,6 +2956,7 @@ def main():
             print(f'[누운 물품] {out["why"]} → 팔 안 움직이고 끝({out["code"]})', flush=True)
             RUNLOG.append(dict(pick_stop='lying', why=out['why'])); return out['code']
         t, variant = out['t'], out['variant']
+        fresh_wait('누운 물품 측정 뒤 첫 팔 명령 전')   # O4-FRESH-01(Lv3 12-11 조건 1 (2))
         v = LG.LYING[variant]
         rec['variant'] = variant
         af_end(True)
@@ -4240,7 +4399,12 @@ def main():
         if AF['dir']:
             af_exit(code)
         guard_map_save()
-        RUNLOG.append(dict(thin_lidar=dict(THIN, min_pts=LIDAR_MIN_PTS, link_d=LIDAR_LINK_D)))   # LIDAR-CLUSTER-01: 가늘어 뺀 점 수
+        RUNLOG.append(dict(thin_lidar=dict(THIN, min_pts=LIDAR_MIN_PTS, link_d=LIDAR_LINK_D,   # LIDAR-CLUSTER-01: 가늘어 뺀 점 수
+                                           near_r=THIN_NEAR_R, close_r=THIN_CLOSE_R,   # THIN-NEAR-01: 가까이서 뺀 점 묶음(가까운 순)
+                                           near_closest=list(THIN_NEAR))))
+        if THIN['calls']:
+            print(f'[라이다] 가늘어서 장애물로 안 본 점: {THIN_CLOSE_R:.1f} m 안 {THIN["dropped_close"]}개·{THIN_NEAR_R:.1f} m 안 {THIN["dropped_near"]}개'
+                  f'(검사 {THIN["calls"]}번, 한 번 최대 {THIN["max_dropped_near"]}개) — 위치는 실행 기록 thin_lidar.near_closest(가까운 순)', flush=True)
         if LO['on']:
             spin(0.3)
             lo_quiet(2.0)

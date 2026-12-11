@@ -1,0 +1,45 @@
+PASS 시작 1 s 안(정지): 가까운 것도 처음부터 있던 것으로 배움 → 0 
+PASS 시작 때 있던 가까운 물체는 그 뒤에도 0 
+PASS 시작 뒤 .45 m 안에 새로 나타난 점 6개 → 6 
+PASS 가까운 점은 오래 있어도 배우지 않음(그대로 6) 
+PASS 천천히(.05 m/scan) 걸어와도 .45 m 안에 들면 잡힘(먼 곳에서 칸이 dwell 못 채움) 
+PASS 멀리 서 있던 사람이 다가오면(새 칸) 잡힘 
+PASS 멀리서(1 m) 본 벽에 다가가 .30 m가 돼도 0 
+PASS drift(G): 배운 칸을 고친 자리로 옮김 
+PASS drift 없으면 .10 어긋난 벽은 처음 보는 점(±7.5 cm 넘음) 
+PASS search_spin에 guard_tick 
+PASS search_spin에 guard_check 
+PASS search_spin에 mono 
+PASS search_spin에 gather 
+PASS search_spin에 seen_add 
+PASS 비킴: 바퀴 정지·guard 사진·RUNLOG cleared 
+PASS 비킴: 2 s 사람 + 1 s 빔 ≈ 3 s 멈춤, mono는 그만큼 안 흐름 
+PASS 비킴: pausing 풀림·streak 0·n_pause 1 
+PASS 5 s 동안 안 비킴 → Abort(정지)·RUNLOG cleared False 
+PASS Abort 뒤 pausing 풀림 
+PASS 잠깐 빈 것(.5 s)은 계속 기다림 → 마지막 빈 1 s 뒤 계속 
+PASS 바퀴 정지 중(마지막 명령 .5 s 넘음) → 멈추지 않음 
+PASS 한 scan만 보임(streak 1) → 멈추지 않음 
+PASS --guard 없음 → 아무것도 안 함·mono = monotonic 
+PASS 멈춘 동안 센서 끊김 → Abort 
+PASS check·check_wheels 끝에 guard_check() 
+PASS send: 0 아닌 명령이면 last_move_t 
+PASS spin: guard_tick() 
+PASS rotate: 시간 상한·안 다가감 판단이 mono() 
+PASS carry_goto: 시간 상한·안 다가감 판단이 mono() 
+PASS forward_back: 시간 상한·안 다가감 판단이 mono() 
+PASS pick·drive_to 접근 루프가 mono() 
+PASS lo_apply가 GUARD 칸도 옮김 
+PASS --guard 기본 꺼짐·r .45·wait 120(사용자 12-10 2분)·clear 1 
+PASS 120 s 대기: 100 s 뒤 비킴 → 계속(멈춤 ≈101 s) 
+PASS 120 s 지나도 안 비킴 → Abort(4) 
+PASS --bin-wait 기본 무한 
+PASS 운반 막힘 무한: 600 s 뒤 비면 다시 감(Abort 없음)·30 s마다 알림 
+PASS 무한 대기 중에도 팔 전류 900 mA → 든 채 정지 
+PASS --move 음수: 시작 전 rear_gap → 5, 가는 중 rear_gap → 멈춤 5(+앞 막힘 done(5)) 
+PASS --confirm-need 기본 3 
+PASS gather 동안 LO pause·GATHER 켬, 끝나면 원래대로 
+PASS gather 앞이 pause였으면 pause 그대로 둠 
+PASS seen_add: GATHER 중 안 넣음 
+PASS LO 키프레임 250점·기준 scan/재고정 400점 
+결과: ALL PASS

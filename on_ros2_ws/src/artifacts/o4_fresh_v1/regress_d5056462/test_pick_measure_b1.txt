@@ -1,0 +1,18 @@
+PASS remeasure: 결과 없음 → None(집기 안 함) remeasure 실패(10장 중 같은 자리 0장) → 집기 안 함(팔 안 내림)
+PASS remeasure: 빈 목록 → None 
+PASS remeasure: 성공 → 새 중심 사용 remeasure 성공(6장): 이전 값과 4.0 cm 차이 → 새 값 사용
+PASS final: 결과 없음 → None(집기 안 함) final 실패(10장 중 같은 자리 0장) → 집기 안 함(팔 안 내림)
+PASS final: 빈 목록 → None 
+PASS final: 성공 → 새 중심 사용 final 성공(6장): 이전 값과 4.0 cm 차이 → 새 값 사용
+PASS 옛 "다시 재기 실패 → 처음 값으로 계속" 출력 없음 
+PASS pick()에 return 14 두 곳(다시 재기·마지막 재기) 
+PASS 집는 자리 카메라 마지막 재기 없음(confirm near_r .06 없음) 
+PASS 다시 재기 값 t2로 t 갱신 → 집는 자리 접근 → 이동 검사 → IK 순서 (5783, 6399, 7197, 8415, 8688, 9116)
+PASS 잰 뒤 이동 = 다시 재기 자리(rem_xy)부터 
+PASS FINAL_MOVE_MAX .20: .20 통과·.201 거부 
+PASS 다시 재기 실패면 t 갱신 전에 return 14 
+PASS 이동 검사 뒤 IK 전 바퀴 send() 없음 
+PASS 후보 좌표가 prepick 메타·RUNLOG에 들어감 
+PASS 문서에 종료 14 설명 
+PASS Lv3 G3: remeasure 차이 cm·final 잰 뒤 이동 m 기록 
+결과: ALL PASS

@@ -1,0 +1,19 @@
+PASS S1 --standing-top-min 인자(기본 STANDING_TOP_MIN) 
+PASS S2 상수 .062 
+PASS S3 옛 한계 식(exp − a.top_tol) 남지 않음 
+PASS S4 look·with_limits 둘 다 item_top_lim(…, a.standing_top_min) 
+PASS S5 찌그러짐 기록 RUNLOG crushed_standing 
+PASS C1 콜라 세움 (.062, .168) (0.062, 0.168)
+PASS C2 콜라 누움 그대로 (.02, .0875) 
+PASS C3 초코 누움 그대로 (.02, .08) 
+PASS C4 포켓볼 세움 (.062, .205)·초코 세움 (.062, .153) 
+PASS C5 하한 없음(.02) 선택 가능 
+PASS C6 하한을 기대−tol보다 높게 줘도 기대−tol 아래로만(올리지 않음) 
+PASS C7 물품 없음 → None 
+PASS R1 crushed_coke_standing 세움 찾기 대상 후보 비율 ≥ 0.95 1.0 (111장)
+PASS R2 crushed_choco_standing 세움 찾기 대상 후보 비율 ≥ 0.95 0.992 (118장)
+PASS R3 normal_coke_standing 세움 찾기 대상 후보 비율 ≥ 0.95 1.0 (50장)
+PASS R4 lying_coke_as_standing 세움 찾기 대상 후보 비율 ≤ 0.02 0.0 (47장)
+PASS R5 lying_pokeball_as_standing 세움 찾기 대상 후보 비율 ≤ 0.03 0.0 (42장)
+PASS R6 crushed_coke_lying_as_standing 세움 찾기 대상 후보 비율 ≤ 0.02 0.008 (133장)
+ALL PASS

@@ -1,0 +1,15 @@
+PASS A1 .45 실패 → .30 자리까지 곧장(±1 cm) 다가가 bin_near 한 번 더 → 통과 
+PASS A1 기록: 처음 실패 사유·다가간 자리·결과·사진 
+PASS A1 속도 ≤ .04×SPD(.08)·20 s 안 
+PASS A2 .30에서도 실패 → None, 사유에 두 번 모두 
+PASS A3 .30까지 본 바닥 길 없음 → 안 움직이고 실패 
+PASS A4 정렬점 .33(차 < .04) → 안 움직임 
+PASS A5 수거함 쪽과 40° 어긋남 → 안 움직임 
+PASS A6 Pi 정지(.55에서) → 그 자리에서 bin_near, 기록 pi_stop_left 
+PASS A7 deliver: near_mode bin_near 실패 → near_closer(ad, why) 한 번, 아니면 rotate+bin_reloc 그대로 
+PASS A7 다시 볼 거리 = ALIGN_LO(.30, 승인된 align_dist 범위 하한) 
+B 모형 40회(벽에 붙은 수거함·점 50 % 빠짐·잡음 5 mm·기억 어긋남 옆 ±.12·깊이 ±.05·±5°·로봇 옆 ±.08):
+   정렬점 0.45: 바르게 맞춤 29·잘못 맞춤(>3 cm·3°) 1·거부 10
+   정렬점 0.30: 바르게 맞춤 40·잘못 맞춤(>3 cm·3°) 0·거부 0
+PASS B .30 바르게 맞춤 ≥ .45, 잘못 맞춤은 .45보다 늘지 않음 
+결과: ALL PASS

@@ -1,0 +1,11 @@
+PASS 상수: ALIGN_LO .30·한 걸음 .025·align_dist 하한 = ALIGN_LO·상한 .45 그대로 (0.3, 0.45)
+PASS Q1 회전 원 조건 그대로(plan_carry에 goal_heading=face, 반경 상수 안 바꿈) 
+PASS A1 222419: .45에서는 본 바닥 길 없음(실물과 같음) → 당겨서 본 바닥 길(되짚기 안 씀) {'tries': [(0.45, False), (0.425, False), (0.4, True)], 'ad': 0.4, 'len': 0.214}
+PASS A1 정렬점 .40(.30~.45 안), 길 ≤ .30 m(되짚기 1.14 대신) (0.4, 0.2139705587224566)
+PASS A1 첫 방향이 잡은 방향보다 오른쪽(수거함 쪽) — 사용자 지적 "우측으로 돌아야지" {'first_deg': 22.4, 'item_deg': 104.4}
+PASS A2 194612: .45에서 본 바닥 길 있음 → 정렬점 .45 그대로(시도 1번) [(0.45, True)]
+PASS A3 본 바닥 없음: .45~.30 모두 시도 후 되짚기, 정렬점 원래 .45 [(0.45, False), (0.425, False), (0.4, False), (0.375, False), (0.35, False), (0.325, False), (0.3, False)]
+PASS A4 SEEN 없음: 시도 1번·되짚기 
+PASS A5 align_dist가 이미 .30: 더 안 당김(하한) [(0.3, True)]
+PASS 기록: carry_plan에 align_tries 
+결과: 10/10 전부 통과

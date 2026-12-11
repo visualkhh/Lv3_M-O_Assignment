@@ -1,0 +1,43 @@
+1362a1363,1400
+>     FRESH_KEYS = ('scan', 'odom', 'js')   # O4-FRESH-01
+> 
+>     def fresh_wait(label, tmax=1.0):
+>         """O4-FRESH-01(12-11 Lv3): 부른 시각(Pi 시계 time.time())보다 늦은 헤더 stamp의 scan·odom·js를 받을 때까지 spin → check().
+>         Pi 드라이버 stamp와 time.time()은 같은 시계(103100 접근 장면 74장: time.time() − scan stamp .04~.12 s).
+>         tmax 안에 못 받으면 sensor_wait(기존 규칙: 바퀴 정지, --sensor-wait 안에 못 받으면 Abort 4).
+>         그 뒤에도 tmax 안에 늦은 stamp가 없으면 Abort → 회전·팔 명령 0."""
+>         t0 = time.time()
+>         m0 = m1 = time.monotonic()
+> 
+>         def late():
+>             out = []
+>             for k in FRESH_KEYS:
+>                 m = S.get(k)
+>                 try:
+>                     if m is None or stamp_s(m) <= t0:
+>                         out.append(k)
+>                 except AttributeError:   # 헤더 없는 값은 새 값으로 치지 않음
+>                     out.append(k)
+>             return out
+>         lt = late()
+>         waited = False
+>         while lt:
+>             spin(0.02)
+>             lt = late()
+>             if lt and time.monotonic() - m1 > tmax:
+>                 if waited:
+>                     RUNLOG.append(dict(fresh_wait=dict(label=label, late=lt, waited_s=round(time.monotonic() - m0, 2), ok=False)))
+>                     raise Abort(f'{label}: {",".join(lt)} 새 값(부른 뒤 stamp)이 안 옴 → 움직이지 않음')
+>                 waited = True
+>                 sensor_wait(lt)
+>                 m1 = time.monotonic()
+>                 lt = late()
+>         dt = time.monotonic() - m0
+>         if dt >= 0.3 or waited:
+>             RUNLOG.append(dict(fresh_wait=dict(label=label, waited_s=round(dt, 2), via_sensor_wait=waited, ok=True)))
+>         check()
+> 
+2155a2194
+>         fresh_wait(f'제자리 {deg:+.0f}° 회전 전')   # O4-FRESH-01: 옛 scan으로 회전 궤적을 판단하지 않게(측정 중 ~7 s 무spin 뒤)
+2845a2885
+>         fresh_wait('누운 물품 측정 뒤 첫 팔 명령 전')   # O4-FRESH-01(Lv3 12-11 조건 1 (2))

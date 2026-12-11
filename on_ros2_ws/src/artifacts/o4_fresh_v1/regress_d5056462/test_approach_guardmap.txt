@@ -1,0 +1,32 @@
+PASS G1 learn_near=True: 처음엔 처음 보는 점 3, 3 s 뒤 0 
+PASS G1 learn_near=False: 처음엔 처음 보는 점 3, 3 s 뒤 3 
+PASS G2 자세 (1.0, 2.0, 0.5) → 넣음 
+PASS G2 자세 (1.04, 2.0, 0.5) → 넣음 
+PASS G2 자세 (1.06, 2.0, 0.5) → 안 넣음 
+PASS G2 자세 (1.0, 2.0, 0.5610865238198015) → 안 넣음 
+PASS G2 칸 크기 다름 → 안 넣음 
+PASS G3 고정+읽음 → frozen·시작 창 없음·칸 2 
+PASS G3 고정+자세 다름 → 기본 배우기(경고) 
+PASS G3 배우기·파일 없음(첫 회차) → learn_near, 칸 0 
+PASS G3 배우기+읽음 → 칸 넣고 계속 배움 
+PASS G4 frozen=True learn_near=False pausing=False → learn=False 
+PASS G4 frozen=False learn_near=True pausing=True → learn=True 
+PASS G4 frozen=False learn_near=False pausing=True → learn=False 
+PASS G4 frozen=False learn_near=False pausing=False → learn=True 
+PASS G5 저장: 칸·자세, .tmp 안 남음 
+PASS G6 2 Hz: 4장(0·1·2 + 끝 1장), 주기 안 tick은 안 씀 
+PASS G6 파일: jpg·depth png 읽힘(깊이 값 700) 
+PASS G6 행: 단계·명령(.5 s 안 그대로, 넘으면 0)·팔 목표·관절·대상 
+PASS G6 잡음 → 마지막 장만 is_done, episode.json done_index 3·success 
+PASS G6 행 age_s: 저장 순간 센서 나이(js .05·scan .5 s) 
+PASS G6 episode.json max_gap_s 5개(js·scan·odom·color·depth) 
+PASS G8 put: 저장 중 간격만 최대(js .90·scan .94), 앞뒤 끊김 안 셈 
+PASS G6 af_exit: 종료 코드 기록 
+PASS G6 끝난 뒤 tick은 안 씀·다시 시작 안 함 
+PASS G6 실패 → is_done 없음·done_index None 
+PASS G6 --approach-frames 없으면 안 켬 
+PASS G7 pick: 집기 조건 통과 뒤 af_begin(approach, found), 들기 판정 출력 뒤 af_lift 
+PASS G7 done(): af_close·af_exit·guard_map_save 
+PASS G7 spin 안 af_tick, send가 LAST_CMD 기록 
+PASS G7 --guard-map이면 LO 켬 
+결과: ALL PASS

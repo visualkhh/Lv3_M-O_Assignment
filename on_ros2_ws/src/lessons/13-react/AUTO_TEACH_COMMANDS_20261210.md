@@ -1,6 +1,7 @@
 # 자동 집기 교사 사용 안내 (12-10, AUTO-TEACH-01)
 
-> **【12-11 10:25 지금 Pi 판】 search_spin 38f15d72**(= 「VLA 261210 3」 edec92a1 + 「VLA 261210 1」 LIDAR-CLUSTER, Lv3 승인, 사용자 지시, 1이 설치, 백업 backup_261211102552). 회전·후진 검사에서 3점 미만 라이다 덩어리는 장애물로 안 본다. 실행 기록 끝에 `thin_lidar`가 남고, `--bin`이면 사진 폴더에 binref·binreloc·binalign scan이 남는다. 2의 시험 3개와 test_no_undefined가 이 판에서 PASS다.
+> **【12-11 11:06 지금 Pi 판】 search_spin d5056462**(= 38f15d72 + 1의 THIN-NEAR(가까이서 뺀 라이다 점 기록) + 3의 rotate 전 센서 신선도 확인, 1이 설치, 백업 backup_261211110635). 동작은 회전 시작 전에 센서를 기다리는 시간만 늘었다(회전마다 최대 약 .1~.2 s).
+> - 그 앞 판 **38f15d72**(= 「VLA 261210 3」 edec92a1 + 「VLA 261210 1」 LIDAR-CLUSTER, Lv3 승인, 사용자 지시, 1이 설치, 백업 backup_261211102552). 회전·후진 검사에서 3점 미만 라이다 덩어리는 장애물로 안 본다. 실행 기록 끝에 `thin_lidar`가 남고, `--bin`이면 사진 폴더에 binref·binreloc·binalign scan이 남는다. 2의 시험 3개와 test_no_undefined가 이 판에서 PASS다.
 > - 그 앞 판 6bdd5f61(= 2fa89042 + Lv3 HELD-LIFT-01). '잡았는데 빈손'으로 잘못 판정하던 것을 잡음으로 바꾼다: 들기 전후 깊이 유효 변화가 .25 미만이고 그리퍼가 목표 + .0005 이상에서 멈췄을 때다. 잡음을 빈손으로 바꾸지는 않는다.
 >   - 교사 자료에서 승격 회차를 거르려면 report.json lift_check에서 `unchanged_held=true`·`lift_held_old=false`인 회차를 찾는다.
 >   - 이전 판: 2fa89042(05dfc64d + R3-FIX-01, near_closer r3 NameError 한 줄), 처음 설치 09:09 05dfc64d·nav_seen 23f76db7·auto_teach cf9f68e2·yolo_check 94e79b7a·lying_grasp 7f14cbd7·lying_pick c6e42fc8(Lv3 설치 승인, 「VLA 261210 1」이 87349677로 설치, 백업 ~/p3_demo_search/backup_261211090855, 2가 Pi SHA 다시 읽어 같음 확인). 아래 86160748 배너는 지난 판 설명이다. 실행 전에 Pi에서 `sha256sum ~/p3_demo_search/search_spin.py | cut -c1-8`로 확인한다. 명령은 그대로이고, 달라지는 것은 다음과 같다.

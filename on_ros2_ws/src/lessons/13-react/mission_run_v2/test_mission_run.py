@@ -15,7 +15,7 @@ sys.path.insert(0, str(HERE))
 import mission_run as M  # noqa: E402
 
 FAILS = []
-SS = ROOT / 'artifacts/final_search_spin_1211/search_spin_05dfc64d.py'   # 최종 판(Lv3 설치 승인 12-11, 1이 87349677로 설치)
+SS = ROOT / 'artifacts/held_lift_v1/search_spin_heldlift.py'   # 6bdd5f61 = 2fa89042 + HELD-LIFT-01(Lv3 승인, 1이 12-11 Pi 설치). 공유 pi/ 판과 같은 바이트
 PI = ROOT / 'lessons/13-react/demo_nav_pick_test_20261207/pi'
 
 

@@ -16,7 +16,7 @@
 ```bash
 cd <clone>/Lv3_M-O_Assignment/firmware
 bash upload.sh /dev/opencr --dry     # 확인만
-bash upload.sh /dev/opencr           # 공식 바이너리는 바로 올림(공식이 아니면 '미검증 올림' 입력해야 올림)
+bash upload.sh /dev/opencr           # '올림' 입력해야 올림
 ```
 - 멈추는 경우: 포트 없음, `fuser` 없음, 포트를 다른 프로그램이 씀, `ros2_control_node`·`ros2 launch`·`search_spin`·`auto_teach` 실행 중, 확인어 틀림.
 - 공식 바이너리(sha256 아래 표)가 아닌 파일은 경고를 띄우고 확인어 `미검증 올림`을 받습니다.

@@ -1,0 +1,59 @@
+PASS trail_add: 5 cm 넘을 때만 [(0.0, 0.0), (0.06, 0.0), (0.12, 0.0)]
+PASS retrace: 거꾸로·10 cm 간격·끝은 수거함 본 자리 [(0.5, 0.30000000000000004), (0.5, 0.2), (0.5, 0.1), (0.5, 0.0), (0.35000000000000003, 0.0), (0.25, 0.0), (0.1, 0.0), (0.0, 0.0)]
+PASS retrace: 지나온 점만 씀 
+PASS retrace: 본 자리 가까우면 빈 목록 
+PASS retrace: 마지막 점이 본 자리와 가까우면 본 자리로 바꿈 
+PASS align_dist: 투영 .8 → .45로 자름 
+PASS align_dist: 투영 .1 → .30 
+PASS bin_stop_front_x: .30 → .22, .26 → 하한 .20 
+PASS carry_pose coke250 잡은 x 0.3: R6 해·바닥 ≥.05·각 변화 ≤.25·FK 일치 {'x': 0.28, 'dz': 0.08, 'phi': 0.55, 'grasp_phi': 0.75}
+PASS carry_pose coke250 잡은 x 0.34: R6 해·바닥 ≥.05·각 변화 ≤.25·FK 일치 {'x': 0.28, 'dz': 0.08, 'phi': 0.55, 'grasp_phi': 0.65}
+PASS carry_pose pokeball_soda220_label 잡은 x 0.3: R6 해·바닥 ≥.05·각 변화 ≤.25·FK 일치 {'x': 0.28, 'dz': 0.08, 'phi': 0.4, 'grasp_phi': 0.65}
+PASS carry_pose pokeball_soda220_label 잡은 x 0.34: R6 해·바닥 ≥.05·각 변화 ≤.25·FK 일치 {'x': 0.28, 'dz': 0.08, 'phi': 0.4, 'grasp_phi': 0.55}
+PASS carry_pose chocoemong190_choco 잡은 x 0.3: R6 해·바닥 ≥.05·각 변화 ≤.25·FK 일치 {'x': 0.29, 'dz': 0.06, 'phi': 0.65, 'grasp_phi': 0.8}
+PASS carry_pose chocoemong190_choco 잡은 x 0.34: R6 해·바닥 ≥.05·각 변화 ≤.25·FK 일치 {'x': 0.29, 'dz': 0.06, 'phi': 0.65, 'grasp_phi': 0.7}
+PASS carry_pose: R6에서 .28보다 가까운 해 없음(라이다 쪽 한계) 
+PASS pi_sees_item = pi_front 판단 일치 coke250 라이다 68 mm {'carry_x': 0.28, 'centre': 0.212, 'counted': 0, 'front': inf, 'noisy_ge3': 0}
+PASS pi_sees_item = pi_front 판단 일치 coke250 라이다 83 mm {'carry_x': 0.28, 'centre': 0.197, 'counted': 0, 'front': inf, 'noisy_ge3': 0}
+PASS pi_sees_item = pi_front 판단 일치 pokeball_soda220_label 라이다 68 mm {'carry_x': 0.28, 'centre': 0.212, 'counted': 0, 'front': inf, 'noisy_ge3': 0}
+PASS pi_sees_item = pi_front 판단 일치 pokeball_soda220_label 라이다 83 mm {'carry_x': 0.28, 'centre': 0.197, 'counted': 0, 'front': inf, 'noisy_ge3': 0}
+PASS pi_sees_item = pi_front 판단 일치 chocoemong190_choco 라이다 68 mm {'carry_x': 0.29, 'centre': 0.222, 'counted': 0, 'front': inf, 'noisy_ge3': 3}
+PASS pi_sees_item = pi_front 판단 일치 chocoemong190_choco 라이다 83 mm {'carry_x': 0.29, 'centre': 0.207, 'counted': 0, 'front': inf, 'noisy_ge3': 0}
+B1 예측(잡음 1 cm 50회 중 Pi가 막는 횟수 noisy_ge3):
+   ('coke250', 0.068) {'carry_x': 0.28, 'centre': 0.212, 'counted': 0, 'front': inf, 'noisy_ge3': 0}
+   ('coke250', 0.083) {'carry_x': 0.28, 'centre': 0.197, 'counted': 0, 'front': inf, 'noisy_ge3': 0}
+   ('pokeball_soda220_label', 0.068) {'carry_x': 0.28, 'centre': 0.212, 'counted': 0, 'front': inf, 'noisy_ge3': 0}
+   ('pokeball_soda220_label', 0.083) {'carry_x': 0.28, 'centre': 0.197, 'counted': 0, 'front': inf, 'noisy_ge3': 0}
+   ('chocoemong190_choco', 0.068) {'carry_x': 0.29, 'centre': 0.222, 'counted': 0, 'front': inf, 'noisy_ge3': 3}
+   ('chocoemong190_choco', 0.083) {'carry_x': 0.29, 'centre': 0.207, 'counted': 0, 'front': inf, 'noisy_ge3': 0}
+PASS deliver 정상(라이다 83 mm): 0·놓기·위로·후진·복귀 {'rc': 0, 'grip': [('넣기/놓기', 0.018)], 'arm': ['운반 자세', '넣기/위로 +.06']}
+PASS deliver 정상: 물품 중심이 앞 끝 안쪽 ≥ .06 {'front_link1': [0.205, 0.0], 'inside': 0.075, 'lateral': 0.0, 'tip_y': 0.0, 'lateral_diff': 0.0, 'lateral_limit': 0.074, 'bin_half_w': 0.12, 'stop_x': 0.2}
+PASS C4: 놓은 뒤 위로 +.06을 실제로 함(콜라, 도구각 ±.40) ['운반 자세', '넣기/위로 +.06']
+PASS C4: 놓은 뒤 위로 +.06을 실제로 함(pokeball_soda220_label) {'rc': 0, 'arm': ['운반 자세', '넣기/위로 +.06']}
+PASS C4 기록: RUNLOG bin_up 도구각 차이 |dphi| ≤ .40(pokeball_soda220_label) {'ok': True, 'dphi': -0.25}
+PASS C4: 놓은 뒤 위로 +.06을 실제로 함(chocoemong190_choco) {'rc': 0, 'arm': ['운반 자세', '넣기/위로 +.06']}
+PASS C4 기록: RUNLOG bin_up 도구각 차이 |dphi| ≤ .40(chocoemong190_choco) {'ok': True, 'dphi': -0.2}
+PASS C4 기록: RUNLOG bin_up(콜라) dphi = −.25(±.20 밖이라 예전엔 해 없음) {'ok': True, 'dphi': -0.25}
+PASS deliver 정상: 계획 = 지금 자리 → 지나온 점(거꾸로) → 정렬점 [[0.6, 0.0], [0.45, 0.0], [0.3, 0.0], [0.2, 0.0], [0.1, 0.0], [0.0, 0.0], [0.0, 0.0]]
+PASS deliver 정상: 운반 속도 ≤ .04 0.04
+PASS deliver 정상: 사진 carry·binalign·bindrop·binafter ['carry', 'binalign', 'bindrop', 'binafter']
+PASS B1 라이다 68 mm: Pi가 안 셈 → 정상 넣기 {'item_scan_xy': [0.212, 0.0], 'pi_counted': 0, 'pi_min': None, 'item_ranges': [0.186, 0.186, 0.186, 0.187, 0.187, 0.188, 0.188, 0.19, 0.19, 0.193, 0.193, 0.197, 0.197, 0.206, 0.206], 'front': inf, 'carry': {'x': 0.28, 'dz': 0.08, 'phi': 0.55}}
+   B1 68 mm 결과: {'item_scan_xy': [0.212, 0.0], 'pi_counted': 0, 'pi_min': None, 'item_ranges': [0.186, 0.186, 0.186, 0.187, 0.187, 0.188, 0.188, 0.19, 0.19, 0.193, 0.193, 0.197, 0.197, 0.206, 0.206], 'front': inf, 'carry': {'x': 0.28, 'dz': 0.08, 'phi': 0.55}}
+PASS 운반 길이 > 상한 → 12·내려놓기·바퀴 0 12
+PASS 운반 중 막힘(봉이 든 물품 뒤에 가려 Pi 3번째 최소로는 안 보임) → 앞 통로 점으로 정지 대기 뒤 든 채 정지(놓기 없음) Abort: 운반 중 앞 inf m·앞 통로 점 2개가 1 s 동안 안 비킴 → 든 채 정지(팔 아래 받치기)
+PASS 운반 중 막힘: 대기 이유에 앞 통로 점이 잡힘 [{'carry_wait': '되짚기 2/5: 앞 inf m, 앞 통로 점 2개', 'waited_s': 1.0, 'cleared': False, 'front': inf}]
+   기록: 든 콜라(.197) 뒤 .32 m 봉(지름 10 cm) — Pi 앞 거리 inf (inf = Pi 못 봄)
+PASS 다시 보기 → 새 중심으로 접근(가로 |y| ≤ .02) {'front_link1': [0.205, -0.0], 'inside': 0.075, 'lateral': -0.0, 'tip_y': 0.0, 'lateral_diff': 0.0, 'lateral_limit': 0.074, 'bin_half_w': 0.12, 'stop_x': 0.2}
+PASS C2 기록: 옆 차이·한계·입구 반폭 .12 {'front_link1': [0.205, -0.0], 'inside': 0.075, 'lateral': -0.0, 'tip_y': 0.0, 'lateral_diff': 0.0, 'lateral_limit': 0.074, 'bin_half_w': 0.12, 'stop_x': 0.2}
+PASS C1 다시 보기 실패 → 13·바퀴 0(다시 본 뒤)·되돌리기 놓기·넣기 없음 {'rc': 13, 'rec': {'bin_recheck': '10장 중 같은 자리 0장(필요 5)', 'ok': False, 'shift': None, 'shift_max': 0.2, 'center_before': [-0.498, 0.0]}, 'grip': [('되돌리기/놓기', 0.018)]}
+PASS C1 다시 보기 중심 25 cm 다름 → 13·바퀴 0(다시 본 뒤)·되돌리기 놓기·넣기 없음 {'rc': 13, 'rec': {'bin_recheck': '7/10장', 'ok': True, 'shift': 0.25, 'shift_max': 0.2, 'center_before': [-0.498, 0.0]}, 'grip': [('되돌리기/놓기', 0.018)]}
+PASS C1 경계: 15 cm 다름(≤ .20)은 새 값으로 진행 0
+PASS C1 상수 .20 
+PASS drop_lateral_ok: .10 옆 → 불가(한계 .074) (False, 0.1, 0.07375)
+PASS drop_lateral_ok: 손끝도 .05 옆이면 차이 .05 → 가능 
+PASS C2 옆 오차(방향 보정 못 해 .10 남음) → 놓지 않고 든 채 정지 {'rc': 'Abort: 놓기 전 옆 오차 |입구 가운데 -0.100 − 손끝 +0.000| = 0.100 > 0.074(입구 반폭 0.12 − 물품 0.02625 − .02) → 놓지 않고 든 채 정지(팔 아래 받치기)', 'fin': {'front_link1': [0.205, -0.1], 'inside': 0.075, 'lateral': -0.1, 'tip_y': 0.0, 'lateral_diff': 0.1, 'lateral_limit': 0.074, 'bin_half_w': 0.12, 'stop_x': 0.2}}
+PASS C3 든 채 회전: 최대 wz ≤ .15·90° 끝남 (88.2927962296599, 0.15)
+PASS C3 빈손 회전은 그대로 .20 0.2
+PASS C3 든 채 회전 중 전류 950 mA → 정지(Abort) 운반 중 팔 전류 [100, 950, 100, 100] mA > 900 → 바퀴 정지·팔 그 자리 유지(팔 아래 받치기)
+PASS C3 빈손 회전은 전류 감시 안 함(기존 그대로) None
+결과: ALL PASS

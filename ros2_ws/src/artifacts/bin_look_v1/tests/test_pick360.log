@@ -1,0 +1,24 @@
+PASS T0 원본 SHA(v2t d121beb2·v13l 6366a5ed·make_demo_launch 1af8c30e) 
+PASS T1 360 생성 exit 0 
+PASS T1 새 파일 3개만 
+PASS T1 480 묶음 byte 그대로 
+PASS T2 지운 줄 = infra·depth/colour·msg 3줄뿐 
+PASS T2 640,480 문자열 0, 640,360·424,240 +fps 
+PASS T2 camera_fps 선언(기본 30, 15·30) 
+PASS T2 추가 줄은 PICK-360 표시 또는 그 검사·로그 
+PASS T3 pi_pick_demo_360: 지운 줄 = bringup 경로 1줄, 더한 줄 = 경로·camera_fps 2줄·문서 1줄 
+PASS T3 start 문법(bash -n) 
+PASS T3 --fps 20 거부(exit 1, source 전) 
+PASS T3 exec 줄 = pi_pick_demo_360 + camera_fps:="$FPS", 기본 FPS=30 
+PASS T4 모양 다르면 거부·새 파일 0 
+PASS T4 480 묶음 없으면 거부 
+SKIP T5 (ROS launch 없음: source tools/lyrical_env.bash)
+PASS T6 orbit_auto_roi = C2 판(1d2875a6)·camera_scale 230a8bdd 
+PASS T6 640x360: 원기둥 1개 찾음(거리 ≈ .60, 높이 ≈ .133) 
+PASS T6 ROI가 640x360 화면 안 
+PASS T6 640x360 깊이에 640x480 K → camera_info 거부 
+PASS T6 같은 장면 640x480도 찾음(같은 거리·높이 ±1 cm) 
+PASS T7 search_spin 코드 줄에 640·480 화소 상수 없음(360은 회전 각도에만 쓰임) 
+FAIL T7 search_spin = Pi 설치본 42d53743 
+
+실패 1

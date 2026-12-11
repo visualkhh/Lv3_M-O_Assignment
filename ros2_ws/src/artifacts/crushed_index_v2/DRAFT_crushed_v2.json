@@ -1,0 +1,167 @@
+{
+ "schema": "crushed_index_draft_v2",
+ "gripper_joint": {
+  "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+   "min": 0.01445,
+   "max": 0.01447,
+   "ok": true
+  },
+  "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+   "min": 0.01445,
+   "max": 0.01447,
+   "ok": true
+  },
+  "coke250_crushed1_lying_multi_20261209-180953": {
+   "min": 0.01445,
+   "max": 0.01447,
+   "ok": true
+  }
+ },
+ "rules_sha256": "cf17f75aaa5b25c309525b3c628c88cb35f92179fad63fcc2d75b1d880a7e482",
+ "draft_sha256": "09f9c51adb2be97241e634c6f74a8031413d657fa9c237737a8356068f3f3764",
+ "versions": {
+  "python": "3.12.3",
+  "numpy": "1.26.4",
+  "pillow": "10.2.0",
+  "scipy": "1.11.4"
+ },
+ "per_folder": {
+  "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+   "item": "chocoemong190_choco_crushed1",
+   "orientation": "lying",
+   "frames": 723,
+   "selected": 204,
+   "auto_none": 0,
+   "user_x": 0,
+   "used": 0,
+   "edited": 0,
+   "auto_none_frac": 0.0
+  },
+  "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+   "item": "chocoemong190_choco_crushed1",
+   "orientation": "standing",
+   "frames": 547,
+   "selected": 116,
+   "auto_none": 0,
+   "user_x": 0,
+   "used": 0,
+   "edited": 0,
+   "auto_none_frac": 0.0
+  },
+  "coke250_crushed1_lying_multi_20261209-180953": {
+   "item": "coke250_crushed1",
+   "orientation": "lying",
+   "frames": 744,
+   "selected": 201,
+   "auto_none": 0,
+   "user_x": 0,
+   "used": 0,
+   "edited": 0,
+   "auto_none_frac": 0.0
+  }
+ },
+ "used": [
+  {
+   "lap": "chocoemong190_choco_crushed1_lying_multi_20261209-182200",
+   "run": "run_1209_1826",
+   "copy_suspect": false,
+   "item": "chocoemong190_choco_crushed1",
+   "orientation": "lying",
+   "reason": "lap_complete",
+   "lap_deg": 720.1,
+   "started": "2026-12-09 18:22:00",
+   "frames": 723,
+   "partial": false,
+   "tree_sha256": "0ece7626737797e59396a04049ea810090caeb659db0c4b148bce1840cea1d30"
+  },
+  {
+   "lap": "chocoemong190_choco_crushed1_standing_multi_20261209-183545",
+   "run": "run_1209_1838",
+   "copy_suspect": false,
+   "item": "chocoemong190_choco_crushed1",
+   "orientation": "standing",
+   "reason": "obstacle(앞 0.50 m, 띠 1칸, 10 s)",
+   "lap_deg": 406.1,
+   "started": "2026-12-09 18:35:45",
+   "frames": 547,
+   "partial": true,
+   "tree_sha256": "4a207ee45d8d08a330f2e1ce94edb0abe6bcfeb7fc6af973171554189bb7407d"
+  },
+  {
+   "lap": "coke250_crushed1_lying_multi_20261209-180953",
+   "run": "run_1209_1814",
+   "copy_suspect": false,
+   "item": "coke250_crushed1",
+   "orientation": "lying",
+   "reason": "lap_complete",
+   "lap_deg": 720.1,
+   "started": "2026-12-09 18:09:54",
+   "frames": 744,
+   "partial": false,
+   "tree_sha256": "e8ad4ee249feeaada449c2c6c7757359f66c2efb54ec74ac82d62e29e96cbe2d"
+  }
+ ],
+ "rejected": [
+  {
+   "lap": "chocoemong190_choco_crushed2_standing_multi_20261209-184228",
+   "run": "run_1209_1843",
+   "copy_suspect": false,
+   "item": "chocoemong190_choco_crushed2",
+   "orientation": "standing",
+   "reason": "sensor_stale(odom 0.50 s, scan 0.09 s, joint_states 0.50 s)",
+   "lap_deg": 17.3,
+   "started": "2026-12-09 18:42:28",
+   "frames": 20,
+   "partial": true,
+   "tree_sha256": "93a2fa02a3ab222d01e0bb9312db3c637a83ceae5a80fc875142dca85c78c53d",
+   "why": [
+    "stopped by sensor_stale(odom 0.50 s, scan 0.09 s, joint_states 0.50 s)",
+    "lap 17.3 deg < 360"
+   ]
+  },
+  {
+   "lap": "coke250_crushed1_lying_multi_20261209-175228",
+   "run": "run_1209_1752",
+   "copy_suspect": false,
+   "item": "coke250_crushed1",
+   "orientation": "lying",
+   "reason": "target_lost(10 s 동안 카메라로 대상을 못 잼)",
+   "lap_deg": 102.6,
+   "started": "2026-12-09 17:52:28",
+   "frames": 91,
+   "partial": true,
+   "tree_sha256": "8373587d056ba99a25321f64a9c28d361026c48fc677a4caff56ac0b76a2e404",
+   "why": [
+    "lap 102.6 deg < 360"
+   ]
+  }
+ ],
+ "duplicates": [],
+ "masks": {
+  "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+   "n": 61,
+   "cover": 0.965,
+   "iou": 0.898,
+   "self_source": false
+  },
+  "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+   "n": 46,
+   "cover": 0.967,
+   "iou": 0.895,
+   "self_source": false
+  },
+  "coke250_crushed1_lying_multi_20261209-180953": {
+   "n": 62,
+   "cover": 0.976,
+   "iou": 0.928,
+   "self_source": true
+  }
+ },
+ "recaptured": {
+  "coke250_crushed1|lying": [
+   "coke250_crushed1_lying_multi_20261209-180953",
+   "coke250_crushed1_lying_multi_20261209-175228"
+  ]
+ },
+ "auto_none_over_limit": []
+}

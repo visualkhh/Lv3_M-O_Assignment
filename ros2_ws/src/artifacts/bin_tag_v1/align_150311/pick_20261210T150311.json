@@ -1,0 +1,440 @@
+{
+ "t": "2026-12-10T15:06:21",
+ "run": "20261210T150311",
+ "argv": [
+  "--pick",
+  "--item",
+  "coke250",
+  "--orientation",
+  "standing",
+  "--bin",
+  "--bin-max-carry",
+  "1.5"
+ ],
+ "exit_code": 13,
+ "effort_available": true,
+ "console_log": "/home/pa23/p3_demo_search/reports/console_20261210T150311.log",
+ "steps": [
+  {
+   "photo": "binstart_2612101503",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.194
+  },
+  {
+   "arm": "수거함 보기 자세(정면에서 j4 −0.20)",
+   "dur": 3.0,
+   "peak_ma": 350,
+   "js_period_s": 0.123
+  },
+  {
+   "bin_look": {
+    "q": [
+     0.0,
+     -0.273,
+     1.1098,
+     -1.0075
+    ],
+    "present": [
+     0.0015,
+     -0.2423,
+     1.1214,
+     -0.9986
+    ]
+   }
+  },
+  {
+   "photo": "binbinlook_2612101503",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.187
+  },
+  {
+   "photo": "binsuspect_2612101503",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.185
+  },
+  {
+   "confirm": "bin",
+   "same_spot": 10,
+   "frames": 10,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "binfound_2612101503",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.184
+  },
+  {
+   "arm": "정면 자세로(수거함 찾기 끝)",
+   "dur": 3.0,
+   "peak_ma": 352,
+   "js_period_s": 0.127
+  },
+  {
+   "photo": "binbinseen_2612101503",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.184
+  },
+  {
+   "photo": "cokesuspect_2612101503",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.185
+  },
+  {
+   "stale": {
+    "js": 1.02,
+    "scan": 1.02
+   },
+   "recovered": true
+  },
+  {
+   "confirm": "item",
+   "same_spot": 9,
+   "frames": 9,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "cokefound_2612101503",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.181
+  },
+  {
+   "confirm": "item",
+   "same_spot": 8,
+   "frames": 8,
+   "need": 5,
+   "near": [
+    -1.489,
+    -0.125
+   ],
+   "grip_zone": true
+  },
+  {
+   "photo": "cokeremeasure_2612101504",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.188
+  },
+  {
+   "photo": "cokefinalmeasure_2612101504",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.198
+  },
+  {
+   "grasp_target_link1": [
+    0.303,
+    0.004,
+    0.021
+   ],
+   "target_odom": [
+    -1.434,
+    -0.172
+   ],
+   "dy": 0.0,
+   "phi": 0.7499999999999993,
+   "candidates": [
+    {
+     "stage": "first",
+     "odom": [
+      -1.489,
+      -0.125
+     ]
+    },
+    {
+     "stage": "remeasure",
+     "ok": true,
+     "why": "8/8장",
+     "odom": [
+      -1.434,
+      -0.172
+     ],
+     "shift_cm": 7.2
+    },
+    {
+     "stage": "final",
+     "camera": false,
+     "why": "집는 자리는 깊이 최소 거리 안·그리퍼 가림 → 다시 재기 값 사용",
+     "odom": [
+      -1.434,
+      -0.172
+     ],
+     "moved_since_measure_m": 0.139
+    }
+   ]
+  },
+  {
+   "photo": "cokeprepick_2612101504",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.215
+  },
+  {
+   "arm": "3/물품 위",
+   "dur": 3.25,
+   "peak_ma": 444,
+   "js_period_s": 0.129
+  },
+  {
+   "arm": "4/내리기",
+   "dur": 2.5,
+   "peak_ma": 460,
+   "js_period_s": 0.09
+  },
+  {
+   "sag": {
+    "target": [
+     0.3034,
+     0.0039,
+     0.021
+    ],
+    "actual": [
+     0.2951,
+     0.003,
+     0.0056
+    ],
+    "ex": 0.0083,
+    "ey": 0.0008,
+    "decision": "손끝이 앞 +0.8 cm·옆 +0.1 cm 어긋남 → 그만큼 더 겨눠 다시 보냄"
+   }
+  },
+  {
+   "arm": "4b/처짐 보정",
+   "dur": 1.5,
+   "peak_ma": 438,
+   "js_period_s": 0.114
+  },
+  {
+   "sag_after": {
+    "actual": [
+     0.3043,
+     0.0036,
+     0.0067
+    ],
+    "ex": -0.0009,
+    "ey": 0.0003
+   }
+  },
+  {
+   "grip": 0.0058,
+   "gap_mm": 49.5,
+   "gap_old_line_mm": 47.2,
+   "gap_basis": "gripper_tip_table_v1.json",
+   "contact": true,
+   "held": true
+  },
+  {
+   "photo": "cokegrasp_2612101504",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.178
+  },
+  {
+   "arm": "5/들기",
+   "dur": 2.5,
+   "peak_ma": 764,
+   "js_period_s": 0.119
+  },
+  {
+   "lift_check": {
+    "grip_held": true,
+    "depth_valid": 0.302,
+    "lift_held": true
+   }
+  },
+  {
+   "photo": "cokepick_2612101504",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.177
+  },
+  {
+   "bin": {
+    "front": [
+     -2.448,
+     0.277
+    ],
+    "n": [
+     0.989,
+     0.147
+    ],
+    "center": [
+     -2.544,
+     0.263
+    ],
+    "sight": [
+     -1.121,
+     0.506
+    ],
+    "trail_n": 11,
+    "trail_len": 0.518
+   }
+  },
+  {
+   "arm": "운반 자세",
+   "dur": 2.5,
+   "peak_ma": 740,
+   "js_period_s": 0.084
+  },
+  {
+   "b1": {
+    "item_scan_xy": [
+     0.204,
+     0.0
+    ],
+    "pi_counted": 0,
+    "pi_min": null,
+    "item_ranges": [
+     0.18,
+     0.183,
+     0.183,
+     0.183,
+     0.183,
+     0.184,
+     0.185,
+     0.185,
+     0.185,
+     0.187,
+     0.19,
+     0.19,
+     0.19,
+     0.192,
+     0.206
+    ],
+    "front": 0.443,
+    "carry": {
+     "x": 0.28,
+     "dz": 0.08,
+     "phi": 0.55
+    }
+   }
+  },
+  {
+   "photo": "cokecarry_2612101504",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.181
+  },
+  {
+   "carry_plan": [
+    [
+     -1.37,
+     0.03
+    ],
+    [
+     -1.331,
+     0.146
+    ],
+    [
+     -1.281,
+     0.236
+    ],
+    [
+     -1.229,
+     0.325
+    ],
+    [
+     -1.176,
+     0.415
+    ],
+    [
+     -1.121,
+     0.506
+    ],
+    [
+     -2.002,
+     0.343
+    ]
+   ],
+   "carry_len": 1.435,
+   "align_d": 0.45
+  },
+  {
+   "photo": "cokecarrywp_2612101505",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.184
+  },
+  {
+   "photo": "cokecarrywp_2612101505_2",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.174
+  },
+  {
+   "photo": "cokecarrywp_2612101505_3",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.181
+  },
+  {
+   "photo": "cokecarrywp_2612101505_4",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.178
+  },
+  {
+   "photo": "cokecarrywp_2612101505_5",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.178
+  },
+  {
+   "confirm": "bin",
+   "same_spot": 0,
+   "frames": 10,
+   "need": 5,
+   "near": [
+    -2.544,
+    0.263
+   ],
+   "grip_zone": false
+  },
+  {
+   "bin_recheck": "10장 중 같은 자리 0장(필요 5)",
+   "ok": false,
+   "shift": null,
+   "shift_max": 0.2,
+   "center_before": [
+    -2.544,
+    0.263
+   ]
+  },
+  {
+   "photo": "binbinalign_2612101506",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.19
+  },
+  {
+   "bin_put_back": "정렬점에서 수거함 다시 보기 실패(10장 중 같은 자리 0장(필요 5))",
+   "code": 13
+  },
+  {
+   "arm": "되돌리기/들기 자세",
+   "dur": 2.5,
+   "peak_ma": 557,
+   "js_period_s": 0.125
+  },
+  {
+   "arm": "되돌리기/내려놓기",
+   "dur": 2.5,
+   "peak_ma": 484,
+   "js_period_s": 0.127
+  },
+  {
+   "arm": "되돌리기/위로",
+   "dur": 2.0,
+   "peak_ma": 737,
+   "js_period_s": 0.126
+  },
+  {
+   "arm": "시작 자세 복귀",
+   "dur": 3.22,
+   "peak_ma": 651,
+   "js_period_s": 0.126
+  },
+  {
+   "photo": "cokebinputback_2612101506",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.195
+  },
+  {
+   "photo": "binend_2612101506",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261210142954",
+   "save_s": 0.198
+  }
+ ],
+ "photos": 21
+}

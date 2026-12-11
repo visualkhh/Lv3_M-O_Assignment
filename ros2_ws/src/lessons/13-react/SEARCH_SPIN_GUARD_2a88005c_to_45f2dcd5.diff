@@ -1,0 +1,419 @@
+--- search_spin.py.2a88005c
++++ search_spin.py.45f2dcd5
+@@ -443,6 +443,11 @@
+     ap.add_argument('--hold-ma', type=float, default=850.0, help='든 채 팔 전류가 이 값을 넘으면 바로 내려놓음')
+     ap.add_argument('--no-photo', action='store_true', help='기록 사진 저장 안 함')
+     ap.add_argument('--no-lo', action='store_true', help='12-10: 라이다 위치 보정(LO) 끔(odom만)')
++    ap.add_argument('--guard', action='store_true', help='12-10 자동 교사: 바퀴가 움직이는 중 라이다 --guard-r m 안에 처음 보는 물체가 '
++                    '나타나면 바퀴 정지 → --guard-clear 초 동안 비면 계속, --guard-wait 초 안에 안 비키면 정지(종료 4)')
++    ap.add_argument('--guard-r', type=float, default=0.45, help='라이다 중심에서 이 거리(m) 안(라이다는 .25 m 안 점을 안 씀)')
++    ap.add_argument('--guard-wait', type=float, default=5.0, help='처음 보는 물체가 비키기를 기다리는 최대 시간(s)')
++    ap.add_argument('--guard-clear', type=float, default=1.0, help='이만큼(s) 계속 비어야 다시 움직임')
+     ap.add_argument('--no-console-log', action='store_true', help='화면 글을 reports/console_<run>.log에 남기지 않음(기본은 남김)')
+     ap.add_argument('--item', default=None, help='물품 key(높이로 후보 거름)')
+     ap.add_argument('--orientation', default='standing', choices=['standing', 'lying'])
+@@ -455,7 +460,8 @@
+     ap.add_argument('--sweep-margin', type=float, default=0.05, help='제자리 회전 때 차체·팔 끝과 라이다 점 최소 여유(m)')
+     ap.add_argument('--search-wz', type=float, default=0.15, help='찾으며 계속 돌 때 회전 속도(rad/s, 재방문 기준 .15)')
+     ap.add_argument('--search-turn-deg', type=float, default=SEARCH_TURN_DEG, help='찾기 한 바퀴의 odom 회전량(도). 12-10: odom 360°=실제 약 330°라 400')
+-    ap.add_argument('--confirm-need', type=int, default=5, help='의심 뒤 정지 10장 중 같은 자리에서 이만큼 보이면 찾음')
++    ap.add_argument('--confirm-need', type=int, default=3, help='의심 뒤 정지 10장 중 같은 자리에서 이만큼 보이면 찾음'
++                    '(12-10 16시 사용자: 5 → 3, 처리 장 수가 모자라 기준을 못 넘는 일이 잦음)')
+     ap.add_argument('--step-search', action='store_true', help='예전 방식: 30° 돌고 서서 10장 보기')
+     ap.add_argument('--premeasure-x', type=float, default=0.42, help='집기 전 이 거리(link1 앞, m)에서 멈춰 다시 재고 마저 다가감')
+     ap.add_argument('--grasp-dy', type=float, default=None, help='집기 좌우 보정(m, +왼쪽). 없으면 ~/p3_demo_search/grasp_calib.json의 dy(없으면 0)')
+@@ -538,8 +544,18 @@
+     LT = NS.LoTracker()   # 키프레임 10°·.10 m(12-10 --turn 360 재생: 이어 붙인 정합 343.5° vs 정지 scan 343.2°)
+     # 12-10 16시: 정합은 자식 프로세스(NS.Solver, nice 10) — run 155735에서 스레드 정합이 GIL로 주 루프를 굶김(js 1.05 s 끊김)
+     RS = [None]          # NS.Solver
++    # 12-10 16시(run 160756): Pi에서 정합 400점 ≈ 1 s(PC .085) → 회전 찾기 중 코어 하나를 거의 다 써서 Pi 포화(확인 8 s에 5장, 끊김 1.5 s).
++    # 250점: 기록 4개 재생 정확도 같음(15.11→15.09°, 2.98→2.80°, .56→.57°, 10.51→10.61°), Pi 약 .57 s. 사용자 12-10 결정.
++    LO_PTS = 250
++    GATHER = [False]     # 정지 10장 확인 중: 새 정합·본 바닥 깊이 넣기 쉼(사용자 12-10)
+     ICPQ = queue.Queue()   # 재고정 정합 결과 (결과, 오류)
+     ITEM_T = [None]      # 집을 물품 odom 중심(다시 재기까지) — LO가 고침(run 155735: 찾은 뒤 회전·접근 중 odom 약 7° 더 셈)
++    # 12-10 16시 --guard(자동 교사, 사용자): 처음 보는 가까운 물체 → 바퀴 정지, 몇 초 안에 비키면 계속. 멈춘 시간은 mono()에서 빼서
++    # 접근 루프의 '2초 동안 안 다가감'·시간 상한이 멈춘 동안 흐르지 않게 함(--guard 없으면 paused_s 0 → time.monotonic()과 같음).
++    GUARD = dict(map=None, n=0, streak=0, last_scan=None, paused_s=0.0, last_move_t=-1e9, pausing=False, n_pause=0)
++
++    def mono():
++        return time.monotonic() - GUARD['paused_s']
+     SEEN = [None]       # --bin: NS.SeenFloor
+     REF = [None]        # --bin: 수거함 본 자리 기준 scan dict(pts, P, n_bin, ok)
+     BREF = [None]       # --bin: 수거함 기억값 dict(front, n, center, sight) — LO가 제자리에서 고침
+@@ -566,8 +582,8 @@
+             LO['lidar'] = (float(T[0][3]), float(T[1][3]), math.atan2(T[1][0], T[0][0]))
+         return LO['lidar']
+ 
+-    def scan_pts(s):
+-        """scan → base 평면 점(든 물품 둘레는 뺌, 400점)."""
++    def scan_pts(s, n=400):
++        """scan → base 평면 점(든 물품 둘레는 뺌, n점). LO 키프레임은 LO_PTS(250), 기준 scan·재고정은 400(수거함 둘레 점 수 기준 8이 400점에서 정한 값)."""
+         ex = []
+         if CARRY[0]:
+             try:
+@@ -575,7 +591,7 @@
+                 ex = [(p[0], p[1], CARRY[0] + 0.06)]
+             except Exception:   # noqa: BLE001
+                 ex = [(0.30, 0.0, 0.15)]
+-        return NS.subsample(NS.scan_points(s.ranges, s.angle_min, s.angle_increment, lidar_pose(), exclude=ex), 400)
++        return NS.subsample(NS.scan_points(s.ranges, s.angle_min, s.angle_increment, lidar_pose(), exclude=ex), n)
+ 
+     def scan_now(timeout=2.0):
+         """지금 scan의 (base 점, 그 시각 odom SE2). 못 얻으면 (None, None)."""
+@@ -606,6 +622,8 @@
+             PICKED[0] = NS.apply_pt(G, PICKED[0])
+         if ITEM_T[0] is not None:
+             ITEM_T[0] = NS.apply_pt(G, ITEM_T[0])
++        if GUARD['map'] is not None:
++            GUARD['map'].drift(G)
+         if SEEN[0] is not None:
+             SEEN[0].drift(G)
+ 
+@@ -616,6 +634,8 @@
+         elif tag == 'icp':
+             ICPQ.put((res, err))
+         else:   # 자식 끝남
++            if LO.get('closing'):
++                return   # 끝낼 때 닫은 것(run 160756에서 '정합 프로세스 끝남'이 끝에 잘못 찍힘)
+             LO['dead'] = err
+             if LO['busy']:
+                 LO['res'] = (None, err)
+@@ -667,7 +687,7 @@
+         if not LT.due(Pn):
+             return
+         try:
+-            job = LT.make_job(scan_pts(s), Pn, ts)
++            job = LT.make_job(scan_pts(s, LO_PTS), Pn, ts)
+         except Exception:   # noqa: BLE001  TF 아직 없음 등 → 다음 scan에
+             return
+         if job is not None:
+@@ -695,7 +715,7 @@
+             SEEN_T[1] = (x, y, th)
+ 
+     def seen_add(dep, T):
+-        if SEEN[0] is None or CARRY[0] or S['info'] is None or time.monotonic() - SEEN_T[0] < 0.3:
++        if SEEN[0] is None or CARRY[0] or GATHER[0] or S['info'] is None or time.monotonic() - SEEN_T[0] < 0.3:
+             return
+         SEEN_T[0] = time.monotonic()
+         try:
+@@ -712,10 +732,13 @@
+                     trail_add(TRAIL[0], pose()[:2])
+                 lo_tick()
+                 seen_mark()
++                guard_tick()
+             if time.monotonic() >= end:
+                 break
+ 
+     def send(vx, wz):
++        if vx or wz:
++            GUARD['last_move_t'] = time.monotonic()
+         d = {'action': 'twist', 'vx': round(vx, 4), 'wz': round(wz, 4), 'source': 'demo_search'} if (vx or wz) \
+             else {'action': 'stop', 'value': 0, 'source': 'demo_search'}
+         pub.publish(String(data=json.dumps(d)))
+@@ -752,6 +775,61 @@
+                 raise Abort(f'{still[0]} 끊김(마지막 받은 지 {now - S["t"].get(still[0], 0):.2f} s)')
+         if not ARM_FREE[0] and max(abs(x - y) for x, y in zip(arm(), ARM0[0])) > 0.05:
+             raise Abort('팔 관절이 시작보다 0.05 rad 넘게 바뀜')
++        guard_check()
++
++    def guard_tick():
++        """새 scan마다 처음 보는 가까운 점 수(GUARD n)와 연속 scan 수(streak, 3점 이상)."""
++        gm = GUARD['map']
++        s = S['scan']
++        if gm is None or s is None or s is GUARD['last_scan']:
++            return
++        P = odom_at(stamp_s(s))
++        if P is None:
++            return
++        GUARD['last_scan'] = s
++        try:
++            n = gm.update(scan_pts(s), P, lidar_pose()[:2], stamp_s(s), learn=not GUARD['pausing'])
++        except Exception:   # noqa: BLE001  TF 아직 없음 등
++            return
++        GUARD['n'] = n
++        GUARD['streak'] = GUARD['streak'] + 1 if n >= 3 else 0
++
++    def guard_check():
++        """바퀴가 움직이는 중(마지막 0 아닌 명령 .5 s 안)이고 처음 보는 가까운 점이 2 scan 잇달아 3점 이상이면 정지·기다림."""
++        if GUARD['map'] is None or GUARD['pausing'] or GUARD['streak'] < 2 or time.monotonic() - GUARD['last_move_t'] > 0.5:
++            return
++        GUARD['pausing'] = True
++        t_start = time.monotonic()
++        n0 = GUARD['n']
++        try:
++            stop()
++            GUARD['n_pause'] += 1
++            print(f'[가까운 물체] 라이다 {a.guard_r:.2f} m 안에 처음 보는 점 {n0}개 → 바퀴 정지. '
++                  f'{a.guard_wait:.0f} s 안에 {a.guard_clear:.0f} s 동안 비면 계속', flush=True)
++            save_photo('guard', 'item', dict(n=n0, r=a.guard_r))
++            clear_since = None
++            while True:
++                spin(0.05)
++                now = time.monotonic()
++                for k, lim in (('odom', .5), ('js', 1.0), ('scan', .6)):
++                    if now - S['t'].get(k, 0) > lim + 0.5:
++                        raise Abort(f'가까운 물체로 멈춘 동안 {k} 끊김')
++                if GUARD['n'] == 0:
++                    clear_since = clear_since or now
++                    if now - clear_since >= a.guard_clear:
++                        break
++                else:
++                    clear_since = None
++                if now - t_start > a.guard_wait:
++                    RUNLOG.append(dict(guard=dict(n=n0, waited_s=round(now - t_start, 1), cleared=False)))
++                    raise Abort(f'가까운 물체: 라이다 {a.guard_r:.2f} m 안 처음 보는 점이 {a.guard_wait:.0f} s 동안 안 비킴 → 정지')
++            dur = time.monotonic() - t_start
++            GUARD['paused_s'] += dur
++            GUARD['streak'] = 0
++            RUNLOG.append(dict(guard=dict(n=n0, waited_s=round(dur, 1), cleared=True)))
++            print(f'[가까운 물체] {dur:.1f} s 뒤 비킴 → 계속', flush=True)
++        finally:
++            GUARD['pausing'] = False
+ 
+     def scan_min():
+         s = S['scan']
+@@ -869,12 +947,18 @@
+         return f
+ 
+     def gather(kind, n=10, timeout=8.0):
++        """정지 상태 n장. 그동안 새 정합(LO)·본 바닥 깊이 넣기는 쉼(12-10 사용자: Pi가 바빠 8 s에 5장만 처리) — 멈춰 있어 놓치는 것 없음."""
+         out, last, t0 = [], None, time.monotonic()
+-        while len(out) < n and time.monotonic() - t0 < timeout:
+-            spin(0.05); check()
+-            r = with_limits(kind, lambda: one_frame(last))
+-            if r:
+-                out.append(r[0]); last = r[1]
++        prev = LO['pause']
++        LO['pause'] = True; GATHER[0] = True
++        try:
++            while len(out) < n and time.monotonic() - t0 < timeout:
++                spin(0.05); check()
++                r = with_limits(kind, lambda: one_frame(last))
++                if r:
++                    out.append(r[0]); last = r[1]
++        finally:
++            LO['pause'] = prev; GATHER[0] = False
+         return out
+ 
+     def confirm(kind, near=None, near_r=0.10, allow_grip_zone=False, avoid=None):
+@@ -1003,9 +1087,9 @@
+         dismissed = []
+         for rnd in range(a.rounds):
+             print(f'[{kind}] {rnd + 1}바퀴째: 계속 돌며 찾기({a.search_wz} rad/s)', flush=True)
+-            tr = Turn(); last = None; t0 = time.monotonic(); frames = 0
++            tr = Turn(); last = None; t0 = mono(); frames = 0
+             turn = math.radians(a.search_turn_deg)
+-            while abs(tr.done()) < turn and time.monotonic() - t0 < turn / a.search_wz * 2.5 + 30:
++            while abs(tr.done()) < turn and mono() - t0 < turn / a.search_wz * 2.5 + 30:
+                 spin(0.05); check()
+                 guard_turn(math.degrees(turn - tr.done()), tr.done())
+                 send(0, a.search_wz)
+@@ -1096,13 +1180,13 @@
+         goal = math.radians(deg)
+         wz = min(a.wz, CARRY_WZ) if CARRY[0] else a.wz     # Lv3 BIN-V2-01 C3: 든 채 회전 ≤ .15 rad/s
+         tr = Turn()
+-        t0 = time.monotonic()
++        t0 = mono()
+         while True:
+             spin(0.05); check()
+             if CARRY[0]:
+                 carry_watch()                               # C3: 든 채 회전 중에도 팔 전류 900 mA 감시
+             done = tr.done()
+-            if abs(goal - done) < 0.03 or time.monotonic() - t0 > abs(deg) / math.degrees(wz) * 2.5 + 2:
++            if abs(goal - done) < 0.03 or mono() - t0 > abs(deg) / math.degrees(wz) * 2.5 + 2:
+                 break
+             guard_turn(math.degrees(goal - done), done)
+             send(0, math.copysign(wz if abs(goal - done) > 0.15 else max(0.08, wz * 0.5), goal - done))
+@@ -1137,11 +1221,11 @@
+         if f < a.front_clear:
+             return False
+         x0, y0, _ = pose()
+-        t0 = time.monotonic()
++        t0 = mono()
+         while True:
+             spin(0.05); check()
+             x, y, _ = pose()
+-            if math.hypot(x - x0, y - y0) >= dist or front() < a.front_clear - 0.15 or time.monotonic() - t0 > dist / a.vx * 2 + 2:
++            if math.hypot(x - x0, y - y0) >= dist or front() < a.front_clear - 0.15 or mono() - t0 > dist / a.vx * 2 + 2:
+                 break
+             send(a.vx, 0)
+         stop(); spin(0.6)
+@@ -1455,17 +1539,17 @@
+             x, y, yaw = pose()
+             t = cur()
+             rotate(math.degrees(math.remainder(math.atan2(t[1] - y, t[0] - x) - yaw, 2 * math.pi)))
+-            t0 = time.monotonic(); best = (float('inf'), time.monotonic())
++            t0 = mono(); best = (float('inf'), mono())
+             while True:
+                 spin(0.05); check()
+                 t = cur()
+                 p1 = tf_pt('link1', 'odom', (t[0], t[1], 0.0))
+                 remain = p1[0] - stop_x
+-                if remain <= 0.005 or time.monotonic() - t0 > 40:
++                if remain <= 0.005 or mono() - t0 > 40:
+                     break
+                 if remain < best[0] - 0.003:
+-                    best = (remain, time.monotonic())
+-                elif time.monotonic() - best[1] > 2.0:
++                    best = (remain, mono())
++                elif mono() - best[1] > 2.0:
+                     print(f'{label}: 2초 동안 안 다가감 → Pi 안전 정지로 보임(앞 라이다 {front():.2f} m, Pi는 .30 m 미만이면 전진 막음). '
+                           f'이 자리(물품 link1 앞 {p1[0]:.3f} m)에서 계속', flush=True)
+                     break
+@@ -1502,18 +1586,18 @@
+                 dy = float(json.load(open(os.path.expanduser('~/p3_demo_search/grasp_calib.json')))['dy'])
+             except Exception:
+                 dy = 0.0
+-        t0 = time.monotonic(); best = (float('inf'), time.monotonic())
++        t0 = mono(); best = (float('inf'), mono())
+         x, y, yaw = pose()
+         rotate(math.degrees(math.remainder(math.atan2(t[1] - y, t[0] - x) - yaw, 2 * math.pi)))
+         while True:
+             spin(0.05); check()
+             p1 = tf_pt('link1', 'odom', (t[0], t[1], 0.0))
+             remain = p1[0] - a.grasp_x
+-            if remain <= 0.005 or time.monotonic() - t0 > 40:
++            if remain <= 0.005 or mono() - t0 > 40:
+                 break
+             if remain < best[0] - 0.003:
+-                best = (remain, time.monotonic())
+-            elif time.monotonic() - best[1] > 2.0:
++                best = (remain, mono())
++            elif mono() - best[1] > 2.0:
+                 print(f'2초 동안 안 다가감 → Pi 안전 정지로 보임(앞 라이다 {front():.2f} m, Pi는 .30 m 미만이면 전진 막음). '
+                       f'이 자리(물품 link1 앞 {p1[0]:.3f} m)에서 집기 계산', flush=True)
+                 break
+@@ -1670,7 +1754,7 @@
+         rest_of: 이 점 다음 남은 길 길이(m, 또는 함수) — 앞 통로 길이 = min(.35, 이 점까지 + 남은 길 + .10).
+         (12-10 SEEN-FLOOR-V1: 6abbad2d는 다음 경유점까지만 봐서 .10 간격 되짚기에서 통로가 .20으로 줄어 그 너머 장애물을 놓침 → 남은 길 포함)
+         방향 차이 > 25°면 서서 회전(회전 궤적 검사, 물품 자신은 뺌), 앞(Pi와 같은 계산) < .35 m거나 3초 동안 안 다가가면 정지 대기."""
+-        t0 = time.monotonic(); best = (float('inf'), time.monotonic())
++        t0 = mono(); best = (float('inf'), mono())
+         while True:
+             spin(0.05); check_wheels(); carry_watch()
+             wp = wp_of() if callable(wp_of) else wp_of
+@@ -1679,20 +1763,20 @@
+             err = math.remainder(math.atan2(wp[1] - y, wp[0] - x) - yaw, 2 * math.pi)
+             if d < tol or (d < 0.08 and abs(err) > math.radians(25)):
+                 break
+-            if time.monotonic() - t0 > 120:
++            if mono() - t0 > 120:
+                 raise Abort(f'[운반] {label}: 120 s 안에 못 감(남은 {d:.2f} m) → 든 채 정지(팔 아래 받치기)')
+             if abs(err) > math.radians(25):
+                 stop(); spin(0.3)
+                 rotate(math.degrees(err))
+-                best = (float('inf'), time.monotonic()); continue
++                best = (float('inf'), mono()); continue
+             ahead = corridor_len(d + (rest_of() if callable(rest_of) else rest_of))
+             hits = corridor_hits(ahead)
+             if front() < 0.35 or hits:
+-                wait_clear(f'{label}: 앞 {front():.2f} m, 앞 통로(범퍼 앞 {ahead:.2f} m) 점 {hits}개', ahead); best = (float('inf'), time.monotonic()); continue
++                wait_clear(f'{label}: 앞 {front():.2f} m, 앞 통로(범퍼 앞 {ahead:.2f} m) 점 {hits}개', ahead); best = (float('inf'), mono()); continue
+             if d < best[0] - 0.003:
+-                best = (d, time.monotonic())
+-            elif time.monotonic() - best[1] > 3.0:
+-                wait_clear(f'{label}: 3초 동안 안 다가감(Pi 정지로 보임, 앞 {front():.2f} m)', ahead); best = (float('inf'), time.monotonic()); continue
++                best = (d, mono())
++            elif mono() - best[1] > 3.0:
++                wait_clear(f'{label}: 3초 동안 안 다가감(Pi 정지로 보임, 앞 {front():.2f} m)', ahead); best = (float('inf'), mono()); continue
+             send(min(0.04, 0.6 * d + 0.015), max(-0.15, min(0.15, 1.5 * err)))
+         stop(); spin(0.3)
+ 
+@@ -1888,16 +1972,16 @@
+         RUNLOG.append(dict(bin_reloc_used=dict(center=r3(center), front=r3(bfr), n=r3(n))))
+         # 5) 앞 끝이 link1 앞 stop_x가 될 때까지 .04 m/s(물품은 턱 위, 입구로 들어감)
+         stop_x = a.bin_front_x if a.bin_front_x is not None else bin_stop_front_x(cx)
+-        t0 = time.monotonic(); best = (float('inf'), time.monotonic())
++        t0 = mono(); best = (float('inf'), mono())
+         while True:
+             spin(0.05); check_wheels(); carry_watch()
+             p1 = tf_pt('link1', 'odom', (bfr[0], bfr[1], 0.0))
+             remain = p1[0] - stop_x
+-            if remain <= 0.005 or time.monotonic() - t0 > 40:
++            if remain <= 0.005 or mono() - t0 > 40:
+                 break
+             if remain < best[0] - 0.003:
+-                best = (remain, time.monotonic())
+-            elif time.monotonic() - best[1] > 2.0:
++                best = (remain, mono())
++            elif mono() - best[1] > 2.0:
+                 print(f'[수거함] 2초 동안 안 다가감 → Pi 안전 정지로 보임(앞 {front():.2f} m). 이 자리에서 넣기', flush=True)
+                 break
+             send(min(0.04, 0.6 * remain + 0.01), max(-0.10, min(0.10, 1.5 * math.atan2(p1[1], p1[0]))))
+@@ -1954,6 +2038,7 @@
+         for k, lim in (('odom', .5), ('js', 1.0), ('scan', .6)):
+             if now - S['t'].get(k, 0) > lim:
+                 raise Abort(f'{k} 끊김')
++        guard_check()
+ 
+     def rear_gap(dist):
+         """차체 뒤 끝에서 dist+.05 m 띠(차체 폭+좌우 .05) 안 라이다 점 중 가장 가까운 거리. 없으면 inf."""
+@@ -1966,12 +2051,12 @@
+         g = rear_gap(dist)
+         if g < float('inf'):
+             print(f'[후진] 뒤 {g:.2f} m에 물체 → 후진 안 함(제자리에서 팔 복귀)', flush=True); return False
+-        x0, y0, _ = pose(); t0 = time.monotonic()
++        x0, y0, _ = pose(); t0 = mono()
+         while True:
+             spin(0.05); check_wheels()
+             x, y, _ = pose()
+             done = math.hypot(x - x0, y - y0)
+-            if done >= dist or time.monotonic() - t0 > dist / 0.04 + 3:
++            if done >= dist or mono() - t0 > dist / 0.04 + 3:
+                 break
+             g = rear_gap(dist - done)
+             if g < float('inf'):
+@@ -2007,13 +2092,13 @@
+         d = math.hypot(t[0] - x, t[1] - y)
+         print(f'대상 odom ({t[0]:.3f},{t[1]:.3f}) 거리 {d:.2f} m → 정면으로 회전 뒤 {a.stop_d} m까지 접근')
+         rotate(math.degrees(math.remainder(math.atan2(t[1] - y, t[0] - x) - yaw, 2 * math.pi)))
+-        t0 = time.monotonic()
++        t0 = mono()
+         while True:
+             spin(0.05); check()
+             x, y, yaw = pose()
+             d = math.hypot(t[0] - x, t[1] - y)
+             err = math.remainder(math.atan2(t[1] - y, t[0] - x) - yaw, 2 * math.pi)
+-            if d <= a.stop_d or time.monotonic() - t0 > 30:
++            if d <= a.stop_d or mono() - t0 > 30:
+                 break
+             f = front()
+             if f < 0.33:
+@@ -2046,6 +2131,7 @@
+             print(f'[LO] 정합 {LT.n_ok}번(실패 {LT.n_bad}), odom이 실제보다 더 돈 양 합 {math.degrees(LT.rot):+.1f}°'
+                   f'{f", 정합 최대 {max(dts):.2f} s" if dts else ""}', flush=True)
+             if RS[0] is not None:
++                LO['closing'] = True
+                 RS[0].close()
+         return code
+ 
+@@ -2060,6 +2146,9 @@
+         ARM0[0] = arm()
+         if not a.no_lo and (a.bin or a.turn is not None or a.move is not None):
+             lo_start()
++        if a.guard:
++            GUARD['map'] = NS.GuardMap(a.guard_r, learn_s=1.0)
++            print(f'[가까운 물체] 감시 켬: 라이다 {a.guard_r:.2f} m 안 처음 보는 물체 → 바퀴 정지, {a.guard_wait:.0f} s 안에 비키면 계속', flush=True)
+         if a.bin:
+             SEEN[0] = NS.SeenFloor()
+         if effort_ma() is None and a.bin:   # Lv3 K1: --bin은 운반 전류 감시가 필요
+@@ -2077,12 +2166,16 @@
+         if a.move is not None:
+             if a.move >= 0 and front() < a.move + 0.30:
+                 print(f'앞 {front():.2f} m라 {a.move} m 전진 안 함(Pi는 .30 m 미만이면 막음)'); return 5
+-            x0, y0, _ = pose(); t0 = time.monotonic()
++            if a.move < 0 and rear_gap(-a.move) < float('inf'):   # 12-10 16시: 후진도 뒤 띠 검사(forward_back과 같은 방식)
++                print(f'뒤 {rear_gap(-a.move):.2f} m에 물체 → {-a.move} m 후진 안 함'); return done(5)
++            x0, y0, _ = pose(); t0 = mono()
+             while True:
+                 spin(0.05); check()
+                 x, y, _ = pose(); d = math.hypot(x - x0, y - y0)
+-                if d >= abs(a.move) - 0.005 or time.monotonic() - t0 > abs(a.move) / 0.04 + 3:
++                if d >= abs(a.move) - 0.005 or mono() - t0 > abs(a.move) / 0.04 + 3:
+                     break
++                if a.move < 0 and rear_gap(abs(a.move) - d) < float('inf'):
++                    stop(); print(f'[후진] {d:.2f} m 간 뒤 뒤 {rear_gap(abs(a.move) - d):.2f} m에 물체 → 멈춤'); return done(5)
+                 send(math.copysign(min(a.vx, 0.6 * (abs(a.move) - d) + 0.02), a.move), 0.0)
+             stop(); spin(0.4)
+             x, y, _ = pose(); print(f'이동 끝: {math.hypot(x - x0, y - y0):.3f} m'); return done(0)

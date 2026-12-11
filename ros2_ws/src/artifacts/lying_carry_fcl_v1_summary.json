@@ -1,0 +1,968 @@
+{
+ "schema": "lying_carry_fcl_v1_summary",
+ "request": "MISSION-LYING-OPEN Lv3 (i)(ii)(iii)",
+ "runs": {
+  "old": {
+   "result_sha256": "3160b22721d64666be8bfc8a070a0593db3b23d255458fdeacdae18c69f3cb49",
+   "verdict": {
+    "coke250_lying": {
+     "n": 9,
+     "fail": 0
+    },
+    "pokeball_lying": {
+     "n": 3,
+     "fail": 0
+    },
+    "choco_lying_narrow": {
+     "n": 9,
+     "fail": 0
+    },
+    "choco_lying_wide": {
+     "n": 3,
+     "fail": 0
+    }
+   },
+   "source_sha256": "96e7c06b43210acb4994125b40342930ec5209707841b0d96490457c1b3891e3",
+   "search_spin_sha256": "2b1ffe27d2bcf2a305efd992b32b5b356d99518addfe3a05d548ebff885a8b4a",
+   "cases": [
+    {
+     "variant": "coke250_lying",
+     "gx": 0.275,
+     "carry": {
+      "x": 0.275,
+      "dz": 0.06,
+      "phi": 0.9,
+      "tilt_deg": 0.0,
+      "q": [
+       0.0,
+       0.54295,
+       0.18706,
+       0.16999
+      ]
+     },
+     "carry_lidar": {
+      "crosses": false,
+      "lidar_z": 0.132,
+      "item_z": [
+       0.06,
+       0.1125
+      ],
+      "gap_to_plane": 0.0195
+     },
+     "b_path_cross": [
+      "B#0",
+      "B#1"
+     ],
+     "insert_at_carry": {
+      "front_x_link1": 0.2,
+      "tip_x": 0.3415,
+      "back_wall_margin": 0.0545,
+      "bottom_above_floor_at_lip": 0.06,
+      "lip_margin": 0.035,
+      "side_margin": 0.0937,
+      "bottom_above_floor_min": 0.06
+     },
+     "min_clear": {
+      "lidar_75mm": [
+       0.0176,
+       "base_link~link4",
+       "A_grasp_to_lift"
+      ],
+      "lidar_83mm": [
+       0.0176,
+       "base_link~link4",
+       "A_grasp_to_lift"
+      ],
+      "lidar_91mm": [
+       0.0176,
+       "base_link~link4",
+       "A_grasp_to_lift"
+      ]
+     }
+    },
+    {
+     "variant": "coke250_lying",
+     "gx": 0.29,
+     "carry": {
+      "x": 0.28,
+      "dz": 0.06,
+      "phi": 0.9,
+      "tilt_deg": 0.0,
+      "q": [
+       0.0,
+       0.57192,
+       0.13081,
+       0.19727
+      ]
+     },
+     "carry_lidar": {
+      "crosses": false,
+      "lidar_z": 0.132,
+      "item_z": [
+       0.06,
+       0.1125
+      ],
+      "gap_to_plane": 0.0195
+     },
+     "b_path_cross": [
+      "B#0",
+      "B#1",
+      "B#2"
+     ],
+     "insert_at_carry": {
+      "front_x_link1": 0.2,
+      "tip_x": 0.3465,
+      "back_wall_margin": 0.0495,
+      "bottom_above_floor_at_lip": 0.06,
+      "lip_margin": 0.035,
+      "side_margin": 0.0937,
+      "bottom_above_floor_min": 0.06
+     },
+     "min_clear": {
+      "lidar_75mm": [
+       0.0196,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_83mm": [
+       0.027,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_91mm": [
+       0.0296,
+       "base_link~link4",
+       "A_grasp_to_lift"
+      ]
+     }
+    },
+    {
+     "variant": "coke250_lying",
+     "gx": 0.305,
+     "carry": {
+      "x": 0.28,
+      "dz": 0.06,
+      "phi": 0.9,
+      "tilt_deg": 0.0,
+      "q": [
+       0.0,
+       0.57192,
+       0.13081,
+       0.19727
+      ]
+     },
+     "carry_lidar": {
+      "crosses": false,
+      "lidar_z": 0.132,
+      "item_z": [
+       0.06,
+       0.1125
+      ],
+      "gap_to_plane": 0.0195
+     },
+     "b_path_cross": [
+      "B#0",
+      "B#1",
+      "B#2",
+      "B#3"
+     ],
+     "insert_at_carry": {
+      "front_x_link1": 0.2,
+      "tip_x": 0.3465,
+      "back_wall_margin": 0.0495,
+      "bottom_above_floor_at_lip": 0.06,
+      "lip_margin": 0.035,
+      "side_margin": 0.0937,
+      "bottom_above_floor_min": 0.06
+     },
+     "min_clear": {
+      "lidar_75mm": [
+       0.0196,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_83mm": [
+       0.027,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_91mm": [
+       0.0315,
+       "link1~link3",
+       "A_grasp_to_lift"
+      ]
+     }
+    },
+    {
+     "variant": "pokeball_lying",
+     "gx": 0.32,
+     "carry": {
+      "x": 0.28,
+      "dz": 0.06,
+      "phi": 0.9,
+      "tilt_deg": 0.0,
+      "q": [
+       0.0,
+       0.49941,
+       0.1095,
+       0.2911
+      ]
+     },
+     "carry_lidar": {
+      "crosses": false,
+      "lidar_z": 0.132,
+      "item_z": [
+       0.06,
+       0.1184
+      ],
+      "gap_to_plane": 0.0136
+     },
+     "b_path_cross": [
+      "B#0",
+      "B#1",
+      "B#2",
+      "B#3",
+      "B#4",
+      "B#5",
+      "B#6",
+      "B#7",
+      "B#8",
+      "drop_ext_x+0.04_y+0.00",
+      "drop_ext_x+0.04_y+0.04",
+      "drop_ext_x+0.04_y-0.04"
+     ],
+     "insert_at_carry": {
+      "front_x_link1": 0.2,
+      "tip_x": 0.365,
+      "back_wall_margin": 0.031,
+      "bottom_above_floor_at_lip": 0.06,
+      "lip_margin": 0.035,
+      "side_margin": 0.0908,
+      "bottom_above_floor_min": 0.06
+     },
+     "min_clear": {
+      "lidar_75mm": [
+       0.0196,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_83mm": [
+       0.027,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_91mm": [
+       0.0315,
+       "link1~link3",
+       "A_grasp_to_lift"
+      ]
+     }
+    },
+    {
+     "variant": "choco_lying_narrow",
+     "gx": 0.275,
+     "carry": {
+      "x": 0.275,
+      "dz": 0.06,
+      "phi": 0.9,
+      "tilt_deg": 0.0,
+      "q": [
+       0.0,
+       0.54938,
+       0.18813,
+       0.16249
+      ]
+     },
+     "carry_lidar": {
+      "crosses": false,
+      "lidar_z": 0.132,
+      "item_z": [
+       0.06,
+       0.11
+      ],
+      "gap_to_plane": 0.022
+     },
+     "b_path_cross": [
+      "B#0"
+     ],
+     "insert_at_carry": {
+      "front_x_link1": 0.2,
+      "tip_x": 0.334,
+      "back_wall_margin": 0.062,
+      "bottom_above_floor_at_lip": 0.06,
+      "lip_margin": 0.035,
+      "side_margin": 0.1015,
+      "bottom_above_floor_min": 0.06
+     },
+     "min_clear": {
+      "lidar_75mm": [
+       0.0168,
+       "base_link~link4",
+       "A_grasp_to_lift"
+      ],
+      "lidar_83mm": [
+       0.0168,
+       "base_link~link4",
+       "A_grasp_to_lift"
+      ],
+      "lidar_91mm": [
+       0.0168,
+       "base_link~link4",
+       "A_grasp_to_lift"
+      ]
+     }
+    },
+    {
+     "variant": "choco_lying_narrow",
+     "gx": 0.29,
+     "carry": {
+      "x": 0.28,
+      "dz": 0.06,
+      "phi": 0.9,
+      "tilt_deg": 0.0,
+      "q": [
+       0.0,
+       0.57816,
+       0.13188,
+       0.18996
+      ]
+     },
+     "carry_lidar": {
+      "crosses": false,
+      "lidar_z": 0.132,
+      "item_z": [
+       0.06,
+       0.11
+      ],
+      "gap_to_plane": 0.022
+     },
+     "b_path_cross": [
+      "B#0",
+      "B#1"
+     ],
+     "insert_at_carry": {
+      "front_x_link1": 0.2,
+      "tip_x": 0.339,
+      "back_wall_margin": 0.057,
+      "bottom_above_floor_at_lip": 0.06,
+      "lip_margin": 0.035,
+      "side_margin": 0.1015,
+      "bottom_above_floor_min": 0.06
+     },
+     "min_clear": {
+      "lidar_75mm": [
+       0.0196,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_83mm": [
+       0.027,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_91mm": [
+       0.0289,
+       "base_link~link4",
+       "A_grasp_to_lift"
+      ]
+     }
+    },
+    {
+     "variant": "choco_lying_narrow",
+     "gx": 0.305,
+     "carry": {
+      "x": 0.28,
+      "dz": 0.06,
+      "phi": 0.9,
+      "tilt_deg": 0.0,
+      "q": [
+       0.0,
+       0.57816,
+       0.13188,
+       0.18996
+      ]
+     },
+     "carry_lidar": {
+      "crosses": false,
+      "lidar_z": 0.132,
+      "item_z": [
+       0.06,
+       0.11
+      ],
+      "gap_to_plane": 0.022
+     },
+     "b_path_cross": [
+      "B#0",
+      "B#1",
+      "B#2"
+     ],
+     "insert_at_carry": {
+      "front_x_link1": 0.2,
+      "tip_x": 0.339,
+      "back_wall_margin": 0.057,
+      "bottom_above_floor_at_lip": 0.06,
+      "lip_margin": 0.035,
+      "side_margin": 0.1015,
+      "bottom_above_floor_min": 0.06
+     },
+     "min_clear": {
+      "lidar_75mm": [
+       0.0196,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_83mm": [
+       0.027,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_91mm": [
+       0.0315,
+       "link1~link3",
+       "A_grasp_to_lift"
+      ]
+     }
+    },
+    {
+     "variant": "choco_lying_wide",
+     "gx": 0.315,
+     "carry": {
+      "x": 0.28,
+      "dz": 0.06,
+      "phi": 0.9,
+      "tilt_deg": 0.0,
+      "q": [
+       0.0,
+       0.53681,
+       0.12266,
+       0.24054
+      ]
+     },
+     "carry_lidar": {
+      "crosses": false,
+      "lidar_z": 0.132,
+      "item_z": [
+       0.06,
+       0.097
+      ],
+      "gap_to_plane": 0.035
+     },
+     "b_path_cross": [],
+     "insert_at_carry": {
+      "front_x_link1": 0.2,
+      "tip_x": 0.339,
+      "back_wall_margin": 0.057,
+      "bottom_above_floor_at_lip": 0.06,
+      "lip_margin": 0.035,
+      "side_margin": 0.095,
+      "bottom_above_floor_min": 0.06
+     },
+     "min_clear": {
+      "lidar_75mm": [
+       0.0196,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_83mm": [
+       0.027,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_91mm": [
+       0.0315,
+       "link1~link3",
+       "A_grasp_to_lift"
+      ]
+     }
+    }
+   ],
+   "limitations": [
+    "nominal URDF; Pi camera bracket not modelled (board box only)",
+    "item rigid at pad centre, axis horizontal radial at grasp (O4 B); pokeball neck enclosed by body radius",
+    "joint-space linear interpolation; no sag/slip",
+    "bin modelled only as front edge/lip .025/depth .196/half width .12 (iii)"
+   ]
+  },
+  "new": {
+   "result_sha256": "20acf5643e4f06ab595bcd55d95b000f808bbded0fb3938d4302a5616e30b837",
+   "verdict": {
+    "coke250_lying": {
+     "n": 9,
+     "fail": 0
+    },
+    "pokeball_lying": {
+     "n": 3,
+     "fail": 0
+    },
+    "choco_lying_narrow": {
+     "n": 9,
+     "fail": 0
+    },
+    "choco_lying_wide": {
+     "n": 3,
+     "fail": 0
+    }
+   },
+   "source_sha256": "96e7c06b43210acb4994125b40342930ec5209707841b0d96490457c1b3891e3",
+   "search_spin_sha256": "2b1ffe27d2bcf2a305efd992b32b5b356d99518addfe3a05d548ebff885a8b4a",
+   "cases": [
+    {
+     "variant": "coke250_lying",
+     "gx": 0.275,
+     "carry": {
+      "x": 0.275,
+      "dz": 0.06,
+      "phi": 0.9,
+      "tilt_deg": 0.0,
+      "q": [
+       0.0,
+       0.54295,
+       0.18706,
+       0.16999
+      ]
+     },
+     "carry_lidar": {
+      "crosses": false,
+      "lidar_z": 0.132,
+      "item_z": [
+       0.06,
+       0.1125
+      ],
+      "gap_to_plane": 0.0195
+     },
+     "b_path_cross": [
+      "B#0",
+      "B#1"
+     ],
+     "insert_at_carry": {
+      "front_x_link1": 0.2,
+      "tip_x": 0.3415,
+      "back_wall_margin": 0.0545,
+      "bottom_above_floor_at_lip": 0.06,
+      "lip_margin": 0.035,
+      "side_margin": 0.0937,
+      "bottom_above_floor_min": 0.06
+     },
+     "min_clear": {
+      "lidar_75mm": [
+       0.0176,
+       "base_link~link4",
+       "A_grasp_to_lift"
+      ],
+      "lidar_83mm": [
+       0.0176,
+       "base_link~link4",
+       "A_grasp_to_lift"
+      ],
+      "lidar_91mm": [
+       0.0176,
+       "base_link~link4",
+       "A_grasp_to_lift"
+      ]
+     }
+    },
+    {
+     "variant": "coke250_lying",
+     "gx": 0.29,
+     "carry": {
+      "x": 0.28,
+      "dz": 0.06,
+      "phi": 0.9,
+      "tilt_deg": 0.0,
+      "q": [
+       0.0,
+       0.57192,
+       0.13081,
+       0.19727
+      ]
+     },
+     "carry_lidar": {
+      "crosses": false,
+      "lidar_z": 0.132,
+      "item_z": [
+       0.06,
+       0.1125
+      ],
+      "gap_to_plane": 0.0195
+     },
+     "b_path_cross": [
+      "B#0",
+      "B#1",
+      "B#2"
+     ],
+     "insert_at_carry": {
+      "front_x_link1": 0.2,
+      "tip_x": 0.3465,
+      "back_wall_margin": 0.0495,
+      "bottom_above_floor_at_lip": 0.06,
+      "lip_margin": 0.035,
+      "side_margin": 0.0937,
+      "bottom_above_floor_min": 0.06
+     },
+     "min_clear": {
+      "lidar_75mm": [
+       0.0196,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_83mm": [
+       0.027,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_91mm": [
+       0.0296,
+       "base_link~link4",
+       "A_grasp_to_lift"
+      ]
+     }
+    },
+    {
+     "variant": "coke250_lying",
+     "gx": 0.305,
+     "carry": {
+      "x": 0.28,
+      "dz": 0.06,
+      "phi": 0.9,
+      "tilt_deg": 0.0,
+      "q": [
+       0.0,
+       0.57192,
+       0.13081,
+       0.19727
+      ]
+     },
+     "carry_lidar": {
+      "crosses": false,
+      "lidar_z": 0.132,
+      "item_z": [
+       0.06,
+       0.1125
+      ],
+      "gap_to_plane": 0.0195
+     },
+     "b_path_cross": [
+      "B#0",
+      "B#1",
+      "B#2",
+      "B#3"
+     ],
+     "insert_at_carry": {
+      "front_x_link1": 0.2,
+      "tip_x": 0.3465,
+      "back_wall_margin": 0.0495,
+      "bottom_above_floor_at_lip": 0.06,
+      "lip_margin": 0.035,
+      "side_margin": 0.0937,
+      "bottom_above_floor_min": 0.06
+     },
+     "min_clear": {
+      "lidar_75mm": [
+       0.0196,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_83mm": [
+       0.027,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_91mm": [
+       0.0315,
+       "link1~link3",
+       "A_grasp_to_lift"
+      ]
+     }
+    },
+    {
+     "variant": "pokeball_lying",
+     "gx": 0.32,
+     "carry": {
+      "x": 0.28,
+      "dz": 0.06,
+      "phi": 0.9,
+      "tilt_deg": 0.0,
+      "q": [
+       0.0,
+       0.49941,
+       0.1095,
+       0.2911
+      ]
+     },
+     "carry_lidar": {
+      "crosses": false,
+      "lidar_z": 0.132,
+      "item_z": [
+       0.06,
+       0.1184
+      ],
+      "gap_to_plane": 0.0136
+     },
+     "b_path_cross": [
+      "B#0",
+      "B#1",
+      "B#2",
+      "B#3",
+      "B#4",
+      "B#5",
+      "B#6",
+      "B#7",
+      "B#8",
+      "drop_ext_x+0.04_y+0.00",
+      "drop_ext_x+0.04_y+0.04",
+      "drop_ext_x+0.04_y-0.04"
+     ],
+     "insert_at_carry": {
+      "front_x_link1": 0.2,
+      "tip_x": 0.365,
+      "back_wall_margin": 0.031,
+      "bottom_above_floor_at_lip": 0.06,
+      "lip_margin": 0.035,
+      "side_margin": 0.0908,
+      "bottom_above_floor_min": 0.06
+     },
+     "min_clear": {
+      "lidar_75mm": [
+       0.0196,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_83mm": [
+       0.027,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_91mm": [
+       0.0315,
+       "link1~link3",
+       "A_grasp_to_lift"
+      ]
+     }
+    },
+    {
+     "variant": "choco_lying_narrow",
+     "gx": 0.275,
+     "carry": {
+      "x": 0.275,
+      "dz": 0.06,
+      "phi": 0.9,
+      "tilt_deg": 0.0,
+      "q": [
+       0.0,
+       0.54938,
+       0.18813,
+       0.16249
+      ]
+     },
+     "carry_lidar": {
+      "crosses": false,
+      "lidar_z": 0.132,
+      "item_z": [
+       0.06,
+       0.11
+      ],
+      "gap_to_plane": 0.022
+     },
+     "b_path_cross": [
+      "B#0"
+     ],
+     "insert_at_carry": {
+      "front_x_link1": 0.2,
+      "tip_x": 0.334,
+      "back_wall_margin": 0.062,
+      "bottom_above_floor_at_lip": 0.06,
+      "lip_margin": 0.035,
+      "side_margin": 0.1015,
+      "bottom_above_floor_min": 0.06
+     },
+     "min_clear": {
+      "lidar_75mm": [
+       0.0168,
+       "base_link~link4",
+       "A_grasp_to_lift"
+      ],
+      "lidar_83mm": [
+       0.0168,
+       "base_link~link4",
+       "A_grasp_to_lift"
+      ],
+      "lidar_91mm": [
+       0.0168,
+       "base_link~link4",
+       "A_grasp_to_lift"
+      ]
+     }
+    },
+    {
+     "variant": "choco_lying_narrow",
+     "gx": 0.29,
+     "carry": {
+      "x": 0.28,
+      "dz": 0.06,
+      "phi": 0.9,
+      "tilt_deg": 0.0,
+      "q": [
+       0.0,
+       0.57816,
+       0.13188,
+       0.18996
+      ]
+     },
+     "carry_lidar": {
+      "crosses": false,
+      "lidar_z": 0.132,
+      "item_z": [
+       0.06,
+       0.11
+      ],
+      "gap_to_plane": 0.022
+     },
+     "b_path_cross": [
+      "B#0",
+      "B#1"
+     ],
+     "insert_at_carry": {
+      "front_x_link1": 0.2,
+      "tip_x": 0.339,
+      "back_wall_margin": 0.057,
+      "bottom_above_floor_at_lip": 0.06,
+      "lip_margin": 0.035,
+      "side_margin": 0.1015,
+      "bottom_above_floor_min": 0.06
+     },
+     "min_clear": {
+      "lidar_75mm": [
+       0.0196,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_83mm": [
+       0.027,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_91mm": [
+       0.0289,
+       "base_link~link4",
+       "A_grasp_to_lift"
+      ]
+     }
+    },
+    {
+     "variant": "choco_lying_narrow",
+     "gx": 0.305,
+     "carry": {
+      "x": 0.28,
+      "dz": 0.06,
+      "phi": 0.9,
+      "tilt_deg": 0.0,
+      "q": [
+       0.0,
+       0.57816,
+       0.13188,
+       0.18996
+      ]
+     },
+     "carry_lidar": {
+      "crosses": false,
+      "lidar_z": 0.132,
+      "item_z": [
+       0.06,
+       0.11
+      ],
+      "gap_to_plane": 0.022
+     },
+     "b_path_cross": [
+      "B#0",
+      "B#1",
+      "B#2"
+     ],
+     "insert_at_carry": {
+      "front_x_link1": 0.2,
+      "tip_x": 0.339,
+      "back_wall_margin": 0.057,
+      "bottom_above_floor_at_lip": 0.06,
+      "lip_margin": 0.035,
+      "side_margin": 0.1015,
+      "bottom_above_floor_min": 0.06
+     },
+     "min_clear": {
+      "lidar_75mm": [
+       0.0196,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_83mm": [
+       0.027,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_91mm": [
+       0.0315,
+       "link1~link3",
+       "A_grasp_to_lift"
+      ]
+     }
+    },
+    {
+     "variant": "choco_lying_wide",
+     "gx": 0.315,
+     "carry": {
+      "x": 0.28,
+      "dz": 0.06,
+      "phi": 0.9,
+      "tilt_deg": 0.0,
+      "q": [
+       0.0,
+       0.53681,
+       0.12266,
+       0.24054
+      ]
+     },
+     "carry_lidar": {
+      "crosses": false,
+      "lidar_z": 0.132,
+      "item_z": [
+       0.06,
+       0.097
+      ],
+      "gap_to_plane": 0.035
+     },
+     "b_path_cross": [],
+     "insert_at_carry": {
+      "front_x_link1": 0.2,
+      "tip_x": 0.339,
+      "back_wall_margin": 0.057,
+      "bottom_above_floor_at_lip": 0.06,
+      "lip_margin": 0.035,
+      "side_margin": 0.095,
+      "bottom_above_floor_min": 0.06
+     },
+     "min_clear": {
+      "lidar_75mm": [
+       0.0196,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_83mm": [
+       0.027,
+       "base_scan~link2",
+       "C_ext_x+0.01_y+0.04"
+      ],
+      "lidar_91mm": [
+       0.0315,
+       "link1~link3",
+       "A_grasp_to_lift"
+      ]
+     }
+    }
+   ],
+   "limitations": [
+    "nominal URDF; Pi camera bracket not modelled (board box only)",
+    "item rigid at pad centre, axis horizontal radial at grasp (O4 B); pokeball neck enclosed by body radius",
+    "joint-space linear interpolation; no sag/slip",
+    "bin modelled only as front edge/lip .025/depth .196/half width .12 (iii)"
+   ]
+  }
+ }
+}

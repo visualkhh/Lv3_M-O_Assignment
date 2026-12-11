@@ -1,0 +1,110 @@
+{
+ "chocoemong190_choco|lying_narrow": {
+  "n": 322,
+  "min": 0.003,
+  "p5": 0.005,
+  "med": 0.123,
+  "p95": 0.17,
+  "max": 0.203,
+  "frac_ge_08": 0.717
+ },
+ "chocoemong190_choco|lying_wide": {
+  "n": 317,
+  "min": 0.021,
+  "p5": 0.025,
+  "med": 0.059,
+  "p95": 0.165,
+  "max": 0.205,
+  "frac_ge_08": 0.319
+ },
+ "chocoemong190_choco|standing": {
+  "n": 320,
+  "min": 0.043,
+  "p5": 0.061,
+  "med": 0.12,
+  "p95": 0.189,
+  "max": 0.204,
+  "frac_ge_08": 0.816
+ },
+ "chocoemong190_matcha|lying_narrow": {
+  "n": 309,
+  "min": 0.0,
+  "p5": 0.0,
+  "med": 0.004,
+  "p95": 0.011,
+  "max": 0.012,
+  "frac_ge_08": 0.0
+ },
+ "chocoemong190_matcha|lying_wide": {
+  "n": 262,
+  "min": 0.0,
+  "p5": 0.0,
+  "med": 0.004,
+  "p95": 0.007,
+  "max": 0.009,
+  "frac_ge_08": 0.0
+ },
+ "chocoemong190_matcha|standing": {
+  "n": 306,
+  "min": 0.0,
+  "p5": 0.0,
+  "med": 0.005,
+  "p95": 0.012,
+  "max": 0.013,
+  "frac_ge_08": 0.0
+ },
+ "coke250|lying": {
+  "n": 280,
+  "min": 0.224,
+  "p5": 0.246,
+  "med": 0.381,
+  "p95": 0.61,
+  "max": 0.831,
+  "frac_ge_08": 1.0
+ },
+ "coke250|standing": {
+  "n": 297,
+  "min": 0.415,
+  "p5": 0.44,
+  "med": 0.481,
+  "p95": 0.505,
+  "max": 0.52,
+  "frac_ge_08": 1.0
+ },
+ "pokeball_soda220_label|lying": {
+  "n": 269,
+  "min": 0.014,
+  "p5": 0.016,
+  "med": 0.051,
+  "p95": 0.074,
+  "max": 0.083,
+  "frac_ge_08": 0.015
+ },
+ "pokeball_soda220_label|standing": {
+  "n": 318,
+  "min": 0.058,
+  "p5": 0.062,
+  "med": 0.067,
+  "p95": 0.085,
+  "max": 0.091,
+  "frac_ge_08": 0.167
+ },
+ "pokeball_soda220_nolabel|lying": {
+  "n": 251,
+  "min": 0.0,
+  "p5": 0.0,
+  "med": 0.027,
+  "p95": 0.093,
+  "max": 0.109,
+  "frac_ge_08": 0.084
+ },
+ "pokeball_soda220_nolabel|standing": {
+  "n": 228,
+  "min": 0.061,
+  "p5": 0.072,
+  "med": 0.081,
+  "p95": 0.098,
+  "max": 0.11,
+  "frac_ge_08": 0.61
+ }
+}

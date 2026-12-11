@@ -1,0 +1,55 @@
+{
+ "t": "2026-12-08T14:00:17",
+ "argv": [
+  "--pick",
+  "--item",
+  "coke250",
+  "--orientation",
+  "standing"
+ ],
+ "effort_available": true,
+ "steps": [
+  {
+   "arm": "3/물품 위",
+   "dur": 3.34,
+   "peak_ma": 447,
+   "js_period_s": 0.125
+  },
+  {
+   "arm": "4/내리기",
+   "dur": 2.5,
+   "peak_ma": 436,
+   "js_period_s": 0.115
+  },
+  {
+   "grip": 0.0037,
+   "gap_mm": 43.3,
+   "contact": false,
+   "held": false
+  },
+  {
+   "arm": "5/들기",
+   "dur": 2.5,
+   "peak_ma": 721,
+   "js_period_s": 0.127
+  },
+  {
+   "arm": "6/내려놓기",
+   "dur": 2.5,
+   "peak_ma": 581,
+   "js_period_s": 0.124
+  },
+  {
+   "arm": "7/위로",
+   "dur": 2.0,
+   "peak_ma": 670,
+   "js_period_s": 0.128
+  },
+  {
+   "arm": "8/시작 자세 복귀",
+   "dur": 3.3,
+   "peak_ma": 648,
+   "js_period_s": 0.128
+  }
+ ]
+}

@@ -1,0 +1,95 @@
+{
+ "t": "2026-12-08T15:07:47",
+ "argv": [
+  "--pick",
+  "--item",
+  "coke250",
+  "--orientation",
+  "standing"
+ ],
+ "effort_available": true,
+ "steps": [
+  {
+   "confirm": "item",
+   "same_spot": 0,
+   "frames": 10,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "confirm": "item",
+   "same_spot": 10,
+   "frames": 10,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "confirm": "item",
+   "same_spot": 0,
+   "frames": 10,
+   "need": 5,
+   "near": [
+    0.385,
+    -0.169
+   ],
+   "grip_zone": true
+  },
+  {
+   "grasp_target_link1": [
+    0.3,
+    0.005,
+    0.02
+   ],
+   "target_odom": [
+    0.385,
+    -0.169
+   ],
+   "dy": 0.0,
+   "phi": 0.7499999999999993
+  },
+  {
+   "arm": "3/물품 위",
+   "dur": 3.32,
+   "peak_ma": 444,
+   "js_period_s": 0.128
+  },
+  {
+   "arm": "4/내리기",
+   "dur": 2.5,
+   "peak_ma": 438,
+   "js_period_s": 0.129
+  },
+  {
+   "grip": 0.0036,
+   "gap_mm": 43.1,
+   "contact": false,
+   "held": false
+  },
+  {
+   "arm": "5/들기",
+   "dur": 2.5,
+   "peak_ma": 783,
+   "js_period_s": 0.127
+  },
+  {
+   "arm": "6/내려놓기",
+   "dur": 2.5,
+   "peak_ma": 551,
+   "js_period_s": 0.125
+  },
+  {
+   "arm": "7/위로",
+   "dur": 2.0,
+   "peak_ma": 710,
+   "js_period_s": 0.128
+  },
+  {
+   "arm": "8/시작 자세 복귀",
+   "dur": 3.3,
+   "peak_ma": 619,
+   "js_period_s": 0.129
+  }
+ ]
+}

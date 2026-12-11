@@ -1,0 +1,193 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/search_spin_ce72d214.py	2026-12-10 14:10:12.737437466 +0900
++++ pi/search_spin.py	2026-12-10 14:10:29.469430588 +0900
+@@ -36,6 +36,72 @@
+ from orbit_auto_roi import combine, find_roi  # noqa: E402
+ BIN_CUT = [False]          # 12-10 BIN-LOOK 실물: 수거함 찾을 때만 켬(look/with_limits)
+ BIN_CUT_JUMP = 0.06        # 이웃 화소 수평 거리 차가 이보다 크면 덩어리 경계로 끊음(m)
++try:
++    import cv2   # 12-10 BIN-TAG: 수거함 AprilTag(Pi OpenCV 4.10 aruco). 없으면 --bin·--bin-probe가 시작 거부
++except Exception:   # noqa: BLE001
++    cv2 = None
++BIN_TAG_IDS = (30, 31, 32)   # 수거함 태그 번호(tag36h11). 번호↔종류 표는 사용자 확인 전(B2b) → 어느 번호든 수거함으로 받고 번호만 기록
++BIN_EXCL_R = 0.25            # 물품 찾기: 같은 장에서 태그로 잡은 수거함 중심 이 거리 안 후보는 수거함 조각으로 뺌(반폭 .1225·반깊이 .098 → 대각 .157 + .09)
++_TAG_DET = [None]
++
++
++def tag_bins(rgb, dep, K, T, base_xy, half_depth=0.098):
++    """12-10 BIN-TAG: 컬러에서 수거함 태그 → [수거함 후보]. 태그는 수거함 안쪽 뒷벽에 붙어 앞(입구) 쪽에서만 보인다.
++    태그 사각형 안 깊이 중앙값으로 3D 위치 → 수거함 중심 = 태그 + (태그→카메라 수평 방향)·반깊이(.098).
++    크기 기준(덩어리 폭·높이)을 쓰지 않는다: 12-10 실물에서 60~70 cm 수거함이 앞턱·뒷벽·옆벽 조각으로 갈라져 폭 기준에 늘 걸림."""
++    if cv2 is None:
++        return []
++    if _TAG_DET[0] is None:
++        dic = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_APRILTAG_36h11)
++        if hasattr(cv2.aruco, 'ArucoDetector'):
++            _TAG_DET[0] = cv2.aruco.ArucoDetector(dic, cv2.aruco.DetectorParameters()).detectMarkers
++        else:
++            prm = cv2.aruco.DetectorParameters_create()
++            _TAG_DET[0] = lambda g: cv2.aruco.detectMarkers(g, dic, parameters=prm)
++    g = cv2.cvtColor(np.ascontiguousarray(rgb), cv2.COLOR_RGB2GRAY)
++    corners, ids, _ = _TAG_DET[0](g)
++    out = []
++    if ids is None or dep is None or dep.shape[:2] != g.shape[:2]:
++        return out
++    T = np.asarray(T, float)
++    for cq, tid in zip(corners, np.asarray(ids).ravel()):
++        if int(tid) not in BIN_TAG_IDS:
++            continue
++        q = np.asarray(cq, float).reshape(-1, 2)
++        m = np.zeros(g.shape, np.uint8)
++        cv2.fillConvexPoly(m, np.round(q).astype(np.int32), 1)
++        z = dep[(m > 0) & (dep > 150) & (dep < 3000)]
++        side = float(np.mean([np.linalg.norm(q[i] - q[(i + 1) % 4]) for i in range(4)]))
++        if len(z) < 10:
++            continue
++        zm = float(np.median(z)) / 1000.0
++        u, v = q.mean(0)
++        p = T @ np.array([(u - K[2]) * zm / K[0], (v - K[5]) * zm / K[4], zm, 1.0])
++        n = np.array([T[0, 3] - p[0], T[1, 3] - p[1]]); n = n / max(1e-6, float(np.linalg.norm(n)))
++        cx, cy = float(p[0] + n[0] * half_depth), float(p[1] + n[1] * half_depth)
++        x0, y0 = int(q[:, 0].min()), int(q[:, 1].min())
++        out.append(dict(xy=(cx, cy), tag_id=int(tid), tag_xy=(float(p[0]), float(p[1])), tag_z=round(float(p[2]), 3),
++                        side_px=round(side, 1), depth=round(zm, 3), dist=round(float(math.hypot(cx - base_xy[0], cy - base_xy[1])), 3),
++                        roi=(x0, y0, int(q[:, 0].max()) - x0, int(q[:, 1].max()) - y0), width=None, top=None))
++    return out
++
++
++def drop_near_bins(f, tags, r=BIN_EXCL_R):
++    """물품 find_roi 결과에서 같은 장 태그 수거함 중심 r 안 후보를 rejected로(why '수거함 태그 근처'). ok·roi는 후보 수로 다시 정함."""
++    if not tags:
++        return f
++    keep, near = [], []
++    for c in f.get('candidates') or []:
++        (near if any(math.dist(c['xy'], t['xy']) < r for t in tags) else keep).append(c)
++    if near:
++        f['candidates'] = keep
++        f['rejected'] = list(f.get('rejected') or []) + [dict(c, why=['수거함 태그 근처']) for c in near]
++        f['ok'] = len(keep) == 1
++        f['roi'] = keep[0]['roi'] if len(keep) == 1 else None
++        f['reason'] = '' if f['ok'] else ('물품 크기 덩어리 없음(수거함 태그 근처 제외)' if not keep else f'물품 후보가 {len(keep)}개')
++    return f
++
++
+ ITEM_CUT = True            # 12-10 14:00 실물(binstart_2612101400): 정면 자세에서 콜라(.63 m)가 뒤 패널(.8 m)과 한 덩어리(폭 .98)로 잡혀
+                            # 물품 찾기에서 계속 놓침 → 물품 찾기에도 같은 끊기를 쓴다(끊으면 같은 사진에서 콜라 폭 .047·높이 .134·거리 .63)
+ 
+@@ -279,6 +345,8 @@
+     ap.add_argument('--item', default=None, help='물품 key(높이로 후보 거름)')
+     ap.add_argument('--orientation', default='standing', choices=['standing', 'lying'])
+     ap.add_argument('--top-tol', type=float, default=0.035, help='물품 꼭대기 높이 허용 오차(m)')
++    ap.add_argument('--bin-probe', type=float, default=None,
++                    help='12-10 BIN-TAG 시험: 정면에서 수거함 보기 자세로 든 뒤 바퀴는 안 움직이고 이 초 동안 태그(번호·한 변 화소·깊이·범퍼~태그)만 출력 → 정면으로 돌아와 끝')
+     ap.add_argument('--turn', type=float, default=None, help='제자리 회전만 하고 끝(도, +왼쪽/−오른쪽)')
+     ap.add_argument('--move', type=float, default=None, help='직진만 하고 끝(m, −는 후진)')
+     ap.add_argument('--sweep-margin', type=float, default=0.05, help='제자리 회전 때 차체·팔 끝과 라이다 점 최소 여유(m)')
+@@ -457,9 +525,7 @@
+                 T = tf_to_mat(buf.lookup_transform('odom', c.header.frame_id, Time(), timeout=Duration(seconds=0.3)))
+             except Exception:
+                 continue
+-            dep = img_array(d)
+-            f = find_roi(cut_range_edges(dep, S['info'].k, T) if (BIN_CUT[0] or ITEM_CUT) else dep, S['info'].k, T, pose()[:2])
+-            f['cam_xy'] = (T[0][3], T[1][3])
++            f = frame_result(c, d, T)
+             res.append(f)
+         if len(res) < 10:
+             return None, f'영상 {len(res)}장뿐', res
+@@ -497,10 +563,25 @@
+             T = tf_to_mat(buf.lookup_transform('odom', c.header.frame_id, Time(), timeout=Duration(seconds=0.2)))
+         except Exception:
+             return None
++        f = frame_result(c, d, T)
++        return f, stamp_s(d)
++
++    def frame_result(c, d, T):
++        """한 장 판정. 수거함(BIN_CUT 켜짐)은 태그만으로(크기 기준 안 씀), 물품은 끊은 깊이 find_roi + 같은 장 태그 수거함 근처 제외."""
+         dep = img_array(d)
+-        f = find_roi(cut_range_edges(dep, S['info'].k, T) if (BIN_CUT[0] or ITEM_CUT) else dep, S['info'].k, T, pose()[:2])
++        base = pose()[:2]
++        try:
++            tags = tag_bins(img_array(c), dep, S['info'].k, T, base)
++        except Exception as e:   # noqa: BLE001  태그 실패는 '안 보임'으로(fail-closed: 수거함 인정 안 함)
++            tags = []; print(f'[태그] 검출 오류 {e}', flush=True)
++        if BIN_CUT[0]:
++            f = dict(ok=bool(tags), roi=tags[0]['roi'] if tags else None, candidates=tags, rejected=[], floor=None,
++                     reason='' if tags else '수거함 태그 안 보임')
++        else:
++            f = drop_near_bins(find_roi(cut_range_edges(dep, S['info'].k, T) if ITEM_CUT else dep, S['info'].k, T, base), tags)
++        f['tags'] = [dict(id=t['tag_id'], side_px=t['side_px'], depth=t['depth'], xy=[round(v, 3) for v in t['xy']]) for t in tags]
+         f['cam_xy'] = (T[0][3], T[1][3])
+-        return f, stamp_s(d)
++        return f
+ 
+     def gather(kind, n=10, timeout=8.0):
+         out, last, t0 = [], None, time.monotonic()
+@@ -560,6 +641,48 @@
+         ARM0[0] = arm(); ARM_FREE[0] = False
+         return bres, None
+ 
++    def bin_probe(secs):
++        """12-10 BIN-TAG 거리 시험(사용자 요청): 바퀴 명령 없음. 정면 → 보기 자세(find_bin_with_look과 같은 팔 동작) → secs 동안
++        태그 출력 → 정면. 정면이 아니면 팔을 안 움직이고 2."""
++        cur, _ = logical_now()
++        off_front = max(abs(c - f) for c, f in zip(cur, FRONT_Q))
++        if off_front > FRONT_TOL:
++            print(f'팔이 정면 자세가 아님(최대 차이 {off_front:.3f} rad > {FRONT_TOL}) → 보기 자세로 안 감', flush=True)
++            return 2
++        look_q = list(FRONT_Q[:3]) + [FRONT_Q[3] + BIN_LOOK_DJ4]
++        arm_to(look_q, 3.0, '수거함 보기 자세(태그 거리 시험, 바퀴 정지)', tol=0.10)
++        ARM0[0] = arm(); ARM_FREE[0] = False
++        save_photo('probe', 'bin', dict(q=[round(v, 4) for v in look_q], secs=secs))
++        t0, last, n_f, n_t, best = time.monotonic(), None, 0, 0, None
++        BIN_CUT[0] = True
++        try:
++            while time.monotonic() - t0 < secs:
++                spin(0.05); check()
++                r = one_frame(last)
++                if not r:
++                    continue
++                f, last = r; n_f += 1
++                x, y, yaw = pose()
++                for t in f['candidates']:
++                    dx, dy = t['tag_xy'][0] - x, t['tag_xy'][1] - y
++                    fx_ = math.cos(yaw) * dx + math.sin(yaw) * dy
++                    bump = round(fx_ - FOOT[1], 3)
++                    n_t += 1; best = t
++                    if n_t % 5 == 1:
++                        print(f'[태그] {time.monotonic() - t0:4.1f}s 번호 {t["tag_id"]} 한 변 {t["side_px"]} px 깊이 {t["depth"]} m '
++                              f'범퍼~태그 약 {bump} m 태그 높이 {t["tag_z"]} m', flush=True)
++                if n_f % 15 == 0 and not f['candidates']:
++                    print(f'[태그] {time.monotonic() - t0:4.1f}s 안 보임(본 장 {n_f})', flush=True)
++        finally:
++            BIN_CUT[0] = False
++        print(f'[태그 시험] {secs:.0f}s 동안 본 장 {n_f}, 태그 잡힌 장 {n_t}({(n_t / max(1, n_f)) * 100:.0f}%)', flush=True)
++        RUNLOG.append(dict(bin_probe=dict(secs=secs, frames=n_f, tag_frames=n_t, last=None if best is None else
++                                          dict(id=best['tag_id'], side_px=best['side_px'], depth=best['depth']))))
++        save_photo('probeend', 'bin', dict(frames=n_f, tag_frames=n_t))
++        arm_to(list(FRONT_Q), 3.0, '정면 자세로(태그 시험 끝)', tol=0.10)
++        ARM0[0] = arm(); ARM_FREE[0] = False
++        return 0
++
+     def search_cont(kind, avoid=None):
+         """제자리에서 계속 왼쪽으로 돌며 매 장 확인 → 한 장이라도 후보가 보이면 멈추고 confirm. 한 바퀴 없으면 전진(a.rounds).
+         avoid=(xy, r): 그 원 안 후보는 보지 않음(--bin 물품 찾기에서 수거함 벽)."""
+@@ -582,7 +705,8 @@
+                     continue
+                 stop(); spin(0.4)
+                 c0 = min(sus, key=lambda c: c.get('dist', 9))
+-                print(f'[{kind} 의심] {math.degrees(tr.done()):.0f}°에서 폭 {c0.get("width")} 높이 {c0.get("top")} 거리 {c0.get("dist")} → 멈춰 확인', flush=True)
++                tg = f' 태그 {c0["tag_id"]}(한 변 {c0["side_px"]} px, 깊이 {c0["depth"]} m)' if c0.get('tag_id') is not None else ''
++                print(f'[{kind} 의심] {math.degrees(tr.done()):.0f}°에서 폭 {c0.get("width")} 높이 {c0.get("top")} 거리 {c0.get("dist")}{tg} → 멈춰 확인', flush=True)
+                 save_photo('suspect', kind, dict(candidate=c0, turned_deg=round(math.degrees(tr.done()), 1)))
+                 res, why, _ = confirm(kind, avoid=avoid)
+                 if res:
+@@ -1461,6 +1585,10 @@
+         if effort_ma() is None and a.bin:   # Lv3 K1: --bin은 운반 전류 감시가 필요
+             print('팔 전류(joint_states effort)를 못 받음 → --bin은 운반 중 900 mA 감시가 필요해 시작 안 함'); return done(2)
+         save_photo('start', 'bin' if a.bin else 'item', dict(front=round(front(), 3), mode=dict(bin=a.bin, pick=a.pick, approach=a.approach, turn=a.turn, move=a.move)))
++        if (a.bin or a.bin_probe is not None) and cv2 is None:
++            print('OpenCV(cv2)를 못 불러옴 → 수거함 태그를 못 보므로 --bin·--bin-probe 시작 안 함'); return done(2)
++        if a.bin_probe is not None:
++            return done(bin_probe(a.bin_probe))
+         if a.turn is not None:
+             got = rotate(a.turn)
+             print(f'회전 끝: {got:.1f}° (명령 {a.turn:+.0f}°)'); return done(0)

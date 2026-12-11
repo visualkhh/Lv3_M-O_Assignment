@@ -1,0 +1,35 @@
+{
+ "eb_list_sha256": "b25417f8b058f5bbeb2d37d6a158a45ccdd62540dbbda8c32bc7754bcd590766",
+ "eb_labels_sha256": "0152dceca539cc36de29837c054121f16d5fdc39a8c128ca2585b77c9bc43b31",
+ "bg_list_sha256": "5e668e7df4fa692b4d39d4eaa16d685a9390973f7414acc2621f5f8da6c4e6fb",
+ "bg_labels_sha256": "6c3686116150b11562b5f2dd2221212071443a690576becc2faf609af072828e",
+ "tool_sha256": "eacec949b91f4c6e63086cdc3045a72fb05c532093f59814bab7b5864272692c",
+ "overlap": 0,
+ "prereg": {
+  "plan": "lessons/13-react/YOLO_ITEM_PLAN_20261210.md 7a4ae8d5",
+  "lv3": "YOLO-ITEM-01 조건부 승인 Y1·Y2·Q2·Q3 (12-10 밤)",
+  "tau_rule": "검증(dataset/images/val: O-val·C2-val·C3-val·S-val)에서만, conf 0.05~0.95 0.01 간격, 클래스별 F1(IoU≥0.5)의 평균이 최대인 하나의 τ. EB 보기 전에 tau.json 고정",
+  "hit_rule": "EB present 장: coke250 검출(conf≥τ)의 상자 중심이 라벨 칸 또는 그 이웃 1칸(8x6 격자) 안이면 맞음. EB에는 깊이 상자(box_ok)가 없어 IoU 판정은 쓰지 않음",
+  "criteria": {
+   "A1": "EB-360 present(whole+top_cut+side_cut) 코크 재현율 ≥ 0.90",
+   "A2": "EB-360 top_cut 재현율 ≥ 0.80 (top_cut < 10장이면 EB-480c와 합쳐 보고, 판정은 근거 부족)",
+   "A3": "EB-360 absent 장 중 어떤 클래스든 conf≥τ 검출이 있는 비율 ≤ 0.05",
+   "A4": "EB-360 present 장 중 코크 아닌 클래스 conf≥τ 검출이 있는 비율 ≤ 0.05",
+   "A5": "O-val·C2-val·C3-val 클래스별 재현율(맞는 클래스·IoU≥0.5·conf≥τ) ≥ 0.90",
+   "A6": "PC 추론 평균 ≤ 30 ms/장 (RTX 5060, imgsz 640, 예열 뒤 100장)"
+  },
+  "adopt": "A1~A6 모두 만족이면 채택. 아니면 사용자 결정대로 M3. 결과 뒤 기준 변경 없음",
+  "report_only": "EB-480c(480→360 변환분) 수치, 혼동표, 잘림별 재현율, mAP50",
+  "train": {
+   "weights": "yolo11n.pt",
+   "imgsz": 640,
+   "epochs": 80,
+   "patience": 20,
+   "batch": 16,
+   "workers": 4,
+   "seed": 0,
+   "close_mosaic": 10
+  }
+ },
+ "prereg_sha256": "54aad4dde67b664a0d866d50383d31dca386308fcc52c2e083e789e4eb96ae2b"
+}

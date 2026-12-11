@@ -1,0 +1,17 @@
+{
+  "/home/pa23/.bashrc": "cca55d1c272b751e5a999fa1db23c0c101cdcc94e0de8524e1e7241e9b9951fa",
+  "/home/pa23/arm_poses.json": "380a1fafa7fc2efc9981e9f7aef84f82e5b76767da9c0fd8ab2ae36cb6999405",
+  "/home/pa23/waffle-mpx-lyrical/turtlebot3_manipulation_hardware/src/opencr.cpp": "850187eb73bcc061398a6e89df7c9bf890a68cad7276ff1835d029ac71df0a60",
+  "/home/pa23/waffle-mpx-lyrical/turtlebot3_manipulation_hardware/src/turtlebot3_manipulation_system.cpp": "80213a9577954fc489c4c090090447910a6407ba01c4935b4ada5a8c7d6210fa",
+  "/home/pa23/waffle-mpx-lyrical/turtlebot3_manipulation_hardware/include/turtlebot3_manipulation_hardware/turtlebot3_manipulation_system.hpp": "eeb46de5faaf73979ae536bd339ed77f8021b368b16062a6e9c25ebeb1244c4a",
+  "/home/pa23/waffle-mpx-lyrical/turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml": "bd07834ccca9e4a0431e28e0ed32a8609e292d539b1c67656432e133594c0c62",
+  "/home/pa23/waffle-mpx-lyrical/install/turtlebot3_manipulation_bringup/share/turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml": "bd07834ccca9e4a0431e28e0ed32a8609e292d539b1c67656432e133594c0c62",
+  "/home/pa23/waffle-mpx-lyrical/turtlebot3_manipulation_description/ros2_control/turtlebot3_manipulation_system.ros2_control.xacro": "5d13db17b8015813324dd03aaed5a3e7c91b3e232d8b2e1aca5a735fd3494be6",
+  "/home/pa23/waffle-mpx-lyrical/install/turtlebot3_manipulation_description/share/turtlebot3_manipulation_description/ros2_control/turtlebot3_manipulation_system.ros2_control.xacro": "5d13db17b8015813324dd03aaed5a3e7c91b3e232d8b2e1aca5a735fd3494be6",
+  "/home/pa23/waffle-mpx-lyrical/install/turtlebot3_manipulation_hardware/lib/libturtlebot3_manipulation_hardware.so": "ec378ccaa4236669ada18db7d3be10b03eb10d8873f1c2212ae1e2b8da43cf20",
+  "/home/pa23/pi_all.launch.py": "6ef307c057bf51a2a9820b106b68239f28db78a43fde3366640a6e0d0a0799c6",
+  "/home/pa23/pi_arm_exec.py": "d7ea2c059ba98ad1ad4eeb6da3039d3f923f0b914e769595894b5bf768d0267e",
+  "/home/pa23/pi_exec_cont.py": "b9e5c599adb4c581c535f0f9cf32b9ef6aae7c219c1aa4bd3d6bcc90fd00de9d",
+  "/home/pa23/pi_pick_ik.py": "07a1501e1a20b5f31251086612137f1d379a5ffb9a7ffbf9c54b4042bd45f60f",
+  "/home/pa23/arm_ik.py": "d1e7abe0cd3d725606c9de09d5eefd26e689018479563b7d4ecad7cf54429f86"
+}

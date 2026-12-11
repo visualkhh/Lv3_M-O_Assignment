@@ -1,0 +1,110 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/nav_seen_aef1c9a9.py	2026-12-10 16:02:11.096972803 +0900
++++ pi/nav_seen.py	2026-12-10 16:02:46.625640968 +0900
+@@ -8,6 +8,11 @@
+ """
+ import heapq
+ import math
++import os
++import pickle
++import subprocess
++import sys
++import threading
+ 
+ import numpy as np
+ 
+@@ -498,3 +503,95 @@
+     if od2 is not None:
+         return od2, x2, ROBOT_R
+     return None, f'{x} / {x2}', None
++
++
++# ---------------- 12-10 16시: 정합을 다른 프로세스에서 ----------------
++# 실물 run 155735: 정합을 search_spin 안의 스레드로 돌리니(최대 .92 s) GIL 때문에 주 루프가 굶음 —
++# joint_states 1.05 s·scan 1.01 s 끊김, 다시 재기 10장 중 7장만 처리. → nice 10 자식 프로세스(이 파일 --worker)가 정합만 함.
++# 주고받기: stdin/stdout pickle (tag, kind, payload) → (tag, 결과, 오류 문자열 또는 None). 자식은 ROS를 import하지 않음.
++
++LO_RESULT_KEYS = ('T', 'rms', 'frac', 'ok', 'why', 'dt')
++
++
++def solve_result(job):
++    """LoTracker.solve의 결과 칸만(키프레임 일감 원본은 부르는 쪽이 갖고 있다가 update — take()의 키프레임 같음 검사 유지)."""
++    j = LoTracker.solve(dict(job))
++    return {k: j[k] for k in LO_RESULT_KEYS}
++
++
++def _worker_main():
++    try:
++        os.nice(10)
++    except OSError:
++        pass
++    inp, out = sys.stdin.buffer, sys.stdout.buffer
++    while True:
++        try:
++            tag, kind, payload = pickle.load(inp)
++        except EOFError:
++            return
++        try:
++            if kind == 'lo':
++                res = solve_result(payload)
++            elif kind == 'icp':
++                A, B, init = payload
++                res = icp2d(A, B, init=init)
++            else:
++                raise ValueError(f'모르는 일감 {kind!r}')
++            pickle.dump((tag, res, None), out, protocol=4)
++        except Exception as e:   # noqa: BLE001
++            pickle.dump((tag, None, repr(e)), out, protocol=4)
++        out.flush()
++
++
++class Solver:
++    """정합 자식 프로세스. submit(tag, kind, payload)는 바로 돌아오고, 결과는 읽기 스레드가 on_result(tag, 결과, 오류)로 넘김
++    (파이프 읽기는 GIL을 놓음). 자식이 죽으면 on_result(None, None, 사유) 한 번."""
++
++    def __init__(self, on_result, python=sys.executable):
++        self.on_result = on_result
++        self.dead = None
++        self.p = subprocess.Popen([python, os.path.abspath(__file__), '--worker'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
++                                  close_fds=True)
++        self.lock = threading.Lock()
++        threading.Thread(target=self._read, daemon=True).start()
++
++    def submit(self, tag, kind, payload):
++        if self.dead:
++            return False
++        try:
++            with self.lock:
++                pickle.dump((tag, kind, payload), self.p.stdin, protocol=4)
++                self.p.stdin.flush()
++            return True
++        except (BrokenPipeError, OSError, ValueError) as e:
++            self._die(f'보내기 실패 {e!r}')
++            return False
++
++    def _die(self, why):
++        if self.dead is None:
++            self.dead = why
++            self.on_result(None, None, why)
++
++    def _read(self):
++        while True:
++            try:
++                tag, res, err = pickle.load(self.p.stdout)
++            except Exception as e:   # noqa: BLE001  EOF(자식 끝남) 포함
++                self._die(f'정합 프로세스 끝남({e!r}, 종료 코드 {self.p.poll()})')
++                return
++            self.on_result(tag, res, err)
++
++    def close(self):
++        try:
++            self.p.stdin.close()
++            self.p.wait(timeout=2)
++        except Exception:   # noqa: BLE001
++            try:
++                self.p.kill()
++            except Exception:   # noqa: BLE001
++                pass
++
++
++if __name__ == '__main__' and sys.argv[1:] == ['--worker']:
++    _worker_main()

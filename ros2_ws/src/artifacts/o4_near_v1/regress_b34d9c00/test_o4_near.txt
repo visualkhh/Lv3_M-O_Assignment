@@ -1,0 +1,17 @@
+PASS N1 .80 m → 다가가기 기록 ok
+PASS N1 멈춘 거리 .45 근처(.44~.456)
+PASS N1 다시 찾기(confirm)가 끝 쪽 자리 계획보다 먼저
+PASS N1 이어서 grasp_tail
+PASS N1 lying 기록에 odom_near
+PASS N2 .47 m → 다가가지 않음(기록 없음·첫 confirm은 끝 쪽 자리 뒤)
+PASS N2 grasp_tail(지금과 같음)
+PASS N3 다시 못 찾음 → 14, grasp_tail·끝 쪽 자리 0
+PASS N3 기록 ok False·pick_stop·사진
+PASS N4 낮은 장애물 → lowobs_blocked(누운 물품 가까이, stop_x .542)
+PASS N4 비면 계속 다가가 도착·기록(blocks 1·장 > 0)
+PASS N5 안 다가감 → 2 s 뒤 stall, 그 자리에서 다시 찾음
+PASS N5 시간 상한 40 s 안(가짜 시계 < 10 s)
+PASS N6 상수 .50/.45
+PASS N6 .45에서 누운 콜라·초코·포켓볼 모두 전체 보임(near_fov.json)
+PASS N6 다가가기가 run_flow 앞
+ALL PASS

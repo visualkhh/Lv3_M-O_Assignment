@@ -1,0 +1,42 @@
+--- pi_exec_cont.py	2026-12-03 09:53:36.894917312 +0900
++++ demo_nav_pick_test_20261207/pi/pi_exec_cont.py	2026-12-10 20:31:24.180762074 +0900
+@@ -41,6 +41,8 @@
+     'safety': True,
+     'fwd_wz_trim': 0.0,       # rad/s, 직진 시 휘는 것 보정(왼쪽으로 휘면 음수, 예: -0.03)
+     'twist_lease_s': 0.6,     # twist(시각 추종) 명령은 짧은 lease — 끊기면 바로 정지
++    'twist_lin_max': 0.16,    # 12-10 밤 SPEED-X2(사용자 "주행 지금의 2배"): twist만 상한 .08→.16 m/s(전진 cruise·turn은 lin_speed .08 그대로)
++    'twist_ang_max': 0.40,    # 같은 이유로 twist 회전 상한 .20→.40 rad/s
+ }
+ 
+ 
+@@ -80,7 +82,7 @@
+     # ---------- LiDAR ----------
+     def motion_parameter(self, key):
+         value = self.get_parameter(key).value
+-        limits = {'lin_speed': 0.08, 'ang_speed': 0.2}
++        limits = {'lin_speed': 0.08, 'ang_speed': 0.2, 'twist_lin_max': 0.16, 'twist_ang_max': 0.40}
+         if key in limits:
+             if not math.isfinite(value) or value <= 0:
+                 raise ValueError(f"{key} must be finite and positive")
+@@ -160,8 +162,8 @@
+         self.last_task_ns = now
+         if act == 'twist':
+             # 시각 추종용: 전진+회전 동시 명령 {"action":"twist","vx":m/s,"wz":rad/s}
+-            vx = max(min(float(d.get('vx', 0.0)), self.p('lin_speed')), -self.p('lin_speed'))
+-            wz = max(min(float(d.get('wz', 0.0)), self.p('ang_speed')), -self.p('ang_speed'))
++            vx = max(min(float(d.get('vx', 0.0)), self.p('twist_lin_max')), -self.p('twist_lin_max'))
++            wz = max(min(float(d.get('wz', 0.0)), self.p('twist_ang_max')), -self.p('twist_ang_max'))
+             if self.mode != 'twist':
+                 self.get_logger().info('TWIST (시각 추종)')
+             self.mode, self.tw = 'twist', (vx, wz)
+@@ -256,8 +258,8 @@
+         m = TwistStamped()
+         m.header.stamp = self.get_clock().now().to_msg()
+         m.header.frame_id = 'base_link'
+-        m.twist.linear.x = max(-.08, min(.08, vx)) if math.isfinite(vx) else 0.0
+-        m.twist.angular.z = max(-.20, min(.20, wz)) if math.isfinite(wz) else 0.0
++        m.twist.linear.x = max(-.16, min(.16, vx)) if math.isfinite(vx) else 0.0     # SPEED-X2: 최종 상한 .16 m/s·.40 rad/s(twist 상한과 같음)
++        m.twist.angular.z = max(-.40, min(.40, wz)) if math.isfinite(wz) else 0.0
+         self.pub.publish(m)
+ 
+ 

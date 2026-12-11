@@ -1,0 +1,5 @@
+1177c1177,1178
+<         ju, _ = ik_near(ex, ey, ez + 0.06, ephi, dphi=0.4)
+---
+>         ju, uphi = ik_near(ex, ey, ez + 0.06, ephi, dphi=0.4)
+>         RUNLOG.append(dict(bin_up=dict(ok=ju is not None, dphi=round(uphi - ephi, 3) if ju is not None else None)))   # Lv3 C4 기록: 고른 도구각 차이

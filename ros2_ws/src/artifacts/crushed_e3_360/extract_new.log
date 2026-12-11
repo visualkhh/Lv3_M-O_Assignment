@@ -1,0 +1,16 @@
+[transformers] Model config: pad_token_id must be `None` or an integer within the vocabulary (between 0 and 31999), got 128002. This may result in unexpected behavior.
+Loading weights:   0%|          | 0/488 [00:00<?, ?it/s]Loading weights: 100%|██████████| 488/488 [00:00<00:00, 5585.68it/s]
+[transformers] [1mSmolVLMModel LOAD REPORT[0m from: HuggingFaceTB/SmolVLM2-500M-Video-Instruct
+Key            | Status     |  | 
+---------------+------------+--+-
+lm_head.weight | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+[transformers] Kwargs passed to `processor.__call__` have to be in `processor_kwargs` dict, not in `**kwargs`
+200/968 27s
+400/968 55s
+600/968 83s
+800/968 112s
+done 92150a9c
+rc 0

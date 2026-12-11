@@ -1,0 +1,20 @@
+# 최종 search_spin 05dfc64d 설치 파일 목록(12-11 「VLA 261210 1」). 설치 = Pi 켜짐 뒤 1회, 스크립트 87349677.
+# 공유 pi/ ← 파일
+05dfc64db724c3ec96bd7b228d3a8b8e14e4c585c765d0f914cc076f0c963aae  ../final_search_spin_1211/search_spin_05dfc64d.py
+87349677b506b4d0afc062f005be0f10460835e6b1f025f67b44a4f2b955b562  ../trash_grasp_o4_candidate/install_grip_table_to_pi_87349677.sh
+7f14cbd7caa3ef89d9034b3b3c599d97c9393286e69f9717d4fa78e54e4176f3  ../../lessons/13-react/demo_nav_pick_test_20261207/pi/lying_grasp.py
+c6e42fc8f753e3f1b7674d3dc47aeab5b0e3a7df2dd61f0fd3b4f98d5f260e3b  ../../lessons/13-react/demo_nav_pick_test_20261207/pi/lying_pick.py
+# 공유 tests/ ← 「VLA 261210 2」(artifacts/final_search_spin_1211/tests)
+6e700681b8a9fd8e2505158b8badf67de87415a888412a6df096a091562cc5aa  ../final_search_spin_1211/tests/test_approach_lowobs.py
+d6b921233723b5f4356f56ffa08e6aa11d364658403ed5fe6b363911adbcf157  ../final_search_spin_1211/tests/test_bin_deliver.py
+7d1a96baf03b6f36330abe9a7bda4418652d29884e318845074ad15fdc4b155c  ../final_search_spin_1211/tests/test_confirm_early.py
+642bc230231c10503ff73a8e8e11c548bb457feb5477503313d09987b6cfb156  ../final_search_spin_1211/tests/test_crushed_standing.py
+# 공유 tests/ ← 「VLA 261210 1」(artifacts/turn_side_v1, test_bin_deliver는 2의 것 사용)
+7897b0d347337629b4bf2fee2c80725401dbd4253d67bf7bcdec1cd973ceafae  test_turn_side.py
+4875f72f95d9244e8f82cd69ae2b4c4b2ec6114e69de2bb9cfc34edd38cc5c44  test_near_closer.py
+414c3a3d3073de33da7670799f3649d4730bca1b8219111513f25ae6392fdb79  test_sensor_wait.py
+4b359d0daee722ca26d3dbcb2a94b042fb91b7605fb7d52adc284bbda9ce0998  test_timeout_rc.py
+265a309dbfc16bf3e00bf01660810bdd20d5b2614fa9c8ffb6d7fc92f224229b  test_bintags_prov.py
+c2ee5a661238345589d06be6c263563a3b53c50cf0ce367b4552fde358988c10  test_carry_detour.py
+3040b2af9944b87bfdd22a4edd640bd11a7944be0b7766688c44cafaf2e0b0fd  test_guard.py
+# 환경: test_confirm_early는 SS_BASE=/home/pa4/waffle-mpx-lyrical/artifacts/trash_grasp_o4_candidate/search_spin_28d14f5c_on_867247af.py, test_sensor_wait S7은 TURNCLOSE_BASE(없으면 건너뜀)

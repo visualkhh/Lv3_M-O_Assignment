@@ -1,0 +1,276 @@
+{
+ "schema": "crushed_index_draft_v3_360",
+ "mask_source": [
+  "run_1210_1028",
+  "coke250_crushed2_standing_multi_20261210-102500"
+ ],
+ "gripper_source_median": 0.004418,
+ "gripper_joint": {
+  "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+   "min": 0.00442,
+   "max": 0.00446,
+   "ok": true
+  },
+  "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+   "min": 0.00444,
+   "max": 0.00446,
+   "ok": true
+  },
+  "coke250_crushed2_lying_multi_20261210-103606": {
+   "min": 0.00439,
+   "max": 0.00442,
+   "ok": true
+  },
+  "coke250_crushed2_standing_multi_20261210-102500": {
+   "min": 0.00442,
+   "max": 0.00442,
+   "ok": true
+  },
+  "coke250_crushed3_standing_multi_20261210-110256": {
+   "min": 0.00444,
+   "max": 0.00444,
+   "ok": true
+  }
+ },
+ "rules_sha256": "2303273ab81c1533da9e2b1401ce7df9a3bcd459768ebe6d9a88bde27c1e5921",
+ "draft_sha256": "1a4bf4509febfd9d2e6ccc708ea8f2a27134fb995a58af79e17afdbdbb09192a",
+ "versions": {
+  "python": "3.12.3",
+  "numpy": "1.26.4",
+  "pillow": "10.2.0",
+  "scipy": "1.11.4"
+ },
+ "per_folder": {
+  "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+   "item": "chocoemong190_choco_crushed2",
+   "orientation": "lying",
+   "frames": 789,
+   "selected": 204,
+   "auto_none": 0,
+   "user_x": 0,
+   "used": 0,
+   "edited": 0,
+   "auto_none_frac": 0.0
+  },
+  "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+   "item": "chocoemong190_choco_crushed2",
+   "orientation": "standing",
+   "frames": 707,
+   "selected": 204,
+   "auto_none": 0,
+   "user_x": 0,
+   "used": 0,
+   "edited": 0,
+   "auto_none_frac": 0.0
+  },
+  "coke250_crushed2_lying_multi_20261210-103606": {
+   "item": "coke250_crushed2",
+   "orientation": "lying",
+   "frames": 797,
+   "selected": 207,
+   "auto_none": 0,
+   "user_x": 0,
+   "used": 0,
+   "edited": 0,
+   "auto_none_frac": 0.0
+  },
+  "coke250_crushed2_standing_multi_20261210-102500": {
+   "item": "coke250_crushed2",
+   "orientation": "standing",
+   "frames": 665,
+   "selected": 211,
+   "auto_none": 0,
+   "user_x": 0,
+   "used": 0,
+   "edited": 0,
+   "auto_none_frac": 0.0
+  },
+  "coke250_crushed3_standing_multi_20261210-110256": {
+   "item": "coke250_crushed3",
+   "orientation": "standing",
+   "frames": 473,
+   "selected": 142,
+   "auto_none": 0,
+   "user_x": 0,
+   "used": 0,
+   "edited": 0,
+   "auto_none_frac": 0.0
+  }
+ },
+ "used": [
+  {
+   "lap": "chocoemong190_choco_crushed2_lying_multi_20261210-112625",
+   "run": "run_1210_1130",
+   "copy_suspect": false,
+   "item": "chocoemong190_choco_crushed2",
+   "orientation": "lying",
+   "reason": "lap_complete",
+   "lap_deg": 720.2,
+   "started": "2026-12-10 11:26:25",
+   "frames": 789,
+   "partial": false,
+   "tree_sha256": "bc02197be814f420e730051bc999ab045c8fbc6a393030a46ff9204146358678"
+  },
+  {
+   "lap": "chocoemong190_choco_crushed2_standing_multi_20261210-111613",
+   "run": "run_1210_1120",
+   "copy_suspect": false,
+   "item": "chocoemong190_choco_crushed2",
+   "orientation": "standing",
+   "reason": "lap_complete",
+   "lap_deg": 720.0,
+   "started": "2026-12-10 11:16:13",
+   "frames": 707,
+   "partial": false,
+   "tree_sha256": "f838bccceccbec76963d889be20b6ecc143ba6a40222aaec9a574efe1e00fce5"
+  },
+  {
+   "lap": "coke250_crushed2_lying_multi_20261210-103606",
+   "run": "run_1210_1040",
+   "copy_suspect": false,
+   "item": "coke250_crushed2",
+   "orientation": "lying",
+   "reason": "lap_complete",
+   "lap_deg": 720.1,
+   "started": "2026-12-10 10:36:06",
+   "frames": 797,
+   "partial": false,
+   "tree_sha256": "4646a2e6948d08ca18e244fbd76a3a7773e3ec11a5d3fa05072242d87013ac87"
+  },
+  {
+   "lap": "coke250_crushed2_standing_multi_20261210-102500",
+   "run": "run_1210_1028",
+   "copy_suspect": false,
+   "item": "coke250_crushed2",
+   "orientation": "standing",
+   "reason": "lap_complete",
+   "lap_deg": 720.3,
+   "started": "2026-12-10 10:25:00",
+   "frames": 665,
+   "partial": false,
+   "tree_sha256": "a37811cc813194a5bb5402ee439bac51bb484b6ae29b81546f3824eba5468785"
+  },
+  {
+   "lap": "coke250_crushed3_standing_multi_20261210-110256",
+   "run": "run_1210_1105",
+   "copy_suspect": false,
+   "item": "coke250_crushed3",
+   "orientation": "standing",
+   "reason": "sensor_stale(odom 0.55 s, scan 0.02 s, joint_states 0.55 s)",
+   "lap_deg": 489.0,
+   "started": "2026-12-10 11:02:56",
+   "frames": 473,
+   "sensor_stop_exception": {
+    "tool_sha256": {
+     "source": "SHA256SUMS da6ba62f",
+     "value": "d46e53f68dfe0368627f60c74deec8028241e0518fba4c03aec7fcbf7cb714e7",
+     "sums_ok": true,
+     "summary_version": "multi_v1"
+    },
+    "t_color_gap_max_s": 0.434,
+    "stop_ages_s": {
+     "odom": 0.55,
+     "scan": 0.02,
+     "js": 0.55
+    },
+    "max_gap_s": {
+     "odom": 0.547,
+     "js": 0.547,
+     "scan": 0.16
+    },
+    "reference_max_gap_is_stop_event": {
+     "odom": true,
+     "js": true
+    },
+    "ended": "2026-12-10 11:05:21",
+    "last_frame_t": 1796868320.51,
+    "ended_minus_last_frame_s": 0.49,
+    "lap_saved_deg": 489.0,
+    "arm_dev_max_rad": 0.0046,
+    "grip_min_max": [
+     0.00444,
+     0.00444
+    ],
+    "fail": []
+   },
+   "partial": true,
+   "tree_sha256": "4d27d2fed17cdf712913cd7159fbde54e5bd6631fcbd3c1b6d153e615d9f60ae"
+  }
+ ],
+ "rejected": [],
+ "duplicates": [],
+ "masks": {
+  "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+   "n": 66,
+   "cover": 0.996,
+   "iou": 0.972,
+   "self_source": false
+  },
+  "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+   "n": 59,
+   "cover": 0.99,
+   "iou": 0.965,
+   "self_source": false
+  },
+  "coke250_crushed2_lying_multi_20261210-103606": {
+   "n": 67,
+   "cover": 0.996,
+   "iou": 0.989,
+   "self_source": false
+  },
+  "coke250_crushed2_standing_multi_20261210-102500": {
+   "n": 56,
+   "cover": 0.985,
+   "iou": 0.982,
+   "self_source": true
+  },
+  "coke250_crushed3_standing_multi_20261210-110256": {
+   "n": 40,
+   "cover": 0.995,
+   "iou": 0.963,
+   "self_source": false
+  }
+ },
+ "sensor_stop_exceptions": [
+  {
+   "run": "run_1210_1105",
+   "lap": "coke250_crushed3_standing_multi_20261210-110256",
+   "partial": true,
+   "evidence": {
+    "tool_sha256": {
+     "source": "SHA256SUMS da6ba62f",
+     "value": "d46e53f68dfe0368627f60c74deec8028241e0518fba4c03aec7fcbf7cb714e7",
+     "sums_ok": true,
+     "summary_version": "multi_v1"
+    },
+    "t_color_gap_max_s": 0.434,
+    "stop_ages_s": {
+     "odom": 0.55,
+     "scan": 0.02,
+     "js": 0.55
+    },
+    "max_gap_s": {
+     "odom": 0.547,
+     "js": 0.547,
+     "scan": 0.16
+    },
+    "reference_max_gap_is_stop_event": {
+     "odom": true,
+     "js": true
+    },
+    "ended": "2026-12-10 11:05:21",
+    "last_frame_t": 1796868320.51,
+    "ended_minus_last_frame_s": 0.49,
+    "lap_saved_deg": 489.0,
+    "arm_dev_max_rad": 0.0046,
+    "grip_min_max": [
+     0.00444,
+     0.00444
+    ],
+    "fail": []
+   }
+  }
+ ],
+ "recaptured": {},
+ "auto_none_over_limit": []
+}

@@ -1,0 +1,603 @@
+{
+ "schema": "urdf20261210_fold_stop_pull_v1",
+ "source_sha256": "fe951e50adbdd8e730128149f01dc6220c24a1af2f8c5ac601002c71353bf6fe",
+ "smooth_sha256": "4d22d72c7a44f5bfbfc6b29017d762a1102205f7c73c44a8b025e2206562fdf9",
+ "ref_result_sha256": "5e7794f011d4f9a93f58d136a201f4aca78dd7aa4d2802151d1205a9ec965444",
+ "base_sha256": "400726f48833595c1cd9c158578b923a072b271370f080aab26341a8f5284038",
+ "min_clear_m": 0.01,
+ "pull_ticks": 12,
+ "overshoot_from_s_prime_ticks": [
+  0,
+  6,
+  12,
+  18,
+  24,
+  30,
+  36,
+  40,
+  52
+ ],
+ "execution_allowed": false,
+ "limitations": [
+  "공칭 메시, 케이블·공차·처짐 모형 없음",
+  "넘침은 마지막 단계 관절 단독"
+ ],
+ "cases": {
+  "fold front->fold_0812|reverse_sequential": {
+   "S": [
+    2969,
+    966,
+    3284,
+    1540
+   ],
+   "S_prime": [
+    2969,
+    966,
+    3272,
+    1540
+   ],
+   "joint": 3,
+   "phase_from": 3178,
+   "on_original_path": true,
+   "segment_min_m": 0.0155,
+   "segment_min_pair": "base_scan~link3",
+   "segment_samples": 17,
+   "at_S_prime_m": 0.0155,
+   "ref_path_min_before_stop_m": 0.0144,
+   "segment_ge_ref_path_min": true,
+   "overshoot_from_S_prime": [
+    {
+     "d": 0,
+     "min_m": 0.0155,
+     "pair": "base_scan~link3"
+    },
+    {
+     "d": 6,
+     "min_m": 0.0155,
+     "pair": "base_scan~link3"
+    },
+    {
+     "d": 12,
+     "min_m": 0.0144,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 18,
+     "min_m": 0.0133,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 24,
+     "min_m": 0.0122,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 30,
+     "min_m": 0.011,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 36,
+     "min_m": 0.0099,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 40,
+     "min_m": 0.0091,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 52,
+     "min_m": 0.0069,
+     "pair": "link2~link4"
+    }
+   ]
+  },
+  "fold capture->fold_0812|reverse_sequential": {
+   "S": [
+    2969,
+    966,
+    3284,
+    1540
+   ],
+   "S_prime": [
+    2969,
+    966,
+    3272,
+    1540
+   ],
+   "joint": 3,
+   "phase_from": 3178,
+   "on_original_path": true,
+   "segment_min_m": 0.0155,
+   "segment_min_pair": "base_scan~link3",
+   "segment_samples": 17,
+   "at_S_prime_m": 0.0155,
+   "ref_path_min_before_stop_m": 0.0137,
+   "segment_ge_ref_path_min": true,
+   "overshoot_from_S_prime": [
+    {
+     "d": 0,
+     "min_m": 0.0155,
+     "pair": "base_scan~link3"
+    },
+    {
+     "d": 6,
+     "min_m": 0.0155,
+     "pair": "base_scan~link3"
+    },
+    {
+     "d": 12,
+     "min_m": 0.0144,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 18,
+     "min_m": 0.0133,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 24,
+     "min_m": 0.0122,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 30,
+     "min_m": 0.011,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 36,
+     "min_m": 0.0099,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 40,
+     "min_m": 0.0091,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 52,
+     "min_m": 0.0069,
+     "pair": "link2~link4"
+    }
+   ]
+  },
+  "fold front->fold_0EQ|reverse_sequential": {
+   "S": [
+    3501,
+    945,
+    3286,
+    1540
+   ],
+   "S_prime": [
+    3501,
+    945,
+    3274,
+    1540
+   ],
+   "joint": 3,
+   "phase_from": 3178,
+   "on_original_path": true,
+   "segment_min_m": 0.0145,
+   "segment_min_pair": "base_scan~link3",
+   "segment_samples": 17,
+   "at_S_prime_m": 0.0145,
+   "ref_path_min_before_stop_m": 0.0137,
+   "segment_ge_ref_path_min": true,
+   "overshoot_from_S_prime": [
+    {
+     "d": 0,
+     "min_m": 0.0145,
+     "pair": "base_scan~link3"
+    },
+    {
+     "d": 6,
+     "min_m": 0.0145,
+     "pair": "base_scan~link3"
+    },
+    {
+     "d": 12,
+     "min_m": 0.014,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 18,
+     "min_m": 0.0129,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 24,
+     "min_m": 0.0118,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 30,
+     "min_m": 0.0107,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 36,
+     "min_m": 0.0095,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 40,
+     "min_m": 0.0088,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 52,
+     "min_m": 0.0065,
+     "pair": "link2~link4"
+    }
+   ]
+  },
+  "fold capture->fold_0EQ|reverse_sequential": {
+   "S": [
+    3501,
+    945,
+    3284,
+    1540
+   ],
+   "S_prime": [
+    3501,
+    945,
+    3272,
+    1540
+   ],
+   "joint": 3,
+   "phase_from": 3178,
+   "on_original_path": true,
+   "segment_min_m": 0.0145,
+   "segment_min_pair": "base_scan~link3",
+   "segment_samples": 17,
+   "at_S_prime_m": 0.0145,
+   "ref_path_min_before_stop_m": 0.014,
+   "segment_ge_ref_path_min": true,
+   "overshoot_from_S_prime": [
+    {
+     "d": 0,
+     "min_m": 0.0145,
+     "pair": "base_scan~link3"
+    },
+    {
+     "d": 6,
+     "min_m": 0.0145,
+     "pair": "base_scan~link3"
+    },
+    {
+     "d": 12,
+     "min_m": 0.0144,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 18,
+     "min_m": 0.0133,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 24,
+     "min_m": 0.0122,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 30,
+     "min_m": 0.011,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 36,
+     "min_m": 0.0099,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 40,
+     "min_m": 0.0091,
+     "pair": "link2~link4"
+    },
+    {
+     "d": 52,
+     "min_m": 0.0069,
+     "pair": "link2~link4"
+    }
+   ]
+  },
+  "fold front->fold_1208|reverse_sequential": {
+   "S": [
+    3411,
+    817,
+    3178,
+    1540
+   ],
+   "S_prime": [
+    3411,
+    829,
+    3178,
+    1540
+   ],
+   "joint": 2,
+   "phase_from": 1886,
+   "on_original_path": true,
+   "segment_min_m": 0.014,
+   "segment_min_pair": "base_scan~link3",
+   "segment_samples": 178,
+   "at_S_prime_m": 0.014,
+   "ref_path_min_before_stop_m": 0.0137,
+   "segment_ge_ref_path_min": true,
+   "overshoot_from_S_prime": [
+    {
+     "d": 0,
+     "min_m": 0.014,
+     "pair": "base_scan~link3"
+    },
+    {
+     "d": 6,
+     "min_m": 0.014,
+     "pair": "base_scan~link3"
+    },
+    {
+     "d": 12,
+     "min_m": 0.014,
+     "pair": "base_scan~link3"
+    },
+    {
+     "d": 18,
+     "min_m": 0.014,
+     "pair": "base_scan~link3"
+    },
+    {
+     "d": 24,
+     "min_m": 0.0131,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 30,
+     "min_m": 0.0119,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 36,
+     "min_m": 0.0107,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 40,
+     "min_m": 0.0099,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 52,
+     "min_m": 0.0074,
+     "pair": "base_link~link3"
+    }
+   ]
+  },
+  "fold capture->fold_1208|reverse_sequential": {
+   "S": [
+    3410,
+    818,
+    3178,
+    1540
+   ],
+   "S_prime": [
+    3410,
+    830,
+    3178,
+    1540
+   ],
+   "joint": 2,
+   "phase_from": 1886,
+   "on_original_path": true,
+   "segment_min_m": 0.014,
+   "segment_min_pair": "base_scan~link3",
+   "segment_samples": 177,
+   "at_S_prime_m": 0.014,
+   "ref_path_min_before_stop_m": 0.014,
+   "segment_ge_ref_path_min": true,
+   "overshoot_from_S_prime": [
+    {
+     "d": 0,
+     "min_m": 0.014,
+     "pair": "base_scan~link3"
+    },
+    {
+     "d": 6,
+     "min_m": 0.014,
+     "pair": "base_scan~link3"
+    },
+    {
+     "d": 12,
+     "min_m": 0.014,
+     "pair": "base_scan~link3"
+    },
+    {
+     "d": 18,
+     "min_m": 0.014,
+     "pair": "base_scan~link3"
+    },
+    {
+     "d": 24,
+     "min_m": 0.0134,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 30,
+     "min_m": 0.0121,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 36,
+     "min_m": 0.0109,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 40,
+     "min_m": 0.0101,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 52,
+     "min_m": 0.0076,
+     "pair": "base_link~link3"
+    }
+   ]
+  },
+  "fold front->fold_1209|reverse_sequential": {
+   "S": [
+    2716,
+    818,
+    3178,
+    1540
+   ],
+   "S_prime": [
+    2716,
+    830,
+    3178,
+    1540
+   ],
+   "joint": 2,
+   "phase_from": 1886,
+   "on_original_path": true,
+   "segment_min_m": 0.0179,
+   "segment_min_pair": "link4~wrist_bracket",
+   "segment_samples": 177,
+   "at_S_prime_m": 0.0179,
+   "ref_path_min_before_stop_m": 0.0162,
+   "segment_ge_ref_path_min": true,
+   "overshoot_from_S_prime": [
+    {
+     "d": 0,
+     "min_m": 0.0179,
+     "pair": "link4~wrist_bracket"
+    },
+    {
+     "d": 6,
+     "min_m": 0.0175,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 12,
+     "min_m": 0.0162,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 18,
+     "min_m": 0.015,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 24,
+     "min_m": 0.0138,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 30,
+     "min_m": 0.0126,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 36,
+     "min_m": 0.0114,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 40,
+     "min_m": 0.0106,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 52,
+     "min_m": 0.0083,
+     "pair": "base_link~link3"
+    }
+   ]
+  },
+  "fold capture->fold_1209|reverse_sequential": {
+   "S": [
+    2716,
+    817,
+    3178,
+    1540
+   ],
+   "S_prime": [
+    2716,
+    829,
+    3178,
+    1540
+   ],
+   "joint": 2,
+   "phase_from": 1886,
+   "on_original_path": true,
+   "segment_min_m": 0.0179,
+   "segment_min_pair": "link4~wrist_bracket",
+   "segment_samples": 178,
+   "at_S_prime_m": 0.0179,
+   "ref_path_min_before_stop_m": 0.0137,
+   "segment_ge_ref_path_min": true,
+   "overshoot_from_S_prime": [
+    {
+     "d": 0,
+     "min_m": 0.0179,
+     "pair": "link4~wrist_bracket"
+    },
+    {
+     "d": 6,
+     "min_m": 0.0173,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 12,
+     "min_m": 0.016,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 18,
+     "min_m": 0.0148,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 24,
+     "min_m": 0.0136,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 30,
+     "min_m": 0.0124,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 36,
+     "min_m": 0.0112,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 40,
+     "min_m": 0.0104,
+     "pair": "base_link~link3"
+    },
+    {
+     "d": 52,
+     "min_m": 0.0081,
+     "pair": "base_link~link3"
+    }
+   ]
+  }
+ },
+ "summary": {
+  "all_on_original_path": true,
+  "min_segment_m": 0.014,
+  "all_segment_ge_ref_path_min": true,
+  "min_at_S_prime_m": 0.014,
+  "min_over_0_m": 0.014,
+  "min_over_6_m": 0.014,
+  "min_over_12_m": 0.014,
+  "min_over_18_m": 0.0129,
+  "min_over_24_m": 0.0118,
+  "min_over_30_m": 0.0107,
+  "min_over_36_m": 0.0095,
+  "min_over_40_m": 0.0088,
+  "min_over_52_m": 0.0065
+ },
+ "elapsed_s": 383.1
+}

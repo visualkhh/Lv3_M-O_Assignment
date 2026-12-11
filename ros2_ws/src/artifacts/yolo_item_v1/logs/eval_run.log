@@ -1,0 +1,2 @@
+τ = 0.62 평균 F1 0.9951
+{"tau": 0.62, "pass_": {"A1": true, "A2": true, "A3": true, "A4": true, "A5": true, "A6": true}, "adopt": true, "A1": 1.0, "A3": 0.0, "A5": {"coke250": 1.0, "pokeball_soda220_label": 1.0, "pokeball_soda220_nolabel": 0.9772727272727273, "chocoemong190_choco": 1.0, "chocoemong190_matcha": 1.0}, "A6": {"wall_ms_mean": 4.75, "wall_ms_p95": 5.36, "ultralytics_speed_ms_mean": 4.53}}

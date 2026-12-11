@@ -1,0 +1,2441 @@
+{
+ "prereg_sha256": "f357fd2fad14e6899c8d0f79e91c3bc96cab5df008d38b9f6e0188457d0f62e2",
+ "limits": [
+  "12-10 바퀴는 12-07·12-09와 같은 바닥이다(사용자 확인). 환경 독립 검증이 아니다.",
+  "coke250_crushed3 standing은 sensor_stale로 멈춘 바퀴다(I2 예외 승인, partial=true, 489°).",
+  "학습 실물 12바퀴와 crushed1은 640×480을 .75 축소+회색 띠로 바꾼 것이고, 12-10 바퀴는 처음 쓰는 실제 640×360이다.",
+  "그리퍼 벌림이 날마다 다르다: 12-07 −.0048(닫힘), 12-09 +.0145(열림), 12-10 약 +.0044.",
+  "모양 수: 캔 3개(crushed1 눕힘 / crushed2 세움·눕힘 / crushed3 세움), 팩(초코) 2개(crushed1 눕힘·세움 / crushed2 세움·눕힘). 페트는 찌그러짐 없음.",
+  "팩은 새 모양이 1개라 \"모양을 더 넣으면 나아지나\"를 잴 수 없다(M2가 더하는 것은 캔 모양뿐).",
+  "주 조건은 사용자 검토 상자(box_only)다 — 운영 경로(자동 상자) 성능을 말하는 결과가 아니다(Lv3 Q2).",
+  "M1은 기존 E3 조건(분할 5a374255, 18°×2 묶음·간격)을 그대로 따른다(이전 E3를 M1로 흡수, Lv3 Q3).",
+  "crushed1 val 49장은 모델마다 1회 측정하고 전부 보고한다. val로 모델·알파를 고르지 않는다(알파는 각 모델 학습 행 안 묶음 CV, Lv3 E1)."
+ ],
+ "counts": {
+  "real": 3479,
+  "crushed1_train": 436,
+  "crushed1_val": 49,
+  "crushed1_gap": 36,
+  "new": 968
+ },
+ "alpha": {
+  "rev_item": {
+   "M1": 100.0,
+   "M3": 100.0,
+   "M2_chocoemong190_choco_crushed2": 100.0,
+   "M2c_chocoemong190_choco_crushed2": 100.0,
+   "M2_coke250_crushed2": 10.0,
+   "M2c_coke250_crushed2": 100.0,
+   "M2_coke250_crushed3": 100.0,
+   "M2c_coke250_crushed3": 100.0
+  },
+  "rev_pose": {
+   "M1": 10.0,
+   "M3": 1.0,
+   "M2_chocoemong190_choco_crushed2": 1.0,
+   "M2c_chocoemong190_choco_crushed2": 1.0,
+   "M2_coke250_crushed2": 0.1,
+   "M2c_coke250_crushed2": 10.0,
+   "M2_coke250_crushed3": 10.0,
+   "M2c_coke250_crushed3": 10.0
+  },
+  "rev_type": {
+   "M1": 100.0,
+   "M3": 100.0,
+   "M2_chocoemong190_choco_crushed2": 100.0,
+   "M2c_chocoemong190_choco_crushed2": 100.0,
+   "M2_coke250_crushed2": 1.0,
+   "M2c_coke250_crushed2": 100.0,
+   "M2_coke250_crushed3": 100.0,
+   "M2c_coke250_crushed3": 100.0
+  },
+  "auto_item": {
+   "M1": 100.0,
+   "M3": 0.1,
+   "M2_chocoemong190_choco_crushed2": 0.1,
+   "M2c_chocoemong190_choco_crushed2": 0.1,
+   "M2_coke250_crushed2": 1.0,
+   "M2c_coke250_crushed2": 100.0,
+   "M2_coke250_crushed3": 0.1,
+   "M2c_coke250_crushed3": 100.0
+  },
+  "auto_pose": {
+   "M1": 100.0,
+   "M3": 1.0,
+   "M2_chocoemong190_choco_crushed2": 1.0,
+   "M2c_chocoemong190_choco_crushed2": 1.0,
+   "M2_coke250_crushed2": 0.1,
+   "M2c_coke250_crushed2": 10.0,
+   "M2_coke250_crushed3": 10.0,
+   "M2c_coke250_crushed3": 10.0
+  },
+  "auto_type": {
+   "M1": 10.0,
+   "M3": 0.1,
+   "M2_chocoemong190_choco_crushed2": 10.0,
+   "M2c_chocoemong190_choco_crushed2": 10.0,
+   "M2_coke250_crushed2": 1.0,
+   "M2c_coke250_crushed2": 0.1,
+   "M2_coke250_crushed3": 0.1,
+   "M2c_coke250_crushed3": 0.1
+  }
+ },
+ "m0": {
+  "rev_item_main": {
+   "acc": 0.86,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 0.696
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.848
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.711
+    }
+   },
+   "classes": [
+    "chocoemong190_choco",
+    "chocoemong190_matcha",
+    "coke250",
+    "pokeball_soda220_label",
+    "pokeball_soda220_nolabel"
+   ]
+  },
+  "rev_item_box_only": {
+   "acc": 0.757,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 0.333
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.749
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.69
+    }
+   },
+   "classes": [
+    "chocoemong190_choco",
+    "chocoemong190_matcha",
+    "coke250",
+    "pokeball_soda220_label",
+    "pokeball_soda220_nolabel"
+   ]
+  },
+  "rev_pose_main": {
+   "acc": 0.68,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 0.132
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 0.952
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.479
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.908
+    }
+   },
+   "classes": [
+    "lying",
+    "standing"
+   ]
+  },
+  "rev_pose_box_only": {
+   "acc": 0.725,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 0.985
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 0.157
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 0.928
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.687
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.93
+    }
+   },
+   "classes": [
+    "lying",
+    "standing"
+   ]
+  },
+  "rev_type_main": {
+   "acc": 0.879,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 0.744
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.848
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.775
+    }
+   },
+   "classes": [
+    "can",
+    "pet",
+    "pack"
+   ]
+  },
+  "rev_type_box_only": {
+   "acc": 0.768,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 0.985
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 0.42
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.716
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.704
+    }
+   },
+   "classes": [
+    "can",
+    "pet",
+    "pack"
+   ]
+  },
+  "auto_item_main": {
+   "acc": 0.893,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 0.729
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.905
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.803
+    }
+   },
+   "classes": [
+    "chocoemong190_choco",
+    "chocoemong190_matcha",
+    "coke250",
+    "pokeball_soda220_label",
+    "pokeball_soda220_nolabel"
+   ]
+  },
+  "auto_item_box_only": {
+   "acc": 0.789,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 0.406
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.787
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.746
+    }
+   },
+   "classes": [
+    "chocoemong190_choco",
+    "chocoemong190_matcha",
+    "coke250",
+    "pokeball_soda220_label",
+    "pokeball_soda220_nolabel"
+   ]
+  },
+  "auto_pose_main": {
+   "acc": 0.605,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 0.078
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 0.995
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.232
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.782
+    }
+   },
+   "classes": [
+    "lying",
+    "standing"
+   ]
+  },
+  "auto_pose_box_only": {
+   "acc": 0.655,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 0.995
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 0.064
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 1.0
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.384
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.915
+    }
+   },
+   "classes": [
+    "lying",
+    "standing"
+   ]
+  },
+  "auto_type_main": {
+   "acc": 0.881,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 0.744
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.853
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.782
+    }
+   },
+   "classes": [
+    "can",
+    "pet",
+    "pack"
+   ]
+  },
+  "auto_type_box_only": {
+   "acc": 0.769,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 0.995
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 0.411
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.72
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.704
+    }
+   },
+   "classes": [
+    "can",
+    "pet",
+    "pack"
+   ]
+  }
+ },
+ "m1": {
+  "rev_item_main": {
+   "acc": 0.982,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 1.0
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 1.0
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.88
+    }
+   }
+  },
+  "rev_item_box_only": {
+   "acc": 0.979,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 1.0
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.991
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.873
+    }
+   }
+  },
+  "rev_pose_main": {
+   "acc": 0.72,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 0.583
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 0.995
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.223
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.852
+    }
+   }
+  },
+  "rev_pose_box_only": {
+   "acc": 0.812,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 0.971
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 0.784
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 0.942
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.474
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.937
+    }
+   }
+  },
+  "rev_type_main": {
+   "acc": 0.994,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 1.0
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 1.0
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.958
+    }
+   }
+  },
+  "rev_type_box_only": {
+   "acc": 0.987,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 1.0
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.995
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.915
+    }
+   }
+  },
+  "auto_item_main": {
+   "acc": 0.982,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 1.0
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 1.0
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.88
+    }
+   }
+  },
+  "auto_item_box_only": {
+   "acc": 0.979,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 1.0
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.991
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.873
+    }
+   }
+  },
+  "auto_pose_main": {
+   "acc": 0.708,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 0.632
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 0.971
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.232
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.718
+    }
+   }
+  },
+  "auto_pose_box_only": {
+   "acc": 0.759,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 0.985
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 0.642
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 0.976
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.341
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.908
+    }
+   }
+  },
+  "auto_type_main": {
+   "acc": 0.992,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 1.0
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.995
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.951
+    }
+   }
+  },
+  "auto_type_box_only": {
+   "acc": 0.981,
+   "per_lap": {
+    "chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+     "n": 204,
+     "acc": 1.0
+    },
+    "coke250_crushed2_lying_multi_20261210-103606": {
+     "n": 207,
+     "acc": 1.0
+    },
+    "coke250_crushed2_standing_multi_20261210-102500": {
+     "n": 211,
+     "acc": 0.991
+    },
+    "coke250_crushed3_standing_multi_20261210-110256": {
+     "n": 142,
+     "acc": 0.887
+    }
+   }
+  }
+ },
+ "m2": {
+  "rev_item_main": {
+   "chocoemong190_choco|crushed2": {
+    "n": 408,
+    "M1": 1.0,
+    "M2": 1.0,
+    "M2c": 1.0,
+    "M0": 1.0,
+    "added_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ]
+   },
+   "coke250|crushed2": {
+    "n": 418,
+    "M1": 1.0,
+    "M2": 1.0,
+    "M2c": 1.0,
+    "M0": 0.773,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   },
+   "coke250|crushed3": {
+    "n": 142,
+    "M1": 0.88,
+    "M2": 1.0,
+    "M2c": 0.887,
+    "M0": 0.711,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed2"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   }
+  },
+  "rev_item_box_only": {
+   "chocoemong190_choco|crushed2": {
+    "n": 408,
+    "M1": 1.0,
+    "M2": 1.0,
+    "M2c": 1.0,
+    "M0": 1.0,
+    "added_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ]
+   },
+   "coke250|crushed2": {
+    "n": 418,
+    "M1": 0.995,
+    "M2": 1.0,
+    "M2c": 0.998,
+    "M0": 0.543,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   },
+   "coke250|crushed3": {
+    "n": 142,
+    "M1": 0.873,
+    "M2": 1.0,
+    "M2c": 0.901,
+    "M0": 0.69,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed2"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   }
+  },
+  "rev_pose_main": {
+   "chocoemong190_choco|crushed2": {
+    "n": 408,
+    "M1": 0.792,
+    "M2": 0.838,
+    "M2c": 0.838,
+    "M0": 0.566,
+    "added_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ]
+   },
+   "coke250|crushed2": {
+    "n": 418,
+    "M1": 0.605,
+    "M2": 0.873,
+    "M2c": 0.663,
+    "M0": 0.713,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   },
+   "coke250|crushed3": {
+    "n": 142,
+    "M1": 0.852,
+    "M2": 0.993,
+    "M2c": 0.669,
+    "M0": 0.908,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed2"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   }
+  },
+  "rev_pose_box_only": {
+   "chocoemong190_choco|crushed2": {
+    "n": 408,
+    "M1": 0.877,
+    "M2": 0.949,
+    "M2c": 0.949,
+    "M0": 0.571,
+    "added_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ]
+   },
+   "coke250|crushed2": {
+    "n": 418,
+    "M1": 0.706,
+    "M2": 0.89,
+    "M2c": 0.816,
+    "M0": 0.806,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   },
+   "coke250|crushed3": {
+    "n": 142,
+    "M1": 0.937,
+    "M2": 0.993,
+    "M2c": 0.937,
+    "M0": 0.93,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed2"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   }
+  },
+  "rev_type_main": {
+   "chocoemong190_choco|crushed2": {
+    "n": 408,
+    "M1": 1.0,
+    "M2": 1.0,
+    "M2c": 1.0,
+    "M0": 1.0,
+    "added_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ],
+    "M2p": 1.0,
+    "M2p_seeds": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "coke250|crushed2": {
+    "n": 418,
+    "M1": 1.0,
+    "M2": 0.998,
+    "M2c": 0.995,
+    "M0": 0.797,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ],
+    "M2p": 0.773,
+    "M2p_seeds": [
+     0.778,
+     0.684,
+     0.727,
+     0.818,
+     0.859
+    ]
+   },
+   "coke250|crushed3": {
+    "n": 142,
+    "M1": 0.958,
+    "M2": 1.0,
+    "M2c": 0.958,
+    "M0": 0.775,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed2"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ],
+    "M2p": 0.672,
+    "M2p_seeds": [
+     0.669,
+     0.62,
+     0.676,
+     0.606,
+     0.789
+    ]
+   }
+  },
+  "rev_type_box_only": {
+   "chocoemong190_choco|crushed2": {
+    "n": 408,
+    "M1": 1.0,
+    "M2": 1.0,
+    "M2c": 1.0,
+    "M0": 0.993,
+    "added_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ],
+    "M2p": 1.0,
+    "M2p_seeds": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "coke250|crushed2": {
+    "n": 418,
+    "M1": 0.998,
+    "M2": 0.998,
+    "M2c": 1.0,
+    "M0": 0.569,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ],
+    "M2p": 0.865,
+    "M2p_seeds": [
+     0.885,
+     0.883,
+     0.768,
+     0.883,
+     0.907
+    ]
+   },
+   "coke250|crushed3": {
+    "n": 142,
+    "M1": 0.915,
+    "M2": 1.0,
+    "M2c": 0.93,
+    "M0": 0.704,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed2"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ],
+    "M2p": 0.713,
+    "M2p_seeds": [
+     0.725,
+     0.761,
+     0.683,
+     0.669,
+     0.725
+    ]
+   }
+  },
+  "auto_item_main": {
+   "chocoemong190_choco|crushed2": {
+    "n": 408,
+    "M1": 1.0,
+    "M2": 1.0,
+    "M2c": 1.0,
+    "M0": 1.0,
+    "added_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ]
+   },
+   "coke250|crushed2": {
+    "n": 418,
+    "M1": 1.0,
+    "M2": 0.998,
+    "M2c": 1.0,
+    "M0": 0.818,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   },
+   "coke250|crushed3": {
+    "n": 142,
+    "M1": 0.88,
+    "M2": 0.993,
+    "M2c": 0.887,
+    "M0": 0.803,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed2"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   }
+  },
+  "auto_item_box_only": {
+   "chocoemong190_choco|crushed2": {
+    "n": 408,
+    "M1": 1.0,
+    "M2": 1.0,
+    "M2c": 1.0,
+    "M0": 1.0,
+    "added_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ]
+   },
+   "coke250|crushed2": {
+    "n": 418,
+    "M1": 0.995,
+    "M2": 1.0,
+    "M2c": 0.995,
+    "M0": 0.598,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   },
+   "coke250|crushed3": {
+    "n": 142,
+    "M1": 0.873,
+    "M2": 1.0,
+    "M2c": 0.894,
+    "M0": 0.746,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed2"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   }
+  },
+  "auto_pose_main": {
+   "chocoemong190_choco|crushed2": {
+    "n": 408,
+    "M1": 0.816,
+    "M2": 0.824,
+    "M2c": 0.824,
+    "M0": 0.539,
+    "added_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ]
+   },
+   "coke250|crushed2": {
+    "n": 418,
+    "M1": 0.598,
+    "M2": 0.847,
+    "M2c": 0.648,
+    "M0": 0.61,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   },
+   "coke250|crushed3": {
+    "n": 142,
+    "M1": 0.718,
+    "M2": 0.993,
+    "M2c": 0.669,
+    "M0": 0.782,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed2"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   }
+  },
+  "auto_pose_box_only": {
+   "chocoemong190_choco|crushed2": {
+    "n": 408,
+    "M1": 0.814,
+    "M2": 0.944,
+    "M2c": 0.944,
+    "M0": 0.529,
+    "added_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ]
+   },
+   "coke250|crushed2": {
+    "n": 418,
+    "M1": 0.656,
+    "M2": 0.911,
+    "M2c": 0.797,
+    "M0": 0.689,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   },
+   "coke250|crushed3": {
+    "n": 142,
+    "M1": 0.908,
+    "M2": 0.993,
+    "M2c": 0.944,
+    "M0": 0.915,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed2"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   }
+  },
+  "auto_type_main": {
+   "chocoemong190_choco|crushed2": {
+    "n": 408,
+    "M1": 1.0,
+    "M2": 1.0,
+    "M2c": 1.0,
+    "M0": 1.0,
+    "added_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ]
+   },
+   "coke250|crushed2": {
+    "n": 418,
+    "M1": 0.998,
+    "M2": 0.998,
+    "M2c": 0.998,
+    "M0": 0.799,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   },
+   "coke250|crushed3": {
+    "n": 142,
+    "M1": 0.951,
+    "M2": 0.993,
+    "M2c": 1.0,
+    "M0": 0.782,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed2"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   }
+  },
+  "auto_type_box_only": {
+   "chocoemong190_choco|crushed2": {
+    "n": 408,
+    "M1": 1.0,
+    "M2": 1.0,
+    "M2c": 1.0,
+    "M0": 0.998,
+    "added_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "coke250|crushed2",
+     "coke250|crushed3"
+    ]
+   },
+   "coke250|crushed2": {
+    "n": 418,
+    "M1": 0.995,
+    "M2": 1.0,
+    "M2c": 1.0,
+    "M0": 0.567,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed3"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   },
+   "coke250|crushed3": {
+    "n": 142,
+    "M1": 0.887,
+    "M2": 1.0,
+    "M2c": 1.0,
+    "M0": 0.704,
+    "added_shapes": [
+     "chocoemong190_choco|crushed2",
+     "coke250|crushed2"
+    ],
+    "control_shapes": [
+     "chocoemong190_choco|crushed2"
+    ]
+   }
+  }
+ },
+ "m3": {},
+ "c1val": {
+  "rev_item_main": {
+   "M0": {
+    "acc": 0.735,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 0.316
+     }
+    }
+   },
+   "M1": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M3": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M2_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2_coke250_crushed3": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed3": {
+    "acc": 1.0
+   }
+  },
+  "rev_item_box_only": {
+   "M0": {
+    "acc": 0.673,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 0.158
+     }
+    }
+   },
+   "M1": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M3": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M2_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2_coke250_crushed3": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed3": {
+    "acc": 1.0
+   }
+  },
+  "rev_pose_main": {
+   "M0": {
+    "acc": 0.857,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 0.222
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M1": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M3": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M2_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2_coke250_crushed3": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed3": {
+    "acc": 1.0
+   }
+  },
+  "rev_pose_box_only": {
+   "M0": {
+    "acc": 0.796,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 0.222
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 0.842
+     }
+    }
+   },
+   "M1": {
+    "acc": 0.98,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 0.947
+     }
+    }
+   },
+   "M3": {
+    "acc": 0.898,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 0.952
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 0.789
+     }
+    }
+   },
+   "M2_chocoemong190_choco_crushed2": {
+    "acc": 0.857
+   },
+   "M2c_chocoemong190_choco_crushed2": {
+    "acc": 0.857
+   },
+   "M2_coke250_crushed2": {
+    "acc": 0.878
+   },
+   "M2c_coke250_crushed2": {
+    "acc": 0.98
+   },
+   "M2_coke250_crushed3": {
+    "acc": 0.959
+   },
+   "M2c_coke250_crushed3": {
+    "acc": 0.98
+   }
+  },
+  "rev_type_main": {
+   "M0": {
+    "acc": 0.755,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 0.368
+     }
+    }
+   },
+   "M1": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M3": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M2_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2p_chocoemong190_choco_crushed2": {
+    "acc": 1.0,
+    "seeds": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "M2_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2p_coke250_crushed2": {
+    "acc": 1.0,
+    "seeds": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "M2_coke250_crushed3": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed3": {
+    "acc": 1.0
+   },
+   "M2p_coke250_crushed3": {
+    "acc": 1.0,
+    "seeds": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "rev_type_box_only": {
+   "M0": {
+    "acc": 0.673,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 0.158
+     }
+    }
+   },
+   "M1": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M3": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M2_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2p_chocoemong190_choco_crushed2": {
+    "acc": 1.0,
+    "seeds": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "M2_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2p_coke250_crushed2": {
+    "acc": 0.996,
+    "seeds": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     0.98
+    ]
+   },
+   "M2_coke250_crushed3": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed3": {
+    "acc": 1.0
+   },
+   "M2p_coke250_crushed3": {
+    "acc": 0.996,
+    "seeds": [
+     1.0,
+     0.98,
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "auto_item_main": {
+   "M0": {
+    "acc": 0.755,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 0.368
+     }
+    }
+   },
+   "M1": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M3": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M2_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2_coke250_crushed3": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed3": {
+    "acc": 1.0
+   }
+  },
+  "auto_item_box_only": {
+   "M0": {
+    "acc": 0.673,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 0.158
+     }
+    }
+   },
+   "M1": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M3": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M2_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2_coke250_crushed3": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed3": {
+    "acc": 1.0
+   }
+  },
+  "auto_pose_main": {
+   "M0": {
+    "acc": 0.857,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 0.222
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M1": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M3": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M2_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2_coke250_crushed3": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed3": {
+    "acc": 1.0
+   }
+  },
+  "auto_pose_box_only": {
+   "M0": {
+    "acc": 0.837,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 0.111
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M1": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M3": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M2_chocoemong190_choco_crushed2": {
+    "acc": 0.898
+   },
+   "M2c_chocoemong190_choco_crushed2": {
+    "acc": 0.898
+   },
+   "M2_coke250_crushed2": {
+    "acc": 0.918
+   },
+   "M2c_coke250_crushed2": {
+    "acc": 0.98
+   },
+   "M2_coke250_crushed3": {
+    "acc": 0.939
+   },
+   "M2c_coke250_crushed3": {
+    "acc": 0.98
+   }
+  },
+  "auto_type_main": {
+   "M0": {
+    "acc": 0.735,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 0.316
+     }
+    }
+   },
+   "M1": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M3": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M2_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2_coke250_crushed3": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed3": {
+    "acc": 1.0
+   }
+  },
+  "auto_type_box_only": {
+   "M0": {
+    "acc": 0.673,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 0.158
+     }
+    }
+   },
+   "M1": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M3": {
+    "acc": 1.0,
+    "per_lap": {
+     "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+      "n": 21,
+      "acc": 1.0
+     },
+     "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+      "n": 9,
+      "acc": 1.0
+     },
+     "coke250_crushed1_lying_multi_20261209-180953": {
+      "n": 19,
+      "acc": 1.0
+     }
+    }
+   },
+   "M2_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_chocoemong190_choco_crushed2": {
+    "acc": 1.0
+   },
+   "M2_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed2": {
+    "acc": 1.0
+   },
+   "M2_coke250_crushed3": {
+    "acc": 1.0
+   },
+   "M2c_coke250_crushed3": {
+    "acc": 1.0
+   }
+  }
+ },
+ "lofo": {
+  "rev": {
+   "per_lap": {
+    "chocoemong190_choco_lying_20261207-160712": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "chocoemong190_choco_lying_wide_20261207-161315": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "chocoemong190_choco_standing_20261207-155702": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "chocoemong190_matcha_lying_narrow_20261207-175219": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "chocoemong190_matcha_lying_wide_20261207-174601": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "chocoemong190_matcha_standing_20261207-173954": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "coke250_lying_20261207-173430": {
+     "M0": 0.996,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "coke250_standing_20261207-172741": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "pokeball_soda220_label_lying_20261207-164522": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "pokeball_soda220_label_standing_20261207-163231": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "pokeball_soda220_nolabel_lying_20261207-165306": {
+     "M0": 1.0,
+     "M1": 0.904,
+     "M3": 0.892
+    },
+    "pokeball_soda220_nolabel_standing_20261207-170531": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    }
+   },
+   "mean": {
+    "M0": 1.0,
+    "M1": 0.992,
+    "M3": 0.991
+   },
+   "drop_M1": 0.008,
+   "drop_M3": 0.009,
+   "flag": []
+  },
+  "auto": {
+   "per_lap": {
+    "chocoemong190_choco_lying_20261207-160712": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "chocoemong190_choco_lying_wide_20261207-161315": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "chocoemong190_choco_standing_20261207-155702": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "chocoemong190_matcha_lying_narrow_20261207-175219": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "chocoemong190_matcha_lying_wide_20261207-174601": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "chocoemong190_matcha_standing_20261207-173954": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "coke250_lying_20261207-173430": {
+     "M0": 0.993,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "coke250_standing_20261207-172741": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "pokeball_soda220_label_lying_20261207-164522": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "pokeball_soda220_label_standing_20261207-163231": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    },
+    "pokeball_soda220_nolabel_lying_20261207-165306": {
+     "M0": 0.988,
+     "M1": 0.9,
+     "M3": 0.932
+    },
+    "pokeball_soda220_nolabel_standing_20261207-170531": {
+     "M0": 1.0,
+     "M1": 1.0,
+     "M3": 1.0
+    }
+   },
+   "mean": {
+    "M0": 0.998,
+    "M1": 0.992,
+    "M3": 0.994
+   },
+   "drop_M1": 0.006,
+   "drop_M3": 0.004,
+   "flag": []
+  }
+ },
+ "recommendation": {
+  "can": {
+   "code": "enough",
+   "text": "다른 모양을 넣으면 새 모양 정확도가 모두 0.95 이상 — 추가 촬영 불필요(같은 바닥·이 모양 범위)",
+   "M1": {
+    "coke250|crushed2": 0.998,
+    "coke250|crushed3": 0.915
+   },
+   "M2": {
+    "coke250|crushed2": 0.998,
+    "coke250|crushed3": 1.0
+   },
+   "M2p": {
+    "coke250|crushed2": 0.865,
+    "coke250|crushed3": 0.713
+   },
+   "M2c_descriptive": {
+    "coke250|crushed2": 1.0,
+    "coke250|crushed3": 0.93
+   }
+  },
+  "pack": {
+   "code": "enough",
+   "text": "새 모양 정확도가 모두 0.95 이상 — 추가 촬영 불필요(같은 바닥·이 모양 범위)",
+   "M1": {
+    "chocoemong190_choco|crushed2": 1.0
+   },
+   "M2": {
+    "chocoemong190_choco|crushed2": null
+   },
+   "M2p": {
+    "chocoemong190_choco|crushed2": 1.0
+   },
+   "M2c_descriptive": {
+    "chocoemong190_choco|crushed2": 1.0
+   }
+  }
+ },
+ "preds_sha256": "4e67d8a74fcec7b638dd4291ae94c01283feb941ba74019270c8ccb58ae4050c"
+}

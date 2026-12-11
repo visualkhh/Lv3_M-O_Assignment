@@ -1,0 +1,124 @@
+{
+ "schema": "crushed_e3_split_v1",
+ "lv3": "CRUSHED E3 conditional approval 12-09 (E1 every-pass exclusion, E2 frozen before E1/E2)",
+ "request": "lessons/13-react/CRUSHED_E3_REQUEST.md",
+ "script_sha256": "76da3b7ee21f29f250cc5206250fcb42f1051b564880ccf7f7be9a32ed62e7f9",
+ "label_meaning": "같은 모양 검증(추가 학습용, 새 모양 성능 아님); crushed2 is not trained (new-shape test only, E5)",
+ "rule": {
+  "block_deg": 18,
+  "gap_deg": 6,
+  "blocks_per_lap": 2,
+  "block2": "block1 + 180 +- 30 deg",
+  "az": "|degrees(lap_rad)| mod 360",
+  "every_pass": true,
+  "seed": "sha256('CRUSHED_E3_SPLIT_v1|' + lap folder name)[:16]",
+  "pick": "crushed_index_v2.pick (3 deg, orbit phase)"
+ },
+ "laps": {
+  "coke250_crushed1_lying_multi_20261209-180953": {
+   "run": "run_1209_1814",
+   "blocks_az_deg": [
+    [
+     337,
+     355
+    ],
+    [
+     146,
+     164
+    ]
+   ],
+   "lap_deg": 719.4,
+   "counts": {
+    "orbit_frames": {
+     "train": 610,
+     "val": 78,
+     "gap": 52,
+     "n": 740,
+     "val_frac": 0.1054,
+     "gap_frac": 0.0703,
+     "train_frac": 0.8243
+    },
+    "picked_3deg": {
+     "train": 168,
+     "val": 19,
+     "gap": 14,
+     "n": 201,
+     "val_frac": 0.0945,
+     "gap_frac": 0.0697,
+     "train_frac": 0.8358
+    }
+   },
+   "frames_sha256": "7fc1d9fa5e457ba90a65bf9e58838efc40f61b369a85d0a724566d23add8c9fc"
+  },
+  "chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+   "run": "run_1209_1826",
+   "blocks_az_deg": [
+    [
+     349,
+     7
+    ],
+    [
+     149,
+     167
+    ]
+   ],
+   "lap_deg": 720.0,
+   "counts": {
+    "orbit_frames": {
+     "train": 597,
+     "val": 78,
+     "gap": 48,
+     "n": 723,
+     "val_frac": 0.1079,
+     "gap_frac": 0.0664,
+     "train_frac": 0.8257
+    },
+    "picked_3deg": {
+     "train": 169,
+     "val": 21,
+     "gap": 14,
+     "n": 204,
+     "val_frac": 0.1029,
+     "gap_frac": 0.0686,
+     "train_frac": 0.8284
+    }
+   },
+   "frames_sha256": "4def92558c6b075773544a5fec3fca71c3ce1a9582cbe3f3536c0c35e24bf39d"
+  },
+  "chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+   "run": "run_1209_1838",
+   "blocks_az_deg": [
+    [
+     111,
+     129
+    ],
+    [
+     261,
+     279
+    ]
+   ],
+   "lap_deg": 406.1,
+   "counts": {
+    "orbit_frames": {
+     "train": 491,
+     "val": 33,
+     "gap": 23,
+     "n": 547,
+     "val_frac": 0.0603,
+     "gap_frac": 0.042,
+     "train_frac": 0.8976
+    },
+    "picked_3deg": {
+     "train": 99,
+     "val": 9,
+     "gap": 8,
+     "n": 116,
+     "val_frac": 0.0776,
+     "gap_frac": 0.069,
+     "train_frac": 0.8534
+    }
+   },
+   "frames_sha256": "c3abaf7356e3035bef58ecb8eeb681edeab19b568fb81e9337936b4e4856265a"
+  }
+ }
+}

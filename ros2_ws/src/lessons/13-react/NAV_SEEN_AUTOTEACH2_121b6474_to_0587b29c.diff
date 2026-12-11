@@ -1,0 +1,74 @@
+--- nav_seen.py.121b6474
++++ nav_seen.py.0587b29c
+@@ -358,6 +358,23 @@
+             self.O.discard(k)
+         self.R.update(self._disc_cells(c, r_free))
+ 
++    def mark_obstacles(self, xy_odom):
++        """12-10 운반 우회: 길을 막은 라이다 점(odom xy)을 장애물 칸으로(카메라로 본 바닥 뒤 새로 놓인 것 — 라이다만 봄). → 새로 막은 칸 수."""
++        xy = np.asarray(xy_odom, float).reshape(-1, 2)
++        if not len(xy):
++            return 0
++        ks = self._cells(self._to_map(xy))
++        n = len(ks - self.O)
++        self.O |= ks
++        return n
++
++    def path_free(self, a, b, step=None):
++        """두 odom 점 사이 선분의 칸이 모두 빈 칸(free)인가(든 채 짧은 후진 확인용)."""
++        step = step or self.cell / 2
++        n = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) / step))
++        pts = [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n + 1)]
++        return all(self.free(k) for k in self._cells(self._to_map(pts)))
++
+     def free(self, k):
+         return k not in self.O and (k in self.F or k in self.R)
+ 
+@@ -603,10 +620,13 @@
+     배우기: 시작 learn_s 초(정지 상태)는 보인 점 모두. 그 뒤로는 라이다에서 r보다 먼 점 중 같은 칸에 dwell 초 넘게(3번 이상) 보인 칸만
+     (벽·수거함·물품처럼 그대로 있는 것. 걸어오는 사람은 칸을 계속 바꾸므로 안 배워짐 → 가까이 오면 잡힘).
+     멀리서 오래 본 것은 다가가도 '원래 있던 것'. 처음부터 가까이 서 있던 사람은 있던 것으로 봄(그건 Pi 앞 .30 정지·회전 검사가 맡음).
+-    LO가 odom 어긋남 G를 고치면 drift(G)로 칸도 옮김."""
++    LO가 odom 어긋남 G를 고치면 drift(G)로 칸도 옮김.
++    12-10 사용자(자동 교사 처음 5회차 = 지형 배우기): learn_near=True면 가까운 칸도 dwell 규칙으로 배움(멈춰 기다리는 동안 포함 —
++    책상 다리·벽은 ~2 s 뒤 '원래 있던 것'이 되어 계속 감). export()/load_cells()로 회차 사이에 칸을 넘김."""
+ 
+-    def __init__(self, r=0.45, learn_s=1.0, dwell=2.0, cell=GUARD_CELL):
++    def __init__(self, r=0.45, learn_s=1.0, dwell=2.0, cell=GUARD_CELL, learn_near=False):
+         self.r, self.learn_s, self.dwell, self.cell = r, learn_s, dwell, cell
++        self.learn_near = learn_near
+         self.K = set()      # 원래 있던 칸
+         self.seen = {}      # 칸 → [처음 본 시각, 마지막 본 시각, 본 횟수](먼 점만)
+         self.t0 = None
+@@ -634,7 +654,7 @@
+             if start:
+                 self.K.update(map(tuple, k.tolist()))
+             else:
+-                for key in set(map(tuple, k[~near].tolist())):
++                for key in set(map(tuple, (k if self.learn_near else k[~near]).tolist())):
+                     e = self.seen.get(key)
+                     if e is None:
+                         self.seen[key] = [t, t, 1]
+@@ -645,6 +665,22 @@
+                         self.K.add(key)
+         return n_new
+ 
++    def export(self, pose):
++        """회차 사이에 넘길 칸(odom 칸 번호)과 저장 때 odom 자세(x, y, yaw)."""
++        return dict(cell=self.cell, r=self.r, pose=[float(v) for v in pose], K=sorted([int(a), int(b)] for a, b in self.K))
++
++    def load_cells(self, d, pose, tol_xy=0.05, tol_yaw_deg=3.0):
++        """저장 칸 넣기. 저장 때 자세와 지금 odom 자세가 tol 넘게 다르면(로봇이 밀림·odom 새로 시작) 안 넣음 → (넣었나, 사유)."""
++        if abs(float(d.get('cell', -1)) - self.cell) > 1e-9:
++            return False, f'칸 크기 {d.get("cell")} ≠ {self.cell}'
++        p0 = d.get('pose') or [9e9, 9e9, 0.0]
++        dxy = math.hypot(pose[0] - p0[0], pose[1] - p0[1])
++        dyaw = abs(math.degrees(math.remainder(pose[2] - p0[2], 2 * math.pi)))
++        if dxy > tol_xy or dyaw > tol_yaw_deg:
++            return False, f'저장 때 자세와 {dxy:.3f} m·{dyaw:.1f}° 다름(> {tol_xy} m·{tol_yaw_deg}°)'
++        self.K.update((int(a), int(b)) for a, b in d.get('K', []))
++        return True, f'칸 {len(d.get("K", []))}개(자세 차이 {dxy:.3f} m·{dyaw:.1f}°)'
++
+     def drift(self, G):
+         def move(keys):
+             C = (np.array(keys, float) + 0.5) * self.cell

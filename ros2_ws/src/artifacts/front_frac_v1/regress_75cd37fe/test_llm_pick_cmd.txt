@@ -1,0 +1,24 @@
+대화 시작 (끝내기: q 또는 Ctrl+D). 말한 동작은 묻지 않고 바로 Pi에서 실행합니다. 멈추려면 Ctrl+C.
+나> 콜라 찾아서 수거함에 버려
+로봇> 네   [gemma4 0.0s]
+  [계획] {"reply": "네", "action": "find", "item": "coke250", "orientation": "standing", "category": "can", "bin": true} → 수거함 넣기
+PASS L1 수거함 말 → 명령 1개, BIN_LOOK 명령서 인자와 같음 
+대화 시작 (끝내기: q 또는 Ctrl+D). 말한 동작은 묻지 않고 바로 Pi에서 실행합니다. 멈추려면 Ctrl+C.
+나> 콜라 잡아
+로봇> 네   [gemma4 0.0s]
+  [계획] {"reply": "네", "action": "find", "item": "coke250", "orientation": "standing", "category": "can", "bin": true} → 수거함 안 함
+PASS L2 수거함 말 없음 → --hold, --bin 없음(V2 기록 인자는 붙음) 
+대화 시작 (끝내기: q 또는 Ctrl+D). 말한 동작은 묻지 않고 바로 Pi에서 실행합니다. 멈추려면 Ctrl+C.
+나> 사과 찾아 버려
+로봇> 네   [gemma4 0.0s]
+  (목록 밖 답 -> 명령 만들지 않음)
+대화 시작 (끝내기: q 또는 Ctrl+D). 말한 동작은 묻지 않고 바로 Pi에서 실행합니다. 멈추려면 Ctrl+C.
+나> 콜라 버려
+[LLM 오류: LLM 꺼짐]
+PASS L3 목록 밖·LLM 오류 → Pi 실행 0 
+대화 시작 (끝내기: q 또는 Ctrl+D). 말한 동작은 묻지 않고 바로 Pi에서 실행합니다. 멈추려면 Ctrl+C.
+나> 누운 콜라 수거함에 넣어
+로봇> 네   [gemma4 0.0s]
+  [계획] {"reply": "네", "action": "find", "item": "coke250", "orientation": "lying", "category": "can", "bin": true} → 수거함 넣기
+PASS L4 누운 물품 → --orientation lying(search_spin 종료 7로 거부) 
+결과: ALL PASS

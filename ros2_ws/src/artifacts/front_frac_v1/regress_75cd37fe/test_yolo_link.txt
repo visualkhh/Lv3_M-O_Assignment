@@ -1,0 +1,23 @@
+PASS S1 --yolo 기본 꺼짐(store_true), 요청기는 --yolo일 때만
+PASS S2 confirm 안 YOLO는 물품 찾기 확인만(allow_grip_zone·수거함 제외)
+PASS S3 yolo_confirm에 바퀴·팔·그리퍼 명령 없음
+PASS S4 시작 확인은 카메라 확인 뒤·바퀴/팔/LO 시작 전, 실패면 done(2)
+PASS S5 --item이 YOLO 클래스 밖이면 시작 거부
+PASS S6 회전·이동·home·bin_probe에는 시작 확인 안 함
+PASS S7 one_frame이 쓴 컬러를 남기고 gather가 장마다 같이 모음
+PASS S8 ITEM-COLOR bgr8 두 번 뒤집기 없앰
+PASS S9 다시 재기 confirm(2345 근처)은 allow_grip_zone=True 그대로
+PASS S10 auto_teach --yolo는 집기·누운 캔 찾기에만 넘김(뒤로·회전 아님), 기본 꺼짐
+PASS B0 연결 전 판 사본 있음(SS_BASE)  /home/pa4/waffle-mpx-lyrical/artifacts/trash_grasp_o4_candidate/search_spin_28d14f5c_on_867247af.py
+PASS F1 --yolo 꺼짐이면 confirm 결과·이유·RUNLOG가 연결 전 판과 같음(무작위 40장면×3)  120
+[YOLO] 3장 → 통과: YOLO 3장 중 맞음 3 (기다림 12 ms)
+PASS F2 켜짐·통과 → res 그대로, 이유에 YOLO  5/10장, YOLO 3장 중 맞음 3
+PASS F3 보낸 장 = 후보 본 장의 처음·가운데·끝, 컬러·ROI가 같은 장  [('C0', [0, 0, 20, 30]), ('C4', [4, 0, 20, 30]), ('C8', [8, 0, 20, 30])]
+PASS F4 YOLO 기다리는 동안 바퀴·팔 명령 0
+PASS F5 RUNLOG yolo 기록(장 번호·후보 자리, JPEG 바이트는 기록에서 뺌)  [{'yolo': {'ok': True, 'verdict': 'match', 'why': 'YOLO 3장 중 맞음 3', 'per_frame': [], 'wait_ms': 12, 'sent': [], 't': 182621.16, 'frames': [0, 4, 8], 'cand_xy': [0.5, 0.1]}}]
+PASS F6 사진 로그: 보낸 JPEG 3장 + meta  ['cokeyolo_261211114701.json', 'cokeyolo_261211114701_0.jpg', 'cokeyolo_261211114701_1.jpg', 'cokeyolo_261211114701_2.jpg']
+[YOLO] 3장 → 뺌: YOLO로 확인 안 됨(맞음 0/3장) (기다림 12 ms)
+PASS F7 켜짐·뺌 → None과 YOLO 이유(그 자리 건너뜀은 호출한 쪽 그대로)  YOLO로 확인 안 됨(맞음 0/3장)
+PASS F8 다시 재기(allow_grip_zone)·수거함은 YOLO 안 부름
+PASS F9 같은 자리 장 수가 모자라면 YOLO 묻기 전에 None(지금과 같음)  10장 중 같은 자리 2장(필요 3)
+ALL PASS

@@ -1,0 +1,24 @@
+binsuspect_2612101440
+    +0.00: floor {'tilt_deg': 4.34, 'inlier': 0.89} tag z [-0.022] tag fwd [1.542] items []
+    +4.35: floor {'tilt_deg': 0.23, 'inlier': 0.97} tag z [0.094] tag fwd [1.561] items []
+    -4.35: floor {'tilt_deg': 8.68, 'inlier': 0.76} tag z [-0.136] tag fwd [1.515] items []
+binsuspect_2612101430
+    +0.00: floor {'tilt_deg': 5.15, 'inlier': 0.95} tag z [-0.054] tag fwd [1.676] items []
+    +4.35: floor {'tilt_deg': 0.84, 'inlier': 0.97} tag z [0.071] tag fwd [1.697] items []
+    -4.35: floor {'tilt_deg': 9.49, 'inlier': 0.95} tag z [-0.178] tag fwd [1.646] items []
+binbinlook_2612101337
+    +0.00: floor {'tilt_deg': 4.24, 'inlier': 0.67} tag z [0.004] tag fwd [1.161] items []
+    +4.35: floor {'tilt_deg': 0.26, 'inlier': 0.89} tag z [0.09] tag fwd [1.179] items []
+    -4.35: floor {'tilt_deg': 8.55, 'inlier': 0.54} tag z [-0.081] tag fwd [1.137] items []
+cokeremeasure_2612101441
+    +0.00: floor {'tilt_deg': 4.47, 'inlier': 0.69} tag z [] tag fwd [] items [(0.322, 0.133, 0.054)]
+    +4.35: floor {'tilt_deg': 0.47, 'inlier': 0.86} tag z [] tag fwd [] items [(0.335, 0.134, 0.053)]
+    -4.35: floor {'tilt_deg': 8.85, 'inlier': 0.6} tag z [] tag fwd [] items [(0.307, 0.133, 0.055)]
+cokefound_2612101440
+    +0.00: floor {'tilt_deg': 4.44, 'inlier': 0.84} tag z [] tag fwd [] items [(0.462, 0.133, 0.046)]
+    +4.35: floor {'tilt_deg': 0.25, 'inlier': 0.94} tag z [] tag fwd [] items [(0.478, 0.133, 0.045)]
+    -4.35: floor {'tilt_deg': 8.81, 'inlier': 0.79} tag z [] tag fwd [] items [(0.444, 0.134, 0.048)]
+cokeremeasure_2612101436
+    +0.00: floor {'tilt_deg': 4.3, 'inlier': 0.71} tag z [] tag fwd [] items [(0.313, 0.134, 0.055)]
+    +4.35: floor {'tilt_deg': 0.35, 'inlier': 0.86} tag z [] tag fwd [] items [(0.326, 0.134, 0.053)]
+    -4.35: floor {'tilt_deg': 8.57, 'inlier': 0.63} tag z [] tag fwd [] items [(0.298, 0.134, 0.058)]

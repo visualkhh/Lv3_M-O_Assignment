@@ -1,0 +1,12 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/search_spin_f3536c0f.py	2026-12-10 20:10:50.449244846 +0900
++++ demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-10 20:10:15.519305669 +0900
+@@ -2713,7 +2713,8 @@
+         back = [here] + wps + [align]
+         back_len = path_len(back)
+         face = math.atan2(-n[1], -n[0])
+-        sp, sl, sr = (None, 'SEEN 없음', None) if SEEN[0] is None else NS.plan_carry(SEEN[0], here, align, goal_heading=face)
++        sp, sl, sr = (None, 'SEEN 없음', None) if SEEN[0] is None else NS.plan_carry(SEEN[0], here, align, goal_heading=face,
++                                                                                   start_free_r=NS.START_FREE_R)   # SEEN-START-01: 출발 면제 .20
+         use_seen = sp is not None and sl <= back_len - SEEN_SHORTER
+         route = sp if use_seen else wps + [align]
+         total = sl if use_seen else back_len

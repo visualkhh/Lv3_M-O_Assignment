@@ -1,0 +1,355 @@
+--- ../confirm_early_v1/early_on_search_spin_28d14f5c_on_867247af.py	2026-12-10 23:05:06.561911478 +0900
++++ search_spin_01aaf143.py	2026-12-11 01:13:09.154961194 +0900
+@@ -123,7 +123,8 @@
+     ic = d.get('item_category')
+     if not isinstance(ic, dict) or any(v not in BIN_CATS for v in ic.values()):
+         raise ValueError(f'item_category 종류가 {list(BIN_CATS)} 밖: {ic}')
+-    return dict(confirmed=d['confirmed'], tags={int(k): v for k, v in tg.items()}, item_category=dict(ic), source=src)
++    return dict(confirmed=d['confirmed'], tags={int(k): v for k, v in tg.items()}, item_category=dict(ic), source=src,
++                provisional=d.get('provisional') is True)   # BINTAGS-PROV-01: 문구·기록에만 씀(받는 번호는 confirmed로만)
+ 
+ 
+ def bin_tag_accept(cfg, item):
+@@ -133,9 +134,10 @@
+     want = sorted(k for k, v in cfg['tags'].items() if v == cat)
+     if not cfg['confirmed']:
+         return set(BIN_TAG_IDS), (f'태그 대응 확인 전(임의 표) → 모든 수거함 태그 받음, 이 물품({item}) 종류 {cat}의 표상 번호 {want}')
++    head = '임시 대응표(실제 대응 아님)' if cfg.get('provisional') else '태그 대응 확인됨'   # BINTAGS-PROV-01(Lv3): 받는 번호는 같음, 문구만
+     if not want:
+-        return set(), f'태그 대응 확인됨, 그러나 물품 {item}의 종류를 표에서 못 찾음 → 수거함 인정 안 함'
+-    return set(want), f'태그 대응 확인됨: 물품 {item} = {cat} → 태그 {want}만 수거함으로 받음'
++        return set(), f'{head}, 그러나 물품 {item}의 종류를 표에서 못 찾음 → 수거함 인정 안 함'
++    return set(want), f'{head}: 물품 {item} = {cat} → 태그 {want}만 수거함으로 받음'
+ 
+ 
+ def tag_bins(rgb, dep, K, T, base_xy, half_depth=0.098):
+@@ -543,6 +545,25 @@
+ 
+ ALIGN_LO = 0.30          # align_dist 하한(정렬점 앞 끝 바깥 최소 거리)
+ ALIGN_TRY_STEP = 0.025   # 12-10 밤 ALIGN-TRY-01: 본 바닥 길이 없을 때 정렬점을 이만큼씩 수거함 쪽으로 당겨 다시 찾음(ALIGN_LO까지)
++TURN_TIE_DEG = 30.0   # 12-10 밤 TURN-SIDE-01(사용자 "수거함 보고 왼쪽에서 콜라 찾았으면 우측으로 돌아야지", run 222419 +178°):
++                      # 운반 중 서서 돌 각이 180°에 이만큼 가까우면(150° 넘음) 두 방향 길이가 거의 같음 → 짧은 쪽 대신 목표 쪽으로.
++TURN_MIN_CARRY = math.radians(25)   # carry_goto가 서서 도는 방향 차이(기존 25°와 같음, carry_turn이 끝났는지 볼 때)
++ROT_RECHECK_S = 0.5   # TURN-SIDE-01: 운반 중 회전이 라이다 점으로 막히면 멈춘 자리에서 이 간격으로 다시 봄(222419 점은 정지 직후 scan에 없었음)
++
++
++def turn_pick(err_deg, pref_sign, clear):
++    """TURN-SIDE-01: 운반 중 서서 돌 각 고르기. err_deg = 짧은 쪽 각(−180~180), pref_sign = 목표 쪽(+1 왼·−1 오른·0 모름),
++    clear(deg) = 라이다 회전 궤적 검사 통과 여부. 짧은 쪽 먼저, 단 |err| > 180−TURN_TIE_DEG이고 목표 쪽을 알면 목표 쪽 먼저.
++    먼저 고른 쪽이 막히면 반대 방향(360−|err|). → (deg, 이유) 또는 (None, 이유: 두 방향 모두 막힘)."""
++    alt = err_deg - math.copysign(360.0, err_deg)
++    tie = abs(err_deg) > 180.0 - TURN_TIE_DEG and pref_sign != 0
++    order = [alt, err_deg] if tie and math.copysign(1.0, alt) == pref_sign else [err_deg, alt]
++    for i, d in enumerate(order):
++        if clear(d):
++            why = ('짧은 쪽' if d == err_deg else '반대쪽') + (' — 180°에 가까워 목표 쪽' if tie and i == 0 else '') \
++                + ('(먼저 고른 쪽이 라이다 점으로 막힘)' if i else '')
++            return d, why
++    return None, '두 방향 모두 라이다 회전 궤적 검사에 막힘'
+ 
+ 
+ def align_dist(front, n, sight_xy, lo=ALIGN_LO, hi=0.45):
+@@ -687,6 +708,9 @@
+     ap.add_argument('--guard-wait', type=float, default=120.0, help='처음 보는 물체가 비키기를 기다리는 최대 시간(s). '
+                     '사용자 12-10: 자동 집기 교사는 2분 기다리고 그 안에 비면 계속, 지나면 정지')
+     ap.add_argument('--guard-clear', type=float, default=1.0, help='이만큼(s) 계속 비어야 다시 움직임')
++    ap.add_argument('--sensor-wait', type=float, default=5.0,
++                    help='SENSOR-WAIT-01: odom·joint_states·scan이 끊기면 바퀴를 세우고 이만큼(s) 기다림, 다시 오면 계속·안 오면 종료 4. '
++                         '12-10 회복된 끊김 최대 1.48 s. inf 가능')
+     ap.add_argument('--no-console-log', action='store_true', help='화면 글을 reports/console_<run>.log에 남기지 않음(기본은 남김)')
+     ap.add_argument('--item', default=None, help='물품 key(높이로 후보 거름)')
+     ap.add_argument('--orientation', default='standing', choices=['standing', 'lying'])
+@@ -1053,8 +1077,40 @@
+             super().__init__(msg)
+             self.detail = detail
+ 
++    SENSOR_LIMS = (('odom', .5), ('js', 1.0), ('scan', .6))
++
++    def sensor_wait(still):
++        """SENSOR-WAIT-01(12-11): 0.3 s 더 받아도 끊긴 센서가 있으면 바로 종료하지 않고 바퀴를 세워 기다림.
++        12-10 실물 58회 끊김 75번 중 72번은 0.3 s 안에 회복, 종료 4 세 번(142607·151928·202958)은 모두 odom만 0.8~1.0 s.
++        odom·js(둘 다 Pi ros2_control)가 함께 1.0~1.4 s 끊기고 scan은 받던 경우가 있어 Pi 쪽 발행이 잠깐 멎은 것으로 봄(가설).
++        --sensor-wait 안에 세 센서가 모두 이어 들어오면(0.1 s 간격 3번) 계속 — 멈춘 시간은 --guard 정지처럼 mono()에서 빼
++        접근 루프의 '2초 동안 안 다가감'·시간 상한이 안 걸리게 함. 못 받으면 지금처럼 그 센서 끊김으로 종료(4).
++        기다리는 동안 든 채(CARRY)면 팔 전류 감시(carry_watch)를 계속."""
++        t_start = time.monotonic()
++        ages0 = {k: round(t_start - S['t'].get(k, 0), 2) for k, _ in SENSOR_LIMS}
++        stop()
++        lim_txt = '무한' if math.isinf(a.sensor_wait) else f'{a.sensor_wait:g} s'
++        print(f'[센서 끊김] {",".join(still)} 안 옴(받은 지 {ages0}) → 바퀴 정지, {lim_txt} 안에 다시 오면 계속', flush=True)
++        ok_n = 0
++        while True:
++            spin(0.1)
++            now = time.monotonic()
++            ok_n = ok_n + 1 if all(now - S['t'].get(k, 0) <= lim for k, lim in SENSOR_LIMS) else 0
++            if CARRY[0]:
++                carry_watch()
++            if ok_n >= 3:
++                break
++            if now - t_start > a.sensor_wait:
++                RUNLOG.append(dict(sensor_wait=dict(stale=still, ages0=ages0, waited_s=round(now - t_start, 2), recovered=False)))
++                k = next((k for k, lim in SENSOR_LIMS if now - S['t'].get(k, 0) > lim), still[0])
++                raise Abort(f'{k} 끊김(마지막 받은 지 {now - S["t"].get(k, 0):.2f} s, {now - t_start:.1f} s 기다려도 안 돌아옴)')
++        dur = time.monotonic() - t_start
++        GUARD['paused_s'] += dur
++        RUNLOG.append(dict(sensor_wait=dict(stale=still, ages0=ages0, waited_s=round(dur, 2), recovered=True)))
++        print(f'[센서 끊김] {dur:.1f} s 뒤 다시 받음 → 계속', flush=True)
++
+     def check():
+-        lims = (('odom', .5), ('js', 1.0), ('scan', .6))
++        lims = SENSOR_LIMS
+         now = time.monotonic()
+         stale = [k for k, lim in lims if now - S['t'].get(k, 0) > lim]
+         if stale:   # 12-08: 영상 처리로 콜백이 밀렸을 수 있음 → 0.3 s 받아 본 뒤 다시 판단(바퀴 명령은 그대로, Pi가 0.5 s 무명령이면 멈춤)
+@@ -1064,7 +1120,7 @@
+             still = [k for k, lim in lims if now - S['t'].get(k, 0) > lim]
+             RUNLOG.append(dict(stale=gaps, recovered=not still))
+             if still:
+-                raise Abort(f'{still[0]} 끊김(마지막 받은 지 {now - S["t"].get(still[0], 0):.2f} s)')
++                sensor_wait(still)   # SENSOR-WAIT-01: 바로 종료 대신 세워서 기다림
+         if not ARM_FREE[0] and max(abs(x - y) for x, y in zip(arm(), ARM0[0])) > 0.05:
+             raise Abort('팔 관절이 시작보다 0.05 rad 넘게 바뀜')
+         guard_check()
+@@ -1812,6 +1868,8 @@
+                 best = (m, math.degrees(t), (round(float(X[i]), 3), round(float(Y[i]), 3)))
+         return best if detail else best[:2]
+ 
++    ROT_TO = [False]   # TIMEOUT-RC-01: 마지막 rotate()가 시간 초과로 끝났나(명령 각을 .03 rad 안으로 못 채움)
++
+     def rotate(deg):
+         print(f'제자리 {deg:+.0f}° 회전 — 라이다는 바닥 위 .132 m 아래 물체(누운 물품·세운 초코에몽)를 못 봅니다. 주변을 눈으로 확인하세요(이상하면 Ctrl+C).', flush=True)
+         gap, at, pt = sweep_gap(deg, detail=True)
+@@ -1824,13 +1882,18 @@
+         goal = math.radians(deg)
+         wz = min(a.wz, CARRY_WZ * SPD) if CARRY[0] else a.wz     # Lv3 BIN-V2-01 C3: 든 채 회전 ≤ .15 rad/s × SPEED-X2
+         tr = Turn()
++        ROT_TO[0] = False
+         t0 = mono()
+         while True:
+             spin(0.05); check()
+             if CARRY[0]:
+                 carry_watch()                               # C3: 든 채 회전 중에도 팔 전류 900 mA 감시
+             done = tr.done()
+-            if abs(goal - done) < 0.03 or mono() - t0 > abs(deg) / math.degrees(wz) * 2.5 + 2:
++            if abs(goal - done) < 0.03:
++                break
++            if mono() - t0 > abs(deg) / math.degrees(wz) * 2.5 + 2:   # TIMEOUT-RC-01: 시간 초과는 따로 표시(돌려주는 값·멈춤은 그대로)
++                ROT_TO[0] = True
++                RUNLOG.append(dict(rotate_timeout=dict(cmd_deg=round(deg, 1), done_deg=round(math.degrees(done), 1), s=round(mono() - t0, 1))))
+                 break
+             guard_turn(math.degrees(goal - done), done)
+             send(0, math.copysign(wz if abs(goal - done) > 0.15 else max(0.08 * SPD, wz * 0.5), goal - done))
+@@ -2855,6 +2918,68 @@
+         print(f'[운반] {why} → 본 바닥 칸 안 우회 길 없음({"; ".join(str(t.get("why")) for t in tried)}) → 정지 대기', flush=True)
+         wait_clear(why, ahead)
+ 
++    def turn_pref(goal):
++        """TURN-SIDE-01: 목표(goal[0] = 정렬점·돌아갈 자리, 점 또는 함수) 방위 부호(+1 왼·−1 오른). 목표가 없거나 ±5°·±175° 안이면 0(짧은 쪽)."""
++        if goal is None:
++            return 0.0
++        g = goal[0]() if callable(goal[0]) else goal[0]
++        if g is None:
++            return 0.0
++        x, y, yaw = pose()
++        b = math.degrees(math.remainder(math.atan2(g[1] - y, g[0] - x) - yaw, 2 * math.pi))
++        return 0.0 if abs(b) < 5.0 or abs(b) > 175.0 else math.copysign(1.0, b)
++
++    def carry_turn(wp_of, label, goal):
++        """TURN-SIDE-01(12-10 밤, run 222419): 운반 중 경유점(wp_of) 쪽으로 서서 돌기.
++        ① 180°에 가까우면 목표 쪽으로(turn_pick). ② 돌기 전·도는 중 라이다 점으로 막히면(rotate의 Blocked — 멈춤은 그대로 바로)
++        멈춘 자리에서 ROT_RECHECK_S마다 지금 자세 기준 두 방향을 다시 봄: 비는 쪽이 있으면 그쪽으로 남은 만큼 돎(다시 막히면 또 멈추고 봄).
++        두 방향 모두 계속 막히면 운반 막힘과 같은 정지 대기(--bin-wait, 기본 무한 — 사용자 12-10 대기 정책), 넘으면 처음 막힘 기록 그대로 종료 5.
++        멈추는 기준(시작 전 여유 --sweep-margin·도는 중 −.01)·검사 주기(0.3 s)는 바꾸지 않음."""
++        ok = lambda d: sweep_gap(d)[0] >= a.sweep_margin   # noqa: E731
++
++        def err_now():
++            wp = wp_of() if callable(wp_of) else wp_of
++            x, y, yaw = pose()
++            return math.degrees(math.remainder(math.atan2(wp[1] - y, wp[0] - x) - yaw, 2 * math.pi))
++
++        first_bk, t0, t_say, n_chk, n_clear = None, None, None, 0, 0
++        while True:
++            e = err_now()
++            if abs(e) <= math.degrees(TURN_MIN_CARRY):
++                return
++            pref = turn_pref(goal)
++            deg, why = turn_pick(e, pref, ok)
++            RUNLOG.append(dict(carry_turn=dict(label=label, short_deg=round(e, 1), pref=pref, deg=None if deg is None else round(deg, 1),
++                                               why=why, recheck=n_chk)))
++            n_clear = n_clear + 1 if deg is not None else 0
++            if deg is not None and (n_chk == 0 or n_clear >= 2):   # 막힌 뒤에는 두 번 연속(1 s) 비어야 돎 — 깜박이는 점에 돌기·멈춤 반복 방지
++                if deg != e:
++                    print(f'[운반] {label}: 서서 {deg:+.0f}° 돎({why}, 짧은 쪽은 {e:+.0f}°)', flush=True)
++                if n_chk:
++                    print(f'[운반] {label}: 다시 보니 비었음({n_chk}번째, {time.monotonic() - t0:.1f} s) → 돎', flush=True)
++                try:
++                    rotate(deg)
++                    return
++                except Blocked as bk:
++                    first_bk = first_bk or bk; n_clear = 0
++                    print(f'[운반] {label}: 회전이 라이다 점으로 막혀 멈춤 → 멈춘 자리에서 {ROT_RECHECK_S} s마다 다시 봄'
++                          f'(두 번 연속 비면 비는 쪽으로 이어 돎·둘 다 막히면 기다림. 위 「종료 코드 5」는 --bin-wait 넘게 안 비킬 때만)', flush=True)
++            elif deg is None:
++                stop()
++                if n_chk == 0:
++                    print(f'[운반] {label}: {why} → 멈춘 자리에서 {ROT_RECHECK_S} s마다 다시 봄', flush=True)
++            if t0 is None:
++                t0 = t_say = time.monotonic()
++            if time.monotonic() - t0 >= a.bin_wait:
++                RUNLOG.append(dict(carry_turn_wait=dict(label=label, checks=n_chk, waited_s=round(time.monotonic() - t0, 1), cleared=False)))
++                if first_bk is not None:
++                    raise first_bk
++                raise Blocked(f'[운반] {label}: 서서 돌 두 방향이 {a.bin_wait:.0f} s 동안 라이다 점으로 막힘 → 든 채 정지(팔 아래 받치기)')
++            spin(ROT_RECHECK_S); check_wheels(); carry_watch(); n_chk += 1
++            if time.monotonic() - t_say >= 30.0:
++                t_say = time.monotonic()
++                print(f'[운반] {label}: 아직 두 방향 회전이 막힘 {t_say - t0:.0f} s — 기다리는 중', flush=True)
++
+     def carry_goto(wp_of, label, tol=0.04, rest_of=0.0, goal=None):
+         """든 채로 odom 점까지(≤ .04 m/s, Lv3 B3). wp_of는 점 또는 점을 돌려주는 함수(LO가 경유점을 고치면 고친 점으로).
+         rest_of: 이 점 다음 남은 길 길이(m, 또는 함수) — 앞 통로 길이 = min(.35, 이 점까지 + 남은 길 + .10).
+@@ -2873,8 +2998,8 @@
+                 raise Abort(f'[운반] {label}: 120 s 안에 못 감(남은 {d:.2f} m) → 든 채 정지(팔 아래 받치기)')
+             if abs(err) > math.radians(25):
+                 stop(); spin(0.3)
+-                rotate(math.degrees(err))
+-                best = (float('inf'), mono()); continue
++                carry_turn(wp_of, label, goal)   # TURN-SIDE-01: 방향 고르기·막히면 멈춘 자리에서 다시 봄
++                best = (float('inf'), mono()); t0 = mono(); continue
+             ahead = corridor_len(d + (rest_of() if callable(rest_of) else rest_of))
+             hits = corridor_hits(ahead)
+             if front() < 0.35 or hits:
+@@ -3041,6 +3166,55 @@
+         except Exception as e:   # noqa: BLE001
+             print(f'[본 바닥] 기록 실패 {e!r}', flush=True)
+ 
++    NEAR_CLOSER_D = ALIGN_LO   # NEAR-CLOSER-01: 다시 볼 정렬점 거리(수거함 앞 끝 바깥) = 승인된 align_dist 범위 하한
++
++    def near_closer(ad, why1):
++        """NEAR-CLOSER-01(12-10 밤, run 202249): 정렬점(앞 끝 바깥 ad)에서 bin_near 실패 → 같은 n 위 NEAR_CLOSER_D 자리까지 곧장 다가가 bin_near 한 번 더.
++        본 바닥 길(plan_carry, 면제 없음)·방향 차이 ≤ 25°일 때만. 못 가면 처음 실패 그대로(→ 내려놓기 13). → (res, why)."""
++        B = BREF[0]
++        if ad - NEAR_CLOSER_D < 0.04:
++            return None, f'{why1}; 더 다가갈 거리 없음(정렬점 {ad:.2f} m)'
++        if SEEN[0] is None:
++            return None, f'{why1}; 본 바닥 지도 없음 → 다가가 다시 보기 안 함'
++        fr = B.get('front') or (B['center'][0] + B['n'][0] * BIN_HALF_DEPTH, B['center'][1] + B['n'][1] * BIN_HALF_DEPTH)
++        tgt = (fr[0] + B['n'][0] * NEAR_CLOSER_D, fr[1] + B['n'][1] * NEAR_CLOSER_D)
++        face = math.atan2(-B['n'][1], -B['n'][0])
++        x, y, yaw = pose()
++        err = math.remainder(math.atan2(tgt[1] - y, tgt[0] - x) - yaw, 2 * math.pi)
++        sp, sl, sr = NS.plan_carry(SEEN[0], (x, y), tgt, goal_heading=face)
++        rec = dict(first_why=why1, from_ad=round(ad, 3), to_ad=NEAR_CLOSER_D, target=r3(tgt), dist=round(math.hypot(tgt[0] - x, tgt[1] - y), 3),
++                   err_deg=round(math.degrees(err), 1), seen_ok=sp is not None, seen_why=None if sp is not None else sl)
++        if sp is None or abs(err) > math.radians(25):
++            RUNLOG.append(dict(near_closer=rec))
++            why = f'.30까지 본 바닥 길 없음({sl})' if sp is None else f'다가갈 방향이 정면에서 {math.degrees(err):+.0f}°(> 25°)'
++            return None, f'{why1}; {why} → 다가가 다시 보기 안 함'
++        print(f'[수거함] 정렬점 맞춤 실패({why1}) → 수거함 쪽으로 {rec["dist"]:.2f} m 다가가(앞 끝 바깥 {NEAR_CLOSER_D:.2f} m) 한 번 더 맞춤', flush=True)
++        save_photo('bincloser', 'bin', dict(first_why=why1, target=r3(tgt)))
++        t0 = mono(); best = (float('inf'), mono()); stopped = None
++        while True:
++            spin(0.05); check_wheels(); carry_watch()
++            x, y, yaw = pose()
++            d = math.hypot(tgt[0] - x, tgt[1] - y)
++            along = (tgt[0] - x) * math.cos(yaw) + (tgt[1] - y) * math.sin(yaw)
++            if along <= 0.01 or mono() - t0 > 20:
++                break
++            if d < best[0] - 0.003:
++                best = (d, mono())
++            elif mono() - best[1] > 2.0:
++                stopped = round(d, 3)
++                print(f'[수거함] 2초 동안 안 다가감 → Pi 안전 정지로 보임(남은 {d:.2f} m, 앞 {front():.2f} m). 이 자리에서 다시 맞춤', flush=True)
++                break
++            e2 = math.remainder(math.atan2(tgt[1] - y, tgt[0] - x) - yaw, 2 * math.pi)
++            send(min(0.04 * SPD, 0.6 * d + 0.01), max(-0.10 * SPD, min(0.10 * SPD, 1.5 * e2)))
++        stop(); spin(0.5)
++        x, y, yaw = pose()
++        rec.update(moved_to=r3((x, y)), left=round(math.hypot(tgt[0] - x, tgt[1] - y), 3), pi_stop_left=stopped)
++        turn2 = math.degrees(math.remainder(face - yaw, 2 * math.pi))
++        res, why2 = bin_near(turn2)
++        rec.update(ok=res is not None, why=why2)
++        RUNLOG.append(dict(near_closer=rec))
++        return res, (f'.30에서 다시 맞춤: {why2}' if res is not None else f'{why1}; .30에서 다시: {why2}')
++
+     def deliver(B, G, q0):
+         """든 물품을 수거함 앞 입구로 넣기. B = 수거함(front, n, center, sight), G = 집기 자세(gx, gz, phi, jg, jp, jl).
+         1) 운반 자세(라이다 쪽으로 당김) 2) 서서 라이다 확인(B1: Pi가 물품을 보면 내려놓고 끝) 3) 지나온 길 되짚기 → 정렬점
+@@ -3178,6 +3352,8 @@
+         how = '가까이 수거함 맞춤' if near_mode else '라이다 재고정'
+         if near_mode:          # BIN-NEAR-LOOK-01: 20° 덜 돈 자리 scan + 정면 scan(돌기는 bin_near 안에서)
+             res_rl, why_rl = bin_near(turn)
++            if res_rl is None:   # NEAR-CLOSER-01: 승인 범위 하한 .30까지 다가가 한 번 더(run 202249 옆벽 점 부족)
++                res_rl, why_rl = near_closer(ad, why_rl)
+         else:
+             rotate(turn)
+             res_rl, why_rl = bin_reloc()
+@@ -3475,11 +3651,18 @@
+         return reset_return(code, avoid=PLACED[0])
+ 
+     def check_wheels():
+-        """운반 중: 센서 끊김만 검사(팔은 일부러 움직였으므로 B 대비 검사 안 함)."""
++        """운반 중: 센서 끊김만 검사(팔은 일부러 움직였으므로 B 대비 검사 안 함).
++        SENSOR-WAIT-01: check()처럼 0.3 s 더 받아 보고, 그래도 끊겼으면 세워서 기다림(전에는 바로 종료)."""
+         now = time.monotonic()
+-        for k, lim in (('odom', .5), ('js', 1.0), ('scan', .6)):
+-            if now - S['t'].get(k, 0) > lim:
+-                raise Abort(f'{k} 끊김')
++        stale = [k for k, lim in SENSOR_LIMS if now - S['t'].get(k, 0) > lim]
++        if stale:
++            gaps = {k: round(now - S['t'].get(k, 0), 2) for k in stale}
++            spin(0.3)
++            now = time.monotonic()
++            still = [k for k, lim in SENSOR_LIMS if now - S['t'].get(k, 0) > lim]
++            RUNLOG.append(dict(stale=gaps, recovered=not still, where='carry'))
++            if still:
++                sensor_wait(still)
+         guard_check()
+ 
+     def rear_gap(dist):
+@@ -3628,7 +3811,7 @@
+                 print(f'수거함 태그 표 {a.bin_tags} 모양이 틀림({e}) → --bin 시작 안 함'); return done(2)
+             BIN_ACCEPT[0], why_tag = bin_tag_accept(BIN_TAGS[0], a.item)
+             print(f'[태그 표] {BIN_TAGS[0]["source"]}: {why_tag}', flush=True)
+-            RUNLOG.append(dict(bin_tags=dict(source=BIN_TAGS[0]['source'], confirmed=BIN_TAGS[0]['confirmed'],
++            RUNLOG.append(dict(bin_tags=dict(source=BIN_TAGS[0]['source'], confirmed=BIN_TAGS[0]['confirmed'], provisional=BIN_TAGS[0].get('provisional', False),
+                                              tags={str(k): v for k, v in BIN_TAGS[0]['tags'].items()}, accept=sorted(BIN_ACCEPT[0]), why=why_tag)))
+         if (a.bin or a.bin_probe is not None) and cv2 is None:
+             print('OpenCV(cv2)를 못 불러옴 → 수거함 태그를 못 보므로 --bin·--bin-probe 시작 안 함'); return done(2)
+@@ -3638,23 +3821,32 @@
+             return done(arm_home())
+         if a.turn is not None:
+             got = rotate(a.turn)
++            if ROT_TO[0]:   # TIMEOUT-RC-01(Lv3 MISSION-RUN-V2 Q4b (c)): 시간 안에 명령 각을 못 채움 → 0 아님
++                print(f'회전 시간 초과: {got:.1f}° (명령 {a.turn:+.0f}°) → 종료 코드 10'); return done(10)
+             print(f'회전 끝: {got:.1f}° (명령 {a.turn:+.0f}°)'); return done(0)
+         if a.move is not None:
+             if a.move >= 0 and front() < a.move + 0.30:
+-                print(f'앞 {front():.2f} m라 {a.move} m 전진 안 함(Pi는 .30 m 미만이면 막음)'); return 5
++                print(f'앞 {front():.2f} m라 {a.move} m 전진 안 함(Pi는 .30 m 미만이면 막음)'); return done(5)   # TIMEOUT-RC-01: K2 종료 코드 기록
+             if a.move < 0 and rear_gap(-a.move) < float('inf'):   # 12-10 16시: 후진도 뒤 띠 검사(forward_back과 같은 방식)
+                 print(f'뒤 {rear_gap(-a.move):.2f} m에 물체 → {-a.move} m 후진 안 함'); return done(5)
+-            x0, y0, _ = pose(); t0 = mono()
++            x0, y0, _ = pose(); t0 = mono(); mv_to = False
+             while True:
+                 spin(0.05); check()
+                 x, y, _ = pose(); d = math.hypot(x - x0, y - y0)
+-                if d >= abs(a.move) - 0.005 or mono() - t0 > abs(a.move) / 0.04 + 3:
++                if d >= abs(a.move) - 0.005:
++                    break
++                if mono() - t0 > abs(a.move) / 0.04 + 3:   # TIMEOUT-RC-01: 시간 초과는 따로 표시
++                    mv_to = True
++                    RUNLOG.append(dict(move_timeout=dict(cmd_m=a.move, done_m=round(d, 3), s=round(mono() - t0, 1))))
+                     break
+                 if a.move < 0 and rear_gap(abs(a.move) - d) < float('inf'):
+                     stop(); print(f'[후진] {d:.2f} m 간 뒤 뒤 {rear_gap(abs(a.move) - d):.2f} m에 물체 → 멈춤'); return done(5)
+                 send(math.copysign(min(a.vx, 0.6 * (abs(a.move) - d) + 0.02), a.move), 0.0)
+             stop(); spin(0.4)
+-            x, y, _ = pose(); print(f'이동 끝: {math.hypot(x - x0, y - y0):.3f} m'); return done(0)
++            x, y, _ = pose(); got_m = math.hypot(x - x0, y - y0)
++            if mv_to:   # TIMEOUT-RC-01(Lv3 MISSION-RUN-V2 Q4b (c))
++                print(f'이동 시간 초과: {got_m:.3f} m (명령 {a.move} m) → 종료 코드 10'); return done(10)
++            print(f'이동 끝: {got_m:.3f} m'); return done(0)
+         if a.bin:
+             af_begin('bin_search')   # V2: 수거함 보기 자세·회전~태그 찾음
+             bres, code = find_bin_with_look()

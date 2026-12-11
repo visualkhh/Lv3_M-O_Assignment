@@ -1,0 +1,43 @@
+--- auto_teach.py.3e031dd3
++++ auto_teach.py.f2ca7ff5
+@@ -5,7 +5,7 @@
+           → 뒤로 x m(무작위 [--back-min, --back-max]) → 제자리 회전 ±θ(무작위 [--turn-min, --turn-max], 부호 무작위)
+           → 다음 회차(새 출발 자세에서 다시 찾기).
+ 모든 바퀴 동작은 search_spin(/robot_task)만 쓴다. 이 도구는 ROS를 직접 쓰지 않는다. search_spin에는 항상 --guard(처음 보는
+-가까운 물체 → 바퀴 정지, 1 s 비면 계속, 5 s 넘으면 정지)와 --rounds 1(찾기 중 전진 없음: 라이다가 못 보는 낮은 캔을 밟지 않게)을 준다.
++가까운 물체 → 바퀴 정지, 1 s 비면 계속, --guard-wait(기본 120 s, 사용자 12-10 "2분") 넘으면 정지)와 --rounds 1(찾기 중 전진 없음: 라이다가 못 보는 낮은 캔을 밟지 않게)을 준다.
+ 
+ 멈추는 경우(사용자 12-10 "잡기 연속 2회 실패시 멈추기"):
+   - 잡기 실패가 잇달아 --max-consec-fail(기본 2)번: 9(빈손)·14(집기 전 측정 실패)·3(세운 캔도 누운 캔도 못 찾음).
+@@ -119,6 +119,8 @@
+     ap.add_argument('--back-max', type=float, default=0.50, help='뒤로 가는 최대(m). .50이면 캔이 약 .71 m')
+     ap.add_argument('--turn-min', type=float, default=30.0, help='회전 최소(도)')
+     ap.add_argument('--turn-max', type=float, default=180.0, help='회전 최대(도), 부호는 무작위')
++    ap.add_argument('--guard-wait', type=float, default=120.0,
++                    help='근접 물체가 비키기를 기다리는 최대 시간(s). 사용자 12-10: 2분 안에 비면 계속, 지나면 정지')
+     ap.add_argument('--max-consec-fail', type=int, default=2, help='잡기 실패(9·14·3)가 잇달아 이만큼이면 멈춤(사용자 12-10)')
+     ap.add_argument('--min-free-mb', type=float, default=1000.0, help='회차 시작 전 Pi 디스크 여유 하한(MB, 명령서 1-0)')
+     ap.add_argument('--seed', type=int, default=None, help='무작위 seed(없으면 시각). session.json에 남김')
+@@ -127,8 +129,9 @@
+     ap.add_argument('--python', default=sys.executable)
+     ap.add_argument('--out-root', type=Path, default=BASE / 'auto_teach')
+     a = ap.parse_args(argv)
+-    if a.episodes < 1 or not (0 < a.back_min <= a.back_max) or not (0 <= a.turn_min <= a.turn_max <= 360) or a.max_consec_fail < 1:
+-        ap.error('--episodes ≥1, 0 < back-min ≤ back-max, 0 ≤ turn-min ≤ turn-max ≤ 360, max-consec-fail ≥1')
++    if a.episodes < 1 or not (0 < a.back_min <= a.back_max) or not (0 <= a.turn_min <= a.turn_max <= 360) or a.max_consec_fail < 1 \
++            or not (0 < a.guard_wait < float('inf')):
++        ap.error('--episodes ≥1, 0 < back-min ≤ back-max, 0 ≤ turn-min ≤ turn-max ≤ 360, max-consec-fail ≥1, 0 < guard-wait(유한)')
+     if not a.search_spin.exists():
+         ap.error(f'search_spin 없음: {a.search_spin}')
+     for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+@@ -143,8 +146,8 @@
+                                                  ensure_ascii=False, indent=1))
+     epf = open(sess / 'episodes.jsonl', 'a')
+     say(f'[자동 교사] 세션 {sess} seed {seed}, 회차 {a.episodes}, 뒤로 {a.back_min}~{a.back_max} m, 회전 ±{a.turn_min:.0f}~{a.turn_max:.0f}°, '
+-        f'연속 실패 {a.max_consec_fail}번이면 멈춤. 멈추려면 Ctrl+C 또는 touch {a.out_root / "STOP"}')
+-    common = ['--guard']
++        f'연속 실패 {a.max_consec_fail}번이면 멈춤, 근접 물체 {a.guard_wait:g} s 안 비키면 멈춤. 멈추려면 Ctrl+C 또는 touch {a.out_root / "STOP"}')
++    common = ['--guard', '--guard-wait', f'{a.guard_wait:g}']
+     pick_args = ['--pick', '--item', a.item, '--orientation', 'standing', '--rounds', '1'] + common
+     consec, n_ok, n_fail, why_end = 0, 0, 0, None
+     for ep in range(1, a.episodes + 1):

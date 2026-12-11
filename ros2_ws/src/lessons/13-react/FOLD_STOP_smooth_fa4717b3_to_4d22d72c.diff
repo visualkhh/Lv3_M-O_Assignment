@@ -1,0 +1,314 @@
+--- ../../../artifacts/smooth_arm_move_fa4717b3.py.bak	2026-12-10 10:58:54.731103091 +0900
++++ pi/smooth_arm_move.py	2026-12-10 11:41:36.499261321 +0900
+@@ -35,8 +35,15 @@
+   S4 stopped가 나면 reports/SMOOTH_STOPPED.lock을 만들고, 이 파일이 있으면 실행 거부(재시도 금지, Lv3 판단 뒤 사람이 지움).
+      수동 대체는 보관본 unfold_only_v13m.sh만.
+   첫 실물 vel 12·acc 4. --mode overlap(75%)은 F 경로 FCL 통과 때만, 아니면 sequential(앞 관절 ≤12 tick 도착 즉시 다음, dwell 0).
++12-10 Lv3 FOLD-A7 ② --to fold_stop(코드·가짜 시험 범위만 승인, Pi 설치·실물은 별도 요청 — 그 전에는 접기 금지 그대로):
++  정면·B ±33 tick(≈.05 rad)에서만, 펴기 단계 역순으로 한 관절씩(sequential만, 앞 관절이 멈춘 뒤 다음).
++  목표 S′ = 멈출 지점 S(FOLD_STOP, 결과 5e7794f0)에서 마지막 단계 관절(j2·j3)만 출발 쪽으로 12 tick 당긴 점(Lv3 12-10 (3),
++  FCL artifacts/urdf20261210_fold_stop_pull_v1: 원래 경로 위, S′+12=S ≥14.0 mm, S′+24 ≥11.8 mm).
++  접힘 기준은 이번 부팅의 가장 최근 reached smooth 펴기 보고서 시작 자세와 맞는 기록(select_fold_ref, 보고서 SHA 기록) — 없으면 거부.
++  S′를 넘는 목표 0(처짐 보상·끝 보정 없음, 모자람 ≤30 tick 허용, 넘침 >12 tick이면 hold). 끝나면 토크 유지, 이어서 접는 명령 없음.
++  그 뒤: 받치기 → 정상 종료·전원 OFF → 남은 만큼(당긴 12 tick 포함) 손으로 접기.
+ """
+-import argparse, json, math, os, shutil, sys, time
++import argparse, hashlib, json, math, os, shutil, sys, time
+ from pathlib import Path
+ 
+ V13M = Path.home() / 'p3_capture_release_v13m'
+@@ -50,6 +57,37 @@
+ TICKS_PER_S_PER_VEL = 0.229 * 4096 / 60                     # 속도 기반: vel 1 = 0.229 rpm
+ 
+ 
++# ---- 12-10 Lv3 FOLD-A7 ②: 멈출 지점(fold_stop)까지만 접기 ----
++# 근거: artifacts/urdf20261210_fold_rev_fcl_v2_bracket/result.json 5e7794f0 (공칭 모형 + Pi 브래킷 보수 상자, 라이다 75/83/91 모두
++# 멈출 지점까지 ≥10 mm, 최소 13.7 mm, 브래킷 78.8 mm). 접기 = 펴기 단계 역순, 한 관절씩. 멈출 지점 뒤(접촉 구간)는 명령하지 않는다.
++FOLD_RESULT_SHA256 = '5e7794f011d4f9a93f58d136a201f4aca78dd7aa4d2802151d1205a9ec965444'
++FOLD_NOMINAL_START = {   # 계산에 쓴 출발 자세 tick(같은 offsets로 to_tick(TARGETS)와 같아야 함 — 다르면 거부)
++    'front': [2541, 1886, 3178, 1540],
++    'capture': [3410, 1886, 3178, 1540],
++}
++FOLD_REFS = {   # 기록된 접힘 자세(tick, j1~j4)
++    'fold_0812': [2969, 966, 3361, 1553],
++    'fold_0EQ': [3501, 945, 3557, 2374],
++    'fold_1208': [3411, 709, 3497, 2553],
++    'fold_1209': [2716, 690, 3532, 2513],
++}
++FOLD_STOP = {   # (출발, 접힘 자세) → 멈출 지점 tick(모든 쌍 ≥10 mm인 마지막 표본)
++    ('capture', 'fold_0812'): [2969, 966, 3284, 1540],
++    ('capture', 'fold_0EQ'): [3501, 945, 3284, 1540],
++    ('capture', 'fold_1208'): [3410, 818, 3178, 1540],
++    ('capture', 'fold_1209'): [2716, 817, 3178, 1540],
++    ('front', 'fold_0812'): [2969, 966, 3284, 1540],
++    ('front', 'fold_0EQ'): [3501, 945, 3286, 1540],
++    ('front', 'fold_1208'): [3411, 817, 3178, 1540],
++    ('front', 'fold_1209'): [2716, 818, 3178, 1540],
++}
++FOLD_START_TOL = 33        # 출발 자세 허용(tick) ≈ .05 rad(Lv3: 정면·B ±.05에서만)
++FOLD_PULL = 12             # Lv3 (3): 마지막(잘린) 단계 관절(j2·j3, 처짐이 접는 쪽)의 S를 출발 쪽으로 12 tick 당긴 S′가 목표.
++                           # S′+12 넘침 hold = S(≥13.7 mm), S′+24 = S+12(≥11.8 mm). 당긴 만큼은 사람이 손으로 더 접는다.
++FOLD_PULL_JOINTS = (1, 2)  # 0-based j2·j3. 마지막 단계가 다른 관절이면 거부(8경로 모두 j2 또는 j3)
++FOLD_MATCH_TICKS = 100     # 이번 부팅 펴기 시작 자세 ↔ 기록 접힘 자세(관절마다). 기록끼리 가장 가까운 쌍(0EQ·1208)도 j2 236 tick 차이
++
++
+ def to_tick(q, off):
+     return int(round((q + off) * TICK + 2048))
+ 
+@@ -73,6 +111,67 @@
+     return res
+ 
+ 
++def fold_phases(present, folded, off):
++    """펴기 단계(folded → present)를 거꾸로: [(관절, 목표 tick)]. urdf20261210_fold_rev_fcl.fold_phases와 같은 계산."""
++    unf = phases_from(list(folded[:4]) + [0], list(present[:4]), off)
++    cur = list(folded[:4]); before = []
++    for j, t in unf:
++        before.append((j, cur[j])); cur[j] = t
++    return list(reversed(before))
++
++
++def fold_stop_plan(present, ref, off):
++    """-> (단계, 끝 목표 S′, 출발 이름, S). 쓰기 전에 부름. 아래면 Refused(쓰기 0):
++    offsets가 계산 때와 다름 / 출발이 정면·B ±FOLD_START_TOL이 아님 / 접힘 기준 없음 / 멈출 지점이 이 역순 경로 위에 없음 /
++    마지막 단계 관절이 j2·j3이 아님.
++    단계 = 계산 때 출발 자세에서의 역순 접기를 멈출 지점 S에서 자르고, 마지막 단계만 출발 쪽으로 FOLD_PULL 당긴 것(S′, 원래 경로 위).
++    끝 목표에서 움직이지 않는 관절은 지금 위치."""
++    for kind, q in TARGETS.items():
++        if [to_tick(v, o) for v, o in zip(q, off)] != FOLD_NOMINAL_START[kind]:
++            raise Refused(f'offsets가 접기 계산 때와 다름({kind}: {[to_tick(v, o) for v, o in zip(q, off)]} ≠ {FOLD_NOMINAL_START[kind]})')
++    if ref not in FOLD_REFS:
++        raise Refused(f'접힘 기준 {ref} 없음')
++    dev, kind = min((max(abs(a - b) for a, b in zip(present[:4], FOLD_NOMINAL_START[k])), k) for k in ('front', 'capture'))
++    if dev > FOLD_START_TOL:
++        raise Refused(f'fold_stop은 정면·B ±{FOLD_START_TOL} tick(≈.05 rad)에서만 시작: 지금 {list(present[:4])}, 가장 가까운 {kind}에서 {dev} tick')
++    stop = FOLD_STOP[(kind, ref)]
++    cur = list(FOLD_NOMINAL_START[kind]); out = []; hit = False
++    for j, t in fold_phases(FOLD_NOMINAL_START[kind], FOLD_REFS[ref], off):
++        lo, hi = sorted((cur[j], t))
++        if all(abs(cur[i] - stop[i]) <= 3 for i in range(4) if i != j) and lo - 3 <= stop[j] <= hi + 3:
++            if abs(stop[j] - cur[j]) > 3:
++                out.append((j, stop[j]))
++            cur[j] = stop[j]; hit = True
++            break
++        if abs(t - cur[j]) > 3:
++            out.append((j, t))
++        cur[j] = t
++    if not hit or max(abs(a - b) for a, b in zip(cur, stop)) > 3 or not out:
++        raise Refused(f'멈출 지점 {stop}이 {kind}→{ref} 역순 경로 위에 없음(끝 {cur})')
++    out = pull_last(FOLD_NOMINAL_START[kind], out)          # S → S′
++    end = [int(present[i]) for i in range(4)]
++    for j, t in out:
++        end[j] = t
++    return out, end, kind, list(stop)
++
++
++def pull_last(start, phases):
++    """마지막 단계 (j, S_j)를 그 단계 출발값 쪽으로 FOLD_PULL 당김(그 단계 출발값을 넘지 않음, 남는 움직임 ≤3이면 그 단계 없앰).
++    -> 새 단계 목록. 마지막 관절이 FOLD_PULL_JOINTS 밖이면 Refused."""
++    j, t = phases[-1]
++    if j not in FOLD_PULL_JOINTS:
++        raise Refused(f'마지막 단계 관절 joint{j + 1}은 당길 대상(j2·j3)이 아님')
++    frm = start[j]
++    for jj, tt in phases[:-1]:
++        if jj == j:
++            frm = tt
++    d = 1 if t > frm else -1
++    nt = t - d * FOLD_PULL
++    if (nt - frm) * d <= 3:
++        return list(phases[:-1])
++    return list(phases[:-1]) + [(j, nt)]
++
++
+ class Hold(Exception):
+     pass
+ 
+@@ -292,7 +391,8 @@
+     return g2
+ 
+ 
+-def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential', lead=60, soft_ma=700.):
++def run(arm, R, off, target_q, vel, acc, limit_ma, log, mode='sequential', lead=60, soft_ma=700., fold_ref=None):
++    no_overshoot = fold_ref is not None      # fold_stop: 멈출 지점을 넘는 목표 0(처짐 보상·끝 보정으로 넘겨 주지 않음)
+     if arm.bus.read(14, 1) != 0:
+         raise R.Fault('firmware debug_mode on')
+     if arm.bus.read(16, 1) != 1:
+@@ -307,13 +407,22 @@
+         raise Refused(f'battery register {BATTERY_ADDR} raw={raw_v} ({raw_v * 0.01:.2f} V) outside {V_PLAUSIBLE} V → 읽기 불가, 움직이지 않음')
+     if volt < V_MIN_START:
+         raise Refused(f'battery {volt} V < {V_MIN_START} V (OpenCR) → 충전 뒤 실행')
+-    p = arm.present(); g = arm.read_goals(); arm.gripper_goal = g[4]
++    p = arm.present()
++    if no_overshoot:                          # fold_stop: 읽기만 한 지금 자세로 먼저 판단(거부면 쓰기 0, 목표 되읽기 sentinel도 안 씀)
++        if mode != 'sequential':
++            raise Refused('fold_stop은 sequential만')
++        ph, target, fkind, stop_s = fold_stop_plan(p[:4], fold_ref, off)
++        log('fold_stop_plan', ref=fold_ref, start_kind=fkind, stop_S=stop_s, target_S_prime=target, pull=FOLD_PULL,
++            phases=[(j + 1, t) for j, t in ph], result_sha256=FOLD_RESULT_SHA256)
++    g = arm.read_goals(); arm.gripper_goal = g[4]
+     gap = [abs(a - b) for a, b in zip(g[:4], p[:4])]
+     if max(gap) > 60:
+         raise R.Fault(f'held goal far from present {gap} ticks; writing nothing')
+     g = grip_inside(arm, R, log, g)
+-    target = [to_tick(q, o) for q, o in zip(target_q, off)]
+-    ph = phases_from(p, target, off)
++    if not no_overshoot:
++        target = [to_tick(q, o) for q, o in zip(target_q, off)]
++        ph = phases_from(p, target, off)
++    p_start = list(p[:4])
+     log('start', present=p[:4], held_goal=g[:4], target=target, phases=[(j + 1, t) for j, t in ph])
+     if not ph:
+         log('already_at_target'); return p
+@@ -420,6 +529,8 @@
+                 if s.get('sup'):
+                     continue
+                 j = s['j']; rem = s['t'] - p[j]
++                if no_overshoot and s['t'] != s['s'] and -rem * (1 if s['t'] > s['s'] else -1) > END_TOL:
++                    hold(f'fold_stop joint{j + 1} past phase target {s["t"]} by {abs(rem)} ticks > {END_TOL} (처짐·관성 넘침)')
+                 pp, pt = s['prev']
+                 if now - pt > .15:
+                     v = abs(p[j] - pp) / (now - pt)
+@@ -439,9 +550,13 @@
+                 if mode == 'overlap':
+                     go = done >= .75 or abs(rem) <= 40
+                 else:
+-                    go = abs(rem) <= END_TOL
++                    go = abs(rem) <= END_TOL and (settled or not no_overshoot)   # fold_stop: 멈춘 뒤에만 다음 관절(넘침을 먼저 잡음)
+                     if not go and abs(rem) <= SAG_MAX and settled and s['final_sent']:      # 처짐으로 멈춤: 모자란 만큼 더 주고 바로 다음
+-                        sag_bias(k, p, ma); go = True
++                        if no_overshoot:      # fold_stop: 목표를 넘겨 주지 않고 모자란 채 다음(안전 쪽 = 출발 쪽)
++                            log('phase_short_no_bias', n=k + 1, joint=s['j'] + 1, present=p[s['j']], target=s['t'], short=rem, current_ma=ma[:4])
++                        else:
++                            sag_bias(k, p, ma)
++                        go = True
+                 if go:
+                     k += 1; start_phase(k, p)
+                 elif now > s['until']:
+@@ -457,6 +572,18 @@
+         # 처짐(P 서보) 한 번만 보정: 목표에서 8 tick 넘게 모자란 관절만, ≤30 tick
+         time.sleep(.3); p = arm.present()
+         err = [t - x for t, x in zip(target, p[:4])]
++        if no_overshoot:      # fold_stop: 끝 보정 없음. 넘침 > END_TOL·모자람 > SAG_MAX·안 움직일 관절 변화 > END_TOL이면 hold
++            sgn = [(t > s0) - (t < s0) for t, s0 in zip(target, p_start)]
++            over = [-e * d if d else abs(e) for e, d in zip(err, sgn)]
++            short = [e * d for e, d in zip(err, sgn)]
++            if any(o > END_TOL for o in over):
++                hold(f'fold_stop past stop point {over} ticks > {END_TOL}')
++            if any(x > SAG_MAX for x in short):
++                hold(f'fold_stop short of stop point {short} ticks > {SAG_MAX}')
++            log('done', fold_stop=True, present=p[:4], err=err, short=short, battery_min_v=vmin[0], peak_current_ma=imax, lead_commits=rolls[0],
++                commits=commit_stats(), logical=[round(to_logical(t, o), 4) for t, o in zip(p[:4], off)],
++                current_ma=[round(x * MA_PER_UNIT) for x in arm.currents()])
++            return p
+         if any(abs(e) > 8 for e in err):
+             g2 = [t + (max(-30, min(30, e)) if abs(e) > 8 else 0) for t, e in zip(target, err)]
+             arm.commit(g2); log('sag_correction', err=err, goal=g2); time.sleep(1.0); p = arm.present()
+@@ -470,9 +597,57 @@
+         hold('Ctrl+C')
+ 
+ 
++def boot_time():
++    """이번 부팅 시각(epoch s, /proc/stat btime)."""
++    for line in Path('/proc/stat').read_text().splitlines():
++        if line.startswith('btime '):
++            return float(line.split()[1])
++    return None
++
++
++def select_fold_ref(report_dir, btime):
++    """-> (접힘 기준 이름 또는 None, 근거). 규칙(Lv3 FOLD-A7 ②, 12-10 조건 반영):
++    이번 부팅(btime 뒤)의 smooth 펴기 보고서(to = front/capture) 중 status reached인 **가장 최근 하나만** 본다
++    (stopped·refused·hold 보고서는 근거로 안 씀, 더 오래된 reached로 내려가지 않음).
++    그 start.present가 접힘 기록(FOLD_REFS) 하나와 관절마다 ≤ FOLD_MATCH_TICKS → 그 기록. 아니면 거부.
++    근거: 그 자세가 이번 부팅에 팔이 실제로 놓여 있던 접힘 자세이고, 그 자세로 접기 경로 FCL을 계산했다.
++    그 보고서 뒤의 다른 팔 이동(v13m·search_spin 등)은 따지지 않는다 — 출발 자세 ±FOLD_START_TOL 확인만 있으면 된다(근거에 기록).
++    보고서 파일 SHA256을 근거에 남긴다. 사람이 기준을 고르는 칸은 두지 않는다."""
++    if btime is None:
++        return None, dict(why='부팅 시각을 못 읽음')
++    seen = []
++    for f in sorted(Path(report_dir).glob('smooth_*.json'), key=lambda x: x.stat().st_mtime, reverse=True):
++        if f.stat().st_mtime < btime:
++            continue
++        try:
++            raw = f.read_bytes(); d = json.loads(raw)
++        except Exception:  # noqa: BLE001
++            continue
++        st = next((e for e in d.get('events', []) if e.get('kind') == 'start'), None)
++        if not st or d.get('to') not in TARGETS:
++            continue
++        pr = st['present'][:4]
++        dev = {k: max(abs(a - b) for a, b in zip(pr, v)) for k, v in FOLD_REFS.items()}
++        best = min(dev, key=dev.get)
++        row = dict(report=f.name, sha256=hashlib.sha256(raw).hexdigest(), status=d.get('status'), start=pr, nearest=best, max_dev=dev[best])
++        seen.append(row)
++        if d.get('status') != 'reached':
++            continue                                     # stopped 등은 근거 아님(목록에만)
++        later = sorted(x.name for pat in ('pick_*.json', 'smooth_*.json', 'unfold_*.json')
++                       for x in Path(report_dir).glob(pat) if x.stat().st_mtime > f.stat().st_mtime and x != f)
++        note = ('이 보고서 뒤의 다른 팔 이동은 따지지 않음 — fold_stop은 출발 자세(정면·B ±%d tick)만 확인하고 시작' % FOLD_START_TOL)
++        if dev[best] <= FOLD_MATCH_TICKS:
++            return best, dict(report=f.name, report_sha256=row['sha256'], status='reached', start=pr, ref_ticks=FOLD_REFS[best],
++                              max_dev=dev[best], later_reports_same_dir=later, later_arm_moves_note=note, checked=seen)
++        return None, dict(why=f'이번 부팅 가장 최근 reached 펴기 보고서 {f.name}의 시작 자세가 접힘 기록과 관절마다 ≤{FOLD_MATCH_TICKS} tick이 아님'
++                              ' → 손으로 접는다', checked=seen)
++    return None, dict(why='이번 부팅 smooth 펴기 보고서 중 reached가 없음(v13m으로 폈거나 smooth가 멈춤) → 손으로 접는다', checked=seen)
++
++
+ def main(argv=None):
+     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+-    ap.add_argument('--to', choices=sorted(TARGETS), required=True)
++    ap.add_argument('--to', choices=sorted(TARGETS) + ['fold_stop'], required=True,
++                    help='fold_stop(12-10 Lv3 FOLD-A7): 정면·B에서 멈출 지점까지만 역순 접기. 그 뒤는 사람이 받치고 끄고 손으로 접음')
+     ap.add_argument('--vel', type=int, default=12, help='서보 프로파일 속도(0.229 rpm 단위, 12≈16°/s; v13m은 8). Lv3: 첫 실물 12')
+     ap.add_argument('--mode', choices=['sequential', 'overlap'], default='sequential',
+                     help='sequential: 앞 관절 ≤12 tick 도착 즉시 다음(dwell 0). overlap: 75%%에서 다음(F 경로 FCL 통과 때만)')
+@@ -495,6 +670,14 @@
+     ok, why = drive_mode_ok()
+     if not ok:
+         raise SystemExit('Drive Mode 근거 부족 → 쓰지 않음: ' + why)
++    fold_ref = fold_evidence = None
++    if a.to == 'fold_stop':
++        if a.mode != 'sequential':
++            raise SystemExit('fold_stop은 sequential만')
++        fold_ref, fold_evidence = select_fold_ref(DEMO / 'reports', boot_time())
++        if fold_ref is None:
++            raise SystemExit('fold_stop 시작 거부(쓰기 0): ' + fold_evidence['why'] + ' | 살펴본 보고서: '
++                             + json.dumps(fold_evidence.get('checked', []), ensure_ascii=False))
+     import r6_capture_move as RCM
+     from r6_pose_operator import idle_robot, load_reviewed_sdk
+     from opencr_readonly import serial_users, exclusive
+@@ -510,7 +693,10 @@
+     def log(kind, **kw):
+         events.append(dict(t=round(time.monotonic(), 3), kind=kind, **kw)); print(kind, json.dumps(kw, ensure_ascii=False), flush=True)
+ 
+-    print(f'팔 → {a.to} {TARGETS[a.to]} (vel {a.vel}, acc {a.acc}, {a.mode}). Drive Mode: {why}. 이상하면 Ctrl+C = 그 자리 정지(토크 유지).', flush=True)
++    print(f'팔 → {a.to} {TARGETS.get(a.to, fold_ref)} (vel {a.vel}, acc {a.acc}, {a.mode}). Drive Mode: {why}. 이상하면 Ctrl+C = 그 자리 정지(토크 유지).', flush=True)
++    if fold_ref:
++        print(f'fold_stop: 접힘 기준 {fold_ref} — 근거 {json.dumps(fold_evidence, ensure_ascii=False)}. 멈출 지점에서 끝(토크 유지). '
++              '그 뒤: 팔을 받친다 → 정상 종료·전원 OFF → 손으로 마저 접는다.', flush=True)
+     port = None; locked = False; status = 'failed'; err = None
+     try:
+         port = sdk.PortHandler(device)
+@@ -520,7 +706,7 @@
+         RCM.READ[BATTERY_ADDR] = 4          # 이 프로세스 안에서만 읽기 허용 추가(v13m 파일은 그대로)
+         RCM.WRITE[GRIP_COMMIT_ADDR] = 1     # 12-08: 그리퍼 커밋(221)만 이 프로세스에 추가(그리퍼가 .019 끝일 때만 씀)
+         bus = RCM.Bus(port, sdk.PacketHandler(2.0))
+-        run(Arm(bus, RCM, log), RCM, off, TARGETS[a.to], a.vel, a.acc, a.current_limit_ma, log, a.mode, a.lead, a.soft_ma)
++        run(Arm(bus, RCM, log), RCM, off, TARGETS.get(a.to), a.vel, a.acc, a.current_limit_ma, log, a.mode, a.lead, a.soft_ma, fold_ref=fold_ref)
+         status = 'reached'
+     except Refused as e:
+         err = repr(e); status = 'refused'
+@@ -534,10 +720,11 @@
+             finally:
+                 port.closePort()
+     out = Path.home() / 'p3_demo_search' / 'reports'; out.mkdir(parents=True, exist_ok=True)
+-    path = out / time.strftime(f'smooth_{a.to}_%Y%m%dT%H%M%S.json')
++    path = out / time.strftime(f'smooth_{a.to}_%Y%m%dT%H%M%S.json')   # fold_stop → smooth_fold_stop_*.json(펴기 기준 찾기에서 빠짐: to가 TARGETS 밖)
+     write_synced(path, json.dumps(dict(status=status, error=err, to=a.to, vel=a.vel, acc=a.acc, mode=a.mode, lead=a.lead, soft_ma=a.soft_ma,
+                                        battery_v_opencr=[e for e in events if e['kind'] == 'battery'][:1],
+-                                       free_mb_at_start=round(free_mb), drive_mode=why, events=events), indent=1, ensure_ascii=False))
++                                       free_mb_at_start=round(free_mb), drive_mode=why, fold_ref=fold_ref, fold_evidence=fold_evidence,
++                                       events=events), indent=1, ensure_ascii=False))
+     if status == 'stopped':
+         write_synced(STOP_LOCK, json.dumps(dict(report=str(path), error=err, t=time.strftime('%Y-%m-%dT%H:%M:%S')), ensure_ascii=False))
+     bat = next((e for e in events if e['kind'] == 'battery'), {})

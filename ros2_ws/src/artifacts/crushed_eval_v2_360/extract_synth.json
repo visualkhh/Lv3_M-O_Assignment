@@ -1,0 +1,27 @@
+{
+ "n": 8726,
+ "counts": {
+  "can_crushed": 888,
+  "can_intact": 1832,
+  "pet_crushed": 1108,
+  "pet_intact": 2199,
+  "pack_crushed": 919,
+  "pack_intact": 1780
+ },
+ "band": {
+  "n": 8726,
+  "band_hits": 2511,
+  "band_frac": 0.2878
+ },
+ "gpu_apps_before": [
+  "278319, /usr/share/rustdesk/rustdesk, 140 MiB"
+ ],
+ "transformers": "5.10.4",
+ "torch": "2.11.0+cu130",
+ "labels_sha256": "50ddd7437be9c95966044952d68e3973590c9aadc25589da996d8db650156cc0",
+ "synth_features_sha256": "e8cb19d04cc06c1e6e2dec3374a99d25eb1d6580bfc3da70ed5242da81a847a5",
+ "synth_rows_sha256": "30d143a1c340adfb076a69e8b070647f4f5dcaf1ca95c0d0a69d3b4df682bedd",
+ "peak_mib": 934,
+ "seconds": 592,
+ "pid": 473899
+}

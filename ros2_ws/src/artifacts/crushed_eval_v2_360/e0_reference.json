@@ -1,0 +1,419 @@
+{
+ "note": "E0' reference only; synthetic 360 -> real uncrushed 360; same day/floor real laps",
+ "alpha": 1.0,
+ "n_synth": 8726,
+ "alpha_at_grid_edge": false,
+ "synth_features_sha256": "e8cb19d04cc06c1e6e2dec3374a99d25eb1d6580bfc3da70ed5242da81a847a5",
+ "real_band": {
+  "rev": {
+   "n": 3479,
+   "band_hits": 64,
+   "band_frac": 0.0184
+  },
+  "auto": {
+   "n": 3479,
+   "band_hits": 62,
+   "band_frac": 0.0178
+  }
+ },
+ "rev_main": {
+  "c4": {
+   "score": 0.4839568223443019,
+   "per_class": {
+    "can": {
+     "laps": 2,
+     "acc": 0.010714285714285714
+    },
+    "pet": {
+     "laps": 4,
+     "acc": 0.9014735162952575
+    },
+    "pack": {
+     "laps": 6,
+     "acc": 0.5396826650233624
+    }
+   },
+   "per_lap": {
+    "chocoemong190_choco_lying_20261207-160712": {
+     "cls": "pack",
+     "n": 322,
+     "acc": 0.5714285714285714
+    },
+    "chocoemong190_choco_lying_wide_20261207-161315": {
+     "cls": "pack",
+     "n": 317,
+     "acc": 0.7381703470031545
+    },
+    "chocoemong190_choco_standing_20261207-155702": {
+     "cls": "pack",
+     "n": 320,
+     "acc": 0.40625
+    },
+    "chocoemong190_matcha_lying_narrow_20261207-175219": {
+     "cls": "pack",
+     "n": 309,
+     "acc": 0.5857605177993528
+    },
+    "chocoemong190_matcha_lying_wide_20261207-174601": {
+     "cls": "pack",
+     "n": 262,
+     "acc": 0.6946564885496184
+    },
+    "chocoemong190_matcha_standing_20261207-173954": {
+     "cls": "pack",
+     "n": 306,
+     "acc": 0.24183006535947713
+    },
+    "coke250_lying_20261207-173430": {
+     "cls": "can",
+     "n": 280,
+     "acc": 0.02142857142857143
+    },
+    "coke250_standing_20261207-172741": {
+     "cls": "can",
+     "n": 297,
+     "acc": 0.0
+    },
+    "pokeball_soda220_label_lying_20261207-164522": {
+     "cls": "pet",
+     "n": 269,
+     "acc": 0.9962825278810409
+    },
+    "pokeball_soda220_label_standing_20261207-163231": {
+     "cls": "pet",
+     "n": 318,
+     "acc": 0.8459119496855346
+    },
+    "pokeball_soda220_nolabel_lying_20261207-165306": {
+     "cls": "pet",
+     "n": 251,
+     "acc": 0.8207171314741036
+    },
+    "pokeball_soda220_nolabel_standing_20261207-170531": {
+     "cls": "pet",
+     "n": 228,
+     "acc": 0.9429824561403509
+    }
+   },
+   "missing": []
+  },
+  "confusion": [
+   [
+    6,
+    226,
+    345
+   ],
+   [
+    97,
+    958,
+    11
+   ],
+   [
+    345,
+    506,
+    985
+   ]
+  ]
+ },
+ "rev_box_only": {
+  "c4": {
+   "score": 0.4389297762530031,
+   "per_class": {
+    "can": {
+     "laps": 2,
+     "acc": 0.023214285714285715
+    },
+    "pet": {
+     "laps": 4,
+     "acc": 0.7673918158184747
+    },
+    "pack": {
+     "laps": 6,
+     "acc": 0.5261832272262489
+    }
+   },
+   "per_lap": {
+    "chocoemong190_choco_lying_20261207-160712": {
+     "cls": "pack",
+     "n": 322,
+     "acc": 0.45652173913043476
+    },
+    "chocoemong190_choco_lying_wide_20261207-161315": {
+     "cls": "pack",
+     "n": 317,
+     "acc": 0.750788643533123
+    },
+    "chocoemong190_choco_standing_20261207-155702": {
+     "cls": "pack",
+     "n": 320,
+     "acc": 0.178125
+    },
+    "chocoemong190_matcha_lying_narrow_20261207-175219": {
+     "cls": "pack",
+     "n": 309,
+     "acc": 0.7152103559870551
+    },
+    "chocoemong190_matcha_lying_wide_20261207-174601": {
+     "cls": "pack",
+     "n": 262,
+     "acc": 0.8244274809160306
+    },
+    "chocoemong190_matcha_standing_20261207-173954": {
+     "cls": "pack",
+     "n": 306,
+     "acc": 0.23202614379084968
+    },
+    "coke250_lying_20261207-173430": {
+     "cls": "can",
+     "n": 280,
+     "acc": 0.04642857142857143
+    },
+    "coke250_standing_20261207-172741": {
+     "cls": "can",
+     "n": 297,
+     "acc": 0.0
+    },
+    "pokeball_soda220_label_lying_20261207-164522": {
+     "cls": "pet",
+     "n": 269,
+     "acc": 0.966542750929368
+    },
+    "pokeball_soda220_label_standing_20261207-163231": {
+     "cls": "pet",
+     "n": 318,
+     "acc": 0.6761006289308176
+    },
+    "pokeball_soda220_nolabel_lying_20261207-165306": {
+     "cls": "pet",
+     "n": 251,
+     "acc": 0.6374501992031872
+    },
+    "pokeball_soda220_nolabel_standing_20261207-170531": {
+     "cls": "pet",
+     "n": 228,
+     "acc": 0.7894736842105263
+    }
+   },
+   "missing": []
+  },
+  "confusion": [
+   [
+    13,
+    227,
+    337
+   ],
+   [
+    236,
+    815,
+    15
+   ],
+   [
+    240,
+    646,
+    950
+   ]
+  ]
+ },
+ "auto_main": {
+  "c4": {
+   "score": 0.48260707507873263,
+   "per_class": {
+    "can": {
+     "laps": 2,
+     "acc": 0.010714285714285714
+    },
+    "pet": {
+     "laps": 4,
+     "acc": 0.8949950442186516
+    },
+    "pack": {
+     "laps": 6,
+     "acc": 0.5421118953032605
+    }
+   },
+   "per_lap": {
+    "chocoemong190_choco_lying_20261207-160712": {
+     "cls": "pack",
+     "n": 322,
+     "acc": 0.5714285714285714
+    },
+    "chocoemong190_choco_lying_wide_20261207-161315": {
+     "cls": "pack",
+     "n": 317,
+     "acc": 0.7381703470031545
+    },
+    "chocoemong190_choco_standing_20261207-155702": {
+     "cls": "pack",
+     "n": 320,
+     "acc": 0.409375
+    },
+    "chocoemong190_matcha_lying_narrow_20261207-175219": {
+     "cls": "pack",
+     "n": 309,
+     "acc": 0.5857605177993528
+    },
+    "chocoemong190_matcha_lying_wide_20261207-174601": {
+     "cls": "pack",
+     "n": 262,
+     "acc": 0.7061068702290076
+    },
+    "chocoemong190_matcha_standing_20261207-173954": {
+     "cls": "pack",
+     "n": 306,
+     "acc": 0.24183006535947713
+    },
+    "coke250_lying_20261207-173430": {
+     "cls": "can",
+     "n": 280,
+     "acc": 0.02142857142857143
+    },
+    "coke250_standing_20261207-172741": {
+     "cls": "can",
+     "n": 297,
+     "acc": 0.0
+    },
+    "pokeball_soda220_label_lying_20261207-164522": {
+     "cls": "pet",
+     "n": 269,
+     "acc": 0.9962825278810409
+    },
+    "pokeball_soda220_label_standing_20261207-163231": {
+     "cls": "pet",
+     "n": 318,
+     "acc": 0.8459119496855346
+    },
+    "pokeball_soda220_nolabel_lying_20261207-165306": {
+     "cls": "pet",
+     "n": 251,
+     "acc": 0.8167330677290837
+    },
+    "pokeball_soda220_nolabel_standing_20261207-170531": {
+     "cls": "pet",
+     "n": 228,
+     "acc": 0.9210526315789473
+    }
+   },
+   "missing": []
+  },
+  "confusion": [
+   [
+    6,
+    222,
+    349
+   ],
+   [
+    107,
+    952,
+    7
+   ],
+   [
+    345,
+    502,
+    989
+   ]
+  ]
+ },
+ "auto_box_only": {
+  "c4": {
+   "score": 0.4470198401596485,
+   "per_class": {
+    "can": {
+     "laps": 2,
+     "acc": 0.03214285714285714
+    },
+    "pet": {
+     "laps": 4,
+     "acc": 0.7808250391632746
+    },
+    "pack": {
+     "laps": 6,
+     "acc": 0.5280916241728137
+    }
+   },
+   "per_lap": {
+    "chocoemong190_choco_lying_20261207-160712": {
+     "cls": "pack",
+     "n": 322,
+     "acc": 0.45652173913043476
+    },
+    "chocoemong190_choco_lying_wide_20261207-161315": {
+     "cls": "pack",
+     "n": 317,
+     "acc": 0.750788643533123
+    },
+    "chocoemong190_choco_standing_20261207-155702": {
+     "cls": "pack",
+     "n": 320,
+     "acc": 0.178125
+    },
+    "chocoemong190_matcha_lying_narrow_20261207-175219": {
+     "cls": "pack",
+     "n": 309,
+     "acc": 0.7152103559870551
+    },
+    "chocoemong190_matcha_lying_wide_20261207-174601": {
+     "cls": "pack",
+     "n": 262,
+     "acc": 0.8358778625954199
+    },
+    "chocoemong190_matcha_standing_20261207-173954": {
+     "cls": "pack",
+     "n": 306,
+     "acc": 0.23202614379084968
+    },
+    "coke250_lying_20261207-173430": {
+     "cls": "can",
+     "n": 280,
+     "acc": 0.06428571428571428
+    },
+    "coke250_standing_20261207-172741": {
+     "cls": "can",
+     "n": 297,
+     "acc": 0.0
+    },
+    "pokeball_soda220_label_lying_20261207-164522": {
+     "cls": "pet",
+     "n": 269,
+     "acc": 0.9516728624535316
+    },
+    "pokeball_soda220_label_standing_20261207-163231": {
+     "cls": "pet",
+     "n": 318,
+     "acc": 0.6761006289308176
+    },
+    "pokeball_soda220_nolabel_lying_20261207-165306": {
+     "cls": "pet",
+     "n": 251,
+     "acc": 0.6095617529880478
+    },
+    "pokeball_soda220_nolabel_standing_20261207-170531": {
+     "cls": "pet",
+     "n": 228,
+     "acc": 0.8859649122807017
+    }
+   },
+   "missing": []
+  },
+  "confusion": [
+   [
+    18,
+    221,
+    338
+   ],
+   [
+    223,
+    826,
+    17
+   ],
+   [
+    244,
+    639,
+    953
+   ]
+  ]
+ },
+ "synth_group_out": {
+  "crushed": 0.9375643224699829,
+  "intact": 0.9428669764240234
+ }
+}

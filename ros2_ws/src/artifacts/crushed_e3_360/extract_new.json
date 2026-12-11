@@ -1,0 +1,9 @@
+{
+ "n": 968,
+ "new_features_sha256": "92150a9cafd7e4a6ced3ac2998a7f6d8d68c7e46940b1be09a13fb00f8509cd4",
+ "gpu_apps_before": [
+  "79288, /usr/bin/rustdesk, 235 MiB"
+ ],
+ "seconds": 138,
+ "peak_mib": 934
+}

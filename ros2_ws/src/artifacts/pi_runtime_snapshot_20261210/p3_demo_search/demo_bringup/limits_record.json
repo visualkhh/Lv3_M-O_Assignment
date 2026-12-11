@@ -1,0 +1,25 @@
+{
+ "envelope_id": "demo_pick_wide",
+ "limits_logical": [
+  [
+   -2.827433388,
+   2.375293
+  ],
+  [
+   -1.790707813,
+   1.12
+  ],
+  [
+   -0.942477796,
+   1.25982
+  ],
+  [
+   -1.3,
+   0.35
+  ]
+ ],
+ "limits_sha256": "3856c7fc987d071f5f38b7d2de5c65abcaa6f604f54a1291f10d84db4f846b8b",
+ "require_arm_inside_limits": true,
+ "enforce_command_limits": false,
+ "note": "Lv3 DEMO-FRONT-SMOOTH-01 L1/L2; not the capture envelope"
+}

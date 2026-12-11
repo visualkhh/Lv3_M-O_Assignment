@@ -1,0 +1,462 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/search_spin_4b7bff39.py	2026-12-10 15:40:30.479538109 +0900
++++ pi/search_spin.py	2026-12-10 15:52:11.794328168 +0900
+@@ -10,7 +10,7 @@
+ 12 운반 길이 상한 넘음(내려놓음), 14 집기 전 측정 실패(다시 재기·집는 자리 마지막 재기, 팔 안 내림, 12-10 B1), 13 정렬점에서 수거함 다시 보기 실패·20 cm 넘게 다름(내려놓음, Lv3 C1),
+ 4 운반 중 막힘·전류·센서·놓기 전 옆 오차(Lv3 C2)(든 채 정지 — 팔 아래 받치기). 든 채 회전 ≤ .15 rad/s·전류 감시(Lv3 C3).
+ """
+-import argparse, hashlib, json, math, os, signal, sys, time
++import argparse, bisect, hashlib, json, math, os, queue, signal, sys, threading, time
+ from pathlib import Path
+ 
+ 
+@@ -223,7 +223,7 @@
+ PI_SELF_M, PI_STOP_M = 0.22, 0.30   # pi_exec_cont: .22 m 안 점은 무시, 앞 ±20° 3번째 최소 < .30이면 전진 막음
+ TRAIL_STEP = 0.05
+ BIN_HALF_W = 0.12          # 수거함 입구 안쪽 반폭(사용자 실측 폭 240/245) — Lv3 C2 놓기 전 옆 오차 기준
+-BIN_RECHECK_MAX = 0.20     # Lv3 C1: 정렬점에서 다시 본 수거함 중심이 기억한 값과 이보다 다르거나 못 보면 넣지 않음
++BIN_RECHECK_MAX = 0.20     # (12-10 SEEN-FLOOR-V1부터 안 씀) 옛 C1 카메라 다시 보기 — 운반 자세 카메라는 태그를 못 봐 항상 13 → 라이다 재고정(RELOC_MAX_D)으로 바꿈
+ CARRY_WZ = 0.15            # Lv3 C3: 든 채 회전 속도 상한(rad/s)
+ ITEM_HALF_W = {'coke250': 0.02625, 'pokeball_soda220_label': 0.0264, 'pokeball_soda220_nolabel': 0.0264,
+                'chocoemong190_choco': 0.031, 'chocoemong190_matcha': 0.031}   # 라이다 높이 단면 반폭(초코에몽은 50×37 대각선 절반)
+@@ -380,6 +380,12 @@
+     return len(seen), (min(seen) if seen else None), sorted(allr)
+ from orbit_simple_ctl import pi_front  # noqa: E402
+ from orbit_simple_v2 import img_array, stamp_s, tf_to_mat, yaw_of  # noqa: E402
++import nav_seen as NS  # noqa: E402  12-10 SEEN-FLOOR-V1(라이다 위치 보정·본 바닥 격자)
++
++BIN_REF_MIN = 8               # Lv3 Q4: 수거함 본 자리 기준 scan에 수거함 외곽(+.03) 안 점이 이만큼 없으면 정렬점 재고정 불가 → 운반 안 함
++RELOC_MAX_D = 0.20            # Lv3 Q4: 정렬점 라이다 재고정 보정이 수거함 중심을 이보다 많이 옮기거나
++RELOC_MAX_TH = math.radians(10)   # 이보다 많이 돌리면 넣지 않음(13)
++SEEN_SHORTER = 0.10           # 본 바닥 길이 되짚기보다 이만큼 이상 짧을 때만 씀
+ 
+ 
+ class _Tee:
+@@ -436,6 +442,7 @@
+     ap.add_argument('--hold-max', type=float, default=60.0, help='든 채 기다리는 최대 시간(s), 지나면 자동으로 내려놓음(10..120)')
+     ap.add_argument('--hold-ma', type=float, default=850.0, help='든 채 팔 전류가 이 값을 넘으면 바로 내려놓음')
+     ap.add_argument('--no-photo', action='store_true', help='기록 사진 저장 안 함')
++    ap.add_argument('--no-lo', action='store_true', help='12-10: 라이다 위치 보정(LO) 끔(odom만)')
+     ap.add_argument('--no-console-log', action='store_true', help='화면 글을 reports/console_<run>.log에 남기지 않음(기본은 남김)')
+     ap.add_argument('--item', default=None, help='물품 key(높이로 후보 거름)')
+     ap.add_argument('--orientation', default='standing', choices=['standing', 'lying'])
+@@ -505,6 +512,9 @@
+                 S[k] = m
+             if k == 'js':
+                 S.setdefault('js_t', deque(maxlen=40)).append(time.monotonic())
++            if k == 'odom':   # 12-10 LO: scan 시각의 odom을 보간하려고 기록
++                o = m.pose.pose
++                S.setdefault('odh', deque(maxlen=600)).append((stamp_s(m), o.position.x, o.position.y, yaw_of(o.orientation)))
+             S['t'][k] = time.monotonic()
+         return f
+     # 12-08: 가벼운 odom·js·scan을 먼저 등록(실행기가 먼저 처리). 영상이 먼저면 찾기 중 odom 처리가 밀려 '끊김'으로 오판됨
+@@ -518,12 +528,166 @@
+     TRAIL = [None]   # --bin: 수거함을 본 자리부터 집은 자리까지 지나온 odom xy(되짚어 운반)
+     CARRY = [None]   # --bin: 든 물품 반폭(m) — 회전 궤적 검사에서 물품 자신의 라이다 점을 뺌
+ 
++    # ---------------- 12-10 SEEN-FLOOR-V1 ----------------
++    # LO: 키프레임(10°·.10 m)마다 라이다 점대선 ICP로 odom 어긋남 G를 구해, 기억한 점(지나온 길·수거함·기준 scan·운반 경유점·
++    #     본 바닥 격자)을 지금 odom 좌표로 고친다. pose()·TF·명령은 odom 그대로. 정합 실패면 그 구간은 고치지 않음(odom만).
++    # SEEN: 깊이로 본 바닥(|h|≤.015)·장애물(.03~.40)·차체가 지나간 자리 2.5 cm 칸. 운반 길은 r .29(없으면 .25) 원이 모두 빈 칸인
++    #     A* 길(Lv3 Q1: 꺾는 자리 회전 원 .29도 빈 칸), 못 보거나 판정 안 된 칸은 빈 칸 아님(Q2), 장애물은 지우지 않음(집은 물품 자리만).
++    #     나중에 놓인 움직이는 장애물은 SEEN에 없을 수 있음 → 운반 중 라이다 앞 통로 검사(wait_clear)가 맡음(Q2).
++    LO = dict(on=False, busy=False, pause=False, res=None, last_t=None, lidar=None)
++    LT = NS.LoTracker()   # 키프레임 10°·.10 m(12-10 --turn 360 재생: 이어 붙인 정합 343.5° vs 정지 scan 343.2°)
++    LOQ = queue.Queue()
++    SEEN = [None]       # --bin: NS.SeenFloor
++    REF = [None]        # --bin: 수거함 본 자리 기준 scan dict(pts, P, n_bin, ok)
++    BREF = [None]       # --bin: 수거함 기억값 dict(front, n, center, sight) — LO가 제자리에서 고침
++    ROUTE = []          # 운반 경유점(odom) — LO가 제자리에서 고침
++    PICKED = [None]     # 집은 물품 odom 자리
++    SEEN_T = [0.0, None]   # 마지막 깊이 넣은 시각, 마지막 차체 표시 pose
++
++    def odom_at(t):
++        """scan 시각 t의 odom SE2(앞뒤 기록 보간). 기록이 t보다 아직 앞이면 None(다음에 다시)."""
++        h = S.get('odh')
++        if not h or len(h) < 2:
++            return None
++        ts = [e[0] for e in h]
++        if t < ts[0] or t > ts[-1]:
++            return None
++        i = max(1, bisect.bisect_left(ts, t))
++        e0, e1 = h[i - 1], h[i]
++        w = (t - e0[0]) / max(1e-6, e1[0] - e0[0])
++        return NS.se2(e0[1] + w * (e1[1] - e0[1]), e0[2] + w * (e1[2] - e0[2]), e0[3] + w * math.remainder(e1[3] - e0[3], 2 * math.pi))
++
++    def lidar_pose():
++        if LO['lidar'] is None:
++            T = tf_to_mat(buf.lookup_transform('base_footprint', S['scan'].header.frame_id, Time(), timeout=Duration(seconds=0.3)))
++            LO['lidar'] = (float(T[0][3]), float(T[1][3]), math.atan2(T[1][0], T[0][0]))
++        return LO['lidar']
++
++    def scan_pts(s):
++        """scan → base 평면 점(든 물품 둘레는 뺌, 400점)."""
++        ex = []
++        if CARRY[0]:
++            try:
++                p = tf_pt('base_footprint', 'end_effector_link', (0.0, 0.0, 0.0))
++                ex = [(p[0], p[1], CARRY[0] + 0.06)]
++            except Exception:   # noqa: BLE001
++                ex = [(0.30, 0.0, 0.15)]
++        return NS.subsample(NS.scan_points(s.ranges, s.angle_min, s.angle_increment, lidar_pose(), exclude=ex), 400)
++
++    def scan_now(timeout=2.0):
++        """지금 scan의 (base 점, 그 시각 odom SE2). 못 얻으면 (None, None)."""
++        t0 = time.monotonic()
++        while time.monotonic() - t0 < timeout:
++            spin(0.05)
++            s = S['scan']
++            P = odom_at(stamp_s(s)) if s is not None else None
++            if P is not None:
++                try:
++                    return scan_pts(s), P
++                except Exception:   # noqa: BLE001
++                    pass
++        return None, None
++
++    def lo_apply(G):
++        if TRAIL[0]:
++            TRAIL[0][:] = [NS.apply_pt(G, p) for p in TRAIL[0]]
++        B = BREF[0]
++        if B:
++            for k in ('front', 'center', 'sight'):
++                B[k] = NS.apply_pt(G, B[k])
++            B['n'] = NS.apply_dir(G, B['n'])
++        if REF[0]:
++            REF[0]['P'] = G @ REF[0]['P']
++        ROUTE[:] = [NS.apply_pt(G, p) for p in ROUTE]
++        if PICKED[0]:
++            PICKED[0] = NS.apply_pt(G, PICKED[0])
++        if SEEN[0] is not None:
++            SEEN[0].drift(G)
++
++    def lo_worker():
++        while True:
++            job = LOQ.get()
++            if job is None:
++                return
++            LO['res'] = NS.LoTracker.solve(job)
++
++    def lo_start():
++        if not LO['on']:
++            LO['on'] = True
++            threading.Thread(target=lo_worker, daemon=True).start()
++
++    def lo_take():
++        """끝난 정합 결과를 반영(G로 기억한 점 고침), 새 키프레임."""
++        r = LO['res']
++        if r is None:
++            return
++        LO['res'] = None
++        G = LT.take(r)
++        if G is not None:
++            lo_apply(G)
++        LO['busy'] = False
++        RUNLOG.append(dict(lo=NS.LoTracker.log_row(r)))
++
++    def lo_tick():
++        if not LO['on'] or S['scan'] is None:
++            return
++        lo_take()
++        if LO['busy'] or LO['pause']:
++            return
++        s = S['scan']
++        ts = stamp_s(s)
++        if ts == LO['last_t']:
++            return
++        Pn = odom_at(ts)
++        if Pn is None:
++            return
++        LO['last_t'] = ts
++        if not LT.due(Pn):
++            return
++        try:
++            job = LT.make_job(scan_pts(s), Pn, ts)
++        except Exception:   # noqa: BLE001  TF 아직 없음 등 → 다음 scan에
++            return
++        if job is not None:
++            LO['busy'] = True
++            LOQ.put(job)
++
++    def lo_quiet(timeout=3.0):
++        """진행 중 정합을 끝내고 새 정합을 멈춤(재고정 전)."""
++        LO['pause'] = True
++        t0 = time.monotonic()
++        while LO['busy'] and time.monotonic() - t0 < timeout:
++            rclpy.spin_once(node, timeout_sec=0.02)
++            lo_take()
++        return not LO['busy']
++
++    def seen_mark():
++        if SEEN[0] is None:
++            return
++        x, y, th = pose()
++        lp = SEEN_T[1]
++        if lp is None or math.hypot(x - lp[0], y - lp[1]) > 0.03 or abs(math.remainder(th - lp[2], 2 * math.pi)) > math.radians(5):
++            SEEN[0].mark_rect(x, y, th)
++            SEEN_T[1] = (x, y, th)
++
++    def seen_add(dep, T):
++        if SEEN[0] is None or CARRY[0] or S['info'] is None or time.monotonic() - SEEN_T[0] < 0.3:
++            return
++        SEEN_T[0] = time.monotonic()
++        try:
++            SEEN[0].add_depth(dep, S['info'].k, T)
++        except Exception as e:   # noqa: BLE001  기록용 격자 — 실패하면 그 장만 빠짐(본 칸이 줄 뿐, 빈 칸으로 늘지 않음)
++            print(f'[본 바닥] 깊이 넣기 실패 {e!r}', flush=True)
++
+     def spin(sec):
+         end = time.monotonic() + sec
+         while True:
+             rclpy.spin_once(node, timeout_sec=min(0.02, max(0.0, end - time.monotonic())))
+-            if TRAIL[0] is not None and S['odom'] is not None:
+-                trail_add(TRAIL[0], pose()[:2])
++            if S['odom'] is not None:
++                if TRAIL[0] is not None:
++                    trail_add(TRAIL[0], pose()[:2])
++                lo_tick()
++                seen_mark()
+             if time.monotonic() >= end:
+                 break
+ 
+@@ -665,6 +829,7 @@
+     def frame_result(c, d, T):
+         """한 장 판정. 수거함(BIN_CUT 켜짐)은 태그만으로(크기 기준 안 씀), 물품은 끊은 깊이 find_roi + 같은 장 태그 수거함 근처 제외."""
+         dep = img_array(d)
++        seen_add(dep, T)
+         base = pose()[:2]
+         try:
+             tags = tag_bins(img_array(c), dep, S['info'].k, T, base)
+@@ -1338,6 +1503,7 @@
+             jl, _ = arm_ik.ik(gx, gy, gz + 0.08)
+         print(f'집기 목표 link1 ({gx:.3f},{gy:.3f},{gz:.3f}), 바닥 {floor:.3f}, phi {phi}', flush=True)
+         RUNLOG.append(dict(grasp_target_link1=[round(gx, 3), round(gy, 3), round(gz, 3)], target_odom=[round(t[0], 3), round(t[1], 3)], dy=dy, phi=phi, candidates=MEAS))
++        PICKED[0] = (float(t[0]), float(t[1]))
+         if not (jg and jp and jl):
+             print(f'IK 실패: link1 앞 {gx:.3f} m·높이 {gz:.3f} m는 R6 관절 범위 밖(서 있는 물품은 약 .37 m, 누운 물품은 약 .32 m까지) → 팔 안 움직임'); return 8
+         save_photo('prepick', 'item', dict(grasp_target_link1=[round(gx, 3), round(gy, 3), round(gz, 3)], candidates=MEAS))
+@@ -1458,12 +1624,15 @@
+         RUNLOG.append(dict(carry_wait=why, waited_s=round(time.monotonic() - t0, 1), cleared=False, front=round(front(), 3)))
+         raise Abort(f'운반 중 앞 {front():.2f} m·앞 통로(범퍼 앞 {ahead:.2f} m) 점 {corridor_hits(ahead)}개가 {a.bin_wait:.0f} s 동안 안 비킴 → 든 채 정지(팔 아래 받치기)')
+ 
+-    def carry_goto(wp, label, tol=0.04):
+-        """든 채로 odom 점 wp까지(≤ .04 m/s, Lv3 B3). 방향 차이 > 25°면 서서 회전(회전 궤적 검사, 물품 자신은 뺌),
+-        앞(Pi와 같은 계산) < .35 m거나 3초 동안 안 다가가면 정지 대기."""
++    def carry_goto(wp_of, label, tol=0.04, rest_of=0.0):
++        """든 채로 odom 점까지(≤ .04 m/s, Lv3 B3). wp_of는 점 또는 점을 돌려주는 함수(LO가 경유점을 고치면 고친 점으로).
++        rest_of: 이 점 다음 남은 길 길이(m, 또는 함수) — 앞 통로 길이 = min(.35, 이 점까지 + 남은 길 + .10).
++        (12-10 SEEN-FLOOR-V1: 6abbad2d는 다음 경유점까지만 봐서 .10 간격 되짚기에서 통로가 .20으로 줄어 그 너머 장애물을 놓침 → 남은 길 포함)
++        방향 차이 > 25°면 서서 회전(회전 궤적 검사, 물품 자신은 뺌), 앞(Pi와 같은 계산) < .35 m거나 3초 동안 안 다가가면 정지 대기."""
+         t0 = time.monotonic(); best = (float('inf'), time.monotonic())
+         while True:
+             spin(0.05); check_wheels(); carry_watch()
++            wp = wp_of() if callable(wp_of) else wp_of
+             x, y, yaw = pose()
+             d = math.hypot(wp[0] - x, wp[1] - y)
+             err = math.remainder(math.atan2(wp[1] - y, wp[0] - x) - yaw, 2 * math.pi)
+@@ -1475,7 +1644,7 @@
+                 stop(); spin(0.3)
+                 rotate(math.degrees(err))
+                 best = (float('inf'), time.monotonic()); continue
+-            ahead = corridor_len(d)
++            ahead = corridor_len(d + (rest_of() if callable(rest_of) else rest_of))
+             hits = corridor_hits(ahead)
+             if front() < 0.35 or hits:
+                 wait_clear(f'{label}: 앞 {front():.2f} m, 앞 통로(범퍼 앞 {ahead:.2f} m) 점 {hits}개', ahead); best = (float('inf'), time.monotonic()); continue
+@@ -1494,12 +1663,73 @@
+                 return j, phi + o
+         return None, None
+ 
++    def ref_capture(B):
++        """수거함을 본 자리 기준 scan(Lv3 Q4). 수거함 외곽(+.03) 안 점이 BIN_REF_MIN 이상이어야 정렬점 재고정에 씀."""
++        pts, P = scan_now()
++        if pts is None:
++            REF[0] = dict(pts=None, P=None, n_bin=0, ok=False)
++        else:
++            nb = NS.bin_box_count(NS.se2_apply_pts(P, pts), B['center'], B['n'])
++            REF[0] = dict(pts=pts, P=P, n_bin=nb, ok=nb >= BIN_REF_MIN and len(pts) >= 100)
++        RUNLOG.append(dict(bin_ref=dict(n_pts=0 if pts is None else len(pts), n_bin=REF[0]['n_bin'], ok=REF[0]['ok'], need=BIN_REF_MIN)))
++        print(f'[수거함] 라이다 기준 scan: 점 {0 if pts is None else len(pts)}개, 수거함 둘레 {REF[0]["n_bin"]}개 '
++              f'(필요 {BIN_REF_MIN}) → {"재고정 가능" if REF[0]["ok"] else "재고정 불가(운반 안 함)"}', flush=True)
++
++    def bin_reloc():
++        """정렬점: 기준 scan(수거함 본 자리)과 지금 scan 점대선 ICP → 남은 어긋남 G. 품질·보정 크기(Q4) 통과 때만 기억값을 고침.
++        → ((중심 이동 m, 회전 °), 설명) 또는 (None, 사유)."""
++        ref = REF[0]
++        if ref is None or not ref['ok']:
++            return None, '기준 scan 없음'
++        lo_quiet()
++        try:
++            pts, P = scan_now()
++            if pts is None:
++                return None, '지금 scan 없음'
++            D = NS.se2_inv(ref['P']) @ P
++            T, rms, frac = NS.icp2d(ref['pts'], pts, init=NS.se2_xyth(D))
++            ok, why = NS.icp_ok(T, rms, frac, D, check_odom=False)   # 보정 크기는 아래 Q4 한계로
++            G = NS.drift_G(ref['P'], D, T)
++            c = BREF[0]['center']
++            sh = math.dist(NS.apply_pt(G, c), c)
++            th = NS.se2_xyth(G)[2]
++            RUNLOG.append(dict(bin_reloc=dict(ok=ok, why=why, rms=round(rms, 4), frac=round(frac, 2), shift=round(sh, 3),
++                                              rot_deg=round(math.degrees(th), 2), max_d=RELOC_MAX_D, max_deg=math.degrees(RELOC_MAX_TH))))
++            if not ok:
++                return None, why
++            if sh > RELOC_MAX_D or abs(th) > RELOC_MAX_TH:
++                return None, f'보정이 큼(중심 {sh * 100:.1f} cm, 회전 {math.degrees(th):+.1f}° > {RELOC_MAX_D * 100:.0f} cm·{math.degrees(RELOC_MAX_TH):.0f}°)'
++            lo_apply(G)
++            LT.reset(pts, P, stamp_s(S['scan']))
++            return (sh, math.degrees(th)), f'{why}, 중심 {sh * 100:.1f} cm·{math.degrees(th):+.1f}° 고침'
++        finally:
++            LO['pause'] = False
++
++    def seen_save(tag, extra=()):
++        """본 바닥 격자 기록(PNG·npz). 실패해도 동작은 계속."""
++        if SEEN[0] is None or a.no_photo:
++            return
++        try:
++            import cv2
++            img = SEEN[0].image(extra)
++            d = photo_dir()
++            name = f'{tag}_{RUN_ID[0]}'
++            if img is not None:
++                cv2.imwrite(os.path.join(d, name + '.png'), np.ascontiguousarray(img[:, :, ::-1]))
++            np.savez_compressed(os.path.join(d, name + '.npz'), F=np.array(sorted(SEEN[0].F)), O=np.array(sorted(SEEN[0].O)),
++                                R=np.array(sorted(SEEN[0].R)), M=SEEN[0].M, cell=SEEN[0].cell)
++            RUNLOG.append(dict(seenmap=name, dir=d))
++            print(f'[본 바닥] {name} (바닥 {len(SEEN[0].F)}·장애물 {len(SEEN[0].O)}·지나간 {len(SEEN[0].R)}칸)', flush=True)
++        except Exception as e:   # noqa: BLE001
++            print(f'[본 바닥] 기록 실패 {e!r}', flush=True)
++
+     def deliver(B, G, q0):
+         """든 물품을 수거함 앞 입구로 넣기. B = 수거함(front, n, center, sight), G = 집기 자세(gx, gz, phi, jg, jp, jl).
+         1) 운반 자세(라이다 쪽으로 당김) 2) 서서 라이다 확인(B1: Pi가 물품을 보면 내려놓고 끝) 3) 지나온 길 되짚기 → 정렬점
+         4) 수거함 정면·다시 보기 5) 앞 끝이 link1 앞 stop_x까지 .04 m/s 6) 안쪽 .08 안 되면 팔 뻗기 7) 놓기 8) 위로·후진·복귀."""
+-        trail = TRAIL[0] or []
++        trail = list(TRAIL[0] or [])
+         TRAIL[0] = None
++        BREF[0] = B
+         bfr, n, center, sight = B['front'], B['n'], B['center'], B['sight']
+         r_item = ITEM_HALF_W.get(a.item, 0.031)
+         r3 = lambda v: [round(float(t), 3) for t in v]  # noqa: E731
+@@ -1518,6 +1748,13 @@
+             save_photo('binputback', 'item', dict(why=why))
+             return code
+ 
++        # Lv3 Q4: 정렬점 라이다 재고정 기준이 없으면(수거함 둘레 점 부족) 정렬점에서 넣을 수 없으므로 운반하지 않음
++        ref = REF[0]
++        if not LO['on'] or ref is None or not ref['ok']:
++            why_ref = 'LO 꺼짐' if not LO['on'] else ('기준 scan 없음' if ref is None else f'기준 scan 수거함 둘레 점 {ref["n_bin"]}개 < {BIN_REF_MIN}')
++            return put_back(f'정렬점 라이다 재고정 불가({why_ref})', 13)
++        if PICKED[0] is not None and SEEN[0] is not None:   # Q2 예외: 집은 물품 자리 장애물 지움, 물품이 서 있던 바닥은 빈 칸
++            SEEN[0].clear_disc(PICKED[0], r_item + 0.04, r_item + 0.018)
+         # 1) 운반 자세
+         cp = carry_pose(arm_ik.ik_phi, G['gx'], G['gz'], G['phi'])
+         if cp is None:
+@@ -1544,37 +1781,48 @@
+             return put_back(f'Pi가 든 물품을 앞 장애물로 봄(.22~.30 m 점 {cnt}개, 최소 {rmin:.3f}) → 이대로면 Pi가 전진을 막음(B1)', 11)
+         if cnt:
+             print(f'[수거함] 주의: 물품 점 {cnt}개가 Pi 계산 범위에 걸림 — 잡음이 더해지면 Pi가 멈출 수 있음(그러면 정지 대기 뒤 든 채 정지)', flush=True)
+-        # 3) 지나온 길 되짚기 → 정렬점
++        # 3) 운반 길: 본 바닥 A*(되짚기보다 SEEN_SHORTER 이상 짧을 때만) 아니면 지나온 길 되짚기 → 정렬점
+         here = pose()[:2]
+         wps = retrace_points(trail, here)
+-        ad = align_dist(bfr, n, sight)
++        bfr, n, center = B['front'], B['n'], B['center']
++        ad = align_dist(bfr, n, B['sight'])
+         align = (bfr[0] + n[0] * ad, bfr[1] + n[1] * ad)
+-        plan = [here] + wps + [align]
+-        total = path_len(plan)
+-        RUNLOG.append(dict(carry_plan=[r3(p) for p in plan], carry_len=round(total, 3), align_d=round(ad, 3)))
+-        print(f'[수거함] 운반: 지나온 길 {len(wps)}점 되짚기 + 정렬점(앞 끝 바깥 {ad:.2f} m), 모두 {total:.2f} m', flush=True)
++        back = [here] + wps + [align]
++        back_len = path_len(back)
++        face = math.atan2(-n[1], -n[0])
++        sp, sl, sr = (None, 'SEEN 없음', None) if SEEN[0] is None else NS.plan_carry(SEEN[0], here, align, goal_heading=face)
++        use_seen = sp is not None and sl <= back_len - SEEN_SHORTER
++        route = sp if use_seen else wps + [align]
++        total = sl if use_seen else back_len
++        RUNLOG.append(dict(carry_plan=[r3(p) for p in [here] + route], carry_len=round(total, 3), align_d=round(ad, 3),
++                           carry_kind='seen' if use_seen else 'retrace', retrace_len=round(back_len, 3),
++                           seen_len=round(sl, 3) if sp is not None else None, seen_r=sr, seen_why=None if sp is not None else sl,
++                           seen_cells=None if SEEN[0] is None else dict(F=len(SEEN[0].F), O=len(SEEN[0].O), R=len(SEEN[0].R))))
++        seen_save('seenmap', [(back, (255, 140, 0))] + ([([here] + sp, (0, 170, 0))] if sp is not None else []))
++        if use_seen:
++            print(f'[수거함] 운반: 본 바닥 길(원 반경 {sr}) {len(route)}점 {sl:.2f} m(되짚기 {back_len:.2f} m보다 짧음)', flush=True)
++        else:
++            print(f'[수거함] 운반: 지나온 길 {len(wps)}점 되짚기 + 정렬점(앞 끝 바깥 {ad:.2f} m), 모두 {back_len:.2f} m'
++                  f'(본 바닥 길: {"없음 — " + str(sl) if sp is None else f"{sl:.2f} m, 충분히 짧지 않음"})', flush=True)
+         if total > a.bin_max_carry:
+             return put_back(f'든 채 이동 {total:.2f} m > --bin-max-carry {a.bin_max_carry} m', 12)
+-        for k, wp in enumerate(wps):
+-            carry_goto(wp, f'되짚기 {k + 1}/{len(wps)}')
+-            if k < 6 or k == len(wps) - 1:   # 12-10 사용자: 경유점 도달 사진(앞 6점과 마지막)
+-                save_photo('carrywp', 'item', dict(k=k + 1, n=len(wps), wp=r3(wp)))
+-        carry_goto(align, '정렬점')
+-        # 4) 수거함 정면(수거함 쪽 = -n), 다시 보기(물품은 '그리퍼 자리'라 후보에서 빠짐)
++        ROUTE[:] = list(route)   # LO가 운반 중 고침
++        for k in range(len(ROUTE)):
++            last = k == len(ROUTE) - 1
++            carry_goto(lambda k=k: ROUTE[k], '정렬점' if last else f'경유 {k + 1}/{len(ROUTE) - 1}', rest_of=lambda k=k: path_len(ROUTE[k:]))
++            if not last and (k < 6 or k == len(ROUTE) - 2):   # 12-10 사용자: 경유점 도달 사진(앞 6점과 마지막)
++                save_photo('carrywp', 'item', dict(k=k + 1, n=len(ROUTE) - 1, wp=r3(ROUTE[k]), kind='seen' if use_seen else 'retrace'))
++        # 4) 수거함 정면(LO가 고친 n), 라이다 재고정(Lv3 Q4, C1 카메라 다시 보기 대신 — 운반 자세 카메라는 태그를 못 봄)
+         x, y, yaw = pose()
+-        rotate(math.degrees(math.remainder(math.atan2(-n[1], -n[0]) - yaw, 2 * math.pi)))
+-        res, why, _ = confirm('bin', near=center, near_r=0.25)
+-        sh = math.dist(target_of(res), center) if res else None
+-        RUNLOG.append(dict(bin_recheck=why, ok=bool(res), shift=None if sh is None else round(sh, 3), shift_max=BIN_RECHECK_MAX,
+-                           center_before=r3(center)))
+-        save_photo('binalign', 'bin', dict(recheck=why, shift=sh))
+-        if res is None or sh > BIN_RECHECK_MAX:   # Lv3 C1: 못 보거나 많이 다르면 접근하지 않고 이 자리에 내려놓음(바퀴 0)
+-            return put_back('정렬점에서 수거함 다시 보기 ' + (f'실패({why})' if res is None else f'중심이 {sh * 100:.1f} cm 다름(> {BIN_RECHECK_MAX * 100:.0f})'), 13)
+-        c2 = target_of(res)
+-        center = c2
+-        bfr = (c2[0] + n[0] * BIN_HALF_DEPTH, c2[1] + n[1] * BIN_HALF_DEPTH)
+-        print(f'[수거함] 다시 봄({why}): 중심 {sh * 100:.1f} cm 차이 → 새 값', flush=True)
+-        RUNLOG.append(dict(bin_recheck_used=dict(center=r3(center), front=r3(bfr))))
++        rotate(math.degrees(math.remainder(math.atan2(-B['n'][1], -B['n'][0]) - yaw, 2 * math.pi)))
++        res_rl, why_rl = bin_reloc()
++        save_photo('binalign', 'bin', dict(reloc=why_rl))
++        if res_rl is None:   # 못 맞추거나 보정이 크면 접근하지 않고 이 자리에 내려놓음(바퀴 0)
++            return put_back(f'정렬점 라이다 재고정 실패({why_rl})', 13)
++        center, n = B['center'], B['n']
++        bfr = (center[0] + n[0] * BIN_HALF_DEPTH, center[1] + n[1] * BIN_HALF_DEPTH)
++        print(f'[수거함] 라이다 재고정({why_rl}) → 수거함 중심 ({center[0]:.3f},{center[1]:.3f})', flush=True)
++        RUNLOG.append(dict(bin_reloc_used=dict(center=r3(center), front=r3(bfr), n=r3(n))))
+         # 5) 앞 끝이 link1 앞 stop_x가 될 때까지 .04 m/s(물품은 턱 위, 입구로 들어감)
+         stop_x = a.bin_front_x if a.bin_front_x is not None else bin_stop_front_x(cx)
+         t0 = time.monotonic(); best = (float('inf'), time.monotonic())
+@@ -1726,6 +1974,14 @@
+ 
+     def done(code):   # 12-10 Lv3 K2: 어떤 종료든 RUNLOG에 종료 코드를 남김
+         RCV[0] = code
++        if LO['on']:
++            spin(0.3)
++            lo_quiet(2.0)
++            dts = LT.dts
++            RUNLOG.append(dict(lo_summary=dict(ok=LT.n_ok, bad=LT.n_bad, odom_excess_deg=round(math.degrees(LT.rot), 2),
++                                               icp_s_max=round(max(dts), 2) if dts else None)))
++            print(f'[LO] 정합 {LT.n_ok}번(실패 {LT.n_bad}), odom이 실제보다 더 돈 양 합 {math.degrees(LT.rot):+.1f}°'
++                  f'{f", 정합 최대 {max(dts):.2f} s" if dts else ""}', flush=True)
+         return code
+ 
+     try:
+@@ -1737,6 +1993,10 @@
+         else:
+             print('센서 없음 — 촬영 launch가 떠 있는지 확인'); return done(2)
+         ARM0[0] = arm()
++        if not a.no_lo and (a.bin or a.turn is not None or a.move is not None):
++            lo_start()
++        if a.bin:
++            SEEN[0] = NS.SeenFloor()
+         if effort_ma() is None and a.bin:   # Lv3 K1: --bin은 운반 전류 감시가 필요
+             print('팔 전류(joint_states effort)를 못 받음 → --bin은 운반 중 900 mA 감시가 필요해 시작 안 함'); return done(2)
+         save_photo('start', 'bin' if a.bin else 'item', dict(front=round(front(), 3), mode=dict(bin=a.bin, pick=a.pick, approach=a.approach, turn=a.turn, move=a.move)))
+@@ -1773,6 +2033,8 @@
+             here = pose()[:2]
+             TRAIL[0] = [here]          # 여기(수거함을 본 자리)부터 지나온 길 기록 → 운반 때 거꾸로 되짚음
+             B = dict(front=bf[0], n=bf[1], center=bf[2], sight=here)
++            BREF[0] = B       # LO가 고침
++            ref_capture(B)    # Lv3 Q4 정렬점 라이다 재고정 기준
+             print(f'수거함 중심 odom ({bf[2][0]:.3f},{bf[2][1]:.3f}), 앞 끝 ({bf[0][0]:.3f},{bf[0][1]:.3f}) 기억, 본 자리 ({here[0]:.3f},{here[1]:.3f})', flush=True)
+             save_photo('binseen', 'bin', dict(center=[round(v, 3) for v in bf[2]], front=[round(v, 3) for v in bf[0]]))
+             ires = search('item') if a.step_search else search_cont('item', avoid=(bf[2], 0.30))

@@ -1,0 +1,74 @@
+--- nav_seen.py.cafca121
++++ nav_seen.py.121b6474
+@@ -593,5 +593,71 @@
+                 pass
+ 
+ 
++
++# ---------------- 12-10 16시: 처음 보는 가까운 물체(자동 교사 안전 장치, 사용자 요청) ----------------
++GUARD_CELL = 0.05
++
++
++class GuardMap:
++    """라이다로 '원래 있던 것'을 odom 5 cm 칸으로 배우고, 라이다 r m 안에 배운 칸(이웃 1칸 포함, ±7.5 cm)에 없는 점 = 처음 보는 가까운 점.
++    배우기: 시작 learn_s 초(정지 상태)는 보인 점 모두. 그 뒤로는 라이다에서 r보다 먼 점 중 같은 칸에 dwell 초 넘게(3번 이상) 보인 칸만
++    (벽·수거함·물품처럼 그대로 있는 것. 걸어오는 사람은 칸을 계속 바꾸므로 안 배워짐 → 가까이 오면 잡힘).
++    멀리서 오래 본 것은 다가가도 '원래 있던 것'. 처음부터 가까이 서 있던 사람은 있던 것으로 봄(그건 Pi 앞 .30 정지·회전 검사가 맡음).
++    LO가 odom 어긋남 G를 고치면 drift(G)로 칸도 옮김."""
++
++    def __init__(self, r=0.45, learn_s=1.0, dwell=2.0, cell=GUARD_CELL):
++        self.r, self.learn_s, self.dwell, self.cell = r, learn_s, dwell, cell
++        self.K = set()      # 원래 있던 칸
++        self.seen = {}      # 칸 → [처음 본 시각, 마지막 본 시각, 본 횟수](먼 점만)
++        self.t0 = None
++
++    def _keys(self, W):
++        return np.floor(np.asarray(W, float) / self.cell).astype(np.int64)
++
++    def known(self, a, b):
++        K = self.K
++        return any((a + i, b + j) in K for i in (-1, 0, 1) for j in (-1, 0, 1))
++
++    def update(self, pts_base, P_odom, lidar_xy, t, learn=True):
++        """pts_base: base 평면 점(N×2), P_odom: 그 scan의 odom SE2, lidar_xy: base에서 라이다 위치. → 라이다 r 안 처음 보는 점 수."""
++        pts_base = np.asarray(pts_base, float).reshape(-1, 2)
++        if self.t0 is None:
++            self.t0 = t
++        if not len(pts_base):
++            return 0
++        d = np.hypot(pts_base[:, 0] - lidar_xy[0], pts_base[:, 1] - lidar_xy[1])
++        k = self._keys(se2_apply_pts(P_odom, pts_base))
++        start = t - self.t0 <= self.learn_s
++        near = d <= self.r
++        n_new = 0 if start else sum(1 for a, b in k[near].tolist() if not self.known(a, b))
++        if learn:
++            if start:
++                self.K.update(map(tuple, k.tolist()))
++            else:
++                for key in set(map(tuple, k[~near].tolist())):
++                    e = self.seen.get(key)
++                    if e is None:
++                        self.seen[key] = [t, t, 1]
++                        continue
++                    e[1] = t
++                    e[2] += 1
++                    if e[1] - e[0] >= self.dwell and e[2] >= 3:
++                        self.K.add(key)
++        return n_new
++
++    def drift(self, G):
++        def move(keys):
++            C = (np.array(keys, float) + 0.5) * self.cell
++            return list(map(tuple, self._keys(se2_apply_pts(G, C)).tolist()))
++        if self.K:
++            self.K = set(move(sorted(self.K)))
++        if self.seen:
++            ks = list(self.seen)
++            vals = [self.seen[k_] for k_ in ks]
++            self.seen = {}
++            for k2, v in zip(move(ks), vals):
++                self.seen[k2] = v
++
++
+ if __name__ == '__main__' and sys.argv[1:] == ['--worker']:
+     _worker_main()

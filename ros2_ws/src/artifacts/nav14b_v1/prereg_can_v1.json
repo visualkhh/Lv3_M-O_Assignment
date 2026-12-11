@@ -1,0 +1,175 @@
+{
+  "schema": "nav14b_prereg_v1",
+  "label": "can_v1",
+  "goal_note": "NAV14B_REQUEST 원래 목표: can 수거함 정면 .35 m (bin 명목)",
+  "criteria": {
+    "xy_m": 0.12,
+    "yaw_rad": 0.2,
+    "collision_ticks": 0,
+    "observation_valid": true
+  },
+  "runs": "RPP 1회 -> (준비 ready·관측 valid·잔류 0일 때만) DWB 1회, 재실행·튜닝 없음",
+  "n1": {
+    "mock_footprint": [
+      [
+        -0.205,
+        -0.16
+      ],
+      [
+        0.125,
+        -0.16
+      ],
+      [
+        0.125,
+        0.16
+      ],
+      [
+        -0.205,
+        0.16
+      ]
+    ],
+    "compare_map_sha256": "ec36b08063154d3e0b95eeb9a522393ba2436752f09fcb4d47a27819e0c689de",
+    "params": {
+      "rpp": {
+        "path": "lessons/13-react/nav_cfg/compare_dwb_rpp/rpp_draft.yaml",
+        "sha256": "75f82eeb385c694ecb647091bac0d75d607980bbe086c56944f05685545732b8",
+        "footprint": [
+          [
+            -0.205,
+            -0.16
+          ],
+          [
+            0.125,
+            -0.16
+          ],
+          [
+            0.125,
+            0.16
+          ],
+          [
+            -0.205,
+            0.16
+          ]
+        ]
+      },
+      "dwb": {
+        "path": "lessons/13-react/nav_cfg/compare_dwb_rpp/dwb_draft.yaml",
+        "sha256": "f1b1e81fef783398433b61d0730c041d6b5851e04c28a6858c166151610c4ccd",
+        "footprint": [
+          [
+            -0.205,
+            -0.16
+          ],
+          [
+            0.125,
+            -0.16
+          ],
+          [
+            0.125,
+            0.16
+          ],
+          [
+            -0.205,
+            0.16
+          ]
+        ]
+      }
+    },
+    "note": "collision footprint = Nav2 params footprint (base rectangle only); drive-pose arm protrusion is NOT modelled"
+  },
+  "world": {
+    "path": "artifacts/realmap_world_v1/B",
+    "files": {
+      "world.pgm": "a9d80ff672299b36ef5bdb5e275cb9d6724a85be8cad69a18ba10f4686d144e6",
+      "world.yaml": "510478614ea641c457eacb7edacc3ac6e272dbcb63316eb00a3da7c93c7be43a",
+      "collision_grid.npy": "9bc19f8b7443288da65916f4b9de0217ea1070b9c35fca9f2c19c4365c1afd37"
+    }
+  },
+  "checks": {
+    "rpp": {
+      "goal_map": [
+        1.35,
+        0.13,
+        0.0087
+      ],
+      "start_map": [
+        0.148511,
+        0.171303,
+        0.008727
+      ],
+      "controller": "rpp",
+      "start_footprint_clearance_m": 0.23949006737636896,
+      "goal_footprint_clearance_m": 0.0,
+      "start_clearance_note": "unknown=blocked grid; single-pose sample",
+      "goal_centre_dist_to_blocked_m": 0.16,
+      "goal_in_inflation": true,
+      "goal_inflation_cost_estimate": 211,
+      "inscribed_radius_m": 0.125,
+      "circumscribed_radius_m": 0.26004807247891687,
+      "connected_inscribed_centre": true,
+      "connected_circumscribed_disk": false,
+      "pi_front_min_at_goal_m": 0.39999999999999986,
+      "costmap": {
+        "inflation_radius": 0.45,
+        "cost_scaling_factor": 5.0,
+        "local_resolution": 0.05,
+        "global_resolution": 0.05,
+        "track_unknown_space": true,
+        "allow_unknown": false
+      },
+      "blocking": [
+        "goal footprint overlaps blocked/unknown cells (clearance 0)"
+      ],
+      "warnings": [
+        "not connected for circumscribed disk: in-place rotation not guaranteed along route"
+      ],
+      "verdict": "실행 전 불가"
+    },
+    "dwb": {
+      "goal_map": [
+        1.35,
+        0.13,
+        0.0087
+      ],
+      "start_map": [
+        0.148511,
+        0.171303,
+        0.008727
+      ],
+      "controller": "dwb",
+      "start_footprint_clearance_m": 0.23949006737636896,
+      "goal_footprint_clearance_m": 0.0,
+      "start_clearance_note": "unknown=blocked grid; single-pose sample",
+      "goal_centre_dist_to_blocked_m": 0.16,
+      "goal_in_inflation": true,
+      "goal_inflation_cost_estimate": 211,
+      "inscribed_radius_m": 0.125,
+      "circumscribed_radius_m": 0.26004807247891687,
+      "connected_inscribed_centre": true,
+      "connected_circumscribed_disk": false,
+      "pi_front_min_at_goal_m": 0.39999999999999986,
+      "costmap": {
+        "inflation_radius": 0.45,
+        "cost_scaling_factor": 5.0,
+        "local_resolution": 0.05,
+        "global_resolution": 0.05,
+        "track_unknown_space": true,
+        "allow_unknown": false
+      },
+      "blocking": [
+        "goal footprint overlaps blocked/unknown cells (clearance 0)"
+      ],
+      "warnings": [
+        "not connected for circumscribed disk: in-place rotation not guaranteed along route"
+      ],
+      "verdict": "실행 전 불가"
+    }
+  },
+  "notes": [
+    "bin 명목 위치(layout fit inverse). strict 도달 근거 아님 (L3-47/L3-48).",
+    "carry gate(R3 외곽 .127·carry_evidence_v3)는 빈 손 Nav2 주행이라 쓰지 않음.",
+    "모의 통과만 표기. 팀 평가표 Nav(SLAM·Nav·장애물) 증빙으로 쓰지 않는다. 실물 Nav2 근거 아님.",
+    "N4: 실패를 (i) 수거함 명목 기하 (ii) 미지=막힘 가장자리 (iii) 제어기로 나눌 근거가 없으면 미분류"
+  ],
+  "verdict": "실행 전 불가"
+}

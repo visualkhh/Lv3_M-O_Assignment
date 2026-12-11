@@ -1,0 +1,439 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/search_spin_6f93b2dc.py	2026-12-10 18:21:10.169441615 +0900
++++ demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-10 18:27:01.616729157 +0900
+@@ -372,6 +372,47 @@
+     return frac < thr, round(frac, 3)
+ 
+ 
++SCAN_BINS = 72          # 12-10 V2 교사 기록(「VLA 261210 2」 제안): 라이다 5° 칸
++FRAMES_MIN_FREE_MB = 300.0   # 기록 폴더 여유가 이보다 적으면 기록만 안 함(동작은 계속) — auto_teach --min-data-free-mb 기본과 같음
++
++
++def scan72(ranges, angle_min, inc, range_min, range_max, n=SCAN_BINS):
++    """라이다 한 장 → n칸 칸별 최소 거리(m, 3자리), 유효 점 없으면 None.
++    칸 k = 라이다 좌표 앞(0°)에서 반시계로 [k·360/n, (k+1)·360/n)°. 유효 = 유한·range_min 초과·range_max 미만.
++    자기 몸(팔·든 물품)에 맞은 점도 그대로 둔다(가공 없음 — 학습 쪽에서 판단)."""
++    r = np.asarray(ranges, float)
++    if r.size == 0:
++        return [None] * n
++    ang = angle_min + np.arange(r.size) * inc
++    ok = np.isfinite(r) & (r > max(float(range_min), 0.0)) & (r < float(range_max))
++    b = np.floor(np.degrees(np.mod(ang, 2 * np.pi)) / (360.0 / n) + 1e-9).astype(int) % n
++    m = np.full(n, np.inf)
++    np.minimum.at(m, b[ok], r[ok])
++    return [None if not np.isfinite(v) else round(float(v), 3) for v in m]
++
++
++def teach_row(p, goal=None, **extra):
++    """교사 값: 지금 차체 odom 자세 p=(x, y, yaw) → 목표 odom 점까지 방위(°, 왼쪽 +)·거리(m). 목표·자세 없으면 None."""
++    d = dict(goal_odom=None, bearing_deg=None, dist_m=None)
++    if p is not None and goal is not None:
++        dx, dy = float(goal[0]) - p[0], float(goal[1]) - p[1]
++        d.update(goal_odom=[round(float(goal[0]), 4), round(float(goal[1]), 4)],
++                 bearing_deg=round(math.degrees(math.remainder(math.atan2(dy, dx) - p[2], 2 * math.pi)), 2),
++                 dist_m=round(math.hypot(dx, dy), 4))
++    d.update(extra)
++    return d
++
++
++def frames_ready(frames_dir, report_fn):
++    """--frames-ready(12-10 V2): 회차 폴더(frames_dir의 윗폴더)에 실행 기록 사본 report.json을 두고 auto_teach.write_manifest로
++    manifest.json·READY → (파일 수, 바이트, manifest sha). PC auto_teach_pull.py가 sha256을 맞춰 가져간 뒤 목록 파일만 지움."""
++    import shutil
++    import auto_teach as AT
++    ep = Path(frames_dir).expanduser().parent
++    shutil.copyfile(report_fn, ep / 'report.json')
++    return AT.write_manifest(ep)
++
++
+ def camera_check(info, oar, cs):
+     """12-10 팀 규격(D435 16:9 화면): 시작 때 camera_info 확인 → (됨?, 설명). C2(camera_scale·grip_box) 판이 아니면 거부(fail-closed),
+     camera_scale이 아는 두 화면(기준 4:3·팀 16:9, cs.KNOWN)과 fx·주점이 맞아야 함."""
+@@ -541,6 +582,10 @@
+     ap.add_argument('--approach-frames', default=None,
+                     help='12-10 사용자(모방 학습 자료): 집기 시작(찾은 뒤)부터 들기 판정까지 컬러·깊이·명령·관절을 --approach-hz로 이 폴더에')
+     ap.add_argument('--approach-hz', type=float, default=2.0, help='접근 장면 저장 빈도(Hz, 0 초과 5 이하)')
++    ap.add_argument('--frames-ready', action='store_true',
++                    help='12-10 V2: 혼자 실행(--bin 등)에서 끝난 뒤 --approach-frames 윗폴더(회차)에 report.json·manifest.json·READY를 써서 '
++                         'PC auto_teach_pull.py가 가져가게 함. 자동 교사(auto_teach)는 스스로 쓰므로 주지 않음. '
++                         '--approach-frames는 /dev/shm/auto_teach/<세션>/<회차>/approach 꼴')
+     ap.add_argument('--guard-map', default=None,
+                     help='12-10 사용자: --guard 지형 칸 파일. 시작 때 읽고(저장 때 자세와 .05 m·3° 넘게 다르면 안 씀) 끝날 때 씀')
+     ap.add_argument('--guard-learn-near', action='store_true', help='지형 배우기 회차: 가까운 칸도 ~2 s 보이면 원래 있던 것으로(멈춘 동안 포함)')
+@@ -572,6 +617,8 @@
+     a = ap.parse_args()
+     if not (0 < a.approach_hz <= 5):
+         ap.error('--approach-hz 는 0 초과 5 이하')
++    if a.frames_ready and (not a.approach_frames or os.path.basename(os.path.normpath(a.approach_frames)) != 'approach'):
++        ap.error('--frames-ready 는 --approach-frames <세션>/<회차>/approach 와 함께(READY는 회차 폴더에 씀)')
+     if (a.guard_map or a.guard_learn_near or a.guard_freeze) and not a.guard:
+         ap.error('--guard-map·--guard-learn-near·--guard-freeze 는 --guard 와 함께')
+     RUN_ID = [time.strftime('%Y%m%dT%H%M%S')]   # 12-10: RUNLOG·화면 글·사진 메타를 같은 run으로 묶음
+@@ -665,7 +712,10 @@
+     # 접근 루프의 '2초 동안 안 다가감'·시간 상한이 멈춘 동안 흐르지 않게 함(--guard 없으면 paused_s 0 → time.monotonic()과 같음).
+     GUARD = dict(map=None, n=0, streak=0, last_scan=None, paused_s=0.0, last_move_t=-1e9, pausing=False, n_pause=0, frozen=False)
+     AF = dict(on=False, done=False, dir=None, n=0, last=0.0, stage='', t0=0.0, wall0=0.0, rows=None, err=0,   # 12-10 접근 장면
+-              gap=dict(js=0.0, scan=0.0, odom=0.0, color=0.0, depth=0.0))   # 저장 중 메시지 받은 간격 최대(s)
++              gap=dict(js=0.0, scan=0.0, odom=0.0, color=0.0, depth=0.0),   # 저장 중 메시지 받은 간격 최대(s)
++              phase=None, ph=None, phases=[], n_gather=0, lift=None, done_i=None, closed_code=None)   # 12-10 V2 교사 단계
++    # 12-10 V2 교사 값(「VLA 261210 2」): 단계별 목표(odom 점 또는 함수)·경유점 번호·남은 길·찾기 회전 누적
++    TEACH = dict(goal=None, wp=None, n_wp=None, rest=None, yaw_last=None, turned=0.0)
+     LAST_CMD = [0.0, 0.0, -1e9]   # 마지막 /robot_task twist(vx, wz, 시각)
+     ARM_GOAL = [None]             # 마지막 arm_to/grip_to 목표
+ 
+@@ -947,6 +997,11 @@
+         d = os.path.expanduser(a.approach_frames)
+         try:
+             os.makedirs(os.path.join(d, 'frames'), exist_ok=True)
++            st = os.statvfs(d)
++            free = st.f_bavail * st.f_frsize / 1e6
++            if free < FRAMES_MIN_FREE_MB:   # 12-10 V2: 찾기·운반까지 늘어 회차가 커짐 → RAM 폴더가 차지 않게 기록만 끔
++                print(f'[접근 장면] 기록 폴더 여유 {free:.0f} MB < {FRAMES_MIN_FREE_MB:.0f} MB → 저장 안 함(동작은 계속, PC auto_teach_pull로 옮기기)', flush=True)
++                AF['done'] = True; return
+             rows = open(os.path.join(d, 'frames.jsonl'), 'a')
+         except OSError as e:
+             print(f'[접근 장면] 폴더 못 만듦 {e!r} → 저장 안 함(동작은 계속)', flush=True); AF['done'] = True; return
+@@ -958,13 +1013,23 @@
+         if AF['on']:
+             AF['stage'] = st
+ 
+-    def af_tick(force=False, is_done=False):
++    def af_tick(force=False, is_done=False, phase_done=False):
++        """한 장 저장 → 저장했으면 True. 12-10 V2: 단계(phase·phase_done)·라이다 72칸·교사 값·저장 시간(w_ms).
++        정지 10장 확인(GATHER) 중에는 정해진 주기 장을 건너뜀(CPU-GUARD와 같은 쉼, 로봇은 서 있음 — 건넌 수 기록)."""
+         if not AF['on']:
+-            return
++            return False
+         now = time.monotonic()
++        if AF['phase'] is not None and S['odom'] is not None:   # 찾기 회전 누적(°, 왼쪽 +) — 매 spin에서 더함
++            yw = pose()[2]
++            if TEACH['yaw_last'] is not None:
++                TEACH['turned'] += math.remainder(yw - TEACH['yaw_last'], 2 * math.pi)
++            TEACH['yaw_last'] = yw
+         if not force and now - AF['last'] < 1.0 / a.approach_hz:
+-            return
++            return False
+         AF['last'] = now
++        if GATHER[0] and not force:
++            AF['n_gather'] += 1
++            return False
+         try:
+             c = S['color'][-1] if S['color'] else None
+             if c is None or cv2 is None or c.encoding not in ('rgb8', 'bgr8'):
+@@ -989,41 +1054,133 @@
+                        arm_goal=ARM_GOAL[0], joints=dict(zip(js.name, [round(v, 4) for v in js.position])) if js else None,
+                        target_odom=None if ITEM_T[0] is None else [round(v, 4) for v in ITEM_T[0]], is_done=bool(is_done),
+                        age_s={k: round(now - S['t'][k], 3) for k in AF['gap'] if k in S['t']})   # 저장 순간 각 센서 마지막 메시지 나이
++            # 12-10 V2 교사 기록(「VLA 261210 2」 제안): 단계·라이다 72칸·교사 값
++            sc = S['scan']
++            g = TEACH['goal']
++            try:
++                g = g() if callable(g) else g
++            except Exception:   # noqa: BLE001 — 경유점 목록이 바뀌는 순간 등
++                g = None
++            rs = TEACH['rest']
++            try:
++                rs = rs() if callable(rs) else rs
++            except Exception:   # noqa: BLE001
++                rs = None
++            row.update(phase=AF['phase'], phase_done=bool(phase_done),
++                       scan72=scan72(sc.ranges, sc.angle_min, sc.angle_increment, sc.range_min, sc.range_max) if sc is not None else None,
++                       scan_stamp=stamp_s(sc) if sc is not None else None,
++                       teacher=teach_row(pose() if S['odom'] else None, g, wp=TEACH['wp'], n_wp=TEACH['n_wp'],
++                                         rest_m=None if rs is None else round(float(rs), 4),
++                                         turned_deg=round(math.degrees(TEACH['turned']), 2) if AF['phase'] is not None else None),
++                       w_ms=round((time.monotonic() - now) * 1000, 1))   # 이 장 저장에 걸린 시간(주 루프가 멈춘 시간)
+             AF['rows'].write(json.dumps(row, ensure_ascii=False) + '\n'); AF['rows'].flush()
+             AF['n'] += 1
++            return True
+         except Exception as e:   # noqa: BLE001 — 기록 실패는 동작에 영향 없음
+             AF['err'] += 1
+             if AF['err'] <= 3:
+                 print(f'[접근 장면] 저장 실패 {e!r}(동작은 계속)', flush=True)
++            return False
+ 
+-    def af_stop(result):
+-        if not AF['on']:
+-            return
+-        ok = bool(result.get('held'))
+-        af_tick(force=True, is_done=ok)
+-        AF['on'] = False; AF['done'] = True
+-        try:
+-            AF['rows'].close()
+-        except Exception:   # noqa: BLE001
+-            pass
++    def af_episode(code=None):
++        """episode.json 쓰기(단계가 끝날 때마다·닫을 때 — 중간에 죽어도 표가 남음)."""
+         info = S['info']
+-        ep = dict(run=RUN_ID[0], item=a.item, orientation=a.orientation, hz=a.approach_hz, frames=AF['n'], errors=AF['err'],
+-                  success=ok, done_index=AF['n'] - 1 if ok else None, result=result, exit_code=None,
++        res = AF['lift'] if AF['lift'] is not None else dict(held=False, why='들기 판정 전')
++        ok = bool(res.get('held'))
++        phases = list(AF['phases']) + ([dict(AF['ph'], open=True)] if AF['ph'] is not None else [])
++        sc = S['scan']
++        ep = dict(teach_v=2, run=RUN_ID[0], item=a.item, orientation=a.orientation, hz=a.approach_hz, frames=AF['n'], errors=AF['err'],
++                  success=ok, done_index=AF['done_i'] if ok else None, result=res, exit_code=code, bin=bool(a.bin),
++                  phases=phases, gather_skipped=AF['n_gather'],
+                   max_gap_s={k: round(v, 3) for k, v in AF['gap'].items()},   # 저장 중 메시지 간격 최대(Lv3 Q2 360 첫 보고: js·scan)
+                   camera=dict(width=info.width, height=info.height, K=[float(v) for v in info.k]) if info is not None else None,
++                  scan=dict(frame_id=sc.header.frame_id if sc is not None else None, bins=SCAN_BINS,
++                            rule='칸 k = 라이다 좌표 앞 0°에서 반시계 [5k, 5k+5)°, 칸 안 유효 점 최소 거리(m), 없으면 null, 자기 몸 점 포함'),
+                   t_start=time.strftime('%Y-%m-%dT%H:%M:%S', time.localtime(AF['wall0'])), duration_s=round(time.monotonic() - AF['t0'], 2),
+                   labels=dict(cmd='마지막 /robot_task twist(0.5 s 안이면 그 값, 아니면 0)', arm_goal='마지막 arm_to(4관절 논리각)·grip_to 목표',
+-                              is_done='들기 판정이 잡음일 때 마지막 장만 True', stage='found·drive:<단계>·remeasure·arm:<단계>·grip:<단계>'))
++                              is_done='들기 판정이 잡음일 때 그 장만 True(done_index)',
++                              stage='found·drive:<단계>·remeasure·near·arm:<단계>·grip:<단계>',
++                              phase='bin_search(수거함 보기 자세·회전~태그 찾음) · search(물품 찾기 회전~찾음) · approach(찾음~다시 재기 거리) · '
++                                    'precise(다시 재기~들기 판정, 학습 안 씀) · carry(들기 판정 뒤~정렬점) · drop(정렬점~넣기 끝, 학습 안 씀) · null(단계 사이)',
++                              phase_done='그 단계가 성공으로 끝난 마지막 장만 True',
++                              teacher='goal_odom(단계 목표: approach=물품 중심(LO 고침), precise=다시 재기 값, carry=지금 경유점, drop=수거함 중심)·'
++                                      'bearing_deg(차체 앞 기준 왼쪽 +)·dist_m·wp/n_wp(carry 경유점 번호/수)·rest_m(carry 정렬점까지 남은 길)·'
++                                      'turned_deg(단계 시작부터 회전 누적, 왼쪽 +)',
++                              scan72='라이다 72칸(위 scan.rule)', w_ms='그 장 저장에 걸린 시간(ms)',
++                              phases='start_i~end_i 장 번호(end_i < start_i면 그 단계 장 없음), ok·why'))
+         try:
+-            with open(os.path.join(AF['dir'], 'episode.json'), 'w') as f:
++            with open(os.path.join(AF['dir'], 'episode.json.tmp'), 'w') as f:
+                 json.dump(ep, f, ensure_ascii=False, indent=1, default=str)
++            os.replace(os.path.join(AF['dir'], 'episode.json.tmp'), os.path.join(AF['dir'], 'episode.json'))
+         except OSError as e:
+             print(f'[접근 장면] episode.json 실패 {e!r}', flush=True)
++
++    def af_begin(phase, stage=None, goal=None):
++        """12-10 V2(「VLA 261210 2」 제안): 교사 단계 시작. 기록이 꺼져 있으면 켬(--approach-frames일 때만, 한 번 닫으면 다시 안 켬).
++        열린 단계가 있으면 실패로 닫음. 단계 첫 장은 바로 저장."""
++        af_start(stage or phase)
++        if not AF['on']:
++            return
++        if AF['ph'] is not None:
++            af_end(False, f'{phase} 시작으로 닫힘')
++        AF['stage'] = stage or phase
++        p = pose() if S['odom'] is not None else None
++        AF['ph'] = dict(phase=phase, start_i=AF['n'], end_i=None, ok=None, why=None, t_start=round(time.monotonic() - AF['t0'], 3),
++                        t_end=None, start_odom=None if p is None else [round(v, 4) for v in p], end_odom=None, done_marked=False)
++        AF['phase'] = phase
++        TEACH.update(goal=goal, wp=None, n_wp=None, rest=None, yaw_last=None if p is None else p[2], turned=0.0)
++        af_tick(force=True)   # 단계 첫 장(목표를 같이 넘기면 첫 장부터 교사 값)
++
++    def af_end(ok, why=None, is_done=False):
++        """열린 단계를 닫음. 끝 장을 바로 저장(성공이면 phase_done True). 기록이 꺼져 있으면 아무것도 안 함."""
++        if not AF['on'] or AF['ph'] is None:
++            return
++        wrote = af_tick(force=True, is_done=is_done, phase_done=bool(ok))
++        p = pose() if S['odom'] is not None else None
++        AF['ph'].update(end_i=AF['n'] - 1, ok=bool(ok), why=why, t_end=round(time.monotonic() - AF['t0'], 3),
++                        end_odom=None if p is None else [round(v, 4) for v in p], done_marked=bool(ok and wrote),
++                        turned_deg=round(math.degrees(TEACH['turned']), 2))
++        AF['phases'].append(AF['ph'])
++        AF['ph'] = None; AF['phase'] = None
++        TEACH.update(goal=None, wp=None, n_wp=None, rest=None, yaw_last=None, turned=0.0)
++        af_episode()
++
++    def af_close(code=None, why=None):
++        """기록 닫기: 열린 단계는 실패(why 또는 종료 코드)로 닫고 episode.json을 씀."""
++        if not AF['on']:
++            return
++        if AF['ph'] is not None:
++            af_end(False, why or (f'종료 코드 {code}' if code is not None else '기록 닫힘'))
++        AF['on'] = False; AF['done'] = True; AF['closed_code'] = code
++        try:
++            AF['rows'].close()
++        except Exception:   # noqa: BLE001
++            pass
++        af_episode(code)
+         g = AF['gap']
+-        print(f'[접근 장면] {AF["n"]}장 저장 끝({"잡음" if ok else "잡음 아님·판정 불가"}) → {AF["dir"]} · 저장 중 최대 간격 '
+-              f'js {g["js"]:.2f} s·scan {g["scan"]:.2f} s·odom {g["odom"]:.2f} s', flush=True)
++        ok = bool((AF['lift'] or {}).get('held'))
++        print(f'[접근 장면] {AF["n"]}장 저장 끝({"잡음" if ok else "잡음 아님·판정 불가"}, 단계 '
++              f'{" ".join(x["phase"] + ("✓" if x["ok"] else "✗") for x in AF["phases"])}) → {AF["dir"]} · 저장 중 최대 간격 '
++              f'js {g["js"]:.2f} s·scan {g["scan"]:.2f} s·odom {g["odom"]:.2f} s, 확인 중 건넌 장 {AF["n_gather"]}', flush=True)
++
++    def af_lift(result, keep=False):
++        """들기 판정: precise 단계 끝(잡음이면 phase_done·is_done). keep(--bin 잡음)이면 운반까지 계속 기록, 아니면 여기서 닫음(전과 같음)."""
++        if not AF['on']:
++            return
++        ok = bool(result.get('held'))
++        AF['lift'] = result
++        if AF['ph'] is not None and AF['ph']['phase'] == 'precise':
++            af_end(ok, None if ok else '잡음 아님·판정 불가', is_done=ok)
++            wrote = AF['phases'][-1]['done_marked'] if ok else False
++        else:
++            wrote = af_tick(force=True, is_done=ok)
++        if ok and wrote:
++            AF['done_i'] = AF['n'] - 1
++        if not keep:
++            af_close(None)
+ 
+     def af_exit(code):
++        """들기 판정에서 이미 닫은 기록(--bin 아님)에 종료 코드만 덧씀."""
+         p = os.path.join(AF['dir'], 'episode.json')
+         try:
+             with open(p) as f:
+@@ -1942,7 +2099,6 @@
+         q0, g0 = logical_now()
+         if home_of(q0) is None:
+             print(f'팔이 정면·B 자세가 아님 {[round(v, 3) for v in q0]} → 집기 안 함'); return 7
+-        af_start('found')   # 12-10 사용자: 찾은 뒤부터 들기 판정까지 접근 장면
+         def face_center(t, res):
+             """보이는 앞면 중앙값 → 물품 중심(카메라에서 멀어지는 쪽으로 반지름×.8)."""
+             cams = [f['cam_xy'] for f in res if f.get('cam_xy')]
+@@ -1955,6 +2111,8 @@
+ 
+         t = face_center(t, res)
+         ITEM_T[0] = (float(t[0]), float(t[1]))   # 12-10 16시: 다시 재기까지 LO가 고침
++        # 12-10 사용자: 찾은 뒤부터 들기 판정까지 접근 장면(V2: approach 단계, 교사 목표 = 물품 중심(LO 고침))
++        af_begin('approach', stage='found', goal=lambda: ITEM_T[0])
+         MEAS = [dict(stage='first', odom=[round(t[0], 3), round(t[1], 3)])]
+         print(f'대상 odom ({t[0]:.3f},{t[1]:.3f})(앞면→중심 보정), 높이 {top * 100:.1f} cm → 정면 회전·link1 앞 {a.premeasure_x} m에서 다시 재기', flush=True)
+ 
+@@ -1992,7 +2150,8 @@
+                 print(f'[LO] 물품 자리 고침 {math.dist(ITEM_T[0], t) * 100:.1f} cm → ({ITEM_T[0][0]:.3f},{ITEM_T[0][1]:.3f})', flush=True)
+                 t = ITEM_T[0]
+             ITEM_T[0] = None
+-            af_stage('remeasure')
++            af_end(True)                                   # V2: approach 끝(다시 재기 거리 도착)
++            af_begin('precise', stage='remeasure', goal=t)
+             res2, why2, _ = confirm('item', near=t, near_r=0.10, allow_grip_zone=True)
+             t2, msg = pick_measure_decision('remeasure', t, res2, why2, face_center, target_of)
+             MEAS.append(dict(stage='remeasure', ok=t2 is not None, why=why2,
+@@ -2003,9 +2162,12 @@
+             if t2 is None:
+                 RUNLOG.append(dict(pick_stop='remeasure', why=why2, candidates=MEAS)); return 14
+             t = t2
++            TEACH['goal'] = t
+             rem_xy = pose()[:2]
+         else:
+             ITEM_T[0] = None
++            af_end(True, '처음 측정이 이미 다시 재기 거리 안')   # V2: approach 장이 거의 없음
++            af_begin('precise', stage='near', goal=t)
+             MEAS.append(dict(stage='remeasure', skipped=f'처음 측정이 이미 link1 앞 {p1[0]:.3f} m'))
+         dy = a.grasp_dy
+         if dy is None:
+@@ -2102,7 +2264,10 @@
+                 print(f'주의: 그리퍼는 잡음인데 들어 올린 뒤 손가락 사이 깊이 유효 {lfrac} → 물품이 안 보임', flush=True)
+             held = held_after_lift(held, lh)
+             print('*** 들어 올림(잡음 판정은 참고용, 근거 없음): ' + ('물품 잡음' if held else ('판정 불가(A표 환산 불가)' if held is None else '빈손')) + ' ***', flush=True)
+-            af_stop(dict(held=held, lift_held=lh, depth_valid=lfrac))   # 12-10: 들기 판정까지
++            keep_rec = bin_front is not None and bool(held)
++            af_lift(dict(held=held, lift_held=lh, depth_valid=lfrac), keep=keep_rec)   # 12-10: 들기 판정까지(V2: --bin 잡음이면 운반까지 계속)
++            if keep_rec:
++                af_begin('carry')
+             spin(1.0)
+             if a.hold and bin_front is None:
+                 hold_wait()
+@@ -2364,6 +2529,7 @@
+                                     trail_len=round(path_len(trail), 3))))
+ 
+         def put_back(why, code):
++            af_end(False, why)   # V2: carry·drop 단계 실패
+             CARRY[0] = None
+             print(f'[수거함] {why} → 집은 자리에 내려놓고 끝', flush=True)
+             RUNLOG.append(dict(bin_put_back=why, code=code))
+@@ -2434,10 +2600,13 @@
+         if total > a.bin_max_carry:
+             return put_back(f'든 채 이동 {total:.2f} m > --bin-max-carry {a.bin_max_carry} m', 12)
+         ROUTE[:] = list(route)   # LO가 운반 중 고침
++        TEACH.update(goal=lambda: ROUTE[TEACH['wp']] if TEACH['wp'] is not None and TEACH['wp'] < len(ROUTE) else None,
++                     rest=lambda: path_len([pose()[:2]] + list(ROUTE[TEACH['wp']:])) if TEACH['wp'] is not None else None)   # V2 교사
+         k, n_detour = 0, 0
+         goal = (lambda: ROUTE[-1], face, B['center'])
+         while k < len(ROUTE):
+             last = k == len(ROUTE) - 1
++            TEACH.update(wp=k, n_wp=len(ROUTE))
+             try:
+                 carry_goto(lambda k=k: ROUTE[k], '정렬점' if last else f'경유 {k + 1}/{len(ROUTE) - 1}', rest_of=lambda k=k: path_len(ROUTE[k:]), goal=goal)
+             except Detour as dt:   # 12-10: 본 바닥 칸 안 다른 길로 바꿈(정렬점은 그대로)
+@@ -2450,6 +2619,8 @@
+             if not last and (k < 6 or k == len(ROUTE) - 2):   # 12-10 사용자: 경유점 도달 사진(앞 6점과 마지막)
+                 save_photo('carrywp', 'item', dict(k=k + 1, n=len(ROUTE) - 1, wp=r3(ROUTE[k]), kind='seen' if use_seen else 'retrace'))
+             k += 1
++        af_end(True)          # V2: carry 끝(정렬점 도착)
++        af_begin('drop', goal=lambda: BREF[0]['center'] if BREF[0] else None)
+         # 4) 수거함 정면(LO가 고친 n), 라이다 재고정(Lv3 Q4, C1 카메라 다시 보기 대신 — 운반 자세 카메라는 태그를 못 봄)
+         x, y, yaw = pose()
+         rotate(math.degrees(math.remainder(math.atan2(-B['n'][1], -B['n'][0]) - yaw, 2 * math.pi)))
+@@ -2521,6 +2692,7 @@
+         go_home(q0)
+         save_photo('binafter', 'bin')
+         print('[수거함] 넣기 끝. 팔 복귀함(넣은 뒤 확인은 사진 binafter로 사람이 봄)', flush=True)
++        af_end(True)   # V2: drop 끝
+         return 0
+ 
+     def check_wheels():
+@@ -2616,7 +2788,7 @@
+     def done(code):   # 12-10 Lv3 K2: 어떤 종료든 RUNLOG에 종료 코드를 남김
+         RCV[0] = code
+         if AF['on']:
+-            af_stop(dict(held=False, why='들기 판정 전에 끝남'))
++            af_close(code, next((x.get('abort') for x in reversed(RUNLOG[-3:]) if isinstance(x, dict) and 'abort' in x), None))
+         if AF['dir']:
+             af_exit(code)
+         guard_map_save()
+@@ -2693,6 +2865,7 @@
+             stop(); spin(0.4)
+             x, y, _ = pose(); print(f'이동 끝: {math.hypot(x - x0, y - y0):.3f} m'); return done(0)
+         if a.bin:
++            af_begin('bin_search')   # V2: 수거함 보기 자세·회전~태그 찾음
+             bres, code = find_bin_with_look()
+             if code is not None:
+                 return done(code)
+@@ -2709,6 +2882,7 @@
+                                                   match=bool(match) and all(match), confirmed=BIN_TAGS[0]['confirmed'])))
+             if bf is None:
+                 print('수거함 위치 계산 실패'); return done(3)
++            af_end(True)
+             here = pose()[:2]
+             TRAIL[0] = [here]          # 여기(수거함을 본 자리)부터 지나온 길 기록 → 운반 때 거꾸로 되짚음
+             B = dict(front=bf[0], n=bf[1], center=bf[2], sight=here)
+@@ -2716,14 +2890,18 @@
+             ref_capture(B)    # Lv3 Q4 정렬점 라이다 재고정 기준
+             print(f'수거함 중심 odom ({bf[2][0]:.3f},{bf[2][1]:.3f}), 앞 끝 ({bf[0][0]:.3f},{bf[0][1]:.3f}) 기억, 본 자리 ({here[0]:.3f},{here[1]:.3f})', flush=True)
+             save_photo('binseen', 'bin', dict(center=[round(v, 3) for v in bf[2]], front=[round(v, 3) for v in bf[0]]))
++            af_begin('search')   # V2: 물품 찾기
+             ires = search('item') if a.step_search else search_cont('item', avoid=(bf[2], 0.30))
+             if ires is None:
+                 print('물품 못 찾음'); return done(3)
++            af_end(True)
+             return done(pick(ires, bin_front=B))
+         if not a.step_search:
++            af_begin('search')   # V2: 물품 찾기
+             res = search_cont('item')
+             if res is None:
+                 print('못 찾음'); return done(3)
++            af_end(True)
+             rc = 0
+             if a.pick:
+                 return done(pick(res))
+@@ -2731,11 +2909,13 @@
+                 return done(approach(res))
+             return done(0)
+         steps = max(1, round(360 / a.step_deg))
++        af_begin('search')   # V2: 물품 찾기(단계 회전)
+         for rnd in range(a.rounds):
+             for k in range(steps):
+                 roi, why, res = look()
+                 if roi is not None:
+                     print(f'찾음: ROI {roi} ({why}), 회차 {rnd + 1}, 회전 {k * a.step_deg:.0f}°'); rc = 0
++                    af_end(True)
+                     if a.pick:
+                         return done(pick(res))
+                     if a.approach:
+@@ -2767,6 +2947,18 @@
+                     rec['photos'] = PHOTO_N[0]
+                     open(fn, 'w').write(json.dumps(rec, indent=1, ensure_ascii=False))
+                 print(f'실행 기록 {fn} (팔 전류 {"받음" if EFFORT_OK[0] else "못 받음 → dur ≥3 s 유지"}; 배터리 전압 토픽 없음 → 실행 중 11.5 V 감시 불가)')
++                if AF['on']:   # V2: done()을 거치지 않은 예상 밖 오류 — 열린 단계를 닫고 episode.json을 남김
++                    try:
++                        af_close(RCV[0], '예상 밖 오류로 끝남')
++                    except Exception as e:   # noqa: BLE001
++                        print(f'[접근 장면] 닫기 실패 {e!r}', flush=True)
++                if a.frames_ready and AF['dir']:
++                    try:
++                        nf, nb, msha = frames_ready(AF['dir'], fn)
++                        print(f'[접근 장면] PC로 옮길 준비 READY: {os.path.dirname(os.path.normpath(AF["dir"]))} ({nf}개 {nb / 1e6:.1f} MB, manifest {msha[:12]}) '
++                              '→ PC에서 auto_teach_pull.py', flush=True)
++                    except Exception as e:   # noqa: BLE001 — 옮길 준비 실패는 자료를 지우지 않음
++                        print(f'[접근 장면] READY 쓰기 실패 {e!r} → 자료는 Pi에 그대로', flush=True)
+         finally:
+             node.destroy_node(); rclpy.shutdown()
+ 

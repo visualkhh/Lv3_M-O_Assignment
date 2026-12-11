@@ -1,0 +1,201 @@
+{
+ "status": "reached",
+ "error": null,
+ "to": "front",
+ "vel": 12,
+ "acc": 4,
+ "mode": "sequential",
+ "lead": 60,
+ "soft_ma": 700.0,
+ "battery_v_opencr": [
+  {
+   "t": 68.838,
+   "kind": "battery",
+   "volt": 12.08,
+   "raw": 1208
+  }
+ ],
+ "free_mb_at_start": 1009,
+ "drive_mode": "joints 1-4 velocity_based",
+ "events": [
+  {
+   "t": 68.838,
+   "kind": "battery",
+   "volt": 12.08,
+   "raw": 1208
+  },
+  {
+   "t": 69.26,
+   "kind": "start",
+   "present": [
+    2414,
+    921,
+    3497,
+    2375
+   ],
+   "held_goal": [
+    2414,
+    922,
+    3491,
+    2371
+   ],
+   "target": [
+    2541,
+    1886,
+    3178,
+    1540
+   ],
+   "phases": [
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     2541
+    ]
+   ]
+  },
+  {
+   "t": 70.236,
+   "kind": "block_read",
+   "result": "ok"
+  },
+  {
+   "t": 70.738,
+   "kind": "phase",
+   "n": 1,
+   "joint": 3,
+   "frm": 3497,
+   "to": 3365,
+   "first_goal": 3437
+  },
+  {
+   "t": 72.373,
+   "kind": "phase_sag_bias",
+   "n": 1,
+   "joint": 3,
+   "present": 3387,
+   "target": 3365,
+   "short": -22,
+   "goal": 3343,
+   "current_ma": [
+    -3,
+    11,
+    -387,
+    -62
+   ]
+  },
+  {
+   "t": 72.561,
+   "kind": "phase",
+   "n": 2,
+   "joint": 4,
+   "frm": 2375,
+   "to": 1540,
+   "first_goal": 2315
+  },
+  {
+   "t": 79.475,
+   "kind": "phase",
+   "n": 3,
+   "joint": 3,
+   "frm": 3357,
+   "to": 3178,
+   "first_goal": 3297
+  },
+  {
+   "t": 81.33,
+   "kind": "phase",
+   "n": 4,
+   "joint": 2,
+   "frm": 919,
+   "to": 1886,
+   "first_goal": 979
+  },
+  {
+   "t": 89.163,
+   "kind": "phase",
+   "n": 5,
+   "joint": 1,
+   "frm": 2414,
+   "to": 2541,
+   "first_goal": 2474
+  },
+  {
+   "t": 91.031,
+   "kind": "sag_correction",
+   "err": [
+    0,
+    -6,
+    -9,
+    -2
+   ],
+   "goal": [
+    2541,
+    1886,
+    3169,
+    1540
+   ]
+  },
+  {
+   "t": 92.254,
+   "kind": "done",
+   "present": [
+    2541,
+    1892,
+    3188,
+    1542
+   ],
+   "err": [
+    0,
+    -6,
+    -10,
+    -2
+   ],
+   "battery_min_v": 12.06,
+   "peak_current_ma": [
+    13,
+    226,
+    412,
+    110
+   ],
+   "lead_commits": 79,
+   "commits": {
+    "n": 86,
+    "median_ms": 188.0,
+    "max_ms": 501.6,
+    "soft_cum_s": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "logical": [
+    -0.0,
+    -0.2638,
+    1.1244,
+    -0.8038
+   ],
+   "current_ma": [
+    -3,
+    -102,
+    -323,
+    0
+   ]
+  }
+ ]
+}

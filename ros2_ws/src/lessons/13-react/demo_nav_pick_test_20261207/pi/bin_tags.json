@@ -1,0 +1,12 @@
+{
+  "confirmed": false,
+  "note": "수거함 AprilTag(tag36h11) 번호 ↔ 종류. 지금 대응은 Claude가 임의로 정한 것(12-10). 사용자가 실제 대응을 알려 주면 tags 세 줄만 고치고 confirmed를 true로. confirmed=false면 --bin이 어느 번호든 수거함으로 받고 '맞는 수거함이었는지'만 기록한다.",
+  "tags": {"30": "can", "31": "pet", "32": "pack"},
+  "item_category": {
+    "coke250": "can",
+    "pokeball_soda220_label": "pet",
+    "pokeball_soda220_nolabel": "pet",
+    "chocoemong190_choco": "pack",
+    "chocoemong190_matcha": "pack"
+  }
+}

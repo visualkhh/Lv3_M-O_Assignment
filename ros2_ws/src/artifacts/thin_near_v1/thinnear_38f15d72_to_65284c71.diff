@@ -1,0 +1,84 @@
+--- base_38f15d72.py	2026-12-11 10:41:54.733835526 +0900
++++ search_spin_thinnear.py	2026-12-11 10:43:23.738237079 +0900
+@@ -607,6 +607,32 @@
+     return keep
+ 
+ 
++THIN_NEAR_R = 1.5      # THIN-NEAR-01(12-11 사용자 "네, 넣어"): 이 안(base 원점 기준, m)에서 뺀 점은 따로 세고 위치를 남김
++THIN_NEAR_KEEP = 40    # 남기는 묶음 수: 원점에 가까운 순(같은 거리는 나중 것) — 실물 scan 6장에서 1.5 m 안 뺀 묶음은 대부분 1 m 밖 잡음이라 최근 순이면 가까운 것이 밀림
++THIN_CLOSE_R = 0.6     # 따로 세는 가까운 거리(m): 회전 궤적(대체로 .3 m 안)·뒤 띠(.4 m까지)보다 넉넉히
++
++
++def thin_near_groups(x, y, keep, near_r=THIN_NEAR_R, link_d=LIDAR_LINK_D):
++    """LIDAR-CLUSTER로 뺀 점(keep False) 중 base 원점에서 near_r 안인 점을 각도 순서로 이어진 묶음(이웃 간격 ≤ link_d)별로
++    → [dict(x, y, n, r)]: 묶음 중심 x·y(m), 점 수, 원점 거리. 기록용(판단에 안 씀)."""
++    x = np.asarray(x, float)
++    y = np.asarray(y, float)
++    keep = np.asarray(keep, bool)
++    idx = np.flatnonzero(~keep & (np.hypot(x, y) < near_r))
++    groups = []
++    i = 0
++    while i < len(idx):
++        j = i
++        while (j + 1 < len(idx) and idx[j + 1] == idx[j] + 1
++               and float(np.hypot(x[idx[j + 1]] - x[idx[j]], y[idx[j + 1]] - y[idx[j]])) <= link_d):
++            j += 1
++        g = idx[i:j + 1]
++        cx, cy = float(x[g].mean()), float(y[g].mean())
++        groups.append(dict(x=round(cx, 3), y=round(cy, 3), n=int(len(g)), r=round(float(np.hypot(cx, cy)), 3)))
++        i = j + 1
++    return groups
++
++
+ CORR_AHEAD = 0.35    # 운반 중 앞 통로 검사 길이 상한(범퍼 앞, m)
+ CORR_MARGIN = 0.10   # 갈 거리 너머 여유(m)
+ 
+@@ -2045,7 +2071,9 @@
+                 relocate(a.fwd)   # 12-10 사용자: 막히면 후진·회전 확인, 안 되면 종료 코드 5
+         return None
+ 
+-    THIN = dict(calls=0, dropped=0, max_dropped=0)   # LIDAR-CLUSTER-01 기록
++    THIN = dict(calls=0, dropped=0, max_dropped=0,   # LIDAR-CLUSTER-01 기록(뺀 점 전체 — 1.9 m 밖 점은 간격 > .03이라 다 들어감)
++                dropped_near=0, max_dropped_near=0, calls_with_near=0, dropped_close=0)   # THIN-NEAR-01: THIN_NEAR_R·THIN_CLOSE_R 안에서 뺀 점
++    THIN_NEAR = []   # THIN-NEAR-01: 가까이서 뺀 점 묶음(가까운 순 THIN_NEAR_KEEP개)
+ 
+     def scan_xy(raw=False):
+         """지금 scan → base_footprint 점(X, Y), 각도 순서. 기본은 LIDAR-CLUSTER-01로 가는 점(덩어리 < LIDAR_MIN_PTS)을 뺌.
+@@ -2062,6 +2090,23 @@
+         keep = lidar_cluster_keep(X, Y)
+         nd = int((~keep).sum())
+         THIN['calls'] += 1; THIN['dropped'] += nd; THIN['max_dropped'] = max(THIN['max_dropped'], nd)
++        try:   # THIN-NEAR-01(12-11 사용자 "네, 넣어"): 가까이서 뺀 점 따로 세기·위치 남기기 — 기록만, 실패해도 판단은 그대로
++            gs = thin_near_groups(X, Y, keep)
++            nn = sum(g['n'] for g in gs)
++            THIN['dropped_near'] += nn; THIN['max_dropped_near'] = max(THIN['max_dropped_near'], nn)
++            THIN['dropped_close'] += sum(g['n'] for g in gs if g['r'] < THIN_CLOSE_R)
++            if gs:
++                THIN['calls_with_near'] += 1
++                try:
++                    od = [round(v, 3) for v in pose()]
++                except Exception:   # noqa: BLE001
++                    od = None
++                t = time.strftime('%H:%M:%S')
++                THIN_NEAR[:0] = [dict(g, t=t, odom=od) for g in gs]   # 새 것을 앞에 → 같은 거리면 나중 것이 남음(정렬은 안정)
++                THIN_NEAR.sort(key=lambda q: q['r'])
++                del THIN_NEAR[THIN_NEAR_KEEP:]
++        except Exception:   # noqa: BLE001
++            pass
+         return X[keep], Y[keep]
+ 
+     ARM_PTS = (('end_effector_link', .04), ('link5', .04), ('camera_link', .06), ('link4', .04), ('link3', .04))
+@@ -4240,7 +4285,12 @@
+         if AF['dir']:
+             af_exit(code)
+         guard_map_save()
+-        RUNLOG.append(dict(thin_lidar=dict(THIN, min_pts=LIDAR_MIN_PTS, link_d=LIDAR_LINK_D)))   # LIDAR-CLUSTER-01: 가늘어 뺀 점 수
++        RUNLOG.append(dict(thin_lidar=dict(THIN, min_pts=LIDAR_MIN_PTS, link_d=LIDAR_LINK_D,   # LIDAR-CLUSTER-01: 가늘어 뺀 점 수
++                                           near_r=THIN_NEAR_R, close_r=THIN_CLOSE_R,   # THIN-NEAR-01: 가까이서 뺀 점 묶음(가까운 순)
++                                           near_closest=list(THIN_NEAR))))
++        if THIN['calls']:
++            print(f'[라이다] 가늘어서 장애물로 안 본 점: {THIN_CLOSE_R:.1f} m 안 {THIN["dropped_close"]}개·{THIN_NEAR_R:.1f} m 안 {THIN["dropped_near"]}개'
++                  f'(검사 {THIN["calls"]}번, 한 번 최대 {THIN["max_dropped_near"]}개) — 위치는 실행 기록 thin_lidar.near_closest(가까운 순)', flush=True)
+         if LO['on']:
+             spin(0.3)
+             lo_quiet(2.0)

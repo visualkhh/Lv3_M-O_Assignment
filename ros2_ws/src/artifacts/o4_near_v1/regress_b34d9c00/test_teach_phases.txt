@@ -1,0 +1,27 @@
+PASS P1 scan72: 72칸·칸0 .8·칸71 2.0·칸1 1.5·칸18 .6(.05·NaN 버림)·칸54 None(range_max)·나머지 None 
+PASS P1 빈 scan → 72 None 
+PASS P2 teach_row: (1,1) 방위 +45°·1.414, yaw 90°에서 (1,0) −90°, 목표 없으면 None 
+PASS P3 단계 표: bin_search·search·approach·precise·carry·drop 모두 성공·open 없음 
+PASS P3 행 phase = 단계 표 범위(사이 장 없음) 
+PASS P3 phase_done: 단계마다 끝 장 1장씩(6장) 
+PASS P3 is_done: precise 끝 장 1장 = done_index·success 
+PASS P3 찾기 회전 누적: bin_search +68.75°(±π 넘어도)·search +22.92° 
+PASS P3 GATHER 중 주기 장 건넘 4번·그동안 장 없음 
+PASS P3 approach 교사: 물품 (1,1) 방위·거리(처음 45°·1.414) 
+PASS P3 carry 교사: 길 정하기 전 첫 장 목표 없음, 그 뒤 wp 0/2·goal 경유점·rest_m = 지금→경유점→정렬점 
+PASS P3 행 scan72 72칸·scan_stamp·w_ms·search 장 turned_deg 
+PASS P3 episode: scan frame·규칙·labels.phase 
+PASS P4 정지: carry 실패·why 정지 문구·exit 4·phase_done 없음·잡음은 성공 
+PASS P5 빈손: precise 실패로 닫고 기록 끝(뒤 tick 안 씀)·done_index None·exit 9 
+PASS P6 여유 부족 → 기록 안 켬(frames.jsonl 없음, done) 
+PASS P7 frames_ready: 회차 폴더에 report.json·manifest·READY(= manifest sha) 
+PASS P7 auto_teach_pull --local --once: PC에 episode·frames·report, Pi 쪽 회차 폴더 지움 
+PASS P8 ['--frames-ready'] → 인자 오류(2) 
+PASS P8 ['--frames-ready', '--approach-frames', '/dev/shm/x/ep_1/frames'] → 인자 오류(2) 
+PASS P9 주 흐름 --bin: bin_search → find_bin_with_look → 위치 계산 뒤 af_end → search → 찾은 뒤 af_end → pick 
+PASS P9 주 흐름 --bin 아님: search_cont 앞 af_begin(search), 찾은 뒤 af_end, 단계 회전에도 같음 
+PASS P9 pick: approach → (다시 재기 전) af_end·precise(remeasure) → confirm, 가까우면 precise(near), 들기 af_lift(keep) → carry 
+PASS P9 deliver: put_back 첫 줄 af_end(False, why), 경유점 번호 갱신 뒤 carry_goto, 루프 뒤 af_end·drop, 넣기 끝 af_end 뒤 return 0 
+PASS P9 done(): 열린 기록은 af_close(code, 마지막 정지 문구) 
+PASS P9 finally: 실행 기록을 쓴 뒤 --frames-ready면 frames_ready(실패해도 자료 안 지움) 
+결과: ALL PASS

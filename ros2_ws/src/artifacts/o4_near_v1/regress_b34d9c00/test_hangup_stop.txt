@@ -1,0 +1,9 @@
+PASS SIGHUP(pty 닫힘) → 정지 경로(stop 자리 실행) exit 130
+PASS SIGHUP → 종료 130(EIO로 죽지 않음) 130
+PASS SIGHUP 뒤 출력은 reports/hangup_*.log로 
+PASS SIGTERM → 정지 경로·종료 130 130
+PASS SIGTERM은 출력 돌리지 않음(터미널 살아 있음) 
+PASS N1: stop 도중 SIGTERM·SIGINT 다시 와도 stop 끝까지·종료 130 (130, 'stop() called')
+PASS main: SIGINT·SIGHUP·SIGTERM 설치가 rclpy.init(NO) 전 
+PASS KeyboardInterrupt 뒤 finally에서 stop() 
+결과: ALL PASS

@@ -1,0 +1,20 @@
+PASS S1 지도 없음 → 직선 끝 쪽 자리 → grasp_tail
+PASS S1 plan 안 부름
+PASS S1 직선 기록 ok·물품 비낌 ≥ .315·거리 ≤ .60
+PASS S1 가기 전 띠 깊이 쌓음(LOWOBS 장 > 0)
+PASS S1 LOWOBS item_r 되돌림
+PASS S1 쓸기 최소 기록 ≥ .03
+PASS S2 두 끝 쪽 자리 > .60 → 14·바퀴 직진 0
+PASS S3 낮은 장애물 → 대기 1번 → 비면 계속 → grasp_tail
+PASS S3 대기 판정 거리 기준 stop_x = −lx(.092)
+PASS S4 앞 라이다 .30 → 도착 못 함 → 14
+PASS S5 물품 지나는 직선 거부(첫 자리)
+PASS S6 SEEN 있으면 plan(직선 기록 없음)
+PASS S7 지도 길 없음 → 직선 → grasp_tail
+PASS S7 직선 기록에 쓸기 최소 ≥ .03
+PASS S8 실물 20261211T095939 쓸기 최소 0.088 ≥ .03
+PASS S8 실물 20261211T100027 쓸기 최소 0.088 ≥ .03
+PASS S8 자리에서 180° 돌기 쓸기 최소 0.005 < .03(뒤 모서리 .257)
+PASS S8 차체 안에 물품 → −1
+PASS S9 main: 누운 물품 실행에도 SeenFloor
+ALL PASS

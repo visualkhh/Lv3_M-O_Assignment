@@ -1,0 +1,8 @@
+PASS default 12.0: 11.78 V refused, no write Refused: battery 11.78 V < 12.0 V (OpenCR) → 충전 뒤 실행
+PASS lowered 11.7: 11.78 V -> runs, gripper opened, no arm commit ok
+PASS lowered 11.7: 11.65 V still refused Refused: battery 11.65 V < 11.7 V (OpenCR) → 충전 뒤 실행
+PASS --min-start-v 11.4 rejected before any Pi access --min-start-v 11.5..12.0 만 허용
+PASS --min-start-v 12.1 rejected before any Pi access --min-start-v 11.5..12.0 만 허용
+PASS --min-start-v 11.7 accepted (then stops at a later PC-side check) Drive Mode 근거 부족 → 쓰지 않음: 근거 파일 없음/읽기 실패 /home/pa4/p3_demo_search/driv
+PASS V_MIN_RUN 11.5 unchanged 
+7/7 passed /home/pa4/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/smooth_arm_move.py

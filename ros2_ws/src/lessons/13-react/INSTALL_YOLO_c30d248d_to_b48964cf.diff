@@ -1,0 +1,31 @@
+--- /home/pa4/waffle-mpx-lyrical/artifacts/install_grip_table_to_pi_c30d248d.sh.bak	2026-12-10 22:09:14.547883913 +0900
++++ demo_nav_pick_test_20261207/pi/install_grip_table_to_pi.sh	2026-12-10 22:09:14.556883927 +0900
+@@ -12,17 +12,18 @@
+ # [12-09 17시] pgrep -f "search_spin.py"는 ssh가 띄운 bash 자기 명령줄에 걸려 항상 "실행 중"이었다 → [s] 괄호로 자기 일치 제거
+ if ssh "$PI" 'pgrep -f "[s]earch_spin\.py|[g]ripper_map\.py|[a]uto_teach\.py" >/dev/null'; then echo "Pi에서 search_spin·gripper_map·auto_teach가 실행 중 → 설치 안 함"; exit 1; fi
+ FILES=("$HERE/search_spin.py" "$HERE/nav_seen.py" "$HERE/gripper_tip_table_v1.json" "$HERE/auto_teach.py" "$HERE/bin_tags.json"
+-       "$L13/orbit_auto_roi.py" "$L13/camera_scale.py" "$HERE/make_demo_launch.py" "$HERE/make_demo_launch_360.py")
++       "$L13/orbit_auto_roi.py" "$L13/camera_scale.py" "$HERE/make_demo_launch.py" "$HERE/make_demo_launch_360.py"
++       "$HERE/yolo_check.py")   # 12-10 밤 YOLO-LINK-01: search_spin이 import(빠지면 시작 안 됨)
+ BK="backup_$(date +%y%m%d%H%M%S)"
+ ssh "$PI" "set -e; cd ~/p3_demo_search; mkdir -p $BK/demo_bringup
+-for f in search_spin.py nav_seen.py gripper_tip_table_v1.json auto_teach.py bin_tags.json orbit_auto_roi.py camera_scale.py make_demo_launch.py make_demo_launch_360.py pi_pick_demo.launch.py start_pick_demo.sh pi_pick_demo_360.launch.py start_pick_demo_360.sh; do [ -e \$f ] && cp -p \$f $BK/ || true; done
++for f in search_spin.py nav_seen.py gripper_tip_table_v1.json auto_teach.py bin_tags.json orbit_auto_roi.py camera_scale.py make_demo_launch.py make_demo_launch_360.py yolo_check.py pi_pick_demo.launch.py start_pick_demo.sh pi_pick_demo_360.launch.py start_pick_demo_360.sh; do [ -e \$f ] && cp -p \$f $BK/ || true; done
+ for f in demo_bringup/*; do [ -f \$f ] && cp -p \$f $BK/demo_bringup/ || true; done
+ echo \"Pi 백업: ~/p3_demo_search/$BK\""
+ scp -q "${FILES[@]}" "$PI:p3_demo_search/"
+ echo "PC  SHA:"; for f in "${FILES[@]}"; do echo "  $(sha256sum "$f" | cut -c1-8) $(basename "$f")"; done
+ ssh "$PI" "set -e; cd ~/p3_demo_search
+ python3 -c 'import ast,sys;ast.parse(open(sys.argv[1]).read())' search_spin.py
+-python3 -c 'import sys; sys.path.insert(0, \".\"); import nav_seen, camera_scale, orbit_auto_roi as o; assert hasattr(o, \"grip_box\"); print(\"import: nav_seen·camera_scale·orbit_auto_roi(C2) 됨\")'
++python3 -c 'import sys; sys.path.insert(0, \".\"); import nav_seen, camera_scale, orbit_auto_roi as o, yolo_check; assert hasattr(o, \"grip_box\") and yolo_check.MODEL8 == \"826d588a\"; print(\"import: nav_seen·camera_scale·orbit_auto_roi(C2) 됨\")'
+ want=\$(grep -o 'GRIP_TABLE_SHA256 = .[0-9a-f]*' search_spin.py | grep -o '[0-9a-f]\{64\}'); got=\$(sha256sum gripper_tip_table_v1.json | cut -c1-64)
+ [ \"\$want\" = \"\$got\" ] && echo '표 SHA = search_spin 상수: 일치' || { echo '표 SHA 불일치 → search_spin이 시작 거부함'; exit 1; }
+ python3 make_demo_launch.py >/dev/null
+@@ -33,5 +34,5 @@
+   else echo '480 launch: relay 말고 다른 줄도 바뀜 → 옛 것으로 되돌리고 멈춤'; cp -p $BK/pi_pick_demo.launch.py $BK/start_pick_demo.sh .; cp -p $BK/demo_bringup/* demo_bringup/; exit 1; fi
+ fi
+ python3 make_demo_launch_360.py
+-echo 'Pi  SHA:'; for f in search_spin.py nav_seen.py gripper_tip_table_v1.json auto_teach.py bin_tags.json orbit_auto_roi.py camera_scale.py make_demo_launch.py make_demo_launch_360.py pi_pick_demo.launch.py start_pick_demo.sh pi_pick_demo_360.launch.py start_pick_demo_360.sh demo_bringup/capture_robot_360.launch.py; do echo \"  \$(sha256sum \$f | cut -c1-8) \$f\"; done
++echo 'Pi  SHA:'; for f in search_spin.py nav_seen.py gripper_tip_table_v1.json auto_teach.py bin_tags.json orbit_auto_roi.py camera_scale.py make_demo_launch.py make_demo_launch_360.py yolo_check.py pi_pick_demo.launch.py start_pick_demo.sh pi_pick_demo_360.launch.py start_pick_demo_360.sh demo_bringup/capture_robot_360.launch.py; do echo \"  \$(sha256sum \$f | cut -c1-8) \$f\"; done
+ df -m /dev/shm | tail -1 | awk '{print \"/dev/shm 여유 \" \$4 \" MB(자동 교사 회차 자료)\"}'"

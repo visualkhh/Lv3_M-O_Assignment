@@ -1,0 +1,78 @@
+{
+  "schema_version": 2,
+  "valid": true,
+  "reasons": [],
+  "action_window_s": {
+    "start": 54019.302946567,
+    "end": 54040.54495328,
+    "duration": 21.242006713000592
+  },
+  "first_command_delay_s": 0.6027414680065704,
+  "active_command_window_s": {
+    "start": 54019.905688035,
+    "end": 54040.54495328
+  },
+  "initial_command_delay_note": "reported separately, not hidden or classified as an internal receive gap",
+  "command_receive_intervals_s": {
+    "count": 207,
+    "p50": 0.09999448250164278,
+    "p95": 0.10028094174776925,
+    "max": 0.10162728099385276,
+    "over_200ms": 0.0
+  },
+  "controller_compute_time_s": null,
+  "recovery_count": null,
+  "recovery_note": "not instrumented; unknown, never assume zero",
+  "true_distance_m": 1.2321003036076186,
+  "collision_ticks": 0,
+  "accumulated_rotation_rad": 1.1268149697707697,
+  "goal_xy_error_m": 0.08907291020232108,
+  "goal_yaw_error_rad": 0.05668614910876023,
+  "sampled_min_clearance_m": 0.21720025505310186,
+  "clearance_note": "0.1 s sampled poses, cap .8 m, base rectangle only; no swept/arm guarantee",
+  "cmd_vel_publisher_checks": {
+    "count": 24,
+    "all_ok": true,
+    "invalid": null
+  },
+  "pi_block_lines": 0,
+  "missed_rate_warning_lines": 0,
+  "controller": "rpp",
+  "outcome": "action_succeeded",
+  "success": true,
+  "wall_time_s": 21.242006713000592,
+  "preparation": {
+    "last_lifecycle_state": {
+      "amcl": 3,
+      "controller_server": 3,
+      "planner_server": 3,
+      "bt_navigator": 3
+    },
+    "phase": "ready",
+    "target": null,
+    "elapsed_s": 5.890938327000185
+  },
+  "pi_params": {
+    "safety": true,
+    "stop_dist": 0.3,
+    "slow_dist": 0.7,
+    "front_half_deg": 20.0,
+    "cmd_topic": "/cmd_vel"
+  },
+  "nav_cmd_vel_publishers": [
+    [
+      "velocity_smoother",
+      "/"
+    ]
+  ],
+  "label": "모의 통과",
+  "failure_class": null,
+  "failure_note": null,
+  "hardware_validated": false,
+  "notes": [
+    "collision footprint = Nav2 params footprint (base rectangle only); drive-pose arm protrusion is NOT modelled",
+    "모의 통과만 표기. 팀 평가표 Nav(SLAM·Nav·장애물) 증빙으로 쓰지 않는다. 실물 Nav2 근거 아님.",
+    "bin 명목 위치(layout fit inverse). strict 도달 근거 아님 (L3-47/L3-48).",
+    "carry gate(R3 외곽 .127·carry_evidence_v3)는 빈 손 Nav2 주행이라 쓰지 않음."
+  ]
+}

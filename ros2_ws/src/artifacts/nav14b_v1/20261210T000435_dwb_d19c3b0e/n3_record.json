@@ -1,0 +1,14 @@
+{
+  "pi_exec_processes": 1,
+  "pi_exec_domain_ok": true,
+  "nav_bridge_processes": 1,
+  "nav_bridge_dry_off": true,
+  "nav_bridge_cmd": [
+    [
+      "python3",
+      "/home/pa4/waffle-mpx-lyrical/lessons/13-react/nav_bridge.py"
+    ]
+  ],
+  "domain_violations": [],
+  "processes_seen": 16
+}

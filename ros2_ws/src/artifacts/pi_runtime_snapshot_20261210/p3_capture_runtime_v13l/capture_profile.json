@@ -1,0 +1,160 @@
+{
+ "schema": "r6_orbit_capture_v5",
+ "frame_profile": "r6-logical-v2",
+ "joint_envelope": "capture_side_v2",
+ "joint_envelope_sha256": "644ab4ec86526b552f3ec33b5058d2db55a14bd3b43a3241718f9d4fddd46816",
+ "capture_side": "left",
+ "orbit_direction": 1,
+ "initial_radius_range_m": [
+  0.48,
+  0.53
+ ],
+ "offsets": [
+  0.7563,
+  0.0245,
+  0.6243,
+  0.0276
+ ],
+ "capture_pose_logical": [
+  1.3314478523123578,
+  -0.2484611950313036,
+  1.1336419829169446,
+  -0.7976583555185919
+ ],
+ "joint1_logical_range": [
+  1.181447852312358,
+  1.4814478523123578
+ ],
+ "capture_tolerance_rad": 0.01,
+ "capture_gripper_m": -0.013598739684606209,
+ "urdf_sha256": "7185a9f46218d196e962219c27dfef5ff4671dd9d80cffac8d595de1bf0a636c",
+ "swept_radius_m": 0.2676930794112441,
+ "scan_self_intervals": [],
+ "camera_K": [
+  605.8507690429688,
+  0.0,
+  324.3658142089844,
+  0.0,
+  605.6798706054688,
+  245.13917541503906,
+  0.0,
+  0.0,
+  1.0
+ ],
+ "camera_frame": "camera_color_optical_frame",
+ "measurement_sha256": "91563a5db7d789a3cc51abb8a03b237452a5c9f13e2c8b389ca53db099906087",
+ "generated_by_sha256": "30def042299f4410a7f3c8256abad011e4f330d4d4727b70eb75ef0f230b79df",
+ "camera_tf_scope": "height_pitch_roll_only",
+ "camera_yaw_xy_verified": false,
+ "calibration_verified": true,
+ "motor_to_urdf_verified": true,
+ "camera_tf_verified": true,
+ "full_swept_envelope_verified": true,
+ "scan_self_intervals_verified": false,
+ "single_target_scene_verified": false,
+ "target_measurement_verified": true,
+ "measurement_quality": {
+  "tolerances": {
+   "fk_trans_m": 0.002,
+   "fk_rot_deg": 1.0,
+   "floor_tilt_deg": 6.0,
+   "floor_height_m": 0.015,
+   "joint_spread_rad": 0.005,
+   "grip_spread_m": 0.001,
+   "still_v": 0.005,
+   "still_w": 0.02,
+   "target_spread_m": 0.01,
+   "scene_pad_m": 0.15,
+   "target_self_m": 0.1,
+   "moving_floor_m": 0.03,
+   "start_pad_m": 0.04
+  },
+  "joint_spread_rad": [
+   0.0015339807878858025,
+   0.0015339807878856637,
+   0.0015339807878855805,
+   0.0015339807878855805
+  ],
+  "fk_vs_tf": [
+   {
+    "trans_err_m": 0.0002493835801644315,
+    "rot_err_deg": 0.45579088200198464
+   },
+   {
+    "trans_err_m": 0.00021737359345226867,
+    "rot_err_deg": 0.4681828210611365
+   },
+   {
+    "trans_err_m": 0.00023146367991843284,
+    "rot_err_deg": 0.469190542026765
+   },
+   {
+    "trans_err_m": 0.00023074982146897125,
+    "rot_err_deg": 0.4414218208358999
+   },
+   {
+    "trans_err_m": 0.0001608082705297968,
+    "rot_err_deg": 0.5058589998326288
+   }
+  ],
+  "floor": [
+   {
+    "ok": true,
+    "tilt_deg": 4.855153947488014,
+    "floor_z_at_base_m": 0.0015234756957449107,
+    "inliers": 11057,
+    "inlier_fraction": 0.9248076279692204,
+    "points": 11956
+   },
+   {
+    "ok": true,
+    "tilt_deg": 4.869171802335424,
+    "floor_z_at_base_m": 0.0015288092254952246,
+    "inliers": 11078,
+    "inlier_fraction": 0.9248622474536651,
+    "points": 11978
+   },
+   {
+    "ok": true,
+    "tilt_deg": 4.872743385943209,
+    "floor_z_at_base_m": 0.001485974567181558,
+    "inliers": 11061,
+    "inlier_fraction": 0.9228266310695812,
+    "points": 11986
+   },
+   {
+    "ok": true,
+    "tilt_deg": 4.750397903696953,
+    "floor_z_at_base_m": 0.0015820195431874508,
+    "inliers": 11066,
+    "inlier_fraction": 0.9228588107747477,
+    "points": 11991
+   },
+   {
+    "ok": true,
+    "tilt_deg": 4.744134283803375,
+    "floor_z_at_base_m": 0.0015099382965606185,
+    "inliers": 11019,
+    "inlier_fraction": 0.9213981102098838,
+    "points": 11959
+   }
+  ],
+  "scan_alignment": {
+   "method": "circular_nearest_and_min",
+   "original_beam_counts": [
+    399,
+    400,
+    401,
+    402
+   ],
+   "grid_beams": null
+  }
+ },
+ "target_roi": [
+  85,
+  62,
+  88,
+  206
+ ],
+ "scene_check_mode": "operator_observed"
+}

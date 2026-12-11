@@ -1,0 +1,205 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/search_spin_e5286d98.py	2026-12-10 16:02:11.097972794 +0900
++++ pi/search_spin.py	2026-12-10 16:05:16.538472829 +0900
+@@ -10,7 +10,7 @@
+ 12 운반 길이 상한 넘음(내려놓음), 14 집기 전 측정 실패(다시 재기·집는 자리 마지막 재기, 팔 안 내림, 12-10 B1), 13 정렬점에서 수거함 다시 보기 실패·20 cm 넘게 다름(내려놓음, Lv3 C1),
+ 4 운반 중 막힘·전류·센서·놓기 전 옆 오차(Lv3 C2)(든 채 정지 — 팔 아래 받치기). 든 채 회전 ≤ .15 rad/s·전류 감시(Lv3 C3).
+ """
+-import argparse, bisect, hashlib, json, math, os, queue, signal, sys, threading, time
++import argparse, bisect, hashlib, json, math, os, queue, signal, sys, time
+ from pathlib import Path
+ 
+ 
+@@ -534,9 +534,12 @@
+     # SEEN: 깊이로 본 바닥(|h|≤.015)·장애물(.03~.40)·차체가 지나간 자리 2.5 cm 칸. 운반 길은 r .29(없으면 .25) 원이 모두 빈 칸인
+     #     A* 길(Lv3 Q1: 꺾는 자리 회전 원 .29도 빈 칸), 못 보거나 판정 안 된 칸은 빈 칸 아님(Q2), 장애물은 지우지 않음(집은 물품 자리만).
+     #     나중에 놓인 움직이는 장애물은 SEEN에 없을 수 있음 → 운반 중 라이다 앞 통로 검사(wait_clear)가 맡음(Q2).
+-    LO = dict(on=False, busy=False, pause=False, res=None, last_t=None, lidar=None)
++    LO = dict(on=False, busy=False, pause=False, res=None, last_t=None, lidar=None, job=None, dead=None)
+     LT = NS.LoTracker()   # 키프레임 10°·.10 m(12-10 --turn 360 재생: 이어 붙인 정합 343.5° vs 정지 scan 343.2°)
+-    LOQ = queue.Queue()
++    # 12-10 16시: 정합은 자식 프로세스(NS.Solver, nice 10) — run 155735에서 스레드 정합이 GIL로 주 루프를 굶김(js 1.05 s 끊김)
++    RS = [None]          # NS.Solver
++    ICPQ = queue.Queue()   # 재고정 정합 결과 (결과, 오류)
++    ITEM_T = [None]      # 집을 물품 odom 중심(다시 재기까지) — LO가 고침(run 155735: 찾은 뒤 회전·접근 중 odom 약 7° 더 셈)
+     SEEN = [None]       # --bin: NS.SeenFloor
+     REF = [None]        # --bin: 수거함 본 자리 기준 scan dict(pts, P, n_bin, ok)
+     BREF = [None]       # --bin: 수거함 기억값 dict(front, n, center, sight) — LO가 제자리에서 고침
+@@ -601,27 +604,40 @@
+         ROUTE[:] = [NS.apply_pt(G, p) for p in ROUTE]
+         if PICKED[0]:
+             PICKED[0] = NS.apply_pt(G, PICKED[0])
++        if ITEM_T[0] is not None:
++            ITEM_T[0] = NS.apply_pt(G, ITEM_T[0])
+         if SEEN[0] is not None:
+             SEEN[0].drift(G)
+ 
+-    def lo_worker():
+-        while True:
+-            job = LOQ.get()
+-            if job is None:
+-                return
+-            LO['res'] = NS.LoTracker.solve(job)
++    def lo_result(tag, res, err):
++        """Solver 읽기 스레드에서 불림: 값만 넘기고 처리는 주 루프(lo_take·icp_remote)가 함."""
++        if tag == 'lo':
++            LO['res'] = (res, err)
++        elif tag == 'icp':
++            ICPQ.put((res, err))
++        else:   # 자식 끝남
++            LO['dead'] = err
++            if LO['busy']:
++                LO['res'] = (None, err)
++            ICPQ.put((None, err))
+ 
+     def lo_start():
+         if not LO['on']:
++            RS[0] = NS.Solver(lo_result)
+             LO['on'] = True
+-            threading.Thread(target=lo_worker, daemon=True).start()
+ 
+     def lo_take():
+         """끝난 정합 결과를 반영(G로 기억한 점 고침), 새 키프레임."""
+-        r = LO['res']
+-        if r is None:
++        rr = LO['res']
++        if rr is None:
+             return
+         LO['res'] = None
++        res, err = rr
++        r = LO['job']
++        if res is None:
++            r.update(T=None, rms=float('inf'), frac=0.0, ok=False, why=f'정합 프로세스 오류 {err}', dt=0.0)
++        else:
++            r.update(res)
+         G = LT.take(r)
+         if G is not None:
+             lo_apply(G)
+@@ -632,6 +648,12 @@
+         if not LO['on'] or S['scan'] is None:
+             return
+         lo_take()
++        if LO['dead']:
++            if LO['dead'] != LO.get('dead_said'):
++                LO['dead_said'] = LO['dead']
++                print(f'[LO] {LO["dead"]} → 이후 odom 그대로(재고정은 실패 처리)', flush=True)
++                RUNLOG.append(dict(lo_dead=LO['dead']))
++            return
+         if LO['busy'] or LO['pause']:
+             return
+         s = S['scan']
+@@ -650,7 +672,9 @@
+             return
+         if job is not None:
+             LO['busy'] = True
+-            LOQ.put(job)
++            LO['job'] = job
++            if not RS[0].submit('lo', 'lo', job):
++                LO['busy'] = False
+ 
+     def lo_quiet(timeout=3.0):
+         """진행 중 정합을 끝내고 새 정합을 멈춤(재고정 전)."""
+@@ -877,8 +901,13 @@
+                 key = (k, -c.get('dist', 9))
+                 if best is None or key > best[0]:
+                     best = (key, hits)
+-        RUNLOG.append(dict(confirm=kind, same_spot=best[0][0] if best else 0, frames=len(fr), need=a.confirm_need,
+-                           near=None if near is None else [round(near[0], 3), round(near[1], 3)], grip_zone=allow_grip_zone))
++        row = dict(confirm=kind, same_spot=best[0][0] if best else 0, frames=len(fr), need=a.confirm_need,
++                   near=None if near is None else [round(near[0], 3), round(near[1], 3)], grip_zone=allow_grip_zone)
++        if best is None or best[0][0] < a.confirm_need:   # 12-10 16시: 실패 원인을 알 수 있게 장마다 후보·빠진 후보(자리·사유·거리)
++            row['detail'] = [dict(c=[[round(c['xy'][0], 3), round(c['xy'][1], 3)] for c in (f.get('candidates') or [])][:4],
++                                  r=[[round(c['xy'][0], 3), round(c['xy'][1], 3), c.get('why'), round(c.get('dist', -1), 3)]
++                                     for c in (f.get('rejected') or []) if c.get('xy') is not None][:4]) for f in fr]
++        RUNLOG.append(row)
+         if best is None or best[0][0] < a.confirm_need:
+             return None, f'10장 중 같은 자리 {best[0][0] if best else 0}장(필요 {a.confirm_need})', fr
+         res = [dict(ok=True, candidates=[h], cam_xy=f['cam_xy']) for h, f in zip(best[1], fr) if h is not None]
+@@ -1416,15 +1445,20 @@
+             return (t[0] + v[0] * hd, t[1] + v[1] * hd)
+ 
+         t = face_center(t, res)
++        ITEM_T[0] = (float(t[0]), float(t[1]))   # 12-10 16시: 다시 재기까지 LO가 고침
+         MEAS = [dict(stage='first', odom=[round(t[0], 3), round(t[1], 3)])]
+         print(f'대상 odom ({t[0]:.3f},{t[1]:.3f})(앞면→중심 보정), 높이 {top * 100:.1f} cm → 정면 회전·link1 앞 {a.premeasure_x} m에서 다시 재기', flush=True)
+ 
+         def drive_to(t, stop_x, label):
++            """t 쪽으로 돌고 link1 앞 stop_x까지. ITEM_T가 있으면 LO가 고친 그 값을 매번 씀(돌기 전·접근 중)."""
++            cur = (lambda: ITEM_T[0]) if ITEM_T[0] is not None else (lambda: t)
+             x, y, yaw = pose()
++            t = cur()
+             rotate(math.degrees(math.remainder(math.atan2(t[1] - y, t[0] - x) - yaw, 2 * math.pi)))
+             t0 = time.monotonic(); best = (float('inf'), time.monotonic())
+             while True:
+                 spin(0.05); check()
++                t = cur()
+                 p1 = tf_pt('link1', 'odom', (t[0], t[1], 0.0))
+                 remain = p1[0] - stop_x
+                 if remain <= 0.005 or time.monotonic() - t0 > 40:
+@@ -1442,6 +1476,12 @@
+         rem_xy = pose()[:2]
+         if p1[0] > a.premeasure_x + 0.03:
+             drive_to(t, a.premeasure_x, '다시 재기 전 접근')
++            if ITEM_T[0] is not None and math.dist(ITEM_T[0], t) > 0.002:
++                MEAS.append(dict(stage='lo_corrected', odom=[round(ITEM_T[0][0], 3), round(ITEM_T[0][1], 3)],
++                                 shift_cm=round(math.dist(ITEM_T[0], t) * 100, 1)))
++                print(f'[LO] 물품 자리 고침 {math.dist(ITEM_T[0], t) * 100:.1f} cm → ({ITEM_T[0][0]:.3f},{ITEM_T[0][1]:.3f})', flush=True)
++                t = ITEM_T[0]
++            ITEM_T[0] = None
+             res2, why2, _ = confirm('item', near=t, near_r=0.10, allow_grip_zone=True)
+             t2, msg = pick_measure_decision('remeasure', t, res2, why2, face_center, target_of)
+             MEAS.append(dict(stage='remeasure', ok=t2 is not None, why=why2,
+@@ -1454,6 +1494,7 @@
+             t = t2
+             rem_xy = pose()[:2]
+         else:
++            ITEM_T[0] = None
+             MEAS.append(dict(stage='remeasure', skipped=f'처음 측정이 이미 link1 앞 {p1[0]:.3f} m'))
+         dy = a.grasp_dy
+         if dy is None:
+@@ -1675,6 +1716,28 @@
+         print(f'[수거함] 라이다 기준 scan: 점 {0 if pts is None else len(pts)}개, 수거함 둘레 {REF[0]["n_bin"]}개 '
+               f'(필요 {BIN_REF_MIN}) → {"재고정 가능" if REF[0]["ok"] else "재고정 불가(운반 안 함)"}', flush=True)
+ 
++    def icp_remote(A, B, init, timeout=6.0):
++        """재고정 정합: 자식 프로세스에서(기다리는 동안 ROS 콜백 계속), 자식이 없으면(--no-lo·시험) 여기서. 실패면 (D, inf, 0)."""
++        if RS[0] is None:
++            return NS.icp2d(A, B, init=init)
++        while not ICPQ.empty():
++            ICPQ.get_nowait()
++        if RS[0].submit('icp', 'icp', (A, B, tuple(init))):
++            t0 = time.monotonic()
++            while time.monotonic() - t0 < timeout:
++                rclpy.spin_once(node, timeout_sec=0.02)
++                try:
++                    res, err = ICPQ.get_nowait()
++                except queue.Empty:
++                    continue
++                if res is not None:
++                    return res
++                print(f'[수거함] 재고정 정합 오류: {err}', flush=True)
++                break
++            else:
++                print(f'[수거함] 재고정 정합 {timeout:.0f} s 넘음', flush=True)
++        return NS.se2(*init), float('inf'), 0.0
++
+     def bin_reloc():
+         """정렬점: 기준 scan(수거함 본 자리)과 지금 scan 점대선 ICP → 남은 어긋남 G. 품질·보정 크기(Q4) 통과 때만 기억값을 고침.
+         → ((중심 이동 m, 회전 °), 설명) 또는 (None, 사유)."""
+@@ -1687,7 +1750,7 @@
+             if pts is None:
+                 return None, '지금 scan 없음'
+             D = NS.se2_inv(ref['P']) @ P
+-            T, rms, frac = NS.icp2d(ref['pts'], pts, init=NS.se2_xyth(D))
++            T, rms, frac = icp_remote(ref['pts'], pts, NS.se2_xyth(D))
+             ok, why = NS.icp_ok(T, rms, frac, D, check_odom=False)   # 보정 크기는 아래 Q4 한계로
+             G = NS.drift_G(ref['P'], D, T)
+             c = BREF[0]['center']
+@@ -1982,6 +2045,8 @@
+                                                icp_s_max=round(max(dts), 2) if dts else None)))
+             print(f'[LO] 정합 {LT.n_ok}번(실패 {LT.n_bad}), odom이 실제보다 더 돈 양 합 {math.degrees(LT.rot):+.1f}°'
+                   f'{f", 정합 최대 {max(dts):.2f} s" if dts else ""}', flush=True)
++            if RS[0] is not None:
++                RS[0].close()
+         return code
+ 
+     try:

@@ -1,0 +1,13 @@
+PASS P1 사진 지점 모두 있음 []
+PASS P2 RUNLOG 먼저 쓰고 end 사진은 그 뒤 
+PASS P2 RUNLOG 이름은 run id(pick_<run>.json)·console_log 칸 
+PASS P3 두 바퀴 못 찾음 → notfound 사진 2장(수거함, 바퀴 번호·odom) [('notfound', {'round': 1, 'odom_turn_deg': 400.1, 'frames': 932, 'dismissed': 0}), ('notfound', {'round': 2, 'odom_turn_deg': 400.1, 'frames': 932, 'dismissed': 0})]
+PASS P4 막힘 사진은 한 번 실행에 3장까지 ['blocked', 'blocked', 'blocked']
+PASS P5 화면·파일 두 곳에 같은 글 ('가 1\n', '가 1\n')
+PASS P5 파일 쓰기 실패는 무시(화면은 계속) 
+PASS P5 fileno는 화면 것 
+PASS P6 --help는 화면 글 파일을 만들지 않음 
+PASS P6 시작 거부(종료 2)도 console_<run>.log에 남음(argv·거부 문구) (2, '5qr/p3_demo_search/reports/console_20261211T114507.log, 실행 기록 → reports/pick_20261211T114507.json, 사진 → photos/<launch 폴더>/\n[기록] argv: --hold --hold-max 5\n--hold-max 10..120 s, --hold-ma 300..900 mA만\n')
+PASS P6 --no-console-log면 파일 안 늘어남 
+
+모두 통과

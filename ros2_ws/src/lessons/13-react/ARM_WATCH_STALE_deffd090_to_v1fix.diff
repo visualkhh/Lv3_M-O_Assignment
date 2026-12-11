@@ -1,0 +1,59 @@
+6a7
+> 전압(/dynamic_joint_states)도 따로 나이를 재서 1 s 넘게 안 오면 저전압 판정 대신 "전압 값이 안 옴"을 알린다(Lv3 V1).
+28c29
+<         self.cur = None
+---
+>         self.cur, self.volt_t = None, None
+35c36
+<             self.volt = volt
+---
+>             self.update_volt(t, volt)
+38a40,45
+>     def update_volt(self, t, volt):
+>         self.volt, self.volt_t = volt, t
+> 
+>     def volt_age(self, t):
+>         return None if self.volt_t is None else t - self.volt_t
+> 
+51c58,60
+<         if self.volt is not None and self.volt < LOW_V:
+---
+>         if self.volt is not None and t - self.volt_t > LOST_S:      # stale voltage: no low-voltage judgement from it
+>             out.append(f'전압 값이 {t - self.volt_t:.1f} s째 안 옵니다(마지막 {self.volt:.2f} V는 현재값 아님)')
+>         elif self.volt is not None and self.volt < LOW_V:
+65a75,83
+> def volt_text(w, now):
+>     va = w.volt_age(now)
+>     if va is None:
+>         return '전압 없음'
+>     if va > LOST_S:
+>         return f'전압 값이 {va:.1f} s째 안 옵니다(마지막 {w.volt:.2f} V는 현재값 아님)'
+>     return f'{w.volt:.2f} V'
+> 
+> 
+86c104
+<     w, S = Watch(a.hold_limit), dict(cur=[float('nan')] * 4, volt=None, n=0)
+---
+>     w, S = Watch(a.hold_limit), dict(cur=[float('nan')] * 4, n=0)
+95c113
+<             w.update(time.monotonic(), [d[n] for n in ARM], S['cur'], S['volt'])
+---
+>             w.update(time.monotonic(), [d[n] for n in ARM], S['cur'])
+98c116,118
+<         S['volt'] = find_voltage(m)
+---
+>         v = find_voltage(m)
+>         if v is not None:
+>             w.update_volt(time.monotonic(), v)
+111,112c131,134
+<                 f.write(json.dumps(dict(t=round(time.time(), 3), pos=w.pos, ma=S['cur'], volt=S['volt'], n=S['n'],
+<                                         age=None if w.last is None else round(now - w.last, 3), alarm=bad)) + '\n'); f.flush()
+---
+>                 va = w.volt_age(now)
+>                 f.write(json.dumps(dict(t=round(time.time(), 3), pos=w.pos, ma=S['cur'], volt=w.volt, n=S['n'],
+>                                         age=None if w.last is None else round(now - w.last, 3),
+>                                         volt_age=None if va is None else round(va, 3), alarm=bad)) + '\n'); f.flush()
+125c147
+<                       (f'{S["volt"]:.2f} V' if S['volt'] is not None else '전압 없음'), flush=True)
+---
+>                       volt_text(w, now), flush=True)

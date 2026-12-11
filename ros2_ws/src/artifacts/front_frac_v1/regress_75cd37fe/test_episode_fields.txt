@@ -1,0 +1,6 @@
+PASS E1 carry 단계에 teacher_kind·route_odom([[x,y]…], 4자리) {'phase': 'carry', 'teacher_kind': 'search_spin_seen', 'route_odom': [[0.1235, -1.0], [0.5, 0.25]]}
+PASS E2 우회는 route_changes에 장 번호와 함께 덧붙임(처음 길은 그대로) 
+PASS E3 carry 단계가 아니면 아무것도 안 씀 
+PASS E3 기록 꺼짐이면 아무것도 안 씀 
+PASS E4 episode.json 맨 위 speed=SPD, 호출 2곳(계획·우회) 
+5/5 passed

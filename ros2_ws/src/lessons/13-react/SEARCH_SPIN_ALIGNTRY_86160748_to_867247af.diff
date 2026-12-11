@@ -1,0 +1,44 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/search_spin_86160748.py	2026-12-10 22:08:31.882818805 +0900
++++ demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-10 22:57:16.180392192 +0900
+@@ -539,7 +539,11 @@
+     return moved <= lim
+ 
+ 
+-def align_dist(front, n, sight_xy, lo=0.30, hi=0.45):
++ALIGN_LO = 0.30          # align_dist 하한(정렬점 앞 끝 바깥 최소 거리)
++ALIGN_TRY_STEP = 0.025   # 12-10 밤 ALIGN-TRY-01: 본 바닥 길이 없을 때 정렬점을 이만큼씩 수거함 쪽으로 당겨 다시 찾음(ALIGN_LO까지)
++
++
++def align_dist(front, n, sight_xy, lo=ALIGN_LO, hi=0.45):
+     """정렬점 = 앞 끝 + n × 이 거리. 수거함을 본 자리를 n 방향으로 투영한 거리를 [lo, hi]로 자름(본 시선 위에 둠)."""
+     proj = (sight_xy[0] - front[0]) * n[0] + (sight_xy[1] - front[1]) * n[1]
+     return min(hi, max(lo, proj))
+@@ -2883,11 +2887,27 @@
+         face = math.atan2(-n[1], -n[0])
+         sp, sl, sr = (None, 'SEEN 없음', None) if SEEN[0] is None else NS.plan_carry(SEEN[0], here, align, goal_heading=face,
+                                                                                    start_free_r=NS.START_FREE_R)   # SEEN-START-01: 출발 면제 .20
++        # 12-10 밤 ALIGN-TRY-01(사용자 "왜 되짚기가 된거지?", run 222419): 정렬점(.45) 회전 원 421칸 중 안 본 칸 2개(가장자리 .25~.28)로 본 바닥 길이
++        # 거부돼 출발점까지 1.14 m 되짚기(178° 돌기 두 번) → 회전 중 정지(5). 정렬점 .40이면 원이 다 본 바닥이라 0.21 m 곧장(오른쪽).
++        # → 본 바닥 길이 없거나 충분히 짧지 않으면 정렬점 거리를 .025씩 줄여(align_dist 범위 하한 ALIGN_LO까지) 다시 찾음. Q1 회전 원 조건은 그대로.
++        tries = [(round(ad, 3), sp is not None)]
++        if SEEN[0] is not None and (sp is None or sl > back_len - SEEN_SHORTER):
++            ad2 = ad - ALIGN_TRY_STEP
++            while ad2 >= ALIGN_LO - 1e-9:
++                al2 = (bfr[0] + n[0] * ad2, bfr[1] + n[1] * ad2)
++                sp2, sl2, sr2 = NS.plan_carry(SEEN[0], here, al2, goal_heading=face, start_free_r=NS.START_FREE_R)
++                tries.append((round(ad2, 3), sp2 is not None))
++                if sp2 is not None and sl2 <= path_len([here] + wps + [al2]) - SEEN_SHORTER:
++                    ad, align, sp, sl, sr = ad2, al2, sp2, sl2, sr2
++                    back = [here] + wps + [align]; back_len = path_len(back)
++                    print(f'[수거함] 정렬점 앞 끝 바깥 {tries[0][0]:.2f} m에서는 본 바닥 길 없음 → {ad:.3f} m로 당겨 본 바닥 길 찾음', flush=True)
++                    break
++                ad2 -= ALIGN_TRY_STEP
+         use_seen = sp is not None and sl <= back_len - SEEN_SHORTER
+         route = sp if use_seen else wps + [align]
+         total = sl if use_seen else back_len
+         RUNLOG.append(dict(carry_plan=[r3(p) for p in [here] + route], carry_len=round(total, 3), align_d=round(ad, 3),
+-                           carry_kind='seen' if use_seen else 'retrace', retrace_len=round(back_len, 3),
++                           carry_kind='seen' if use_seen else 'retrace', retrace_len=round(back_len, 3), align_tries=tries,
+                            seen_len=round(sl, 3) if sp is not None else None, seen_r=sr, seen_why=None if sp is not None else sl,
+                            seen_cells=None if SEEN[0] is None else dict(F=len(SEEN[0].F), O=len(SEEN[0].O), R=len(SEEN[0].R))))
+         seen_save('seenmap', [(back, (255, 140, 0))] + ([([here] + sp, (0, 170, 0))] if sp is not None else []))

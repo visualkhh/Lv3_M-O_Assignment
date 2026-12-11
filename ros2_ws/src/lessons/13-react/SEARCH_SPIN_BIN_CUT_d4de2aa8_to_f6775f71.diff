@@ -1,0 +1,76 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/search_spin_d4de2aa8.py	2026-12-10 13:42:57.340184612 +0900
++++ demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-10 13:42:57.349184624 +0900
+@@ -34,6 +34,29 @@
+ import numpy as np  # noqa: E402
+ import orbit_auto_roi as OAR  # noqa: E402
+ from orbit_auto_roi import combine, find_roi  # noqa: E402
++BIN_CUT = [False]          # 12-10 BIN-LOOK 실물: 수거함 찾을 때만 켬(look/with_limits)
++BIN_CUT_JUMP = 0.06        # 이웃 화소 수평 거리 차가 이보다 크면 덩어리 경계로 끊음(m)
++
++
++def cut_range_edges(depth_mm, K, T, jump=BIN_CUT_JUMP, grow=1):
++    """12-10 BIN-LOOK 실물(run 20261210T133655): 수거함 뒤 벽(1.41 m) 아래 띠가 수거함(1.0 m)과 화면에서 이어져 한 덩어리
++    (폭 1.03 m)로 잡혀 '수거함 크기 아님'으로 버려졌다. 카메라에서 수평 거리가 이웃 화소와 jump 넘게 다른 경계(±grow 화소)를
++    깊이 0으로 지워 덩어리를 끊는다. 수거함 찾기에만 쓴다(물품 찾기는 그대로)."""
++    D = depth_mm.astype(np.float64) / 1000.0
++    H, W = D.shape
++    v, u = np.mgrid[0:H, 0:W]
++    T = np.asarray(T, float)
++    xc, yc = (u - K[2]) / K[0] * D, (v - K[5]) / K[4] * D
++    rh = np.hypot(T[0, 0] * xc + T[0, 1] * yc + T[0, 2] * D, T[1, 0] * xc + T[1, 1] * yc + T[1, 2] * D)
++    ok = D > 0.15
++    e = np.zeros((H, W), bool)
++    dy = ok[1:] & ok[:-1] & (np.abs(rh[1:] - rh[:-1]) > jump); e[1:] |= dy; e[:-1] |= dy
++    dx = ok[:, 1:] & ok[:, :-1] & (np.abs(rh[:, 1:] - rh[:, :-1]) > jump); e[:, 1:] |= dx; e[:, :-1] |= dx
++    for _ in range(grow):
++        g = e.copy(); g[1:] |= e[:-1]; g[:-1] |= e[1:]; g[:, 1:] |= e[:, :-1]; g[:, :-1] |= e[:, 1:]; e = g
++    out = depth_mm.copy()
++    out[e] = 0
++    return out
+ # [초안] 수거함 찾기: 같은 깊이 덩어리 찾기에 기준만 바꿈(흰 수거함 옆벽 높이 약 .16~.195 m, 앞면 폭 약 .245 + 벽)
+ # 12-10 BIN-LOOK-V1(Lv3 V4): R은 '수거함 보기 자세'에서 수거함(폭 .245·깊이 .196·높이 .195) 전체가 화면 안인 중심 거리로 정함.
+ #   근거 artifacts/bin_look_v1/result.json(bin_look_v1_calc 1a23e6ed, 기준 BIN_LOOK_V1_CRITERIA 90d13d36): FK + D435 공장 K
+@@ -390,9 +413,11 @@
+             saved = {k: getattr(OAR, k) for k in BIN_LIM}
+             for k, v in BIN_LIM.items():
+                 setattr(OAR, k, v)
++            BIN_CUT[0] = True
+             try:
+                 return look_once()
+             finally:
++                BIN_CUT[0] = False
+                 for k, v in saved.items():
+                     setattr(OAR, k, v)
+         exp = ITEM_TOP.get(a.item, {}).get(a.orientation) if a.item else None
+@@ -428,7 +453,8 @@
+                 T = tf_to_mat(buf.lookup_transform('odom', c.header.frame_id, Time(), timeout=Duration(seconds=0.3)))
+             except Exception:
+                 continue
+-            f = find_roi(img_array(d), S['info'].k, T, pose()[:2])
++            dep = img_array(d)
++            f = find_roi(cut_range_edges(dep, S['info'].k, T) if BIN_CUT[0] else dep, S['info'].k, T, pose()[:2])
+             f['cam_xy'] = (T[0][3], T[1][3])
+             res.append(f)
+         if len(res) < 10:
+@@ -447,9 +473,11 @@
+         saved = {k: getattr(OAR, k) for k in new}
+         for k, v in new.items():
+             setattr(OAR, k, v)
++        BIN_CUT[0] = kind == 'bin'
+         try:
+             return fn()
+         finally:
++            BIN_CUT[0] = False
+             for k, v in saved.items():
+                 setattr(OAR, k, v)
+ 
+@@ -465,7 +493,8 @@
+             T = tf_to_mat(buf.lookup_transform('odom', c.header.frame_id, Time(), timeout=Duration(seconds=0.2)))
+         except Exception:
+             return None
+-        f = find_roi(img_array(d), S['info'].k, T, pose()[:2])
++        dep = img_array(d)
++        f = find_roi(cut_range_edges(dep, S['info'].k, T) if BIN_CUT[0] else dep, S['info'].k, T, pose()[:2])
+         f['cam_xy'] = (T[0][3], T[1][3])
+         return f, stamp_s(d)
+ 

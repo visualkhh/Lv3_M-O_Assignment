@@ -1,0 +1,63 @@
+--- search_spin.py.b747b979
++++ search_spin.py.6f93b2dc
+@@ -629,7 +629,10 @@
+             if k == 'odom':   # 12-10 LO: scan 시각의 odom을 보간하려고 기록
+                 o = m.pose.pose
+                 S.setdefault('odh', deque(maxlen=600)).append((stamp_s(m), o.position.x, o.position.y, yaw_of(o.orientation)))
+-            S['t'][k] = time.monotonic()
++            tn = time.monotonic()
++            if AF['on'] and k in AF['gap'] and k in S['t']:   # 12-10 Lv3 AUTO-TEACH-02 Q2: 접근 장면 저장 중 받은 간격 최대(끊김 확인용)
++                AF['gap'][k] = max(AF['gap'][k], tn - S['t'][k])
++            S['t'][k] = tn
+         return f
+     # 12-08: 가벼운 odom·js·scan을 먼저 등록(실행기가 먼저 처리). 영상이 먼저면 찾기 중 odom 처리가 밀려 '끊김'으로 오판됨
+     node.create_subscription(Odometry, '/odom', put('odom'), qos_profile_sensor_data)
+@@ -661,7 +664,8 @@
+     # 12-10 16시 --guard(자동 교사, 사용자): 처음 보는 가까운 물체 → 바퀴 정지, 몇 초 안에 비키면 계속. 멈춘 시간은 mono()에서 빼서
+     # 접근 루프의 '2초 동안 안 다가감'·시간 상한이 멈춘 동안 흐르지 않게 함(--guard 없으면 paused_s 0 → time.monotonic()과 같음).
+     GUARD = dict(map=None, n=0, streak=0, last_scan=None, paused_s=0.0, last_move_t=-1e9, pausing=False, n_pause=0, frozen=False)
+-    AF = dict(on=False, done=False, dir=None, n=0, last=0.0, stage='', t0=0.0, wall0=0.0, rows=None, err=0)   # 12-10 접근 장면
++    AF = dict(on=False, done=False, dir=None, n=0, last=0.0, stage='', t0=0.0, wall0=0.0, rows=None, err=0,   # 12-10 접근 장면
++              gap=dict(js=0.0, scan=0.0, odom=0.0, color=0.0, depth=0.0))   # 저장 중 메시지 받은 간격 최대(s)
+     LAST_CMD = [0.0, 0.0, -1e9]   # 마지막 /robot_task twist(vx, wz, 시각)
+     ARM_GOAL = [None]             # 마지막 arm_to/grip_to 목표
+ 
+@@ -946,7 +950,8 @@
+             rows = open(os.path.join(d, 'frames.jsonl'), 'a')
+         except OSError as e:
+             print(f'[접근 장면] 폴더 못 만듦 {e!r} → 저장 안 함(동작은 계속)', flush=True); AF['done'] = True; return
+-        AF.update(on=True, dir=d, stage=stage, t0=time.monotonic(), wall0=time.time(), last=0.0, rows=rows)
++        AF.update(on=True, dir=d, stage=stage, t0=time.monotonic(), wall0=time.time(), last=0.0, rows=rows,
++                  gap={k: 0.0 for k in AF['gap']})
+         print(f'[접근 장면] {a.approach_hz:g} Hz 저장 시작 → {d}', flush=True)
+ 
+     def af_stage(st):
+@@ -982,7 +987,8 @@
+                        odom=[round(v, 4) for v in pose()] if S['odom'] else None,
+                        cmd=dict(vx=round(LAST_CMD[0], 4) if age < 0.5 else 0.0, wz=round(LAST_CMD[1], 4) if age < 0.5 else 0.0, age_s=round(age, 3)),
+                        arm_goal=ARM_GOAL[0], joints=dict(zip(js.name, [round(v, 4) for v in js.position])) if js else None,
+-                       target_odom=None if ITEM_T[0] is None else [round(v, 4) for v in ITEM_T[0]], is_done=bool(is_done))
++                       target_odom=None if ITEM_T[0] is None else [round(v, 4) for v in ITEM_T[0]], is_done=bool(is_done),
++                       age_s={k: round(now - S['t'][k], 3) for k in AF['gap'] if k in S['t']})   # 저장 순간 각 센서 마지막 메시지 나이
+             AF['rows'].write(json.dumps(row, ensure_ascii=False) + '\n'); AF['rows'].flush()
+             AF['n'] += 1
+         except Exception as e:   # noqa: BLE001 — 기록 실패는 동작에 영향 없음
+@@ -1003,6 +1009,7 @@
+         info = S['info']
+         ep = dict(run=RUN_ID[0], item=a.item, orientation=a.orientation, hz=a.approach_hz, frames=AF['n'], errors=AF['err'],
+                   success=ok, done_index=AF['n'] - 1 if ok else None, result=result, exit_code=None,
++                  max_gap_s={k: round(v, 3) for k, v in AF['gap'].items()},   # 저장 중 메시지 간격 최대(Lv3 Q2 360 첫 보고: js·scan)
+                   camera=dict(width=info.width, height=info.height, K=[float(v) for v in info.k]) if info is not None else None,
+                   t_start=time.strftime('%Y-%m-%dT%H:%M:%S', time.localtime(AF['wall0'])), duration_s=round(time.monotonic() - AF['t0'], 2),
+                   labels=dict(cmd='마지막 /robot_task twist(0.5 s 안이면 그 값, 아니면 0)', arm_goal='마지막 arm_to(4관절 논리각)·grip_to 목표',
+@@ -1012,7 +1019,9 @@
+                 json.dump(ep, f, ensure_ascii=False, indent=1, default=str)
+         except OSError as e:
+             print(f'[접근 장면] episode.json 실패 {e!r}', flush=True)
+-        print(f'[접근 장면] {AF["n"]}장 저장 끝({"잡음" if ok else "잡음 아님·판정 불가"}) → {AF["dir"]}', flush=True)
++        g = AF['gap']
++        print(f'[접근 장면] {AF["n"]}장 저장 끝({"잡음" if ok else "잡음 아님·판정 불가"}) → {AF["dir"]} · 저장 중 최대 간격 '
++              f'js {g["js"]:.2f} s·scan {g["scan"]:.2f} s·odom {g["odom"]:.2f} s', flush=True)
+ 
+     def af_exit(code):
+         p = os.path.join(AF['dir'], 'episode.json')

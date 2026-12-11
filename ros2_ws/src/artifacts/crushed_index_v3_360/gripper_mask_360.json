@@ -1,0 +1,96 @@
+{
+ "schema": "gripper_mask_360_v1",
+ "why": "CAPTURE-360: 640x360 shows 80 px more on each side than 640x480 -> new mask from the 360 photos",
+ "source_run": "run_1210_1028",
+ "source_lap": "coke250_crushed2_standing_multi_20261210-102500",
+ "source_started": "2026-12-10 10:25:00",
+ "rule": "earliest started usable lap",
+ "gripper_median": 0.004418,
+ "gripper_joint": {
+  "run_1210_1130/chocoemong190_choco_crushed2_lying_multi_20261210-112625": {
+   "n": 789,
+   "min": 0.00442,
+   "max": 0.00446,
+   "ok": true
+  },
+  "run_1210_1120/chocoemong190_choco_crushed2_standing_multi_20261210-111613": {
+   "n": 707,
+   "min": 0.00444,
+   "max": 0.00446,
+   "ok": true
+  },
+  "run_1210_1040/coke250_crushed2_lying_multi_20261210-103606": {
+   "n": 797,
+   "min": 0.00439,
+   "max": 0.00442,
+   "ok": true
+  },
+  "run_1210_1028/coke250_crushed2_standing_multi_20261210-102500": {
+   "n": 665,
+   "min": 0.00442,
+   "max": 0.00442,
+   "ok": true
+  }
+ },
+ "gripper_1209_open": 0.0145,
+ "method": {
+  "step": 25,
+  "v_dark": 70,
+  "frac": 0.95,
+  "same_as": "orbit_train_index_v1.gripper_mask"
+ },
+ "n_frames": 27,
+ "frames": [
+  "000000.png",
+  "000025.png",
+  "000050.png",
+  "000075.png",
+  "000100.png",
+  "000125.png",
+  "000150.png",
+  "000175.png",
+  "000200.png",
+  "000225.png",
+  "000250.png",
+  "000275.png",
+  "000300.png",
+  "000325.png",
+  "000350.png",
+  "000375.png",
+  "000400.png",
+  "000425.png",
+  "000450.png",
+  "000475.png",
+  "000500.png",
+  "000525.png",
+  "000550.png",
+  "000575.png",
+  "000600.png",
+  "000625.png",
+  "000650.png"
+ ],
+ "mask_px": 12902,
+ "bbox_rc": [
+  [
+   196,
+   167
+  ],
+  [
+   359,
+   639
+  ]
+ ],
+ "mask_sha256": "9524363fb94db7b38576ddc121b2bb1b9ef1d8f87669c6f1aa753ee242df77e8",
+ "script_sha256": "3385f05b38559490f9a611eeabe49990ffaf563c1600869a7ce2eac5610caf30",
+ "index_code_sha256": "66b21c40162b80dc0c7b2a37d46099c90a6afc4636f37f597f6dc4d02351c0bb",
+ "not_usable": [
+  {
+   "run": "run_1210_1105",
+   "lap": "coke250_crushed3_standing_multi_20261210-110256",
+   "why": [
+    "stopped by sensor_stale(odom 0.55 s, scan 0.02 s, joint_states 0.55 s)"
+   ]
+  }
+ ],
+ "note": "the source lap is not evidence for its own mask (M2); every other usable lap is checked in crushed_index_v3_360 draft"
+}

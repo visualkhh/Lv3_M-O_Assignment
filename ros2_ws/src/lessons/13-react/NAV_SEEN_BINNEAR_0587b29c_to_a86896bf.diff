@@ -1,0 +1,135 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/nav_seen_0587b29c.py	2026-12-10 19:27:52.280121692 +0900
++++ demo_nav_pick_test_20261207/pi/nav_seen.py	2026-12-10 19:30:26.933857337 +0900
+@@ -510,6 +510,132 @@
+     return P @ T[:2, :2].T + T[:2, 2]
+ 
+ 
++# ---------------- 12-10 밤 BIN-NEAR-FIT-01: 정렬점에서 수거함 ㄷ자를 라이다로 직접 맞춤 ----------------
++# 배경(run 20261210T190913): 수거함을 1.59 m에서 찾았을 때 라이다 빔이 수거함에 안 맞아 기준 scan 수거함 점 0개 → 운반 안 함(13).
++# 정렬점(앞 끝 + .30~.45 m)에서는 수거함 안쪽 뒷벽·양옆 벽이 가까이(.3~.7 m) 라이다에 보인다(1.0~1.4 m에서도 10~18점).
++NEAR_TOL = 0.015      # 모형 벽(선분)까지 이 거리 안이면 수거함 점
++NEAR_ROI = 0.12       # 모형 바깥 이만큼 + 찾는 창까지 점만 봄
++NEAR_MIN_BACK = 4     # 뒷벽 점 하한
++NEAR_MIN_SIDE = 2     # 옆벽 점 하한(양쪽 각각 — 옆 위치를 정하려면 두 옆벽이 다 보여야 함)
++NEAR_MIN_ALL = 8      # 전체 하한(기준 scan 하한 BIN_REF_MIN과 같은 값)
++NEAR_AMBIG = 2        # 최고 점수와 옆·앞뒤로 .04 넘게 떨어진 자리 점수 차이가 이 이하면 모호 → 거부
++
++
++def _near_dist(q, hd, hw):
++    """수거함 좌표(s=입구 쪽 +, t=왼쪽 +) 점 q(…×2)에서 뒷벽·왼벽·오른벽 선분까지 거리 → (…×3)."""
++    s, t = q[..., 0], q[..., 1]
++    back = np.hypot(s + hd, np.maximum(np.abs(t) - hw, 0.0))
++    side_out = np.maximum(np.abs(s) - hd, 0.0)
++    left = np.hypot(t - hw, side_out)
++    right = np.hypot(t + hw, side_out)
++    return np.stack([back, left, right], -1)
++
++
++def bin_fit_near(P_odom, center, n, half_depth=0.098, half_w=0.12, max_d=0.20, max_th=math.radians(10), tol=NEAR_TOL):
++    """정렬점 scan 점(odom)에 수거함 모형(안쪽 뒷벽 s=−hd, 옆벽 t=±hw, 앞 턱은 라이다 면 아래라 없음)을 맞춤.
++    찾는 창: 중심 이동 ≤ max_d, 회전 ≤ max_th(Lv3 Q4 재고정 한계와 같음). 거친 격자(.02 m·2°) → 고운 격자(.005 m·.5°).
++    → dict(ok, why, center, n, shift, rot_deg, n_in, n_back, n_left, n_right, rms, second). 수거함 자리만 알려 줌(odom·지도는 안 고침)."""
++    c = np.asarray(center, float)
++    nv = np.asarray(n, float); nv = nv / (np.linalg.norm(nv) or 1.0)
++    pv = np.array([-nv[1], nv[0]])
++    P = np.asarray(P_odom, float).reshape(-1, 2)
++    v = P - c
++    st = np.stack([v @ nv, v @ pv], 1)
++    lim = max_d + NEAR_ROI
++    st = st[(np.abs(st[:, 0]) <= half_depth + lim) & (np.abs(st[:, 1]) <= half_w + lim)]
++    out = dict(ok=False, why='', center=(float(c[0]), float(c[1])), n=(float(nv[0]), float(nv[1])), shift=0.0, rot_deg=0.0,
++               n_in=0, n_back=0, n_left=0, n_right=0, rms=None, second=None, n_roi=int(len(st)))
++    if len(st) < NEAR_MIN_ALL:
++        out['why'] = f'수거함 근처 점 {len(st)}개 < {NEAR_MIN_ALL}'
++        return out
++
++    def scores(ths, avals, bvals):
++        A, Bv = np.meshgrid(avals, bvals, indexing='ij')
++        off = np.stack([A.ravel(), Bv.ravel()], 1)
++        best = []
++        for th in ths:
++            cth, sth = math.cos(th), math.sin(th)
++            Rm = np.array([[cth, sth], [-sth, cth]])          # R(−θ)
++            q = (st @ Rm.T)[None, :, :] - (off @ Rm.T)[:, None, :]
++            d = _near_dist(q, half_depth, half_w).min(-1)
++            inl = d <= tol
++            sc = inl.sum(1) + (1.0 - np.where(inl, d / tol, 1.0)).sum(1) * 1e-3   # 점 수, 같으면 더 가까운 쪽
++            best.append(sc.reshape(A.shape))
++        return np.stack(best)                                 # θ × a × b
++
++    th0 = np.radians(np.arange(-10, 10.01, 2.0))
++    g0 = np.arange(-max_d, max_d + 1e-9, 0.02)
++    S0 = scores(th0, g0, g0)
++    k = np.unravel_index(int(np.argmax(S0)), S0.shape)
++    best0 = S0[k]
++    A, Bv = np.meshgrid(g0, g0, indexing='ij')
++    far = (np.abs(A - g0[k[1]]) > 0.04) | (np.abs(Bv - g0[k[2]]) > 0.04)
++    second = float(np.floor(S0[:, far].max())) if far.any() else 0.0
++    th1 = th0[k[0]] + np.radians(np.arange(-2, 2.01, 0.5))
++    a1 = g0[k[1]] + np.arange(-0.02, 0.0201, 0.005)
++    b1 = g0[k[2]] + np.arange(-0.02, 0.0201, 0.005)
++    S1 = scores(th1, a1, b1)
++    k1 = np.unravel_index(int(np.argmax(S1)), S1.shape)
++    th, a_, b_ = float(th1[k1[0]]), float(a1[k1[1]]), float(b1[k1[2]])
++
++    def model_q(x):
++        c_, s_ = math.cos(x[2]), math.sin(x[2])
++        R_ = np.array([[c_, s_], [-s_, c_]])
++        return st @ R_.T - R_ @ np.array([x[0], x[1]])
++
++    # 다듬기: 격자 최고 자리의 수거함 점을 맡은 벽에 붙인 채 점-선 최소제곱(가우스-뉴턴 5번, 수치 미분). 격자는 점 수로만 골라 각이 .5°~2° 거침.
++    x = np.array([a_, b_, th])
++    for _ in range(5):
++        q = model_q(x)
++        D = _near_dist(q, half_depth, half_w)
++        w = D.argmin(-1)
++        m = D.min(-1) <= tol * 1.5
++        if m.sum() < NEAR_MIN_ALL:
++            break
++
++        def resid(xx, w=w, m=m):
++            qq = model_q(xx)[m]
++            ww = w[m]
++            return np.where(ww == 0, qq[:, 0] + half_depth, np.where(ww == 1, qq[:, 1] - half_w, qq[:, 1] + half_w))
++        r0 = resid(x)
++        J = np.stack([(resid(x + e) - r0) / 1e-5 for e in np.eye(3) * 1e-5], 1)
++        dx = np.linalg.lstsq(J, -r0, rcond=None)[0]
++        if abs(dx[0]) > 0.02 or abs(dx[1]) > 0.02 or abs(dx[2]) > math.radians(2):   # 격자 근처를 못 벗어나게
++            break
++        x = x + dx
++        if np.abs(dx[:2]).max() < 1e-4 and abs(dx[2]) < 1e-4:
++            break
++    a_, b_, th = float(x[0]), float(x[1]), float(x[2])
++    cth, sth = math.cos(th), math.sin(th)
++    q = model_q(x)
++    D = _near_dist(q, half_depth, half_w)
++    dmin, which = D.min(-1), D.argmin(-1)
++    inl = dmin <= tol
++    nb, nl, nr = (int((inl & (which == j)).sum()) for j in range(3))
++    shift = math.hypot(a_, b_)
++    newc = c + a_ * nv + b_ * pv
++    newn = cth * nv + sth * pv
++    out.update(center=(float(newc[0]), float(newc[1])), n=(float(newn[0]), float(newn[1])), shift=round(shift, 4),
++               rot_deg=round(math.degrees(th), 2), n_in=int(inl.sum()), n_back=nb, n_left=nl, n_right=nr,
++               rms=round(float(np.sqrt(np.mean(dmin[inl] ** 2))), 4) if inl.any() else None, second=second,
++               a=round(a_, 4), b=round(b_, 4))
++    why = []
++    if inl.sum() < NEAR_MIN_ALL:
++        why.append(f'수거함 점 {int(inl.sum())}개 < {NEAR_MIN_ALL}')
++    if nb < NEAR_MIN_BACK:
++        why.append(f'뒷벽 점 {nb}개 < {NEAR_MIN_BACK}')
++    if nl < NEAR_MIN_SIDE or nr < NEAR_MIN_SIDE:
++        why.append(f'옆벽 점 왼 {nl}·오른 {nr}개(각 {NEAR_MIN_SIDE} 필요, 옆 위치를 못 정함)')
++    if shift > max_d - 0.01 or abs(th) > max_th - math.radians(0.5):
++        why.append(f'창 경계(중심 {shift * 100:.1f} cm·{math.degrees(th):+.1f}°) — 실제 어긋남이 창보다 클 수 있음')
++    if second >= math.floor(best0) - NEAR_AMBIG:
++        why.append(f'모호(다른 자리 점수 {second:.0f} ≥ 최고 {math.floor(best0):.0f} − {NEAR_AMBIG})')
++    out['ok'] = not why
++    out['why'] = '; '.join(why) if why else (f'수거함 점 {int(inl.sum())}개(뒷벽 {nb}·왼 {nl}·오른 {nr}), rms {out["rms"]}, '
++                                               f'중심 {shift * 100:.1f} cm·{math.degrees(th):+.1f}°')
++    return out
++
++
+ def plan_carry(seen, start, goal, goal_heading=None):
+     """운반 길: 먼저 회전 원(ROT_R)이 빈 칸인 칸으로만(모든 꺾임에서 서서 돌아도 됨), 없으면 ROBOT_R 칸 + Q1 꺾임 검사.
+     → (경유점, 길이, 쓴 반경) 또는 (None, 사유, None)."""

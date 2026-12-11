@@ -1,0 +1,16 @@
+PASS 점검: 문제 없음·640x480만·crushed_eval 2장 {'rows': 2, 'laps': ['run_x/coke250_crushed1_lying_multi_x'], 'image_sizes': {'640x480': 4}, 'camera': {'run_x/coke250_crushed1_lying_multi_x': {'pred': {'fx': 454.38807678222656, 'fy': 454.25990295410156, 'cx': 323.2743606567383, 'cy': 183.8543815612793}, 'diff_factory_360': {'fx': 0.0, 'fy': -0.0, 'cx': 0.0, 'cy': 0.0}}}, 'crop_band_hits': 1, 'crop_band_frac': 0.5, 'problems': []}
+PASS 색인: crushed_eval만 2행 
+PASS 상자: x .75+80, y .75, w·h .75 [230, 75, 60, 90]
+PASS target_uv: 같은 변환 [231.5, 76.5]
+PASS 컬러: 640x360·띠 회색 114·표시 화소가 변환 상자 모서리 ((360, 640, 3), (255, 0, 0))
+PASS depth: PNG 16비트 회색·띠 0·표시 화소가 변환 상자 모서리 ([16, 0], 500)
+PASS 마스크: 같은 변환(상자 0 모서리 덩어리가 변환 상자 모서리에) (360, 640)
+PASS camera_info: 공장값 640×360과 차이 ≤ .001 {'converted': {'fx': 454.38807678222656, 'fy': 454.25990295410156, 'cx': 323.2743606567383, 'cy': 183.8543815612793}, 'diff_factory_360': {'fx': 0.0, 'fy': -0.0, 'cx': 0.0, 'cy': 0.0}}
+PASS camera_info: 640x360·변환 표시 
+PASS M4(360): 상자 0 모서리 덩어리만 잡힘(> 0) {'coke250_crushed1_lying_multi_x': {'frames': 2, 'frac': 0.00121}}
+PASS 회색 띠 crop: 왼쪽 끝 상자 1장 1
+PASS 원본 byte 불변(SHA) 
+PASS manifest: 그림 4·camera_info 1, 원본 SHA 기록 
+PASS 두 번째 실행 거부(1회만) 
+PASS 점검: 색인 SHA 다르면 문제로 표시 
+결과: ALL PASS

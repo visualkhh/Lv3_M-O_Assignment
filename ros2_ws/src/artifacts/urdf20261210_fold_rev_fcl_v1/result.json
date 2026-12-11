@@ -1,0 +1,1149 @@
+{
+ "schema": "urdf20261210_fold_rev_fcl_v1",
+ "execution_allowed": false,
+ "physical_pose_certified": false,
+ "source_sha256": "b148126734f01ed2941000b42c2fdbc5c754075f2d716c2e8ed32d710c0418ec",
+ "recheck_source_sha256": "9243232fb069a8cbb4e6ea1f3474219f1a25784910bf5a8a1724de29d836f722",
+ "front_smooth_fcl_sha256": "efd9859af4b3437daea639b3aaab8d8a41762364c6aabe9116ac113dd8f429af",
+ "base_sha256": "3a44bb96b4945636adc9c04b6097ad224365164564eabcaf1bfaf9eec055503b",
+ "pi_measured": {
+  "xyz": "0.065 0 0.0423",
+  "rpy": "0 0.0752 0"
+ },
+ "starts": {
+  "fold_0812": [
+   2969,
+   966,
+   3361,
+   1553
+  ],
+  "fold_0EQ": [
+   3501,
+   945,
+   3557,
+   2374
+  ],
+  "fold_1208": [
+   3411,
+   709,
+   3497,
+   2553
+  ],
+  "fold_1209": [
+   2716,
+   690,
+   3532,
+   2513
+  ]
+ },
+ "targets_ticks": {
+  "front": [
+   2541,
+   1886,
+   3178,
+   1540
+  ],
+  "capture": [
+   3410,
+   1886,
+   3178,
+   1540
+  ]
+ },
+ "min_clear_m": 0.01,
+ "fold_model": "reverse of the unfold phases, sequential (12-tick settle), vel 12 acc 4",
+ "bracket": "not modelled: user 12-10 confirms it hangs from the 2nd-floor ceiling, outside the arm path",
+ "limitations": [
+  "nominal meshes, no cable / tolerance / payload / sag",
+  "smooth_arm_move has no fold target today: this is a model of a proposed fold order, not of an existing tool",
+  "stop-short -> folded segment is in contact by definition (folded pose rests on motor 2 / lidar overlap)"
+ ],
+ "cases": {
+  "fold front->fold_0812|reverse_sequential": {
+   "ok": true,
+   "n_samples": 44,
+   "first_joint1_sample_reversed": 31,
+   "stop_short_index_all_lidar": 40,
+   "stop_short_ticks": [
+    2969,
+    966,
+    3284,
+    1540
+   ],
+   "stop_short_rad": [
+    0.6565,
+    -1.6843,
+    1.2717,
+    -0.8069
+   ],
+   "remaining_to_folded_ticks": [
+    0,
+    0,
+    77,
+    13
+   ],
+   "max_expected_current_ma": 463,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "link2~link4"
+     ],
+     "folded_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.0144,
+     "stop_short_index": 40,
+     "stop_short_clear_m": 0.0144,
+     "pi_board_min_m": 0.1181
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "link2~link4"
+     ],
+     "folded_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.0144,
+     "stop_short_index": 40,
+     "stop_short_clear_m": 0.0144,
+     "pi_board_min_m": 0.1181
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "link2~link4"
+     ],
+     "folded_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.0144,
+     "stop_short_index": 40,
+     "stop_short_clear_m": 0.0144,
+     "pi_board_min_m": 0.1181
+    }
+   },
+   "phases": [
+    [
+     1,
+     2969
+    ],
+    [
+     2,
+     966
+    ],
+    [
+     3,
+     3361
+    ],
+    [
+     4,
+     1553
+    ]
+   ],
+   "commits_t": [
+    [
+     1,
+     0.0
+    ],
+    [
+     2,
+     2.32
+    ],
+    [
+     3,
+     7.26
+    ],
+    [
+     4,
+     8.275
+    ]
+   ],
+   "duration_s": 8.51
+  },
+  "fold capture->fold_0812|reverse_sequential": {
+   "ok": true,
+   "n_samples": 44,
+   "first_joint1_sample_reversed": 31,
+   "stop_short_index_all_lidar": 40,
+   "stop_short_ticks": [
+    2969,
+    966,
+    3284,
+    1540
+   ],
+   "stop_short_rad": [
+    0.6565,
+    -1.6843,
+    1.2717,
+    -0.8069
+   ],
+   "remaining_to_folded_ticks": [
+    0,
+    0,
+    77,
+    13
+   ],
+   "max_expected_current_ma": 463,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "link2~link4"
+     ],
+     "folded_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.0137,
+     "stop_short_index": 40,
+     "stop_short_clear_m": 0.0144,
+     "pi_board_min_m": 0.125
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "link2~link4"
+     ],
+     "folded_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.0144,
+     "stop_short_index": 40,
+     "stop_short_clear_m": 0.0144,
+     "pi_board_min_m": 0.125
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "link2~link4"
+     ],
+     "folded_engaged": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.0144,
+     "stop_short_index": 40,
+     "stop_short_clear_m": 0.0144,
+     "pi_board_min_m": 0.125
+    }
+   },
+   "phases": [
+    [
+     1,
+     2969
+    ],
+    [
+     2,
+     966
+    ],
+    [
+     3,
+     3361
+    ],
+    [
+     4,
+     1553
+    ]
+   ],
+   "commits_t": [
+    [
+     1,
+     0.0
+    ],
+    [
+     2,
+     2.39
+    ],
+    [
+     3,
+     7.33
+    ],
+    [
+     4,
+     8.345
+    ]
+   ],
+   "duration_s": 8.58
+  },
+  "fold front->fold_0EQ|reverse_sequential": {
+   "ok": true,
+   "n_samples": 88,
+   "first_joint1_sample_reversed": 61,
+   "stop_short_index_all_lidar": 56,
+   "stop_short_ticks": [
+    3501,
+    945,
+    3286,
+    1540
+   ],
+   "stop_short_rad": [
+    1.4726,
+    -1.7165,
+    1.2748,
+    -0.8069
+   ],
+   "remaining_to_folded_ticks": [
+    0,
+    0,
+    271,
+    834
+   ],
+   "max_expected_current_ma": 535,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "folded_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.0137,
+     "stop_short_index": 56,
+     "stop_short_clear_m": 0.014,
+     "pi_board_min_m": 0.1078
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "folded_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.014,
+     "stop_short_index": 56,
+     "stop_short_clear_m": 0.014,
+     "pi_board_min_m": 0.1078
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "folded_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.014,
+     "stop_short_index": 56,
+     "stop_short_clear_m": 0.014,
+     "pi_board_min_m": 0.1078
+    }
+   },
+   "phases": [
+    [
+     1,
+     3501
+    ],
+    [
+     2,
+     945
+    ],
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     2374
+    ],
+    [
+     3,
+     3557
+    ]
+   ],
+   "commits_t": [
+    [
+     1,
+     0.0
+    ],
+    [
+     2,
+     5.155
+    ],
+    [
+     3,
+     10.21
+    ],
+    [
+     4,
+     11.245
+    ],
+    [
+     3,
+     15.73
+    ]
+   ],
+   "duration_s": 16.95
+  },
+  "fold capture->fold_0EQ|reverse_sequential": {
+   "ok": true,
+   "n_samples": 63,
+   "first_joint1_sample_reversed": 60,
+   "stop_short_index_all_lidar": 31,
+   "stop_short_ticks": [
+    3501,
+    945,
+    3284,
+    1540
+   ],
+   "stop_short_rad": [
+    1.4726,
+    -1.7165,
+    1.2717,
+    -0.8069
+   ],
+   "remaining_to_folded_ticks": [
+    0,
+    0,
+    273,
+    834
+   ],
+   "max_expected_current_ma": 535,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "folded_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.014,
+     "stop_short_index": 31,
+     "stop_short_clear_m": 0.0144,
+     "pi_board_min_m": 0.1078
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "folded_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.0144,
+     "stop_short_index": 31,
+     "stop_short_clear_m": 0.0144,
+     "pi_board_min_m": 0.1078
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "folded_engaged": [
+      "base_link~gripper_left_link",
+      "base_link~gripper_right_link",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.0144,
+     "stop_short_index": 31,
+     "stop_short_clear_m": 0.0144,
+     "pi_board_min_m": 0.1078
+    }
+   },
+   "phases": [
+    [
+     1,
+     3501
+    ],
+    [
+     2,
+     945
+    ],
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     2374
+    ],
+    [
+     3,
+     3557
+    ]
+   ],
+   "commits_t": [
+    [
+     1,
+     0.0
+    ],
+    [
+     2,
+     0.525
+    ],
+    [
+     3,
+     5.58
+    ],
+    [
+     4,
+     6.615
+    ],
+    [
+     3,
+     11.1
+    ]
+   ],
+   "duration_s": 12.32
+  },
+  "fold front->fold_1208|reverse_sequential": {
+   "ok": true,
+   "n_samples": 95,
+   "first_joint1_sample_reversed": 70,
+   "stop_short_index_all_lidar": 54,
+   "stop_short_ticks": [
+    3411,
+    817,
+    3178,
+    1540
+   ],
+   "stop_short_rad": [
+    1.3345,
+    -1.9128,
+    1.1091,
+    -0.8069
+   ],
+   "remaining_to_folded_ticks": [
+    0,
+    -108,
+    319,
+    1013
+   ],
+   "max_expected_current_ma": 493,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "folded_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.0137,
+     "stop_short_index": 54,
+     "stop_short_clear_m": 0.014,
+     "pi_board_min_m": 0.1139
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "folded_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.0156,
+     "stop_short_index": 54,
+     "stop_short_clear_m": 0.0156,
+     "pi_board_min_m": 0.1139
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "folded_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.0156,
+     "stop_short_index": 54,
+     "stop_short_clear_m": 0.0156,
+     "pi_board_min_m": 0.1139
+    }
+   },
+   "phases": [
+    [
+     1,
+     3411
+    ],
+    [
+     2,
+     709
+    ],
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     2553
+    ],
+    [
+     3,
+     3497
+    ]
+   ],
+   "commits_t": [
+    [
+     1,
+     0.0
+    ],
+    [
+     2,
+     4.675
+    ],
+    [
+     3,
+     10.985
+    ],
+    [
+     4,
+     12.02
+    ],
+    [
+     3,
+     17.46
+    ]
+   ],
+   "duration_s": 18.36
+  },
+  "fold capture->fold_1208|reverse_sequential": {
+   "ok": true,
+   "n_samples": 71,
+   "first_joint1_sample_reversed": 71,
+   "stop_short_index_all_lidar": 30,
+   "stop_short_ticks": [
+    3410,
+    818,
+    3178,
+    1540
+   ],
+   "stop_short_rad": [
+    1.333,
+    -1.9113,
+    1.1091,
+    -0.8069
+   ],
+   "remaining_to_folded_ticks": [
+    1,
+    -109,
+    319,
+    1013
+   ],
+   "max_expected_current_ma": 493,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "folded_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.014,
+     "stop_short_index": 30,
+     "stop_short_clear_m": 0.014,
+     "pi_board_min_m": 0.1138
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "folded_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.0158,
+     "stop_short_index": 30,
+     "stop_short_clear_m": 0.0158,
+     "pi_board_min_m": 0.1138
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "base_link~link3",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "folded_engaged": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.0158,
+     "stop_short_index": 30,
+     "stop_short_clear_m": 0.0158,
+     "pi_board_min_m": 0.1138
+    }
+   },
+   "phases": [
+    [
+     2,
+     709
+    ],
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     2553
+    ],
+    [
+     3,
+     3497
+    ]
+   ],
+   "commits_t": [
+    [
+     2,
+     0.0
+    ],
+    [
+     3,
+     6.31
+    ],
+    [
+     4,
+     7.345
+    ],
+    [
+     3,
+     12.785
+    ]
+   ],
+   "duration_s": 13.68
+  },
+  "fold front->fold_1209|reverse_sequential": {
+   "ok": true,
+   "n_samples": 75,
+   "first_joint1_sample_reversed": 70,
+   "stop_short_index_all_lidar": 34,
+   "stop_short_ticks": [
+    2716,
+    818,
+    3178,
+    1540
+   ],
+   "stop_short_rad": [
+    0.2684,
+    -1.9113,
+    1.1091,
+    -0.8069
+   ],
+   "remaining_to_folded_ticks": [
+    0,
+    -128,
+    354,
+    973
+   ],
+   "max_expected_current_ma": 495,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "folded_engaged": [
+      "base_link~link3",
+      "base_link~link4",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.0162,
+     "stop_short_index": 34,
+     "stop_short_clear_m": 0.0162,
+     "pi_board_min_m": 0.0771
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "folded_engaged": [
+      "base_link~link3",
+      "base_link~link4",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.0162,
+     "stop_short_index": 34,
+     "stop_short_clear_m": 0.0162,
+     "pi_board_min_m": 0.0771
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "folded_engaged": [
+      "base_link~link3",
+      "base_link~link4",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.0162,
+     "stop_short_index": 34,
+     "stop_short_clear_m": 0.0162,
+     "pi_board_min_m": 0.0771
+    }
+   },
+   "phases": [
+    [
+     1,
+     2716
+    ],
+    [
+     2,
+     690
+    ],
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     2513
+    ],
+    [
+     3,
+     3532
+    ]
+   ],
+   "commits_t": [
+    [
+     1,
+     0.0
+    ],
+    [
+     2,
+     0.97
+    ],
+    [
+     3,
+     7.385
+    ],
+    [
+     4,
+     8.42
+    ],
+    [
+     3,
+     13.645
+    ]
+   ],
+   "duration_s": 14.73
+  },
+  "fold capture->fold_1209|reverse_sequential": {
+   "ok": true,
+   "n_samples": 90,
+   "first_joint1_sample_reversed": 70,
+   "stop_short_index_all_lidar": 49,
+   "stop_short_ticks": [
+    2716,
+    817,
+    3178,
+    1540
+   ],
+   "stop_short_rad": [
+    0.2684,
+    -1.9128,
+    1.1091,
+    -0.8069
+   ],
+   "remaining_to_folded_ticks": [
+    0,
+    -127,
+    354,
+    973
+   ],
+   "max_expected_current_ma": 495,
+   "lidar_cases": {
+    "lidar_75mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "folded_engaged": [
+      "base_link~link3",
+      "base_link~link4",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.0137,
+     "stop_short_index": 49,
+     "stop_short_clear_m": 0.016,
+     "pi_board_min_m": 0.0771
+    },
+    "lidar_83mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "folded_engaged": [
+      "base_link~link3",
+      "base_link~link4",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.016,
+     "stop_short_index": 49,
+     "stop_short_clear_m": 0.016,
+     "pi_board_min_m": 0.0771
+    },
+    "lidar_91mm": {
+     "ok": true,
+     "n_problems": 0,
+     "problems": [],
+     "folded_contacts": [
+      "base_link~link3",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "folded_engaged": [
+      "base_link~link3",
+      "base_link~link4",
+      "base_scan~gripper_right_link",
+      "base_scan~link5",
+      "link2~link4",
+      "link2~link5",
+      "link3~link5"
+     ],
+     "path_min_before_stop_m": 0.016,
+     "stop_short_index": 49,
+     "stop_short_clear_m": 0.016,
+     "pi_board_min_m": 0.0771
+    }
+   },
+   "phases": [
+    [
+     1,
+     2716
+    ],
+    [
+     2,
+     690
+    ],
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     2513
+    ],
+    [
+     3,
+     3532
+    ]
+   ],
+   "commits_t": [
+    [
+     1,
+     0.0
+    ],
+    [
+     2,
+     3.735
+    ],
+    [
+     3,
+     10.15
+    ],
+    [
+     4,
+     11.185
+    ],
+    [
+     3,
+     16.41
+    ]
+   ],
+   "duration_s": 17.49
+  }
+ },
+ "summary": {
+  "n_cases": 8,
+  "n_ok": 8,
+  "failed": [],
+  "pi_board_min_m": 0.0771,
+  "path_min_before_stop_m": 0.0137
+ },
+ "elapsed_s": 293.8
+}

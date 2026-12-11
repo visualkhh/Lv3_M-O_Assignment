@@ -1,0 +1,172 @@
+--- artifacts/search_spin_e343a7f4.py.bak	2026-12-10 10:48:23.473977569 +0900
++++ lessons/13-react/demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-10 10:56:31.364176393 +0900
+@@ -194,6 +194,38 @@
+ from orbit_simple_v2 import img_array, stamp_s, tf_to_mat, yaw_of  # noqa: E402
+ 
+ 
++class _Tee:
++    """12-10 사용자: 화면 글 로그를 사진과 별개로 파일에 남긴다. 화면과 파일 두 곳에 같은 글을 쓴다(파일 쓰기 실패는 무시).
++    SIGHUP 때 hangup_to_interrupt가 fd 1·2를 hangup_*.log로 돌려도 파일 쪽은 그대로 쓴다."""
++
++    def __init__(self, screen, fh):
++        self.screen, self.fh = screen, fh
++
++    def write(self, s):
++        for f in (self.screen, self.fh):
++            try:
++                f.write(s)
++            except Exception:  # noqa: BLE001
++                pass
++        return len(s)
++
++    def flush(self):
++        for f in (self.screen, self.fh):
++            try:
++                f.flush()
++            except Exception:  # noqa: BLE001
++                pass
++
++    def fileno(self):
++        return self.screen.fileno()
++
++    def isatty(self):
++        try:
++            return self.screen.isatty()
++        except Exception:  # noqa: BLE001
++            return False
++
++
+ def main():
+     ap = argparse.ArgumentParser()
+     ap.add_argument('--step-deg', type=float, default=30.0)
+@@ -216,6 +248,7 @@
+     ap.add_argument('--hold-max', type=float, default=60.0, help='든 채 기다리는 최대 시간(s), 지나면 자동으로 내려놓음(10..120)')
+     ap.add_argument('--hold-ma', type=float, default=850.0, help='든 채 팔 전류가 이 값을 넘으면 바로 내려놓음')
+     ap.add_argument('--no-photo', action='store_true', help='기록 사진 저장 안 함')
++    ap.add_argument('--no-console-log', action='store_true', help='화면 글을 reports/console_<run>.log에 남기지 않음(기본은 남김)')
+     ap.add_argument('--item', default=None, help='물품 key(높이로 후보 거름)')
+     ap.add_argument('--orientation', default='standing', choices=['standing', 'lying'])
+     ap.add_argument('--top-tol', type=float, default=0.035, help='물품 꼭대기 높이 허용 오차(m)')
+@@ -229,6 +262,19 @@
+     ap.add_argument('--premeasure-x', type=float, default=0.42, help='집기 전 이 거리(link1 앞, m)에서 멈춰 다시 재고 마저 다가감')
+     ap.add_argument('--grasp-dy', type=float, default=None, help='집기 좌우 보정(m, +왼쪽). 없으면 ~/p3_demo_search/grasp_calib.json의 dy(없으면 0)')
+     a = ap.parse_args()
++    RUN_ID = [time.strftime('%Y%m%dT%H%M%S')]   # 12-10: RUNLOG·화면 글·사진 메타를 같은 run으로 묶음
++    CONSOLE = [None]
++    if not a.no_console_log:
++        try:
++            rep_dir = os.path.expanduser('~/p3_demo_search/reports'); os.makedirs(rep_dir, exist_ok=True)
++            CONSOLE[0] = os.path.join(rep_dir, f'console_{RUN_ID[0]}.log')
++            fh = open(CONSOLE[0], 'a', buffering=1, encoding='utf-8')
++            sys.stdout = _Tee(sys.stdout, fh); sys.stderr = _Tee(sys.stderr, fh)
++            print(f'[기록] run {RUN_ID[0]}: 화면 글 → {CONSOLE[0]}, 실행 기록 → reports/pick_{RUN_ID[0]}.json, 사진 → photos/<launch 폴더>/', flush=True)
++            print('[기록] argv:', ' '.join(sys.argv[1:]), flush=True)
++        except OSError as e:
++            CONSOLE[0] = None
++            print(f'[기록] 화면 글 파일을 못 만듦({e}) → 화면에만 출력', flush=True)
+     if a.hold and not (10 <= a.hold_max <= 120 and 300 <= a.hold_ma <= 900):
+         print('--hold-max 10..120 s, --hold-ma 300..900 mA만'); return 2
+     try:   # Lv3 MEAS-GRIP-01 (1): 고정 A표를 SHA로 대조, 실패면 아무것도 움직이기 전에 거부
+@@ -475,6 +521,7 @@
+         arm_to(look_q, 3.0, '수거함 보기 자세(정면에서 j4 −0.20)', tol=0.10)
+         ARM0[0] = arm(); ARM_FREE[0] = False       # 보기 자세에서 다시 '팔 안 움직였나' 감시
+         RUNLOG.append(dict(bin_look=dict(q=[round(v, 4) for v in look_q], present=[round(v, 4) for v in logical_now()[0]])))
++        save_photo('binlook', 'bin', dict(q=[round(v, 4) for v in look_q]))   # 12-10 사용자: 보기 자세에서 처음 본 장면
+         bres = search('bin') if a.step_search else search_cont('bin')
+         arm_to(list(FRONT_Q), 3.0, '정면 자세로(수거함 찾기 끝)', tol=0.10)
+         ARM0[0] = arm(); ARM_FREE[0] = False
+@@ -516,6 +563,7 @@
+             RUNLOG.append(dict(search_round=kind, round=rnd + 1, odom_turn_deg=round(math.degrees(tr.done()), 1), target_deg=a.search_turn_deg,
+                                frames=frames, dismissed=len(dismissed), imu='없음(12-10 launch에 /imu 토픽 없음 → odom만, Lv3 V3 대체안)'))
+             print(f'[{kind}] {rnd + 1}바퀴(odom {math.degrees(tr.done()):.0f}°) 동안 못 찾음(본 장 {frames})', flush=True)
++            save_photo('notfound', kind, dict(round=rnd + 1, odom_turn_deg=round(math.degrees(tr.done()), 1), frames=frames, dismissed=len(dismissed)))
+             if rnd + 1 < a.rounds and not forward(a.fwd):
+                 print(f'앞 {front():.2f} m라 전진 안 함'); break
+         return None
+@@ -680,6 +728,8 @@
+     ITEM_SHORT = {'coke250': 'coke', 'pokeball_soda220_label': 'pokeball', 'pokeball_soda220_nolabel': 'pokeballclear',
+                   'chocoemong190_choco': 'choco', 'chocoemong190_matcha': 'matcha'}
+     PHOTO_N = [0]
++    PHOTO_SLOW_S = 1.0
++    PHOTO_CARRY_TAGS = ('carry', 'carrywp', 'blocked', 'binalign', 'binputback', 'bindrop')   # 물품을 든 채 찍는 사진(Lv3는 carrywp·blocked 지정, 나머지도 든 채라 같이 봄)
+ 
+     def photo_dir():
+         try:
+@@ -697,6 +747,7 @@
+         """지금 컬러·깊이 한 쌍을 저장. 실패해도 동작은 계속(기록용)."""
+         if a.no_photo:
+             return None
++        t_ph = time.monotonic()   # Lv3 PHOTO-LOG P1: 사진마다 걸린 시간(12-07 SD 쓰기 4.27 s 멈춤 전례)
+         try:
+             import shutil
+             import cv2
+@@ -730,11 +781,16 @@
+                         color_stamp=stamp_s(c), depth_stamp=stamp_s(dm) if dm is not None else None,
+                         odom_xyyaw=[round(v, 4) for v in pose()] if S['odom'] else None,
+                         joints=dict(zip(js.name, [round(v, 4) for v in js.position])) if js else None,
+-                        K=list(S['info'].k) if S['info'] else None, extra=extra)
++                        K=list(S['info'].k) if S['info'] else None, run=RUN_ID[0], extra=extra,
++                        save_s_before_meta=round(time.monotonic() - t_ph, 3))
+             with open(os.path.join(d, name + '.json'), 'w') as f:
+                 json.dump(meta, f, ensure_ascii=False, default=str)
+             PHOTO_N[0] += 1
+-            RUNLOG.append(dict(photo=name, dir=d))
++            took = round(time.monotonic() - t_ph, 3)
++            RUNLOG.append(dict(photo=name, dir=d, save_s=took))
++            if tag in PHOTO_CARRY_TAGS and took > PHOTO_SLOW_S:   # 판단·동작은 그대로, 기록만(Lv3 P1)
++                RUNLOG.append(dict(photo_slow_warning=dict(name=name, tag=tag, save_s=took, limit_s=PHOTO_SLOW_S)))
++                print(f'[사진] 경고: 든 채 사진 저장 {took:.2f} s > {PHOTO_SLOW_S} s(SD 쓰기 느림 의심)', flush=True)
+             print(f'[사진] {name}', flush=True)
+             return name
+         except Exception as e:  # noqa: BLE001 — 사진 실패는 기록만
+@@ -1073,10 +1129,14 @@
+             m &= np.hypot(X - ex, Y - ey) >= CARRY[0] + 0.03
+         return int(m.sum())
+ 
++    BLOCK_N = [0]
++
+     def wait_clear(why):
+         """앞이 막힘(사용자 결정 0-CW ③: 우회 없이 정지 대기). --bin-wait 안에 앞 .45 m가 비면 다시 감, 아니면 든 채 정지."""
+         stop()
+         print(f'[운반] {why} → 정지 대기(최대 {a.bin_wait:.0f} s)', flush=True)
++        if BLOCK_N[0] < 3:   # 12-10 사용자: 막힌 장면(무엇이 막았는지) 기록, 한 번 실행에 3장까지
++            BLOCK_N[0] += 1; save_photo('blocked', 'item', dict(why=why, front=round(front(), 3)))
+         t0 = time.monotonic()
+         while time.monotonic() - t0 < a.bin_wait:
+             spin(0.2); check_wheels(); carry_watch()
+@@ -1185,6 +1245,8 @@
+             return put_back(f'든 채 이동 {total:.2f} m > --bin-max-carry {a.bin_max_carry} m', 12)
+         for k, wp in enumerate(wps):
+             carry_goto(wp, f'되짚기 {k + 1}/{len(wps)}')
++            if k < 6 or k == len(wps) - 1:   # 12-10 사용자: 경유점 도달 사진(앞 6점과 마지막)
++                save_photo('carrywp', 'item', dict(k=k + 1, n=len(wps), wp=r3(wp)))
+         carry_goto(align, '정렬점')
+         # 4) 수거함 정면(수거함 쪽 = -n), 다시 보기(물품은 '그리퍼 자리'라 후보에서 빠짐)
+         x, y, yaw = pose()
+@@ -1365,6 +1427,7 @@
+         ARM0[0] = arm()
+         if effort_ma() is None and a.bin:   # Lv3 K1: --bin은 운반 전류 감시가 필요
+             print('팔 전류(joint_states effort)를 못 받음 → --bin은 운반 중 900 mA 감시가 필요해 시작 안 함'); return done(2)
++        save_photo('start', 'bin' if a.bin else 'item', dict(front=round(front(), 3), mode=dict(bin=a.bin, pick=a.pick, approach=a.approach, turn=a.turn, move=a.move)))
+         if a.turn is not None:
+             got = rotate(a.turn)
+             print(f'회전 끝: {got:.1f}° (명령 {a.turn:+.0f}°)'); return done(0)
+@@ -1437,10 +1500,15 @@
+         try:
+             stop()
+             if True:   # 12-10 Lv3 K2: 빈 RUNLOG(회전 guard 정지 등)도 남김
+-                rec = dict(t=time.strftime('%Y-%m-%dT%H:%M:%S'), argv=sys.argv[1:], exit_code=RCV[0], effort_available=EFFORT_OK[0], steps=RUNLOG)
++                rec = dict(t=time.strftime('%Y-%m-%dT%H:%M:%S'), run=RUN_ID[0], argv=sys.argv[1:], exit_code=RCV[0], effort_available=EFFORT_OK[0],
++                           console_log=CONSOLE[0], steps=RUNLOG)
+                 out = os.path.expanduser('~/p3_demo_search/reports'); os.makedirs(out, exist_ok=True)
+-                fn = os.path.join(out, time.strftime('pick_%Y%m%dT%H%M%S.json'))
+-                open(fn, 'w').write(json.dumps(rec, indent=1, ensure_ascii=False))
++                fn = os.path.join(out, f'pick_{RUN_ID[0]}.json')
++                open(fn, 'w').write(json.dumps(rec, indent=1, ensure_ascii=False))   # 먼저 씀(사진에서 멈춰도 기록은 남음, K2)
++                last = next((x for x in reversed(RUNLOG) if isinstance(x, dict) and ('abort' in x or 'interrupted' in x)), None)
++                if save_photo('end', 'bin' if a.bin else 'item', dict(exit_code=RCV[0], last=last)):   # 12-10 사용자: 끝난 장면(정지·실패 포함)
++                    rec['photos'] = PHOTO_N[0]
++                    open(fn, 'w').write(json.dumps(rec, indent=1, ensure_ascii=False))
+                 print(f'실행 기록 {fn} (팔 전류 {"받음" if EFFORT_OK[0] else "못 받음 → dur ≥3 s 유지"}; 배터리 전압 토픽 없음 → 실행 중 11.5 V 감시 불가)')
+         finally:
+             node.destroy_node(); rclpy.shutdown()

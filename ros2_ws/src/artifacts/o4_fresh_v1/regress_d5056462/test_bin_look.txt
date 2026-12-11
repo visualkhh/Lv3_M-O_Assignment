@@ -1,0 +1,33 @@
+PASS L1 고른 자세 = BIN_LOOK_DJ4 ('-0.20', -0.2)
+PASS L1 BIN_LIM R = K5 구간 ({'H_MAX': 0.3, 'TOP_MIN': 0.1, 'TOP_MAX': 0.26, 'WIDTH_MIN': 0.15, 'WIDTH_MAX': 0.45, 'R_MIN': 0.5, 'R_MAX': 1.35}, [0.5, 1.35])
+PASS L1 기준 파일이 계산 뒤 안 바뀜 90d13d36
+PASS L1 FRONT_Q = smooth 정면 (0.0, -0.27303, 1.10982, -0.80752)
+PASS L1 고른 자세 FCL 통과·≥10 mm·전류 ≤700 {'front->look': 410, 'look->front': 410}
+PASS L2 정면 → 보기 자세 → 찾기 → 정면 [([0.0, -0.27303, 1.10982, -1.00752], '수거함 보기 자세(정면에서 j4 −0.20)'), ('search', 'bin'), ([0.0, -0.27303, 1.10982, -0.80752], '정면 자세로(수거함 찾기 끝)')]
+PASS L2 보기 자세는 j4만 다름 [0.0, -0.27303, 1.10982, -1.00752]
+PASS L2 정면 복귀 뒤 팔 감시 다시 켬(ARM_FREE False·ARM0 = 정면) 
+PASS L2 RUNLOG bin_look 기록 
+PASS L11 보기 자세 도착 사진 binlook(수거함) [('binlook', 'bin')]
+PASS L3 못 찾아도 정면으로 돌아옴 [([0.0, -0.27303, 1.10982, -1.00752], '수거함 보기 자세(정면에서 j4 −0.20)'), ('search', 'bin'), ([0.0, -0.27303, 1.10982, -0.80752], '정면 자세로(수거함 찾기 끝)')]
+PASS L4 정면 아니면(j3 +.06) 팔 안 움직이고 2 []
+PASS L4 정면 ±.04 안이면 진행 
+PASS L5 찾는 중 Abort면 그대로 올라가고 정면 복귀 명령 없음(팔 그 자리) [([0.0, -0.27303, 1.10982, -1.00752], '수거함 보기 자세(정면에서 j4 −0.20)'), ('search', 'bin')]
+PASS L6 기본 odom 400° 
+PASS L6 후보 없으면 odom ≥400° 돌고 바퀴 기록(odom·IMU 없음) [{'search_round': 'bin', 'round': 1, 'odom_turn_deg': 400.1, 'target_deg': 400.0, 'frames': 932, 'dismissed': 0, 'imu': '없음(12-10 launch에 /imu 토픽 없음 → odom만, Lv3 V3 대체안)'}]
+PASS L7 400° 겹침: 20°에서 거절한 후보를 380°에서 다시 확인 안 함(8 cm 안 병합) [20]
+PASS L7 다른 자리 후보는 다시 확인함 [20, 380]
+PASS L8 carry_watch effort=None → 든 채 정지 ('운반 중 팔 전류(joint_states effort)를 못 받음 → 바퀴 정지·팔 그 자리 유지(팔 아래 받치기)', ['stop', 'hold'])
+PASS L8 carry_watch effort=[950.0, 0, 0, 0] → 든 채 정지 ('운반 중 팔 전류 [950, 0, 0, 0] mA > 900 → 바퀴 정지·팔 그 자리 유지(팔 아래 받치기)', ['stop', 'hold'])
+PASS L8 carry_watch effort=[300.0, 100, 100, 50] → 계속 (None, [])
+PASS L9 finally는 RUNLOG가 비어도 기록(if RUNLOG 없음)·exit_code 포함 
+PASS L9 모든 return이 done()을 거침(디스패처) 
+PASS L9 --bin 시작 때 effort 없으면 거부 
+PASS L9 Abort·Ctrl+C도 RUNLOG에 남김 
+PASS L10 보기 자세 360 위로 0.0°: R_MIN·1.0·R_MAX 전체 보임 [True, True, True]
+PASS L10 보기 자세 360 위로 3.0°: R_MIN·1.0·R_MAX 전체 보임 [True, True, True]
+PASS L10 정면 자세 360 1.0 m는 안 보임(12-10 결함 재현) 
+PASS L10 보기 자세 480 위로 0.0°: R_MIN·1.0·R_MAX 전체 보임 [True, True, True]
+PASS L10 보기 자세 480 위로 3.0°: R_MIN·1.0·R_MAX 전체 보임 [True, True, True]
+PASS L10 정면 자세 480 1.0 m는 안 보임(12-10 결함 재현) 
+
+전부 통과  search_spin d5056462

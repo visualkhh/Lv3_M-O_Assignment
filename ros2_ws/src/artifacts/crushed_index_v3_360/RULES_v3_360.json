@@ -1,0 +1,103 @@
+{
+ "schema": "crushed_index_rules_v3_360",
+ "written": "2026-12-10 12:06:36",
+ "rules": {
+  "I1": "one capture folder = one lap (never split into laps)",
+  "I2": {
+   "counts": "rgb == depth == frames, every PNG opens",
+   "camera": [
+    640,
+    360
+   ],
+   "camera_k": [
+    454.388061523438,
+    454.259918212891,
+    323.274353027344,
+    183.854370117188
+   ],
+   "k_tol_px": 0.5,
+   "min_lap_deg": 360.0,
+   "bad_reason_prefix": [
+    "arm_moved",
+    "sensor_",
+    "save_error",
+    "error"
+   ],
+   "partial": "reason != lap_complete",
+   "use": "every folder that passes (C3)",
+   "sensor_stop_exception": {
+    "rule": "sensor_* 정지라도 저장된 모든 장이 다음을 모두 만족하면 사용(partial=true), 하나라도 어기면 제외. lap 이름 목록 없음",
+    "t_color_gap_max_s": 0.5,
+    "stop_after_last_frame": "summary ended(초 내림) > 마지막 장 t_color, 같은 초면 증명 불가로 제외",
+    "lap_from_saved_frames_min_deg": 360.0,
+    "arm_tol_rad": 0.05,
+    "gripper": "M3 그대로",
+    "tool": {
+     "file": "orbit_multi_v1.py",
+     "sha256": "d46e53f68dfe0368627f60c74deec8028241e0518fba4c03aec7fcbf7cb714e7",
+     "evidence": "summary tool_sha256, 없으면 Pi 설치 SHA256SUMS 줄",
+     "sums_sha256": "da6ba62f4690eb6f4eafd49c333dac0fa3576a676e7d05c41602412adfa94730",
+     "summary_version": "multi_v1"
+    },
+    "odom_js": "frames.jsonl에 장마다 odom·js 스탬프 없음 → 그 도구가 매 루프 저장 전에 나이 검사(d46e53f6 610~613행, Lv3 D1 코드 불변식)",
+    "reference_only": "max_gap_s(odom·js)가 정지 나이와 같은지는 기록만(Lv3 D2, 통과 조건 아님)",
+    "pass_conditions": "(0) 도구 SHA (a) t_color 간격 (c) ended > 마지막 장 (d) 저장 lap (e) 팔·그리퍼",
+    "lv3": "12-10 (b) 일반 규칙형 조건부 승인 C1~C5, 대체 근거 D1~D3"
+   }
+  },
+  "I3": "same folder name in two runs: same content -> one, different content -> stop",
+  "I4": {
+   "step_deg": 3.0,
+   "phase": "orbit",
+   "by": "angle only, never replaced by a neighbour (C2)"
+  },
+  "I5": {
+   "box": "find_roi -> box_v2_360 (camera_scale constants), 360 mask from the 360 photos",
+   "cover_min": 0.95,
+   "iou_min": 0.7,
+   "frame_step": 12,
+   "fail": "stop and report, no new mask, no lower limit (C9)"
+  },
+  "I6": {
+   "auto_none": "excluded and counted",
+   "stop_fraction": 0.05
+  },
+  "I7": {
+   "schema": "index_v1c fields + base_item, shape_id, run, partial, exclude_reason",
+   "split": "crushed_eval",
+   "view": null
+  },
+  "I8": "capture_notes.json; date and floor stated separately; floor not given -> not environment independent",
+  "I9": "every picked frame reviewed, input and output SHA recorded, no overwrite",
+  "C4": "auto condition also scored with auto_none counted as wrong (report step)",
+  "C5": "a type with < 2 shape_ids -> \"(참고: 모양 1개)\" whatever the number of laps",
+  "M": {
+   "mask": "gripper_mask_360.png from ONE source lap (the earliest usable 360 lap), 12-07 method (step 25, V<70, 95 %)",
+   "M2": "source lap recorded, not evidence; every other used lap must pass C9",
+   "M3": "gripper joint within 0.002 rad of the source lap median in every frame",
+   "M4": "final: mask px inside reviewed boxes / box px > 0.01 per folder -> stop; overlay per folder",
+   "M5": "later evaluation report: crushed and gripper-open differ together from the 12-07 model"
+  }
+ },
+ "why": "CAPTURE-360 12-09: real 640x360 photos; rules = v2 + 360 size/K, 360 mask, box_v2_360",
+ "files": {
+  "lessons/13-react/capture360/SHA256SUMS": "da6ba62f4690eb6f4eafd49c333dac0fa3576a676e7d05c41602412adfa94730",
+  "lessons/13-react/CRUSHED_INDEX_REQUEST.md": "48f7e591a14e4a6de6ddbb878537976e6ada1b0c8445ca2ff93a7825549edde9",
+  "lessons/13-react/CRUSHED_CAPTURE_COMMANDS_360.md": "9f41dbf9db90b9f34129ef398b69468db50218748f191e9e9c19c1c4e98bff12",
+  "lessons/13-react/crushed_index_v3_360.py": "2cd14896b07a0df07981a1a7aaada063a3597458d7bc2d2ba6c4736501812d32",
+  "lessons/13-react/crushed_box_review_v3_360.py": "487611c6168344fc9bafca9e0818039a519774897a3003f1fdc3a7ddd884c2c8",
+  "lessons/13-react/make_gripper_mask_360.py": "3385f05b38559490f9a611eeabe49990ffaf563c1600869a7ce2eac5610caf30",
+  "lessons/13-react/orbit_box_review.py": "ed8216b9764f32dca916ab8bbf3ec523cd0dea997125454a97646c643ab25991",
+  "lessons/13-react/orbit_box_v2.py": "6a98178a495771e8665d3df3a42e0e0b1d7dad4c6f1212cba429326f3bdadf59",
+  "lessons/13-react/orbit_auto_roi.py": "1d2875a6bfd29798dbf684977eeb3e7f36bc81c80b786f8fd3da36828aa29f5b",
+  "lessons/13-react/camera_scale.py": "230a8bdd59ce3861b16c54674a7834082ca4b7ee393f5bec91d4412bb2436d53",
+  "artifacts/crushed_index_v3_360/gripper_mask_360.png": "9524363fb94db7b38576ddc121b2bb1b9ef1d8f87669c6f1aa753ee242df77e8",
+  "artifacts/crushed_index_v3_360/gripper_mask_360.json": "cf35067e6620415087f5e8ba73b6143451c7e5e6ce6a1b0d46467a678978f7b8"
+ },
+ "versions": {
+  "python": "3.12.3",
+  "numpy": "1.26.4",
+  "pillow": "10.2.0",
+  "scipy": "1.11.4"
+ }
+}

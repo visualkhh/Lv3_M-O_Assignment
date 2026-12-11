@@ -1,0 +1,17 @@
+PASS B0 연결 전 판 사본(SS_BASE) 있음  /home/pa4/waffle-mpx-lyrical/artifacts/trash_grasp_o4_candidate/search_spin_28d14f5c_on_867247af.py
+PASS S1 조기 종료는 물품 찾기 확인만
+PASS S2 gather는 done 없으면 그대로(n장·timeout)
+PASS S3 다시 재기 호출은 allow_grip_zone=True 그대로
+PASS S4 RUNLOG confirm 줄에 early
+PASS E1 물품 찾기: 통과/거부가 연결 전 판과 같음(무작위 400장면, near·avoid·None 장·시간 초과 포함)  400/400 []
+PASS E2 통과면 같은 자리 3장에서 멈춤(모은 장 ≥3, 10 이하)  통과 274건 · 모은 장 [3, 4, 5, 6, 7, 8, 9, 10] · 조기 258건
+   정보: 다가갈 목표(맞은 장 xy 중앙값) 10장 대비 차이 cm  중앙 0.33 · p90 0.93 · 최대 14.41  (장마다 잡음 σ .8 cm)
+   정보: 3 cm 넘게 다른 1건 (차이·새 판·옛 판·새 판 목표–진짜·옛 판 목표–진짜 cm): [(14.4, '3/7장', '3/10장', 0.6, 14.1)]
+PASS E3 거부되는 장면은 끝까지 모음(장 수 같음)
+PASS E4 다시 재기(allow_grip_zone): 결과·이유·장 수·RUNLOG가 연결 전 판과 같음, early=False  150/150
+PASS E5 수거함(bin) 확인: 결과·이유·장 수·RUNLOG가 같음, early=False  150/150
+PASS E6 YOLO 켜짐: 1번 묻고, 멈출 때까지 모은 장 안의 3장을 보냄  274/274
+PASS E7 YOLO 뺌이면 None(조기 종료와 무관)
+PASS E8 처음부터 같은 자리면 3장에서 멈춤, RUNLOG early=True·frames 3  ('3/3장', 3)
+PASS E9 None 장·빈 장이 섞여도 같은 자리 3장째에서 멈춤  ('3/4장', 4)
+ALL PASS

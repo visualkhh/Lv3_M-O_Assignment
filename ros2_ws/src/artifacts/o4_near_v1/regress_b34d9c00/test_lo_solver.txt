@@ -1,0 +1,13 @@
+PASS icp 일감: 자식 결과 = 같은 프로세스 결과 
+PASS icp 일감: 12° 맞춤 
+PASS lo 일감: 결과 칸 6개만 
+PASS lo 일감: take → G(정합 통과)·키프레임 새로 
+PASS lo 일감: 엉뚱한 scan 3번 실패 → 키프레임 비움(n_reset 1) 
+PASS 모르는 일감 → 오류 문자열·결과 None 
+PASS 오류 뒤에도 자식 계속 
+PASS 자식 nice 10 
+PASS 자식 죽음 → tag None·사유 
+PASS 죽은 뒤 submit → False 
+PASS 죽음 알림 한 번만 
+PASS close → 자식 끝남 
+결과: ALL PASS

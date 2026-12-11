@@ -1,0 +1,58 @@
+{
+ "rows": 521,
+ "laps": [
+  "run_1209_1814/coke250_crushed1_lying_multi_20261209-180953",
+  "run_1209_1826/chocoemong190_choco_crushed1_lying_multi_20261209-182200",
+  "run_1209_1838/chocoemong190_choco_crushed1_standing_multi_20261209-183545"
+ ],
+ "image_sizes": {
+  "640x480": 1042
+ },
+ "crop_band_hits": 41,
+ "crop_band_frac": 0.0787,
+ "problems": []
+}
+{
+ "run_1209_1814/coke250_crushed1_lying_multi_20261209-180953": {
+  "pred": {
+   "fx": 454.38807678222656,
+   "fy": 454.25990295410156,
+   "cx": 323.2743606567383,
+   "cy": 183.8543815612793
+  },
+  "diff_factory_360": {
+   "fx": 0.0,
+   "fy": -0.0,
+   "cx": 0.0,
+   "cy": 0.0
+  }
+ },
+ "run_1209_1826/chocoemong190_choco_crushed1_lying_multi_20261209-182200": {
+  "pred": {
+   "fx": 454.38807678222656,
+   "fy": 454.25990295410156,
+   "cx": 323.2743606567383,
+   "cy": 183.8543815612793
+  },
+  "diff_factory_360": {
+   "fx": 0.0,
+   "fy": -0.0,
+   "cx": 0.0,
+   "cy": 0.0
+  }
+ },
+ "run_1209_1838/chocoemong190_choco_crushed1_standing_multi_20261209-183545": {
+  "pred": {
+   "fx": 454.38807678222656,
+   "fy": 454.25990295410156,
+   "cx": 323.2743606567383,
+   "cy": 183.8543815612793
+  },
+  "diff_factory_360": {
+   "fx": 0.0,
+   "fy": -0.0,
+   "cx": 0.0,
+   "cy": 0.0
+  }
+ }
+}

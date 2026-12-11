@@ -1,0 +1,7 @@
+PASS S1 snap_home: 정면·B 근처면 설계 자세(FRONT_REF·B_REF)로, 오차 .01 넘을 때만 팔 움직임 
+PASS S2 snap_home: 근처 아니면 팔 안 움직이고 알림 
+PASS S3 연속 회전 찾기 전에 snap_home 
+PASS S4 단계 회전 찾기 전에도 snap_home 
+PASS S5 pick 복귀 목표 q0 = 설계 자세(처진 실제값 아님) 
+PASS S6 모형: 예전 방식은 3회에 처짐 3배, 지금은 1배 유지 [-0.243, -0.213, -0.183, '|', -0.243, -0.243, -0.243]
+결과: ALL PASS

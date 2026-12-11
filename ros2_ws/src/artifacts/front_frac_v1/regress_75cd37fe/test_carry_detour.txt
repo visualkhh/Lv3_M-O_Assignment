@@ -1,0 +1,12 @@
+PASS D1 넓은 본 바닥 → Detour(후진 0), 경유점이 판에서 .20 넘게 떨어짐 
+PASS D1 우회 사진·기록 
+PASS D2 좁은 통로 → 우회 없음 → 정지 대기 
+PASS D3 지금 자리 길 없음 → 지나온 빈 칸 후진 뒤 길(Detour back>0) 
+PASS D3 뒤에 라이다 점 → 후진 안 함 → 정지 대기 
+PASS D3 뒤가 본 바닥 아님 → 후진 안 함 → 정지 대기 
+PASS D4 직전과 같은 우회 길 → 정지 대기 
+PASS D5 수거함 둘레·든 물품 점은 장애물 칸 아님 
+PASS D6 carry_goto: 막힘 2곳 모두 carry_blocked + 120 s 시계 다시 시작(TURN-SIDE-01: 서서 돌기 대기 뒤도 다시 시작 → 3곳) 
+PASS D6 deliver: Detour 받아 ROUTE 바꾸고 처음부터, 후진 먼저 
+PASS D6 forward_back: 든 채면 carry_watch 
+결과: ALL PASS

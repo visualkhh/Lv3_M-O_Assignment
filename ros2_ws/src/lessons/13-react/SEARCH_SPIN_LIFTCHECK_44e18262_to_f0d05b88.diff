@@ -1,0 +1,60 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/search_spin_44e18262.py	2026-12-10 14:50:25.644896327 +0900
++++ demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-10 14:51:58.584856885 +0900
+@@ -272,6 +272,31 @@
+     return j, f'손끝이 앞 {ex * 100:+.1f} cm·옆 {ey * 100:+.1f} cm 어긋남 → 그만큼 더 겨눠 다시 보냄'
+ 
+ 
++LIFT_REGION = (0.59, 0.97, 0.125, 0.79)   # 들어 올린 뒤 손가락 사이 물품이 보이는 화면 영역(x0,x1,y0,y1 비율, 12-10 cokegrasp·pick 사진)
++LIFT_VALID_MAX = 0.5   # 그 영역 깊이 유효 비율이 이보다 작으면 물품이 카메라 바로 앞(깊이 최소 거리 안)에 들려 있음
++# 12-10 실물: 빈손(144026) .86 / 잡음(144739, 따진 빈 캔이 눌려 그리퍼 45.8 mm까지 닫힘 → 접촉 False로 오판) .03
++
++
++def lift_held(depth_mm, region=LIFT_REGION, thr=LIFT_VALID_MAX):
++    """들어 올린 뒤 깊이 한 장 → (들려 있음?, 유효 비율). 물품이 손가락 사이에 있으면 카메라와 너무 가까워 깊이가 거의 0."""
++    d = np.asarray(depth_mm)
++    H, W = d.shape[:2]
++    r = d[int(region[2] * H):int(region[3] * H), int(region[0] * W):int(region[1] * W)]
++    frac = float((r > 0).mean()) if r.size else 1.0
++    return frac < thr, round(frac, 3)
++
++
++def fresh_after(frames, t_ref, stamp_fn):
++    """Lv3 4faf1179 L1: t_ref보다 늦은 스탬프의 가장 새 프레임, 없으면 None(끊긴·오래된 깊이로 '들림' 오판 방지)."""
++    new = [f for f in frames if stamp_fn(f) > t_ref]
++    return max(new, key=stamp_fn) if new else None
++
++
++def held_after_lift(grip_held, lh):
++    """들기 확인이 True일 때만 잡음으로 바꿈. None(unknown)·False면 그리퍼 판정 그대로."""
++    return True if lh is True else grip_held
++
++
+ FINAL_MOVE_MAX = 0.20   # 12-10 Lv3 d98dcc20 조건: 카메라로 마지막 잰 뒤 odom 이동이 이보다 길면 팔 안 내림(설계상 약 .12, 기하 안전 장치)
+ 
+ 
+@@ -1298,6 +1323,25 @@
+             held = grip_close_g3(ITEM_GRIP_W[a.item])
+             save_photo('grasp', 'item', dict(held_reference_only=held))
+             arm_to(jl, 2.5, '5/들기', tol=0.25)
++            t_ref = max((stamp_s(x) for x in S['depth']), default=float('inf'))   # 들기 완료 때까지 받은 깊이보다 늦은 것만
++            dl, d_new = time.monotonic() + 1.0, None
++            while d_new is None and time.monotonic() < dl:
++                spin(0.05)
++                d_new = fresh_after(list(S['depth']), t_ref, stamp_s)
++            lh, lfrac = None, None
++            if d_new is None:
++                print('들기 확인: 들기 뒤 새 깊이 프레임이 1 s 안에 안 옴 → unknown, 그리퍼 판정 그대로', flush=True)
++            else:
++                try:
++                    lh, lfrac = lift_held(img_array(d_new))
++                except Exception as e:   # noqa: BLE001
++                    print(f'들기 확인 깊이 오류 {e} → unknown, 그리퍼 판정 그대로', flush=True)
++            RUNLOG.append(dict(lift_check=dict(grip_held=held, depth_valid=lfrac, lift_held='unknown' if lh is None else lh)))
++            if lh and not held:
++                print(f'그리퍼 간격으로는 빈손이지만 들어 올린 뒤 손가락 사이 깊이 유효 {lfrac}(< {LIFT_VALID_MAX}) → 물품이 들려 있음(눌리는 빈 캔 등)', flush=True)
++            elif lh is False and held:
++                print(f'주의: 그리퍼는 잡음인데 들어 올린 뒤 손가락 사이 깊이 유효 {lfrac} → 물품이 안 보임', flush=True)
++            held = held_after_lift(held, lh)
+             print('*** 들어 올림(잡음 판정은 참고용, 근거 없음): ' + ('물품 잡음' if held else ('판정 불가(A표 환산 불가)' if held is None else '빈손')) + ' ***', flush=True)
+             spin(1.0)
+             if a.hold and bin_front is None:

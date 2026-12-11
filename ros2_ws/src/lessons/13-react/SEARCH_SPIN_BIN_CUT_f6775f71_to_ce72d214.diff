@@ -1,0 +1,40 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/search_spin_f6775f71.py	2026-12-10 14:02:23.860788414 +0900
++++ demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-10 14:02:35.427774767 +0900
+@@ -36,6 +36,8 @@
+ from orbit_auto_roi import combine, find_roi  # noqa: E402
+ BIN_CUT = [False]          # 12-10 BIN-LOOK 실물: 수거함 찾을 때만 켬(look/with_limits)
+ BIN_CUT_JUMP = 0.06        # 이웃 화소 수평 거리 차가 이보다 크면 덩어리 경계로 끊음(m)
++ITEM_CUT = True            # 12-10 14:00 실물(binstart_2612101400): 정면 자세에서 콜라(.63 m)가 뒤 패널(.8 m)과 한 덩어리(폭 .98)로 잡혀
++                           # 물품 찾기에서 계속 놓침 → 물품 찾기에도 같은 끊기를 쓴다(끊으면 같은 사진에서 콜라 폭 .047·높이 .134·거리 .63)
+ 
+ 
+ def cut_range_edges(depth_mm, K, T, jump=BIN_CUT_JUMP, grow=1):
+@@ -62,7 +64,9 @@
+ #   근거 artifacts/bin_look_v1/result.json(bin_look_v1_calc 1a23e6ed, 기준 BIN_LOOK_V1_CRITERIA 90d13d36): FK + D435 공장 K
+ #   640×360·640×480, 기울기 공칭·위로 2.5°·3°, 수거함 yaw 0°·45° 모두에서 [.50, 1.35]. 정면 자세(아래 31.7°)는 이 범위가 없음
+ #   (12-10 첫 실물 4회 모두 못 찾은 원인). 찾기 거리 상수를 바꾸면 같은 계산으로 다시 검증한다.
+-BIN_LIM = dict(H_MAX=0.30, TOP_MIN=0.13, TOP_MAX=0.26, WIDTH_MIN=0.15, WIDTH_MAX=0.45, R_MIN=0.50, R_MAX=1.35)
++# 12-10 14시 실물(binreject_2612101349): 정지 사진에서 수거함 뒷벽 위 끝 2~3 cm가 깊이에서 빠져 꼭대기 .119 → TOP_MIN .13→.10.
++#   물품은 여전히 빠짐: 세운 물품 폭 <.06 < WIDTH_MIN .15, 누운 물품 꼭대기 ≤.053 < .10.
++BIN_LIM = dict(H_MAX=0.30, TOP_MIN=0.10, TOP_MAX=0.26, WIDTH_MIN=0.15, WIDTH_MAX=0.45, R_MIN=0.50, R_MAX=1.35)
+ FRONT_Q = (0.0, -0.27303, 1.10982, -0.80752)   # 정면 자세(smooth TARGETS['front'], 논리)
+ BIN_LOOK_DJ4 = -0.20       # 수거함 보기 자세 = 정면에서 j4만 −.20(카메라 아래 20.2°). FCL ≥14.5 mm·410 mA·라이다 가림 정면과 같음
+ FRONT_TOL = 0.05           # 보기 자세로 가기 전 현재 관절이 정면에서 이 안이어야 함(아니면 시작 거부)
+@@ -454,7 +458,7 @@
+             except Exception:
+                 continue
+             dep = img_array(d)
+-            f = find_roi(cut_range_edges(dep, S['info'].k, T) if BIN_CUT[0] else dep, S['info'].k, T, pose()[:2])
++            f = find_roi(cut_range_edges(dep, S['info'].k, T) if (BIN_CUT[0] or ITEM_CUT) else dep, S['info'].k, T, pose()[:2])
+             f['cam_xy'] = (T[0][3], T[1][3])
+             res.append(f)
+         if len(res) < 10:
+@@ -494,7 +498,7 @@
+         except Exception:
+             return None
+         dep = img_array(d)
+-        f = find_roi(cut_range_edges(dep, S['info'].k, T) if BIN_CUT[0] else dep, S['info'].k, T, pose()[:2])
++        f = find_roi(cut_range_edges(dep, S['info'].k, T) if (BIN_CUT[0] or ITEM_CUT) else dep, S['info'].k, T, pose()[:2])
+         f['cam_xy'] = (T[0][3], T[1][3])
+         return f, stamp_s(d)
+ 

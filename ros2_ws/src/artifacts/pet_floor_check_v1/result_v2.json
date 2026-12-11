@@ -1,0 +1,85 @@
+{
+ "prereg": "PET_TRANSPARENT_DESIGN_20261210.md §3-2 1c0734f5",
+ "summary": {
+  "chocoemong190_choco": {
+   "n": 160,
+   "used": 160,
+   "no_auto": 0,
+   "no_plane": 0,
+   "no_auto_frac": 0.0,
+   "absdiff_p50": 0.0,
+   "absdiff_p90": 0.0,
+   "signed_p10_50_90": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bear_diff_p90": 0.0,
+   "pass": true
+  },
+  "pokeball_soda220_label": {
+   "n": 159,
+   "used": 159,
+   "no_auto": 0,
+   "no_plane": 0,
+   "no_auto_frac": 0.0,
+   "absdiff_p50": 0.0,
+   "absdiff_p90": 0.0,
+   "signed_p10_50_90": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bear_diff_p90": 0.0,
+   "pass": true
+  },
+  "pokeball_soda220_nolabel": {
+   "n": 114,
+   "used": 114,
+   "no_auto": 0,
+   "no_plane": 0,
+   "no_auto_frac": 0.0,
+   "absdiff_p50": 0.0,
+   "absdiff_p90": 0.1026,
+   "signed_p10_50_90": [
+    0.0,
+    0.0,
+    0.1026
+   ],
+   "bear_diff_p90": 0.953,
+   "pass": false
+  },
+  "coke250": {
+   "n": 149,
+   "used": 149,
+   "no_auto": 0,
+   "no_plane": 0,
+   "no_auto_frac": 0.0,
+   "absdiff_p50": 0.0,
+   "absdiff_p90": 0.0,
+   "signed_p10_50_90": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bear_diff_p90": 0.0,
+   "pass": true
+  },
+  "chocoemong190_matcha": {
+   "n": 153,
+   "used": 153,
+   "no_auto": 0,
+   "no_plane": 0,
+   "no_auto_frac": 0.0,
+   "absdiff_p50": 0.0,
+   "absdiff_p90": 0.0,
+   "signed_p10_50_90": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bear_diff_p90": 0.0,
+   "pass": true
+  }
+ }
+}

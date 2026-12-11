@@ -1,0 +1,314 @@
+{
+  "status": "calibrated_frame_overlay_candidate",
+  "build_allowed": false,
+  "activate_allowed": false,
+  "packages": [
+    "turtlebot3_manipulation_description",
+    "turtlebot3_manipulation_bringup"
+  ],
+  "support_files": [
+    "tools/teleop",
+    "tools/gpu_inputs",
+    "tools/gpu_h264"
+  ],
+  "hardware_block_preserved_exactly": true,
+  "initial_state_preserved": true,
+  "installed_control_sha256": "5d13db17b8015813324dd03aaed5a3e7c91b3e232d8b2e1aca5a735fd3494be6",
+  "installed_yaml_sha256": "bd07834ccca9e4a0431e28e0ed32a8609e292d539b1c67656432e133594c0c62",
+  "installed_yaml_path": "/home/pa23/waffle-mpx-lyrical/install/turtlebot3_manipulation_bringup/share/turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml",
+  "files": [
+    {
+      "path": "src/tools/gpu_h264",
+      "sha256": "9517979e996761e3be20faa47ce2e065b5cb52cd5436c6f9812ef369dd749d5b",
+      "source_sha256": "9517979e996761e3be20faa47ce2e065b5cb52cd5436c6f9812ef369dd749d5b",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/tools/gpu_inputs",
+      "sha256": "f22a7af4178b9b7eea2b63faf80345229506445de196347f01cd707f0ce97d52",
+      "source_sha256": "f22a7af4178b9b7eea2b63faf80345229506445de196347f01cd707f0ce97d52",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/tools/teleop",
+      "sha256": "c8800636c13f32407fabd9a25f0f408b2e87e5b9382427ee661ccc2b5fbd738c",
+      "source_sha256": "c8800636c13f32407fabd9a25f0f408b2e87e5b9382427ee661ccc2b5fbd738c",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_bringup/CHANGELOG.rst",
+      "sha256": "06102979a885578393de138d56b6c8e6ea6e95a109fa24fac0e71aa8b114ce3b",
+      "source_sha256": "06102979a885578393de138d56b6c8e6ea6e95a109fa24fac0e71aa8b114ce3b",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_bringup/CMakeLists.txt",
+      "sha256": "87764fb863b9359ea52a9305ffb36ae7370295d4fc0f2969100203e163052065",
+      "source_sha256": "87764fb863b9359ea52a9305ffb36ae7370295d4fc0f2969100203e163052065",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_bringup/config/d435_interface.json",
+      "sha256": "98181ea31b46f3e8cf9b7855ff05ed0006419a9eaff4cea11be59bdfaa2a88ca",
+      "source_sha256": "98181ea31b46f3e8cf9b7855ff05ed0006419a9eaff4cea11be59bdfaa2a88ca",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_bringup/config/d435_stereo.yaml",
+      "sha256": "71767c3e4ea60c9d07c174c7c9521f3dfadca76025bfa027eed2ba246ca0d864",
+      "source_sha256": "71767c3e4ea60c9d07c174c7c9521f3dfadca76025bfa027eed2ba246ca0d864",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml",
+      "sha256": "bd07834ccca9e4a0431e28e0ed32a8609e292d539b1c67656432e133594c0c62",
+      "source_sha256": "94501c2b4862fd507e2b1a12487724fa03a4acd201485b7208c30d3c2b27d482",
+      "changed_for_pi_preservation": true
+    },
+    {
+      "path": "src/turtlebot3_manipulation_bringup/config/nav2.yaml",
+      "sha256": "1e04118e1ac98a8616721346abdd7b8c0df10e274be6837971b252f1f33779c6",
+      "source_sha256": "1e04118e1ac98a8616721346abdd7b8c0df10e274be6837971b252f1f33779c6",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_bringup/launch/gpu.launch.py",
+      "sha256": "0e55758ab26d693379e0a3ec67fc6014c87e1af6b58d22209ad410a07939954f",
+      "source_sha256": "0e55758ab26d693379e0a3ec67fc6014c87e1af6b58d22209ad410a07939954f",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_bringup/launch/gpu_example.launch.py",
+      "sha256": "2f6c4a5624d584ed26b7c0845ca04ef2b3112ab2ddff40220a902f290bcf7735",
+      "source_sha256": "2f6c4a5624d584ed26b7c0845ca04ef2b3112ab2ddff40220a902f290bcf7735",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_bringup/launch/isaac_ros.launch.py",
+      "sha256": "8fb98049e3d53159a83738c860866a1d186f68ac8a525e86811cb722a3eb1304",
+      "source_sha256": "8fb98049e3d53159a83738c860866a1d186f68ac8a525e86811cb722a3eb1304",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_bringup/launch/navigation.launch.py",
+      "sha256": "17a2dfbd370869aa9581a39f33ff3edf9881babd74bcab198373a53bb9fdf202",
+      "source_sha256": "17a2dfbd370869aa9581a39f33ff3edf9881babd74bcab198373a53bb9fdf202",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_bringup/launch/robot.launch.py",
+      "sha256": "21a0e4764a73014fff822434b5e3882131ada56f5d193722636a50d8cc7a2766",
+      "source_sha256": "272861c0f751c9d454ac5351c11d0ac0185b660f5df1f1e1f4aa8fb3394727a0",
+      "changed_for_pi_preservation": false,
+      "frame_patch_from_sha256": "272861c0f751c9d454ac5351c11d0ac0185b660f5df1f1e1f4aa8fb3394727a0"
+    },
+    {
+      "path": "src/turtlebot3_manipulation_bringup/launch/yolo.launch.xml",
+      "sha256": "9774eb7a57e65f2771bfdd78d04294ca03588f740b8c47e847329d26c4e87dcc",
+      "source_sha256": "9774eb7a57e65f2771bfdd78d04294ca03588f740b8c47e847329d26c4e87dcc",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_bringup/package.xml",
+      "sha256": "e93cdaae2a14819471b67735c3c72a7bc33835a464dab8bec3ec5654c0737557",
+      "source_sha256": "e93cdaae2a14819471b67735c3c72a7bc33835a464dab8bec3ec5654c0737557",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_bringup/rviz/turtlebot3_manipulation.rviz",
+      "sha256": "97479f6aee28c31c113495215f851f92f8a0ac6ebde0edcc2730ad1cd0ad2195",
+      "source_sha256": "97479f6aee28c31c113495215f851f92f8a0ac6ebde0edcc2730ad1cd0ad2195",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/CHANGELOG.rst",
+      "sha256": "979c768eb75b8d7dd2ed72114308402cfa6cec90d78d5b4a43a3773ec2cd71c6",
+      "source_sha256": "979c768eb75b8d7dd2ed72114308402cfa6cec90d78d5b4a43a3773ec2cd71c6",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/CMakeLists.txt",
+      "sha256": "b14dd99e2007691e825eb6fb8efb8e30b5ddc6d8931aa376384b278a1aa0a0b7",
+      "source_sha256": "b14dd99e2007691e825eb6fb8efb8e30b5ddc6d8931aa376384b278a1aa0a0b7",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/gazebo/materials.xacro",
+      "sha256": "f97263c04e42b42f0f02423018ee17a831543f7d4957ffa12b6805846c502273",
+      "source_sha256": "f97263c04e42b42f0f02423018ee17a831543f7d4957ffa12b6805846c502273",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/launch/model.launch.py",
+      "sha256": "9cba4fe9a32687627ccc2315fb46cfeafb3682516a905e8397c83a10fbe0b46e",
+      "source_sha256": "9cba4fe9a32687627ccc2315fb46cfeafb3682516a905e8397c83a10fbe0b46e",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/meshes/mount/D435_A1_PLA.stl",
+      "sha256": "88ead14d677f8fbc960227e21c06f405375de40bda38ce2123503bb5f336a5f7",
+      "source_sha256": "88ead14d677f8fbc960227e21c06f405375de40bda38ce2123503bb5f336a5f7",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/meshes/mount/D435_body.stl",
+      "sha256": "94298734e23c4eafd5178e22f0add32da8f46fcc4924c5c94ab7ef1c200fc35a",
+      "source_sha256": "94298734e23c4eafd5178e22f0add32da8f46fcc4924c5c94ab7ef1c200fc35a",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/meshes/mount/D435_fasteners.stl",
+      "sha256": "2985e0d3de17b518340c551b93e97d91c1fe5f8397c9020d173ac33cd8c89707",
+      "source_sha256": "2985e0d3de17b518340c551b93e97d91c1fe5f8397c9020d173ac33cd8c89707",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/meshes/mount/RealSense-LICENSE",
+      "sha256": "7092398b52290edddcb41c6e2297f4c6343eb315ea6c83edfdbeea2a73adfbdb",
+      "source_sha256": "7092398b52290edddcb41c6e2297f4c6343eb315ea6c83edfdbeea2a73adfbdb",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/meshes/mount/project3_hardware.stl",
+      "sha256": "8838e5dcb43a7ff2422a0918d013626a04c1723263f45fe00dd7a6406ca58653",
+      "source_sha256": "8838e5dcb43a7ff2422a0918d013626a04c1723263f45fe00dd7a6406ca58653",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/meshes/mount/project3_link5.stl",
+      "sha256": "4e2cadac4bccbc2886d69b80d1bc35bbba958b35a19a57bff161a01fd55212fd",
+      "source_sha256": "4e2cadac4bccbc2886d69b80d1bc35bbba958b35a19a57bff161a01fd55212fd",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/meshes/mount/project3_wrist.stl",
+      "sha256": "9e12a8c54337b7809f4bed25cd6553588a7781321ff1e57550bc8be722f150b4",
+      "source_sha256": "9e12a8c54337b7809f4bed25cd6553588a7781321ff1e57550bc8be722f150b4",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/meshes/open_manipulator_x/gripper_left_palm.stl",
+      "sha256": "fb4dfabe68712bbba34deb9f8469f9187009c07579dccd5401b82d08de425267",
+      "source_sha256": "fb4dfabe68712bbba34deb9f8469f9187009c07579dccd5401b82d08de425267",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/meshes/open_manipulator_x/gripper_right_palm.stl",
+      "sha256": "a5bfc10a067c806a19062e2fcb58989623a09edc0e9bbc4fd735a56d83f99752",
+      "source_sha256": "a5bfc10a067c806a19062e2fcb58989623a09edc0e9bbc4fd735a56d83f99752",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/meshes/open_manipulator_x/link1.stl",
+      "sha256": "d2b84e13ccd3f923148bb26c95723bb3c9e7af0a7cc85cd315ee70ce7629dd1f",
+      "source_sha256": "d2b84e13ccd3f923148bb26c95723bb3c9e7af0a7cc85cd315ee70ce7629dd1f",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/meshes/open_manipulator_x/link2.stl",
+      "sha256": "20a6cc8a673b90ab02f97e4c2f0437ff692e71daded8a82a77b54254ae877c66",
+      "source_sha256": "20a6cc8a673b90ab02f97e4c2f0437ff692e71daded8a82a77b54254ae877c66",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/meshes/open_manipulator_x/link3.stl",
+      "sha256": "e6904447bca7888acb6a3a170d220b12e92f6dbf53c560987527cfd115f6eb19",
+      "source_sha256": "e6904447bca7888acb6a3a170d220b12e92f6dbf53c560987527cfd115f6eb19",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/meshes/open_manipulator_x/link4.stl",
+      "sha256": "9da72baf0854e0335bf0fe199da3676c57625e17277a4fa455b995130b29ffab",
+      "source_sha256": "9da72baf0854e0335bf0fe199da3676c57625e17277a4fa455b995130b29ffab",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/meshes/open_manipulator_x/link5.stl",
+      "sha256": "75e7596295dd5f5cbc68d81b2c875058f28721f98d7402d2d431ccf2334b57a6",
+      "source_sha256": "75e7596295dd5f5cbc68d81b2c875058f28721f98d7402d2d431ccf2334b57a6",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/meshes/turtlebot3_waffle_pi/base.stl",
+      "sha256": "706230121a287ff953c4c84d344014a147fc27615b0e95221aaf04cb0dca7e42",
+      "source_sha256": "706230121a287ff953c4c84d344014a147fc27615b0e95221aaf04cb0dca7e42",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/meshes/turtlebot3_waffle_pi/left_tire.stl",
+      "sha256": "578c9452ee51c2f71e5e6723b503d784e58a6ac317fa53ee308e645f204c8d6a",
+      "source_sha256": "578c9452ee51c2f71e5e6723b503d784e58a6ac317fa53ee308e645f204c8d6a",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/meshes/turtlebot3_waffle_pi/right_tire.stl",
+      "sha256": "407aaf271ba7051c6186b220e1dc36b2a6eca688fced66a3347f49747b684596",
+      "source_sha256": "407aaf271ba7051c6186b220e1dc36b2a6eca688fced66a3347f49747b684596",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/package.xml",
+      "sha256": "a41e77e66a1a3e63ed0f2710c6206bd3e32790bf77adbcbd95e7c0da13971bb5",
+      "source_sha256": "a41e77e66a1a3e63ed0f2710c6206bd3e32790bf77adbcbd95e7c0da13971bb5",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/ros2_control/turtlebot3_manipulation_system.ros2_control.xacro",
+      "sha256": "281510129eefc2f8fb208d36d417a5a0db8abdf42382a96a443c227e697c404a",
+      "source_sha256": "7331132940775eb75b996d21a7528d98e3c2f26b22a74c8bdf29f641b84d5c5c",
+      "changed_for_pi_preservation": true,
+      "frame_patch_from_sha256": "bee76aa246a2402e960c9674f98528a55748831972c70b969eb4ec50f36b7d84"
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/rviz/model.rviz",
+      "sha256": "d83296df6c557cd04862397b72c5135977f2db26835811b9878b89065dc5e0fc",
+      "source_sha256": "d83296df6c557cd04862397b72c5135977f2db26835811b9878b89065dc5e0fc",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/urdf/d435.urdf.xacro",
+      "sha256": "82e4177db977575b44f7db71845928011d322074a0dbd7122c2acc038d28239f",
+      "source_sha256": "82e4177db977575b44f7db71845928011d322074a0dbd7122c2acc038d28239f",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/urdf/open_manipulator_x.urdf.xacro",
+      "sha256": "91ca6760fde214e4c50fa8916e321a22ff67d7249b9b9ed1b503984662588bbc",
+      "source_sha256": "91ca6760fde214e4c50fa8916e321a22ff67d7249b9b9ed1b503984662588bbc",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/urdf/project3_cameras.xacro",
+      "sha256": "004f0474dbc9c470bec0598fe920deecc837e1d7c5734edf1651b1c55ca9a1e2",
+      "source_sha256": "004f0474dbc9c470bec0598fe920deecc837e1d7c5734edf1651b1c55ca9a1e2",
+      "changed_for_pi_preservation": false
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/urdf/turtlebot3_manipulation.urdf.xacro",
+      "sha256": "3d311d768499bc40b3367d60c363b5391194ddfbf22a0f26e188e91ce6412ef5",
+      "source_sha256": "2198a8ed0206c28c76c85e5cde3fa9adcca1bcc40d49ec9c2a660514d3c4d454",
+      "changed_for_pi_preservation": false,
+      "frame_patch_from_sha256": "2198a8ed0206c28c76c85e5cde3fa9adcca1bcc40d49ec9c2a660514d3c4d454"
+    },
+    {
+      "path": "src/turtlebot3_manipulation_description/urdf/turtlebot3_waffle_pi.urdf.xacro",
+      "sha256": "c5e19302c7406fb4d6b84d2018b26529016a26dc1bec6960523ad1c1f0108c4f",
+      "source_sha256": "c5e19302c7406fb4d6b84d2018b26529016a26dc1bec6960523ad1c1f0108c4f",
+      "changed_for_pi_preservation": false
+    }
+  ],
+  "untouched": [
+    "Pi repository/source/install",
+    "OpenCR correction",
+    "hardware source and ELF",
+    "Pi home scripts/poses",
+    "shell startup"
+  ],
+  "limitations": [
+    "no motor or controller activation",
+    "raw R6 position mismatch unresolved",
+    "physical calibration and capture profile missing"
+  ],
+  "frame_profile": "r6-logical-v2",
+  "note": "Raw command envelope is conservative conversion range, not verified physical motor limits."
+}

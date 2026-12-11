@@ -1,0 +1,15 @@
+PASS R1 dz_sag·여유·잡음·들기 전류 뽑음
+PASS R1 내리기 전류 4a/4b, 4x 없음
+PASS R1 문구에 네 가지
+PASS R2 여유 부족 중단: 이유·잡음 없음·들기 전류 없음
+PASS R3 실제 세운 콜라 기록(190913): O4 아님 표시·들기 724 mA·누운 기록 없음
+run 20261211T100000 · 종료 0 · 인자 --pick --item coke250 --orientation lying --shape measured
+  누운 물품 기록: {"stage": "first", "variant": "coke_lying_narrow", "width_max": 0.0552}
+  잡을 목표(link1): [0.29, 0.0, -0.0748]
+Lv3 보고 4가지
+  ① dz_sag 실측: +14.5 mm (앞 +9.0 mm·옆 +0.0 mm, +.03 자세에서 명령−실제)
+  ② 도착 뒤 손가락–바닥 여유: +9.1 mm (패드 바닥 위 +25.8 mm, 실제 φ 0.9, 목표와 차 [0.0005, 0, 0.0004])
+  ③ 잡음: 그리퍼 True (간격 53.0 mm·접촉 True), 들기 깊이 True (유효 0.032) — 둘 다 참고용
+  ④ 들기 전류: 724 mA (effort 받음), 내리기 4a/4b/4x {'4a/': 455, '4b/': 470, '4x/': None}
+PASS R4 명령줄·--json 저장
+ALL PASS

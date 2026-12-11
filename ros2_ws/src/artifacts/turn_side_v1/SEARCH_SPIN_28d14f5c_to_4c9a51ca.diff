@@ -1,0 +1,173 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/ss_28d14f5c.py	2026-12-10 23:31:40.064911363 +0900
++++ turn_side_v1/search_spin_4c9a51ca.py	2026-12-10 23:46:26.022186638 +0900
+@@ -543,6 +543,25 @@
+ 
+ ALIGN_LO = 0.30          # align_dist 하한(정렬점 앞 끝 바깥 최소 거리)
+ ALIGN_TRY_STEP = 0.025   # 12-10 밤 ALIGN-TRY-01: 본 바닥 길이 없을 때 정렬점을 이만큼씩 수거함 쪽으로 당겨 다시 찾음(ALIGN_LO까지)
++TURN_TIE_DEG = 30.0   # 12-10 밤 TURN-SIDE-01(사용자 "수거함 보고 왼쪽에서 콜라 찾았으면 우측으로 돌아야지", run 222419 +178°):
++                      # 운반 중 서서 돌 각이 180°에 이만큼 가까우면(150° 넘음) 두 방향 길이가 거의 같음 → 짧은 쪽 대신 목표 쪽으로.
++TURN_MIN_CARRY = math.radians(25)   # carry_goto가 서서 도는 방향 차이(기존 25°와 같음, carry_turn이 끝났는지 볼 때)
++ROT_RECHECK_S = 0.5   # TURN-SIDE-01: 운반 중 회전이 라이다 점으로 막히면 멈춘 자리에서 이 간격으로 다시 봄(222419 점은 정지 직후 scan에 없었음)
++
++
++def turn_pick(err_deg, pref_sign, clear):
++    """TURN-SIDE-01: 운반 중 서서 돌 각 고르기. err_deg = 짧은 쪽 각(−180~180), pref_sign = 목표 쪽(+1 왼·−1 오른·0 모름),
++    clear(deg) = 라이다 회전 궤적 검사 통과 여부. 짧은 쪽 먼저, 단 |err| > 180−TURN_TIE_DEG이고 목표 쪽을 알면 목표 쪽 먼저.
++    먼저 고른 쪽이 막히면 반대 방향(360−|err|). → (deg, 이유) 또는 (None, 이유: 두 방향 모두 막힘)."""
++    alt = err_deg - math.copysign(360.0, err_deg)
++    tie = abs(err_deg) > 180.0 - TURN_TIE_DEG and pref_sign != 0
++    order = [alt, err_deg] if tie and math.copysign(1.0, alt) == pref_sign else [err_deg, alt]
++    for i, d in enumerate(order):
++        if clear(d):
++            why = ('짧은 쪽' if d == err_deg else '반대쪽') + (' — 180°에 가까워 목표 쪽' if tie and i == 0 else '') \
++                + ('(먼저 고른 쪽이 라이다 점으로 막힘)' if i else '')
++            return d, why
++    return None, '두 방향 모두 라이다 회전 궤적 검사에 막힘'
+ 
+ 
+ def align_dist(front, n, sight_xy, lo=ALIGN_LO, hi=0.45):
+@@ -2849,6 +2868,68 @@
+         print(f'[운반] {why} → 본 바닥 칸 안 우회 길 없음({"; ".join(str(t.get("why")) for t in tried)}) → 정지 대기', flush=True)
+         wait_clear(why, ahead)
+ 
++    def turn_pref(goal):
++        """TURN-SIDE-01: 목표(goal[0] = 정렬점·돌아갈 자리, 점 또는 함수) 방위 부호(+1 왼·−1 오른). 목표가 없거나 ±5°·±175° 안이면 0(짧은 쪽)."""
++        if goal is None:
++            return 0.0
++        g = goal[0]() if callable(goal[0]) else goal[0]
++        if g is None:
++            return 0.0
++        x, y, yaw = pose()
++        b = math.degrees(math.remainder(math.atan2(g[1] - y, g[0] - x) - yaw, 2 * math.pi))
++        return 0.0 if abs(b) < 5.0 or abs(b) > 175.0 else math.copysign(1.0, b)
++
++    def carry_turn(wp_of, label, goal):
++        """TURN-SIDE-01(12-10 밤, run 222419): 운반 중 경유점(wp_of) 쪽으로 서서 돌기.
++        ① 180°에 가까우면 목표 쪽으로(turn_pick). ② 돌기 전·도는 중 라이다 점으로 막히면(rotate의 Blocked — 멈춤은 그대로 바로)
++        멈춘 자리에서 ROT_RECHECK_S마다 지금 자세 기준 두 방향을 다시 봄: 비는 쪽이 있으면 그쪽으로 남은 만큼 돎(다시 막히면 또 멈추고 봄).
++        두 방향 모두 계속 막히면 운반 막힘과 같은 정지 대기(--bin-wait, 기본 무한 — 사용자 12-10 대기 정책), 넘으면 처음 막힘 기록 그대로 종료 5.
++        멈추는 기준(시작 전 여유 --sweep-margin·도는 중 −.01)·검사 주기(0.3 s)는 바꾸지 않음."""
++        ok = lambda d: sweep_gap(d)[0] >= a.sweep_margin   # noqa: E731
++
++        def err_now():
++            wp = wp_of() if callable(wp_of) else wp_of
++            x, y, yaw = pose()
++            return math.degrees(math.remainder(math.atan2(wp[1] - y, wp[0] - x) - yaw, 2 * math.pi))
++
++        first_bk, t0, t_say, n_chk, n_clear = None, None, None, 0, 0
++        while True:
++            e = err_now()
++            if abs(e) <= math.degrees(TURN_MIN_CARRY):
++                return
++            pref = turn_pref(goal)
++            deg, why = turn_pick(e, pref, ok)
++            RUNLOG.append(dict(carry_turn=dict(label=label, short_deg=round(e, 1), pref=pref, deg=None if deg is None else round(deg, 1),
++                                               why=why, recheck=n_chk)))
++            n_clear = n_clear + 1 if deg is not None else 0
++            if deg is not None and (n_chk == 0 or n_clear >= 2):   # 막힌 뒤에는 두 번 연속(1 s) 비어야 돎 — 깜박이는 점에 돌기·멈춤 반복 방지
++                if deg != e:
++                    print(f'[운반] {label}: 서서 {deg:+.0f}° 돎({why}, 짧은 쪽은 {e:+.0f}°)', flush=True)
++                if n_chk:
++                    print(f'[운반] {label}: 다시 보니 비었음({n_chk}번째, {time.monotonic() - t0:.1f} s) → 돎', flush=True)
++                try:
++                    rotate(deg)
++                    return
++                except Blocked as bk:
++                    first_bk = first_bk or bk; n_clear = 0
++                    print(f'[운반] {label}: 회전이 라이다 점으로 막혀 멈춤 → 멈춘 자리에서 {ROT_RECHECK_S} s마다 다시 봄'
++                          f'(두 번 연속 비면 비는 쪽으로 이어 돎·둘 다 막히면 기다림. 위 「종료 코드 5」는 --bin-wait 넘게 안 비킬 때만)', flush=True)
++            elif deg is None:
++                stop()
++                if n_chk == 0:
++                    print(f'[운반] {label}: {why} → 멈춘 자리에서 {ROT_RECHECK_S} s마다 다시 봄', flush=True)
++            if t0 is None:
++                t0 = t_say = time.monotonic()
++            if time.monotonic() - t0 >= a.bin_wait:
++                RUNLOG.append(dict(carry_turn_wait=dict(label=label, checks=n_chk, waited_s=round(time.monotonic() - t0, 1), cleared=False)))
++                if first_bk is not None:
++                    raise first_bk
++                raise Blocked(f'[운반] {label}: 서서 돌 두 방향이 {a.bin_wait:.0f} s 동안 라이다 점으로 막힘 → 든 채 정지(팔 아래 받치기)')
++            spin(ROT_RECHECK_S); check_wheels(); carry_watch(); n_chk += 1
++            if time.monotonic() - t_say >= 30.0:
++                t_say = time.monotonic()
++                print(f'[운반] {label}: 아직 두 방향 회전이 막힘 {t_say - t0:.0f} s — 기다리는 중', flush=True)
++
+     def carry_goto(wp_of, label, tol=0.04, rest_of=0.0, goal=None):
+         """든 채로 odom 점까지(≤ .04 m/s, Lv3 B3). wp_of는 점 또는 점을 돌려주는 함수(LO가 경유점을 고치면 고친 점으로).
+         rest_of: 이 점 다음 남은 길 길이(m, 또는 함수) — 앞 통로 길이 = min(.35, 이 점까지 + 남은 길 + .10).
+@@ -2867,8 +2948,8 @@
+                 raise Abort(f'[운반] {label}: 120 s 안에 못 감(남은 {d:.2f} m) → 든 채 정지(팔 아래 받치기)')
+             if abs(err) > math.radians(25):
+                 stop(); spin(0.3)
+-                rotate(math.degrees(err))
+-                best = (float('inf'), mono()); continue
++                carry_turn(wp_of, label, goal)   # TURN-SIDE-01: 방향 고르기·막히면 멈춘 자리에서 다시 봄
++                best = (float('inf'), mono()); t0 = mono(); continue
+             ahead = corridor_len(d + (rest_of() if callable(rest_of) else rest_of))
+             hits = corridor_hits(ahead)
+             if front() < 0.35 or hits:
+@@ -3035,6 +3116,55 @@
+         except Exception as e:   # noqa: BLE001
+             print(f'[본 바닥] 기록 실패 {e!r}', flush=True)
+ 
++    NEAR_CLOSER_D = ALIGN_LO   # NEAR-CLOSER-01: 다시 볼 정렬점 거리(수거함 앞 끝 바깥) = 승인된 align_dist 범위 하한
++
++    def near_closer(ad, why1):
++        """NEAR-CLOSER-01(12-10 밤, run 202249): 정렬점(앞 끝 바깥 ad)에서 bin_near 실패 → 같은 n 위 NEAR_CLOSER_D 자리까지 곧장 다가가 bin_near 한 번 더.
++        본 바닥 길(plan_carry, 면제 없음)·방향 차이 ≤ 25°일 때만. 못 가면 처음 실패 그대로(→ 내려놓기 13). → (res, why)."""
++        B = BREF[0]
++        if ad - NEAR_CLOSER_D < 0.04:
++            return None, f'{why1}; 더 다가갈 거리 없음(정렬점 {ad:.2f} m)'
++        if SEEN[0] is None:
++            return None, f'{why1}; 본 바닥 지도 없음 → 다가가 다시 보기 안 함'
++        fr = B.get('front') or (B['center'][0] + B['n'][0] * BIN_HALF_DEPTH, B['center'][1] + B['n'][1] * BIN_HALF_DEPTH)
++        tgt = (fr[0] + B['n'][0] * NEAR_CLOSER_D, fr[1] + B['n'][1] * NEAR_CLOSER_D)
++        face = math.atan2(-B['n'][1], -B['n'][0])
++        x, y, yaw = pose()
++        err = math.remainder(math.atan2(tgt[1] - y, tgt[0] - x) - yaw, 2 * math.pi)
++        sp, sl, sr = NS.plan_carry(SEEN[0], (x, y), tgt, goal_heading=face)
++        rec = dict(first_why=why1, from_ad=round(ad, 3), to_ad=NEAR_CLOSER_D, target=r3(tgt), dist=round(math.hypot(tgt[0] - x, tgt[1] - y), 3),
++                   err_deg=round(math.degrees(err), 1), seen_ok=sp is not None, seen_why=None if sp is not None else sl)
++        if sp is None or abs(err) > math.radians(25):
++            RUNLOG.append(dict(near_closer=rec))
++            why = f'.30까지 본 바닥 길 없음({sl})' if sp is None else f'다가갈 방향이 정면에서 {math.degrees(err):+.0f}°(> 25°)'
++            return None, f'{why1}; {why} → 다가가 다시 보기 안 함'
++        print(f'[수거함] 정렬점 맞춤 실패({why1}) → 수거함 쪽으로 {rec["dist"]:.2f} m 다가가(앞 끝 바깥 {NEAR_CLOSER_D:.2f} m) 한 번 더 맞춤', flush=True)
++        save_photo('bincloser', 'bin', dict(first_why=why1, target=r3(tgt)))
++        t0 = mono(); best = (float('inf'), mono()); stopped = None
++        while True:
++            spin(0.05); check_wheels(); carry_watch()
++            x, y, yaw = pose()
++            d = math.hypot(tgt[0] - x, tgt[1] - y)
++            along = (tgt[0] - x) * math.cos(yaw) + (tgt[1] - y) * math.sin(yaw)
++            if along <= 0.01 or mono() - t0 > 20:
++                break
++            if d < best[0] - 0.003:
++                best = (d, mono())
++            elif mono() - best[1] > 2.0:
++                stopped = round(d, 3)
++                print(f'[수거함] 2초 동안 안 다가감 → Pi 안전 정지로 보임(남은 {d:.2f} m, 앞 {front():.2f} m). 이 자리에서 다시 맞춤', flush=True)
++                break
++            e2 = math.remainder(math.atan2(tgt[1] - y, tgt[0] - x) - yaw, 2 * math.pi)
++            send(min(0.04 * SPD, 0.6 * d + 0.01), max(-0.10 * SPD, min(0.10 * SPD, 1.5 * e2)))
++        stop(); spin(0.5)
++        x, y, yaw = pose()
++        rec.update(moved_to=r3((x, y)), left=round(math.hypot(tgt[0] - x, tgt[1] - y), 3), pi_stop_left=stopped)
++        turn2 = math.degrees(math.remainder(face - yaw, 2 * math.pi))
++        res, why2 = bin_near(turn2)
++        rec.update(ok=res is not None, why=why2)
++        RUNLOG.append(dict(near_closer=rec))
++        return res, (f'.30에서 다시 맞춤: {why2}' if res is not None else f'{why1}; .30에서 다시: {why2}')
++
+     def deliver(B, G, q0):
+         """든 물품을 수거함 앞 입구로 넣기. B = 수거함(front, n, center, sight), G = 집기 자세(gx, gz, phi, jg, jp, jl).
+         1) 운반 자세(라이다 쪽으로 당김) 2) 서서 라이다 확인(B1: Pi가 물품을 보면 내려놓고 끝) 3) 지나온 길 되짚기 → 정렬점
+@@ -3172,6 +3302,8 @@
+         how = '가까이 수거함 맞춤' if near_mode else '라이다 재고정'
+         if near_mode:          # BIN-NEAR-LOOK-01: 20° 덜 돈 자리 scan + 정면 scan(돌기는 bin_near 안에서)
+             res_rl, why_rl = bin_near(turn)
++            if res_rl is None:   # NEAR-CLOSER-01: 승인 범위 하한 .30까지 다가가 한 번 더(run 202249 옆벽 점 부족)
++                res_rl, why_rl = near_closer(ad, why_rl)
+         else:
+             rotate(turn)
+             res_rl, why_rl = bin_reloc()

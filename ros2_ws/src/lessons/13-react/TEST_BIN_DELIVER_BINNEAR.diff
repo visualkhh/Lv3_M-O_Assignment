@@ -1,0 +1,83 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/test_bin_deliver_ef9bfddf.py	2026-12-10 19:32:29.678339346 +0900
++++ demo_nav_pick_test_20261207/tests/test_bin_deliver.py	2026-12-10 19:33:01.722453103 +0900
+@@ -113,10 +113,12 @@
+ 
+ def run_deliver(lidar_x=0.083, item='coke250', trail=None, sight=(0.0, 0.0), start=(0.6, 0.0, 0.0), bin_front=(-0.40, 0.0),
+                 n=(1.0, 0.0), max_carry=3.0, block_at=None, reloc=('ok', 0.0, 0.0, 0.0, None), ref_pts=20, ref_heading=math.pi,
+-                wz_off_after_recheck=False, seen=None):
++                wz_off_after_recheck=False, seen=None, near_u=None, lo_on=True):
+     """가짜 차체(odom 적분)·팔(FK)·라이다(든 물품 원기둥 + 막는 물체). bin_front: 수거함 앞 끝 odom, n: 바깥(본 쪽) 방향.
+     reloc: 정렬점 라이다 재고정 가짜 ICP 결과 — ('ok', dx, dy, 회전°, 회전 중심 또는 None=수거함 중심) = 수거함 중심을 그만큼 고치는 G,
+-    ('fail',) = 정합 실패. ref_pts: 수거함 본 자리 기준 scan에서 수거함 앞면 점 수. seen: NS.SeenFloor 또는 None."""
++    ('fail',) = 정합 실패. ref_pts: 수거함 본 자리 기준 scan에서 수거함 앞면 점 수. seen: NS.SeenFloor 또는 None.
++    near_u: (da, db) — 12-10 밤 BIN-NEAR-FIT: 수거함 중심에서 1.0 m 안이면 scan에 진짜 수거함 ㄷ자(안쪽 뒷벽·옆벽, 1 cm 간격)를
++    추정 중심 + da·n + db·옆에 넣음(None이면 안 넣음). lo_on: LO 켜짐."""
+     st = dict(x=start[0], y=start[1], yaw=start[2], q=None, grip=-0.002, t=0.0, vx=0.0, wz=0.0, rechecked=False)
+     log = dict(sent=[], arm=[], grip=[], photos=[], rot=[], back=[], home=0, path=[])
+     gz = FLOOR + ITEMS[item] - 0.012
+@@ -222,7 +224,14 @@
+         P = NS.se2(st['x'], st['y'], st['yaw'])
+         face = [(centre[0] + n[0] * 0.098 - n[1] * t, centre[1] + n[1] * 0.098 + n[0] * t) for t in np.linspace(-0.10, 0.10, max(1, ref_pts))]
+         far = [(centre[0] + 3.0 * n[0] + 0.05 * k, centre[1] + 2.0) for k in range(120)]   # 수거함과 먼 벽(세지 않음)
+-        pts = NS.se2_apply_pts(NS.se2_inv(P), np.array((face if ref_pts else []) + far))
++        u = []
++        if near_u is not None and math.dist((st['x'], st['y']), centre) < 1.0:   # 가까이서만 보이는 진짜 수거함 ㄷ자
++            nn = np.asarray(n, float); pp = np.array([-nn[1], nn[0]])
++            tc = np.asarray(centre) + nn * near_u[0] + pp * near_u[1]
++            u = [tuple(tc - nn * 0.098 + pp * t) for t in np.arange(-0.12, 0.1201, 0.01)]
++            u += [tuple(tc + nn * sv + pp * sg * 0.12) for sv in np.arange(-0.098, 0.0981, 0.02) for sg in (1, -1)]
++            face = []          # 가까이서는 앞면 가짜 점 대신 ㄷ자
++        pts = NS.se2_apply_pts(NS.se2_inv(P), np.array((face if ref_pts else []) + u + far))
+         return pts, P
+ 
+     def fake_icp(A, Bp, init=(0.0, 0.0, 0.0), **k):
+@@ -250,10 +259,10 @@
+     env['BLOCK_N'] = [0]
+     env.update(RS=[None], ICPQ=queue.Queue(), ITEM_T=[None], queue=queue, GUARD=dict(map=None))
+     env.update(NS=FNS, BREF=[None], REF=[None], ROUTE=[], PICKED=[None], SEEN=[seen], LT=NS.LoTracker(), scan_now=scan_now,
+-               LO=dict(on=True, busy=False, pause=False, res=None, last_t=None, lidar=None), stamp_s=lambda m: 0.0,
++               LO=dict(on=lo_on, busy=False, pause=False, res=None, last_t=None, lidar=None), stamp_s=lambda m: 0.0,
+                photo_dir=lambda: '/nonexistent', RUN_ID=['test'])
+     for nm in ('Detour', 'carry_watch', 'corridor_hits', 'wait_clear', 'carry_blocked', 'carry_goto', 'ik_near', 'lo_apply', 'lo_take', 'lo_quiet',
+-               'ref_capture', 'icp_remote', 'bin_reloc', 'seen_save', 'deliver'):
++               'ref_capture', 'icp_remote', 'bin_reloc', 'bin_near', 'seen_save', 'deliver'):
+         for _k, _v in (('mono', lambda _e=env: _e['time'].monotonic()), ('guard_check', lambda: None), ('guard_tick', lambda: None), ('GATHER', [False]), ('LO_PTS', 250),
+                        ('TEACH', dict(goal=None, wp=None, n_wp=None, rest=None, yaw_last=None, turned=0.0)),   # 12-10 V2 교사 기록(기록 없음 흉내)
+                        ('af_end', lambda *x, **k: None), ('af_begin', lambda *x, **k: None)):   # 12-10 16시 --guard·mono·확인 중 쉼
+@@ -340,9 +349,33 @@
+     return rc, log, rl, rel, pb
+ 
+ 
+-rc, log, rl, rel, pb = q4_13('기준 scan 수거함 점 3개(< 8)', ref_pts=3)
+-ref = next(r['bin_ref'] for r in rl if 'bin_ref' in r) if any('bin_ref' in r for r in rl) else None
+-check('Q4 기준 점 부족: 운반 전에 멈춤(바퀴 0 전체)·사유에 둘레 점', not any(v for v, _ in log['sent']) and rel is None and '둘레 점 3개' in pb['bin_put_back'], pb)
++# 12-10 밤 BIN-NEAR-FIT-01(수거함 본 자리 .8 m 앞 = 하네스상 ㄷ자는 1.0 m 안에서만 보임): 기준 scan 점 부족이면 운반 전에 멈추던 것 → 운반하고 정렬점에서 수거함 ㄷ자를 직접 맞춤(못 맞추면 13)
++rc, log, rl, rel, pb = q4_13('기준 scan 수거함 점 3개 + 정렬점에서도 ㄷ자 없음', ref_pts=3)
++nr = next((r['bin_near'] for r in rl if 'bin_near' in r), None)
++check('NEAR 기준 점 부족·가까이도 수거함 없음: 운반함(바퀴 움직임)·ICP 재고정 안 씀·가까이 맞춤 실패 사유',
++      any(v for v, _ in log['sent']) and rel is None and nr is not None and not nr['ok'] and '가까이 수거함 맞춤 실패' in pb['bin_put_back']
++      and any('bin_near_mode' in r and '둘레 점 3개' in r['bin_near_mode'] for r in rl), dict(near=nr and nr['why'], pb=pb and pb['bin_put_back']))
++rc, log, rl, st, p1 = run_deliver(trail=tr, ref_pts=3, near_u=(0.0, 0.03), sight=(0.8, 0.0))
++nr = next((r['bin_near'] for r in rl if 'bin_near' in r), None)
++fin = next((r['bin_final'] for r in rl if 'bin_final' in r), None)
++used = next((r['bin_reloc_used'] for r in rl if 'bin_reloc_used' in r), None)
++check('NEAR 맞춤: 진짜 수거함이 옆 +.03 → 가까이 맞춤이 고친 값으로 넣기(0)·옆 |y| ≤ .02·ICP 안 씀',
++      rc == 0 and nr is not None and nr['ok'] and used and used['how'] == '가까이 수거함 맞춤' and abs(used['center'][1] - 0.03) <= 0.005
++      and fin and abs(fin['lateral']) <= 0.02 and not any('bin_reloc' in r for r in rl),
++      dict(rc=rc, near=nr and nr['why'], used=used, fin=fin and fin['lateral']))
++check('NEAR 기록: 맞춤 전후 자리·점 수·계산 시간·근처 점', nr is not None and {'before', 'after', 'n_back', 'n_left', 'n_right', 'dt', 'pts_near'} <= set(nr)
++      and len(nr['pts_near']) >= 8, nr and sorted(nr))
++rc, log, rl, st, p1 = run_deliver(trail=tr, ref_pts=3, near_u=(0.0, 0.28), sight=(0.8, 0.0))
++nr = next((r['bin_near'] for r in rl if 'bin_near' in r), None)
++pb = next((r for r in rl if 'bin_put_back' in r), None)
++check('NEAR 창 밖: 진짜 수거함이 옆 .28(> .20) → 13·넣기 없음',
++      rc == 13 and nr is not None and not nr['ok'] and not any('bin_final' in r for r in rl), dict(rc=rc, near=nr and nr['why']))
++rc, log, rl, st, p1 = run_deliver(trail=tr, ref_pts=3, near_u=(0.0, 0.0), lo_on=False, sight=(0.8, 0.0))
++pb = next((r for r in rl if 'bin_put_back' in r), None)
++check('LO 꺼짐: 그대로 운반 전에 13(바퀴 0)', rc == 13 and not any(v for v, _ in log['sent']) and pb and 'LO 꺼짐' in pb['bin_put_back'], pb)
++rc, log, rl, st, p1 = run_deliver(trail=tr, ref_pts=20, near_u=(0.0, 0.03), reloc=('ok', 0.0, 0.03, 0.0, None))
++check('기준 scan 충분하면 그대로 ICP 재고정(가까이 맞춤 안 씀)', rc == 0 and any('bin_reloc' in r for r in rl) and not any('bin_near' in r for r in rl),
++      dict(rc=rc))
+ rc, log, rl, rel, pb = q4_13('ICP 실패', reloc=('fail',))
+ check('Q4 ICP 실패: 사유가 정합 품질', rel is not None and not rel['ok'] and '정합 품질' in pb['bin_put_back'], pb['bin_put_back'])
+ rc, log, rl, rel, pb = q4_13('보정 .22 m(> .20)', reloc=('ok', 0.0, 0.22, 0.0, None), sight=(1.0, 0.0))

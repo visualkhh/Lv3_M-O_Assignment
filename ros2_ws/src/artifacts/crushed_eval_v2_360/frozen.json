@@ -1,0 +1,93 @@
+{
+ "ridge": {
+  "rev_item": {
+   "alpha": 100.0,
+   "classes": [
+    "chocoemong190_choco",
+    "chocoemong190_matcha",
+    "coke250",
+    "pokeball_soda220_label",
+    "pokeball_soda220_nolabel"
+   ],
+   "n": 3479,
+   "alpha_at_grid_edge": false
+  },
+  "rev_pose": {
+   "alpha": 10.0,
+   "classes": [
+    "lying",
+    "standing"
+   ],
+   "n": 3479,
+   "alpha_at_grid_edge": false
+  },
+  "rev_type": {
+   "alpha": 100.0,
+   "classes": [
+    "can",
+    "pet",
+    "pack"
+   ],
+   "n": 3479,
+   "alpha_at_grid_edge": false
+  },
+  "auto_item": {
+   "alpha": 10.0,
+   "classes": [
+    "chocoemong190_choco",
+    "chocoemong190_matcha",
+    "coke250",
+    "pokeball_soda220_label",
+    "pokeball_soda220_nolabel"
+   ],
+   "n": 3479,
+   "alpha_at_grid_edge": false
+  },
+  "auto_pose": {
+   "alpha": 100.0,
+   "classes": [
+    "lying",
+    "standing"
+   ],
+   "n": 3479,
+   "alpha_at_grid_edge": false
+  },
+  "auto_type": {
+   "alpha": 100.0,
+   "classes": [
+    "can",
+    "pet",
+    "pack"
+   ],
+   "n": 3479,
+   "alpha_at_grid_edge": false
+  }
+ },
+ "frozen_ridge_sha256": "c1e8b86ce89550294cc2e6a1a0bd373f13bc5d497af39311e4b67e9a9ec48dda",
+ "real_features_sha256": "30f11e3e20c43564956ef79b8c2ddb814b0cdce730cb22dedd01e5999ebb34eb",
+ "prior_a": [
+  218.97614256970394,
+  121.90227076746191,
+  88.86864041391205,
+  104.82121299223915
+ ],
+ "gpu_apps_before": [
+  "278319, /usr/share/rustdesk/rustdesk, 140 MiB"
+ ],
+ "free_gib_before": 20.3,
+ "box_head": {
+  "code_sha256": "4ddefe5747ffd32ba07b6e1f5145a5049475312428122ef73a97e3e7e765d5cb",
+  "epochs": 30,
+  "lr": 0.001,
+  "batch": 32,
+  "seed": 0,
+  "aug_shift": false,
+  "n": 3479,
+  "patch_feats_sha256": "f049a728acde92a5eff59953b176c758a2fc124b0e8bae824105e09a2dba487e",
+  "patch_feats_equal_c4": true,
+  "patch_seconds": 200
+ },
+ "frozen_box_head_sha256": "b743e041df48d28001937c6808430651ec0c21d557b9d2fbb618a6084e61a6b5",
+ "peak_mib": 1243,
+ "free_gib_after": 15.2
+}

@@ -1,0 +1,112 @@
+--- /tmp/claude-1000/s/552874024658/scratchpad/test_bin_deliver_cd627b6b.py	2026-12-09 20:33:14.828747313 +0900
++++ demo_nav_pick_test_20261207/tests/test_bin_deliver.py	2026-12-09 20:34:20.846269949 +0900
+@@ -3,6 +3,7 @@
+ 1) 순수 계산: trail_add·retrace_points·align_dist·bin_stop_front_x·carry_pose(실제 arm_ik R6)·pi_sees_item
+ 2) 라이다 예측(B1): 운반 자세 물품(원기둥)을 라이다 68 mm(URDF)/83 mm(실측) 두 위치에서 합성 스캔 → Pi가 셀 점 수
+ 3) deliver 전체(가짜 차체·팔·라이다): 정상 넣기 / Pi가 물품을 봄 → 내려놓기 / 너무 멂 → 내려놓기 / 운반 중 막힘 → 든 채 정지
++4) Lv3 BIN-V2-01 C1(다시 보기 실패 13) · C2(놓기 전 옆 오차) · C3(든 채 회전 .15·전류)
+ """
+ import ast, math, sys, types
+ from pathlib import Path
+@@ -107,9 +108,9 @@
+ 
+ 
+ def run_deliver(lidar_x=0.083, item='coke250', trail=None, sight=(0.0, 0.0), start=(0.6, 0.0, 0.0), bin_front=(-0.40, 0.0),
+-                n=(1.0, 0.0), max_carry=3.0, block_at=None, recheck=None):
++                n=(1.0, 0.0), max_carry=3.0, block_at=None, recheck='same', wz_off_after_recheck=False):
+     """가짜 차체(odom 적분)·팔(FK)·라이다(든 물품 원기둥 + 막는 물체). bin_front: 수거함 앞 끝 odom, n: 바깥(본 쪽) 방향."""
+-    st = dict(x=start[0], y=start[1], yaw=start[2], q=None, grip=-0.002, t=0.0, vx=0.0, wz=0.0)
++    st = dict(x=start[0], y=start[1], yaw=start[2], q=None, grip=-0.002, t=0.0, vx=0.0, wz=0.0, rechecked=False)
+     log = dict(sent=[], arm=[], grip=[], photos=[], rot=[], back=[], home=0, path=[])
+     gz = FLOOR + ITEMS[item] - 0.012
+     jg, phi = arm_ik.ik(0.30, 0.0, gz)
+@@ -130,8 +131,12 @@
+     def send(vx, wz):
+         if block_at and math.dist((st['x'], st['y']), block_at) < 0.06 and vx > 0:
+             vx = 0.0
++        if wz_off_after_recheck and st['rechecked']:
++            wz = 0.0                        # C2 시험: 다시 본 뒤 방향 보정 못 함(옆 오차가 그대로 남음)
+         st['vx'], st['wz'] = vx, wz
+         log['sent'].append((round(vx, 3), round(wz, 3)))
++        if st['rechecked']:
++            log.setdefault('after_recheck', []).append(round(vx, 3))
+ 
+     def stop():
+         st['vx'] = st['wz'] = 0.0
+@@ -201,9 +206,11 @@
+         log['home'] += 1
+ 
+     def confirm(kind, **k):
++        st['rechecked'] = True
+         if recheck is None:
+             return None, '10장 중 같은 자리 0장(필요 5)', []
+-        return [dict(ok=True, candidates=[dict(xy=recheck)], cam_xy=(0, 0))], '7/10장', []
++        xy = centre if recheck == 'same' else recheck
++        return [dict(ok=True, candidates=[dict(xy=xy)], cam_xy=(0, 0))], '7/10장', []
+ 
+     def save_photo(tag, kind='item', extra=None):
+         log['photos'].append(tag)
+@@ -220,6 +227,7 @@
+         exec(compile(ast.Module([NESTED[nm]], []), str(SRC), 'exec'), env)
+     front_pt = bin_front
+     centre = (front_pt[0] - n[0] * 0.098, front_pt[1] - n[1] * 0.098)
++
+     B = dict(front=front_pt, n=n, center=centre, sight=sight)
+     G = dict(gx=0.30, gz=gz, phi=phi, jg=jg, jp=jp, jl=jl)
+     try:
+@@ -269,6 +277,55 @@
+ rc, log, rl, st, p1 = run_deliver(trail=tr, bin_front=(-0.40, 0.03), recheck=(-0.40 - 0.098, 0.03))
+ fin = next(r['bin_final'] for r in rl if 'bin_final' in r)
+ check('다시 보기 → 새 중심으로 접근(가로 |y| ≤ .02)', rc == 0 and abs(fin['lateral']) <= 0.02, fin)
++check('C2 기록: 옆 차이·한계·입구 반폭 .12', fin.get('bin_half_w') == 0.12 and abs(fin['lateral_limit'] - (0.12 - 0.02625 - 0.02)) < 1e-3 and 'tip_y' in fin, fin)
++
++# ---------------- Lv3 BIN-V2-01 C1: 정렬점에서 다시 보기 실패·20 cm 넘게 다름 → 접근 없이 그 자리 내려놓기(13)
++for name, rk in (('실패', None), ('중심 25 cm 다름', (-0.40 - 0.098, 0.25))):
++    rc, log, rl, st, p1 = run_deliver(trail=tr, recheck=rk)
++    rec = next(r for r in rl if 'bin_recheck' in r)
++    check(f'C1 다시 보기 {name} → 13·바퀴 0(다시 본 뒤)·되돌리기 놓기·넣기 없음',
++          rc == 13 and not any(v for v in log.get('after_recheck', [])) and [g[0] for g in log['grip']] == ['되돌리기/놓기']
++          and not any('bin_final' in r for r in rl) and any('bin_put_back' in r and r['code'] == 13 for r in rl), dict(rc=rc, rec=rec, grip=log['grip']))
++rc, log, rl, st, p1 = run_deliver(trail=tr, recheck=(-0.40 - 0.098, 0.15))
++check('C1 경계: 15 cm 다름(≤ .20)은 새 값으로 진행', rc != 13 and any('bin_recheck_used' in r for r in rl), rc)
++check('C1 상수 .20', M['BIN_RECHECK_MAX'] == 0.20)
++
++# ---------------- Lv3 BIN-V2-01 C2: 놓기 직전 옆 오차 > .12 − 반폭 − .02면 놓지 않고 든 채 정지
++ok, d, lim = M['drop_lateral_ok'](0.10, 0.0, 0.02625)
++check('drop_lateral_ok: .10 옆 → 불가(한계 .074)', not ok and abs(lim - 0.07375) < 1e-9, (ok, d, lim))
++check('drop_lateral_ok: 손끝도 .05 옆이면 차이 .05 → 가능', M['drop_lateral_ok'](0.10, 0.05, 0.02625)[0])
++# 기억한 수거함은 y 0, 정렬점에서 다시 보니 중심이 y +.10(≤ .20이라 새 값 사용) → 방향 보정을 못 하면 옆 .10이 남음
++rc, log, rl, st, p1 = run_deliver(trail=tr, recheck=(-0.40 - 0.098, 0.10), wz_off_after_recheck=True)
++fin = next((r['bin_final'] for r in rl if 'bin_final' in r), None)
++check('C2 옆 오차(방향 보정 못 해 .10 남음) → 놓지 않고 든 채 정지', isinstance(rc, str) and '옆 오차' in rc and
++      all(g[0] != '넣기/놓기' for g in log['grip']) and fin and fin['lateral_diff'] > fin['lateral_limit'], dict(rc=rc, fin=fin))
++
++# ---------------- Lv3 BIN-V2-01 C3: 든 채 회전 ≤ .15 rad/s, 회전 중 팔 전류 감시
++def run_rotate(carry, effort):
++    st = dict(yaw=0.0, t=0.0, wz=0.0); sent = []
++    def spin(dt):
++        st['yaw'] += st['wz'] * dt; st['t'] += dt
++    def send(vx, wz):
++        st['wz'] = wz; sent.append(wz)
++    env = dict(M, a=types.SimpleNamespace(wz=0.20, sweep_margin=0.05), CARRY=[0.026 if carry else None], spin=spin, send=send,
++               stop=lambda: st.update(wz=0.0), pose=lambda: (0.0, 0.0, st['yaw']), check=lambda: None, guard_turn=lambda *x: None,
++               sweep_gap=lambda deg: (1.0, 0.0), effort_ma=lambda: effort, hold=lambda: None, Abort=Abort, RUNLOG=[],
++               time=types.SimpleNamespace(monotonic=lambda: st['t']), print=lambda *x, **k: None)
++    for nm in ('Turn', 'carry_watch', 'rotate'):
++        exec(compile(ast.Module([NESTED[nm]], []), str(SRC), 'exec'), env)
++    try:
++        got = env['rotate'](90.0); err = None
++    except Abort as e:
++        got, err = None, str(e)
++    return got, max(abs(w) for w in sent) if sent else 0.0, err
++got, wmax, err = run_rotate(True, [100.0] * 4)
++check('C3 든 채 회전: 최대 wz ≤ .15·90° 끝남', err is None and wmax <= 0.15 + 1e-9 and abs(got - 90) < 3, (got, wmax))
++got, wmax, err = run_rotate(False, [100.0] * 4)
++check('C3 빈손 회전은 그대로 .20', err is None and abs(wmax - 0.20) < 1e-9, wmax)
++got, wmax, err = run_rotate(True, [100.0, 950.0, 100.0, 100.0])
++check('C3 든 채 회전 중 전류 950 mA → 정지(Abort)', err is not None and '900' in err, err)
++got, wmax, err = run_rotate(False, [100.0, 950.0, 100.0, 100.0])
++check('C3 빈손 회전은 전류 감시 안 함(기존 그대로)', err is None, err)
+ 
+ print('결과:', 'ALL PASS' if not FAILS else f'FAIL {FAILS}')
+ sys.exit(1 if FAILS else 0)

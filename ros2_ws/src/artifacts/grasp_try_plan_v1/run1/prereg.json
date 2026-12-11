@@ -1,0 +1,288 @@
+{
+ "schema": "grasp_try_plan_v1_prereg",
+ "source": "Lv3 L3-52 P3/P4 + L3-53 G1~G6 (R3_GRASP_TRY_DESIGN.md \u00a710 over the body)",
+ "wording": "\uac00\ub2a5 \uc5ec\ubd80 \uad00\ucc30, \uc2e4\ud589 \uadfc\uac70 \uc544\ub2d8 (C6 / VLA \uacbd\ub85c \uc548 \uc500)",
+ "candidates": {
+  "source": "artifacts/standing_h0_v1/grasp.json",
+  "filter": "mode vertical, item chocoemong190_50y/_37y, ok, bearing 0 (operator places the item at bearing 0)",
+  "note": "h0 rows were computed with the old URDF finger model; every check is redone here with gripper_model_v2"
+ },
+ "capture_pose_logical": [
+  1.333,
+  -0.27303,
+  1.10982,
+  -0.80752
+ ],
+ "gripper": {
+  "model": "gripper_model_v2",
+  "c_m": 0.002,
+  "open": "max open (travel 0, tip gap .0725)",
+  "urdf_finger_joint": "j = .010 + (v2 tip gap - .062) / 2 (URDF inner face 62 mm at .010, 80 at .019), clipped to [-.010, .019]; URDF finger meshes kept for the finger body behind the pad"
+ },
+ "path": {
+  "j1_sweep_step_rad": 0.05,
+  "joint_step_max_rad": 0.05,
+  "pregrasp_above_m": 0.06,
+  "descent_step_m": 0.005,
+  "lift_m": 0.02,
+  "lift_step_m": 0.005,
+  "orders": [
+   "linear",
+   "wrist_first",
+   "shoulder_first"
+  ],
+  "order_rule": "(2) and (10) use the first order in this list that passes every check; all orders are reported"
+ },
+ "limits": "every sample inside LIM_OMX shrunk by .05 rad; samples of (3)~(9) inside LIM_R6 (floor-grasp command range)",
+ "pass_m": {
+  "arm_body": 0.01,
+  "lidar": 0.01,
+  "arm_floor": 0.01,
+  "finger_floor_v2": 0.01,
+  "finger_item_v2": 0.003,
+  "finger_item_urdf": 0.003,
+  "arm_item": 0.01,
+  "held_item_robot": 0.01,
+  "held_item_lidar": 0.01
+ },
+ "perturbation": {
+  "joints": [
+   "joint2",
+   "joint3",
+   "joint4"
+  ],
+  "ticks": [
+   -20,
+   0,
+   20
+  ],
+  "applies": "finger_floor_v2 at every sample; finger_item at the (3) stop pose; (4) contact geometry"
+ },
+ "placement": {
+  "r_m": [
+   -0.01,
+   0.0,
+   0.01
+  ],
+  "lateral_m": [
+   -0.01,
+   0.0,
+   0.01
+  ],
+  "yaw_deg": [
+   -10.0,
+   0.0,
+   10.0
+  ],
+  "applies": "all free-item samples (1)(2)(3)(9)(10) and (4) contact; yaw about the item vertical axis"
+ },
+ "contact": {
+  "pad_face_overlap_min_m": 0.007,
+  "wc_definition": "gap at the planned contact x (nominal innermost pad point over the item) = v2 tip gap - 2 x taper x (pad tip - contact x) / pad length (A3); the item may slide sideways while both pads close (symmetric gripper)",
+  "nominal_must_predict_success": true
+ },
+ "g2": {
+  "close_target": "item width - .010 at the planned contact x (converted to a tip gap, travel <= TRAVEL_MAX)",
+  "success": "w_c in [width - .006, width + .002] AND a contact event",
+  "monitor_period_target_ms": 20,
+  "contact_current_ma": 120.0,
+  "stall_ticks": 2,
+  "stall_n": 5,
+  "close_max_s": 4.0,
+  "gripper_current_cap_ma": 300.0,
+  "gap_from_tick": "linear between the max-open tick read after (2) (= .0725 tip) and the closed tick 2636 (0-BV snapshot, = .017 tip); then the A3 taper to the contact x",
+  "note": "runtime values for v13p; free-closing current is not measured -> a false early contact ends as \"w_c too wide -> open\" (safe side)"
+ },
+ "battery": {
+  "start_min_v": 12.0,
+  "run_min_v": 11.5
+ },
+ "current": {
+  "plan_limit_ma": 540.0,
+  "runtime_max_ma": 900.0,
+  "item_mass_kg": 0.25,
+  "note": "static gravity model (capture_move_plan.gravity); item mass 190 ml drink + pack, unmeasured, rounded up"
+ },
+ "item_face": "chocoemong190_50y: 50 mm between the fingers; _37y: 37 mm between the fingers (operator records which)",
+ "G3_rule": "a candidate passes only if every check passes for ALL 27 placements at +-10 mm / +-10 deg",
+ "diagnostics": {
+  "tolerance_scales": [
+   0.7,
+   0.5,
+   0.3
+  ],
+  "per_axis": "each axis alone at +-full, the other two at 0",
+  "label": "diagnostic only, not a candidate (G3 is +-10 for all three); Lv3 decides"
+ },
+ "select": "passing candidates ranked by min finger_floor_v2 over perturbations (desc), then min finger_item_v2 (desc), then lower peak current; 0 passing -> no command sheet, report (G6)",
+ "no_change": "results do not change these rules; a change needs a new run folder",
+ "prereg_sha256": "6dbef2d688254898ef7747f01411de4ece3d634896d1c140f47dda10b8158fa6",
+ "script_sha256": "072d22eb502cf2b86c97db5d9b6655b995806da97703ff5639c7e49cfffabe1a",
+ "gripper_v2_sha256": "871426d89cbf8008c0f124b3f0bbf722f853d9c6701c1fae57eccc33e4325138",
+ "h0_grasp_sha256": "21639bc75cfe10b54c19cdb9da696ad9f2b6c4a6c22904215e314f8f31f668b7",
+ "d5v1_sha256": "fbfda0e2d4349a3d0426d9a9adaab8e9e4edd9ce47f9cf5af8b0eaedcbea1e29",
+ "capture_limits_v2_sha256": "e45103c04694c72fd60287ada045075dddeb8e71ac080989f089bc3648daa688",
+ "capture_move_plan_sha256": "202fde6451bdde7f0dd4ad02cf514e68e0270e89797aeadb615be2088b881b4b",
+ "urdf_sha256": "7185a9f46218d196e962219c27dfef5ff4671dd9d80cffac8d595de1bf0a636c",
+ "fcl_binary_sha256": "4672ee10f3c22feb1ff483a95a0af0c298ae18494554ee4352ef01127d6989aa",
+ "lim_r6": [
+  [
+   -2.777433388230814,
+   2.777433388230814
+  ],
+  [
+   -1.740707812546182,
+   1.07
+  ],
+  [
+   -0.8924777960769379,
+   0.2
+  ],
+  [
+   -1.25,
+   0.3
+  ]
+ ],
+ "lim_omx": [
+  [
+   -2.827433388230814,
+   2.827433388230814
+  ],
+  [
+   -1.790707812546182,
+   1.5707963267948966
+  ],
+  [
+   -0.9424777960769379,
+   1.382300767579509
+  ],
+  [
+   -1.790707812546182,
+   2.0420352248333655
+  ]
+ ],
+ "candidate_list": [
+  {
+   "item": "chocoemong190_50y",
+   "frac": 0.85,
+   "phi": 0.1,
+   "r": 0.31,
+   "q_grasp_h0": [
+    0.0,
+    1.0494,
+    0.0008,
+    -0.9501
+   ]
+  },
+  {
+   "item": "chocoemong190_50y",
+   "frac": 0.9,
+   "phi": 0.03,
+   "r": 0.31,
+   "q_grasp_h0": [
+    0.0,
+    1.0669,
+    -0.0047,
+    -1.0322
+   ]
+  },
+  {
+   "item": "chocoemong190_50y",
+   "frac": 0.9,
+   "phi": 0.05,
+   "r": 0.31,
+   "q_grasp_h0": [
+    0.0,
+    1.0501,
+    0.0047,
+    -1.0048
+   ]
+  },
+  {
+   "item": "chocoemong190_50y",
+   "frac": 0.9,
+   "phi": 0.1,
+   "r": 0.31,
+   "q_grasp_h0": [
+    0.0,
+    1.0097,
+    0.0236,
+    -0.9333
+   ]
+  },
+  {
+   "item": "chocoemong190_50y",
+   "frac": 0.9,
+   "phi": 0.1,
+   "r": 0.32,
+   "q_grasp_h0": [
+    0.0,
+    1.0526,
+    -0.0968,
+    -0.8557
+   ]
+  },
+  {
+   "item": "chocoemong190_37y",
+   "frac": 0.85,
+   "phi": 0.1,
+   "r": 0.31,
+   "q_grasp_h0": [
+    0.0,
+    1.0494,
+    0.0008,
+    -0.9501
+   ]
+  },
+  {
+   "item": "chocoemong190_37y",
+   "frac": 0.9,
+   "phi": 0.03,
+   "r": 0.31,
+   "q_grasp_h0": [
+    0.0,
+    1.0669,
+    -0.0047,
+    -1.0322
+   ]
+  },
+  {
+   "item": "chocoemong190_37y",
+   "frac": 0.9,
+   "phi": 0.05,
+   "r": 0.31,
+   "q_grasp_h0": [
+    0.0,
+    1.0501,
+    0.0047,
+    -1.0048
+   ]
+  },
+  {
+   "item": "chocoemong190_37y",
+   "frac": 0.9,
+   "phi": 0.1,
+   "r": 0.31,
+   "q_grasp_h0": [
+    0.0,
+    1.0097,
+    0.0236,
+    -0.9333
+   ]
+  },
+  {
+   "item": "chocoemong190_37y",
+   "frac": 0.9,
+   "phi": 0.1,
+   "r": 0.32,
+   "q_grasp_h0": [
+    0.0,
+    1.0526,
+    -0.0968,
+    -0.8557
+   ]
+  }
+ ],
+ "written_unix": 1796689439.5865107,
+ "operational": false
+}

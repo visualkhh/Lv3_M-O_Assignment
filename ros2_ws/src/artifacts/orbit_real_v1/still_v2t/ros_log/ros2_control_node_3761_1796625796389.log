@@ -1,0 +1,836 @@
+[INFO] [1796625796.817687929] [controller_manager]: Using Steady (Monotonic) clock for triggering controller manager cycles.
+[INFO] [1796625796.954985447] [controller_manager]: Subscribing to '/robot_description' topic for robot description.
+[INFO] [1796625796.956917872] [controller_manager]: update rate is 50 Hz
+[INFO] [1796625796.957018982] [controller_manager]: Overruns handling is : enabled
+[INFO] [1796625796.957046333] [controller_manager]: Spawning controller_manager RT thread with scheduler priority: 50
+[INFO] [1796625796.958624021] [controller_manager]: Received robot description from topic.
+[INFO] [1796625796.958775741] [controller_manager]: Enforcing command limits is enabled...
+[WARN] [1796625796.960653407] [controller_manager]: Could not enable FIFO RT scheduling policy: with error number <1>(Operation not permitted). See [https://control.ros.org/master/doc/ros2_control/controller_manager/doc/userdoc.html] for details on how to enable realtime scheduling.
+[INFO] [1796625796.978632001] [controller_manager]: Using JointLimiter for joint 'gripper_right_joint' in hardware 'TurtleBot3ManipulationSystem' : '  has position limits: true [-0.01, 0.019]
+  has velocity limits: true [4.8]
+  has acceleration limits: false [nan]
+  has deceleration limits: false [nan]
+  has jerk limits: false [nan]
+  has effort limits: true [1]
+  angle wraparound: false'
+[INFO] [1796625796.978774833] [controller_manager]: Creating JointSaturationLimiter for joint 'gripper_right_joint' in hardware 'TurtleBot3ManipulationSystem'
+[INFO] [1796625796.978904442] [controller_manager]: Using JointLimiter for joint 'joint3' in hardware 'TurtleBot3ManipulationSystem' : '  has position limits: true [1.64685, 1.82139]
+  has velocity limits: true [4.8]
+  has acceleration limits: false [nan]
+  has deceleration limits: false [nan]
+  has jerk limits: false [nan]
+  has effort limits: true [1]
+  angle wraparound: false'
+[INFO] [1796625796.979439622] [controller_manager]: Creating JointSaturationLimiter for joint 'joint3' in hardware 'TurtleBot3ManipulationSystem'
+[INFO] [1796625796.979532140] [controller_manager]: Using JointLimiter for joint 'joint2' in hardware 'TurtleBot3ManipulationSystem' : '  has position limits: true [-0.335796, -0.161264]
+  has velocity limits: true [4.8]
+  has acceleration limits: false [nan]
+  has deceleration limits: false [nan]
+  has jerk limits: false [nan]
+  has effort limits: true [1]
+  angle wraparound: false'
+[INFO] [1796625796.979568769] [controller_manager]: Creating JointSaturationLimiter for joint 'joint2' in hardware 'TurtleBot3ManipulationSystem'
+[INFO] [1796625796.979611324] [controller_manager]: Using JointLimiter for joint 'wheel_right_joint' in hardware 'TurtleBot3ManipulationSystem' : '  has position limits: false [nan, nan]
+  has velocity limits: true [24.5]
+  has acceleration limits: false [nan]
+  has deceleration limits: false [nan]
+  has jerk limits: false [nan]
+  has effort limits: false [nan]
+  angle wraparound: false'
+[INFO] [1796625796.979642324] [controller_manager]: Creating JointSaturationLimiter for joint 'wheel_right_joint' in hardware 'TurtleBot3ManipulationSystem'
+[INFO] [1796625796.979685527] [controller_manager]: Using JointLimiter for joint 'gripper_left_joint' in hardware 'TurtleBot3ManipulationSystem' : '  has position limits: true [-0.01, 0.019]
+  has velocity limits: true [4.8]
+  has acceleration limits: false [nan]
+  has deceleration limits: false [nan]
+  has jerk limits: false [nan]
+  has effort limits: true [1]
+  angle wraparound: false'
+[INFO] [1796625796.979715693] [controller_manager]: Creating JointSaturationLimiter for joint 'gripper_left_joint' in hardware 'TurtleBot3ManipulationSystem'
+[INFO] [1796625796.979754119] [controller_manager]: Using JointLimiter for joint 'joint4' in hardware 'TurtleBot3ManipulationSystem' : '  has position limits: true [-0.867186, -0.692654]
+  has velocity limits: true [4.8]
+  has acceleration limits: false [nan]
+  has deceleration limits: false [nan]
+  has jerk limits: false [nan]
+  has effort limits: true [1]
+  angle wraparound: false'
+[INFO] [1796625796.979781933] [controller_manager]: Creating JointSaturationLimiter for joint 'joint4' in hardware 'TurtleBot3ManipulationSystem'
+[INFO] [1796625796.979900284] [controller_manager]: Using JointLimiter for joint 'joint1' in hardware 'TurtleBot3ManipulationSystem' : '  has position limits: true [1.8275, 2.3511]
+  has velocity limits: true [4.8]
+  has acceleration limits: false [nan]
+  has deceleration limits: false [nan]
+  has jerk limits: false [nan]
+  has effort limits: true [1]
+  angle wraparound: false'
+[INFO] [1796625796.979943524] [controller_manager]: Creating JointSaturationLimiter for joint 'joint1' in hardware 'TurtleBot3ManipulationSystem'
+[INFO] [1796625796.979985931] [controller_manager]: Using JointLimiter for joint 'wheel_left_joint' in hardware 'TurtleBot3ManipulationSystem' : '  has position limits: false [nan, nan]
+  has velocity limits: true [24.5]
+  has acceleration limits: false [nan]
+  has deceleration limits: false [nan]
+  has jerk limits: false [nan]
+  has effort limits: false [nan]
+  angle wraparound: false'
+[INFO] [1796625796.980016098] [controller_manager]: Creating JointSaturationLimiter for joint 'wheel_left_joint' in hardware 'TurtleBot3ManipulationSystem'
+[INFO] [1796625796.987780740] [controller_manager]: Loading hardware 'TurtleBot3ManipulationSystem' 
+[INFO] [1796625797.008411362] [controller_manager]: Loaded hardware 'TurtleBot3ManipulationSystem' from plugin 'p3_capture_hardware/TurtleBot3ManipulationSystemHardware'
+[INFO] [1796625797.008835061] [controller_manager]: Initialize hardware 'TurtleBot3ManipulationSystem' 
+[WARN] [1796625797.049261517] [p3_capture_hardware]: P3_CAPTURE joint order ok: joints[2..5]=joint1..joint4
+[WARN] [1796625797.049404904] [p3_capture_hardware]: P3_CAPTURE_PLUGIN so=/home/pa23/p3_capture_overlay_v2t/install/p3_capture_hardware/lib/libp3_capture_hardware.so keep_arm_torque_on_deactivate=true require_arm_inside_limits=true
+[INFO] [1796625797.057355175] [p3_capture_hardware]: Succeeded to open port
+[INFO] [1796625797.064415195] [p3_capture_hardware]: Succeeded to set baudrate
+[INFO] [1796625797.067500774] [p3_capture_hardware]: OpenCR Model Number 20480
+[INFO] [1796625797.093487452] [p3_capture_hardware]: Connected manipulator
+[INFO] [1796625797.119449260] [p3_capture_hardware]: Connected wheels
+[INFO] [1796625797.119899441] [controller_manager]: Successful initialization of hardware 'TurtleBot3ManipulationSystem'
+[INFO] [1796625797.122391693] [controller_manager]: Activating component 'TurtleBot3ManipulationSystem'.
+[INFO] [1796625797.122543617] [resource_manager]: 'configure' hardware 'TurtleBot3ManipulationSystem' 
+[INFO] [1796625797.122576709] [resource_manager]: Successful 'configure' of hardware 'TurtleBot3ManipulationSystem'
+[INFO] [1796625797.122611061] [resource_manager]: 'activate' hardware 'TurtleBot3ManipulationSystem' 
+[INFO] [1796625797.122638524] [p3_capture_hardware]: Ready for start
+[INFO] [1796625797.145478049] [p3_capture_hardware]: Wait for IMU re-calibration
+[INFO] [1796625800.299514013] [p3_capture_hardware]: Joints and wheels torque ON
+[INFO] [1796625800.507892153] [p3_capture_hardware]: Set profile acceleration and velocity to joints
+[INFO] [1796625800.612908502] [p3_capture_hardware]: Set profile acceleration and velocity to gripper
+[INFO] [1796625800.718880804] [p3_capture_hardware]: Set goal current value to gripper
+[INFO] [1796625800.772930009] [p3_capture_hardware]: System starting
+[INFO] [1796625800.798988760] [resource_manager]: Successful 'activate' of hardware 'TurtleBot3ManipulationSystem'
+[INFO] [1796625800.799199832] [controller_manager]: Registering statistics for : TurtleBot3ManipulationSystem
+[INFO] [1796625800.799505773] [controller_manager]: Resource Manager has been successfully initialized. Starting Controller Manager services...
+[INFO] [1796625800.801527123] [p3_capture_hardware]: Start to read wheels and manipulator states
+[INFO] [1796625800.827055139] [p3_capture_hardware]: Start to write wheels and manipulator commands
+[INFO] [1796625800.930747872] [controller_manager]: Loading controller : 'joint_state_broadcaster' of type 'joint_state_broadcaster/JointStateBroadcaster'
+[INFO] [1796625800.930954018] [controller_manager]: Loading controller 'joint_state_broadcaster'
+[INFO] [1796625800.946717449] [controller_manager]: Controller 'joint_state_broadcaster' node arguments: '--ros-args -r /diff_drive_controller/cmd_vel:=/cmd_vel -r /diff_drive_controller/odom:=/odom -r /imu_broadcaster/imu:=/imu'
+[WARN] [1796625800.982970447] [controller_manager]: Overrun might occur, Total time : 181474.509 us (Expected < 20000.000 us) --> Read time : 25203.964 us, Update time : 346.700 us, Write time : 155923.845 us
+[WARN] [1796625800.983156723] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 181.761585 ms (missed cycles : 10).
+[INFO] [1796625801.018154438] [controller_manager]: Configuring controller: 'joint_state_broadcaster'
+[INFO] [1796625801.018592211] [joint_state_broadcaster]: 'joints' or 'interfaces' parameter is empty. Will try to publish all available state interfaces of the URDF joints.
+[INFO] [1796625801.153415365] [controller_manager]: Loading controller : 'diff_drive_controller' of type 'diff_drive_controller/DiffDriveController'
+[INFO] [1796625801.153532864] [controller_manager]: Loading controller 'diff_drive_controller'
+[INFO] [1796625801.184322900] [controller_manager]: Controller 'diff_drive_controller' node arguments: '--ros-args --params-file /tmp/p3_capture_cm_e9_x52rb.yaml --ros-args -r /diff_drive_controller/cmd_vel:=/cmd_vel -r /diff_drive_controller/odom:=/odom -r /imu_broadcaster/imu:=/imu'
+[INFO] [1796625801.277156707] [controller_manager]: Configuring controller: 'diff_drive_controller'
+[WARN] [1796625801.304672184] [diff_drive_controller]: Please use tilde ('~') character in 'tf_frame_prefix' as it replaced with node namespace
+[INFO] [1796625801.413265756] [controller_manager]: Loading controller : 'arm_controller' of type 'joint_trajectory_controller/JointTrajectoryController'
+[INFO] [1796625801.413377810] [controller_manager]: Loading controller 'arm_controller'
+[INFO] [1796625801.462795100] [controller_manager]: Controller 'arm_controller' node arguments: '--ros-args --params-file /tmp/p3_capture_cm_e9_x52rb.yaml --ros-args -r /diff_drive_controller/cmd_vel:=/cmd_vel -r /diff_drive_controller/odom:=/odom -r /imu_broadcaster/imu:=/imu'
+[INFO] [1796625801.539829643] [controller_manager]: Configuring controller: 'arm_controller'
+[INFO] [1796625801.540505747] [arm_controller]: No specific joint names are used for command interfaces. Using 'joints' parameter.
+[INFO] [1796625801.541236591] [arm_controller]: Command interfaces are [position] and state interfaces are [position velocity].
+[INFO] [1796625801.541414164] [arm_controller]: Using 'splines' interpolation method.
+[INFO] [1796625801.569115176] [arm_controller]: Action status changes will be monitored at 20.00 Hz.
+[INFO] [1796625801.624468293] [arm_controller]: Setting initial scaling factor to 1.000000
+[INFO] [1796625801.624667976] [arm_controller]: No scaling interface set. This controller will not read speed scaling from the hardware.
+[INFO] [1796625801.720881564] [controller_manager]: Loading controller : 'gripper_controller' of type 'joint_trajectory_controller/JointTrajectoryController'
+[INFO] [1796625801.721001210] [controller_manager]: Loading controller 'gripper_controller'
+[INFO] [1796625801.721526779] [controller_manager]: Controller 'gripper_controller' node arguments: '--ros-args --params-file /tmp/p3_capture_cm_e9_x52rb.yaml --ros-args -r /diff_drive_controller/cmd_vel:=/cmd_vel -r /diff_drive_controller/odom:=/odom -r /imu_broadcaster/imu:=/imu'
+[INFO] [1796625801.801060500] [controller_manager]: Configuring controller: 'gripper_controller'
+[INFO] [1796625801.801573810] [gripper_controller]: No specific joint names are used for command interfaces. Using 'joints' parameter.
+[INFO] [1796625801.801713883] [gripper_controller]: Command interfaces are [position] and state interfaces are [position velocity].
+[INFO] [1796625801.801766827] [gripper_controller]: Using 'splines' interpolation method.
+[INFO] [1796625801.820698058] [gripper_controller]: Action status changes will be monitored at 20.00 Hz.
+[INFO] [1796625801.868576808] [gripper_controller]: Setting initial scaling factor to 1.000000
+[INFO] [1796625801.868821657] [gripper_controller]: No scaling interface set. This controller will not read speed scaling from the hardware.
+[INFO] [1796625801.933992063] [controller_manager]: Loading controller : 'imu_broadcaster' of type 'imu_sensor_broadcaster/IMUSensorBroadcaster'
+[INFO] [1796625801.935203217] [controller_manager]: Loading controller 'imu_broadcaster'
+[INFO] [1796625801.948960095] [controller_manager]: Controller 'imu_broadcaster' node arguments: '--ros-args --params-file /tmp/p3_capture_cm_e9_x52rb.yaml --ros-args -r /diff_drive_controller/cmd_vel:=/cmd_vel -r /diff_drive_controller/odom:=/odom -r /imu_broadcaster/imu:=/imu'
+[WARN] [1796625802.001207114] [controller_manager]: Overrun might occur, Total time : 139226.829 us (Expected < 20000.000 us) --> Read time : 8613.485 us, Update time : 135.646 us, Write time : 130477.698 us
+[WARN] [1796625802.001533722] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 140.138510 ms (missed cycles : 8).
+[INFO] [1796625802.040093993] [controller_manager]: Configuring controller: 'imu_broadcaster'
+[INFO] [1796625802.114123400] [controller_manager]: Activating controllers: [ joint_state_broadcaster diff_drive_controller arm_controller gripper_controller imu_broadcaster ]
+[INFO] [1796625802.159501676] [controller_manager]: Requested controller switch from non-realtime loop
+[INFO] [1796625802.160993457] [controller_manager]: Successfully switched controllers!
+[WARN] [1796625802.210171675] [controller_manager]: Overrun might occur, Total time : 68667.482 us (Expected < 20000.000 us) --> Read time : 17934.816 us, Update time : 94.981 us (Switch time : 1301.190 us (Switch chained mode time : 2.223 us, perform mode change time : 26.889 us, Activation time : 1260.413 us, Deactivation time : 2.019 us)), Write time : 50637.685 us
+[WARN] [1796625802.237692818] [diff_drive_controller]: Velocity command timed out. Braking.
+[WARN] [1796625803.020262458] [controller_manager]: Overrun might occur, Total time : 138768.540 us (Expected < 20000.000 us) --> Read time : 8127.176 us, Update time : 622.734 us, Write time : 130018.630 us
+[WARN] [1796625803.020554177] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 139.159632 ms (missed cycles : 7).
+[WARN] [1796625803.255761598] [diff_drive_controller]: Velocity command timed out. Braking.
+[WARN] [1796625804.040488865] [controller_manager]: Overrun might occur, Total time : 138939.932 us (Expected < 20000.000 us) --> Read time : 7142.133 us, Update time : 340.923 us, Write time : 131456.876 us
+[WARN] [1796625804.040750177] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 139.355132 ms (missed cycles : 7).
+[WARN] [1796625804.275868832] [diff_drive_controller]: Velocity command timed out. Braking.
+[WARN] [1796625805.059550138] [controller_manager]: Overrun might occur, Total time : 138041.404 us (Expected < 20000.000 us) --> Read time : 6351.271 us, Update time : 546.273 us, Write time : 131143.860 us
+[WARN] [1796625805.059803487] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 138.408535 ms (missed cycles : 7).
+[WARN] [1796625805.295906003] [diff_drive_controller]: Velocity command timed out. Braking.
+[WARN] [1796625806.078627392] [controller_manager]: Overrun might occur, Total time : 157139.217 us (Expected < 20000.000 us) --> Read time : 25475.139 us, Update time : 341.330 us, Write time : 131322.748 us
+[WARN] [1796625806.078802280] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.408845 ms (missed cycles : 8).
+[WARN] [1796625806.314146710] [diff_drive_controller]: Velocity command timed out. Braking.
+[WARN] [1796625807.098842228] [controller_manager]: Overrun might occur, Total time : 157269.918 us (Expected < 20000.000 us) --> Read time : 25683.026 us, Update time : 590.290 us, Write time : 130996.602 us
+[WARN] [1796625807.099141337] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.746532 ms (missed cycles : 8).
+[WARN] [1796625807.335548016] [diff_drive_controller]: Velocity command timed out. Braking.
+[WARN] [1796625808.118221998] [controller_manager]: Overrun might occur, Total time : 156693.554 us (Expected < 20000.000 us) --> Read time : 24793.664 us, Update time : 618.216 us, Write time : 131281.674 us
+[WARN] [1796625808.118649031] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.246690 ms (missed cycles : 8).
+[WARN] [1796625808.354297070] [diff_drive_controller]: Velocity command timed out. Braking.
+[WARN] [1796625809.137110125] [controller_manager]: Overrun might occur, Total time : 155567.621 us (Expected < 20000.000 us) --> Read time : 23951.617 us, Update time : 595.346 us, Write time : 131020.658 us
+[WARN] [1796625809.137326271] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 155.933226 ms (missed cycles : 8).
+[WARN] [1796625809.373078346] [diff_drive_controller]: Velocity command timed out. Braking.
+[WARN] [1796625810.156264175] [controller_manager]: Overrun might occur, Total time : 154671.462 us (Expected < 20000.000 us) --> Read time : 24129.763 us, Update time : 475.532 us, Write time : 130066.167 us
+[WARN] [1796625810.156454840] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 155.060165 ms (missed cycles : 8).
+[WARN] [1796625810.391796196] [diff_drive_controller]: Velocity command timed out. Braking.
+[WARN] [1796625811.175488002] [controller_manager]: Overrun might occur, Total time : 153948.526 us (Expected < 20000.000 us) --> Read time : 22317.281 us, Update time : 1270.321 us, Write time : 130360.924 us
+[WARN] [1796625811.175703370] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 154.308066 ms (missed cycles : 8).
+[WARN] [1796625811.411932570] [diff_drive_controller]: Velocity command timed out. Braking.
+[WARN] [1796625812.194647497] [controller_manager]: Overrun might occur, Total time : 153073.813 us (Expected < 20000.000 us) --> Read time : 22534.686 us, Update time : 474.644 us, Write time : 130064.483 us
+[WARN] [1796625812.194888050] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.493819 ms (missed cycles : 8).
+[WARN] [1796625812.430406386] [diff_drive_controller]: Velocity command timed out. Braking.
+[WARN] [1796625813.213616123] [controller_manager]: Overrun might occur, Total time : 151926.194 us (Expected < 20000.000 us) --> Read time : 20432.985 us, Update time : 1946.277 us, Write time : 129546.932 us
+[WARN] [1796625813.213794528] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.400983 ms (missed cycles : 8).
+[WARN] [1796625814.232709692] [controller_manager]: Overrun might occur, Total time : 151212.313 us (Expected < 20000.000 us) --> Read time : 19645.289 us, Update time : 502.514 us, Write time : 131064.510 us
+[WARN] [1796625814.232907412] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.514274 ms (missed cycles : 8).
+[WARN] [1796625815.251860223] [controller_manager]: Overrun might occur, Total time : 150364.190 us (Expected < 20000.000 us) --> Read time : 18694.131 us, Update time : 397.366 us, Write time : 131272.693 us
+[WARN] [1796625815.252030740] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 150.637602 ms (missed cycles : 8).
+[WARN] [1796625816.272510221] [controller_manager]: Overrun might occur, Total time : 150984.370 us (Expected < 20000.000 us) --> Read time : 19039.609 us, Update time : 5534.335 us, Write time : 126410.426 us
+[WARN] [1796625816.272722331] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.328100 ms (missed cycles : 8).
+[WARN] [1796625817.291170684] [controller_manager]: Overrun might occur, Total time : 149646.215 us (Expected < 20000.000 us) --> Read time : 18691.057 us, Update time : 373.403 us, Write time : 130581.755 us
+[WARN] [1796625817.291448274] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 150.052728 ms (missed cycles : 8).
+[WARN] [1796625818.309323799] [controller_manager]: Overrun might occur, Total time : 146296.322 us (Expected < 20000.000 us) --> Read time : 15484.459 us, Update time : 5196.652 us, Write time : 125615.211 us
+[WARN] [1796625818.309736128] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 148.339620 ms (missed cycles : 8).
+[WARN] [1796625819.328498053] [controller_manager]: Overrun might occur, Total time : 145820.474 us (Expected < 20000.000 us) --> Read time : 15053.778 us, Update time : 1073.896 us, Write time : 129692.800 us
+[WARN] [1796625819.328775865] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.376579 ms (missed cycles : 8).
+[WARN] [1796625820.347688491] [controller_manager]: Overrun might occur, Total time : 146041.140 us (Expected < 20000.000 us) --> Read time : 16887.112 us, Update time : 4663.139 us, Write time : 124490.889 us
+[WARN] [1796625820.348102895] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 146.707868 ms (missed cycles : 8).
+[WARN] [1796625821.366985836] [controller_manager]: Overrun might occur, Total time : 145368.222 us (Expected < 20000.000 us) --> Read time : 13483.738 us, Update time : 897.325 us, Write time : 130987.159 us
+[WARN] [1796625821.367157909] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 145.764604 ms (missed cycles : 8).
+[WARN] [1796625822.386415661] [controller_manager]: Overrun might occur, Total time : 144903.281 us (Expected < 20000.000 us) --> Read time : 12643.505 us, Update time : 672.716 us, Write time : 131587.060 us
+[WARN] [1796625822.386789139] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 145.392760 ms (missed cycles : 8).
+[WARN] [1796625823.405031272] [controller_manager]: Overrun might occur, Total time : 143485.165 us (Expected < 20000.000 us) --> Read time : 11739.310 us, Update time : 555.606 us, Write time : 131190.249 us
+[WARN] [1796625823.405250696] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 143.856391 ms (missed cycles : 8).
+[WARN] [1796625824.424935685] [controller_manager]: Overrun might occur, Total time : 143344.963 us (Expected < 20000.000 us) --> Read time : 11396.351 us, Update time : 3264.635 us, Write time : 128683.977 us
+[WARN] [1796625824.425301959] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 143.904951 ms (missed cycles : 8).
+[WARN] [1796625825.443307095] [controller_manager]: Overrun might occur, Total time : 141780.645 us (Expected < 20000.000 us) --> Read time : 10117.642 us, Update time : 1305.468 us, Write time : 130357.535 us
+[WARN] [1796625825.444669285] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 143.268221 ms (missed cycles : 8).
+[WARN] [1796625826.462446052] [controller_manager]: Overrun might occur, Total time : 140705.951 us (Expected < 20000.000 us) --> Read time : 9861.699 us, Update time : 433.236 us, Write time : 130411.016 us
+[WARN] [1796625826.462695902] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 141.300560 ms (missed cycles : 8).
+[WARN] [1796625827.483255790] [controller_manager]: Overrun might occur, Total time : 141660.479 us (Expected < 20000.000 us) --> Read time : 9280.723 us, Update time : 2306.255 us, Write time : 130073.501 us
+[WARN] [1796625827.483736100] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 142.336018 ms (missed cycles : 8).
+[WARN] [1796625828.501704013] [controller_manager]: Overrun might occur, Total time : 140086.346 us (Expected < 20000.000 us) --> Read time : 12644.265 us, Update time : 550.105 us, Write time : 126891.976 us
+[WARN] [1796625828.501920882] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 140.526947 ms (missed cycles : 8).
+[WARN] [1796625829.521216060] [controller_manager]: Overrun might occur, Total time : 139585.001 us (Expected < 20000.000 us) --> Read time : 8022.903 us, Update time : 621.735 us, Write time : 130940.363 us
+[WARN] [1796625829.523638092] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 142.230676 ms (missed cycles : 8).
+[WARN] [1796625830.539979577] [controller_manager]: Overrun might occur, Total time : 138429.011 us (Expected < 20000.000 us) --> Read time : 6717.286 us, Update time : 585.142 us, Write time : 131126.583 us
+[WARN] [1796625830.540253778] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 138.859640 ms (missed cycles : 7).
+[WARN] [1796625831.560596483] [controller_manager]: Overrun might occur, Total time : 138591.880 us (Expected < 20000.000 us) --> Read time : 6410.697 us, Update time : 418.199 us, Write time : 131762.984 us
+[WARN] [1796625831.560997682] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 139.602804 ms (missed cycles : 7).
+[WARN] [1796625832.579219742] [controller_manager]: Overrun might occur, Total time : 157724.283 us (Expected < 20000.000 us) --> Read time : 26027.966 us, Update time : 399.477 us, Write time : 131296.840 us
+[WARN] [1796625832.579396481] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 158.002954 ms (missed cycles : 8).
+[WARN] [1796625833.599333412] [controller_manager]: Overrun might occur, Total time : 157855.562 us (Expected < 20000.000 us) --> Read time : 26201.391 us, Update time : 456.996 us, Write time : 131197.175 us
+[WARN] [1796625833.599509410] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 158.116254 ms (missed cycles : 8).
+[WARN] [1796625834.618518499] [controller_manager]: Overrun might occur, Total time : 157006.348 us (Expected < 20000.000 us) --> Read time : 25455.473 us, Update time : 682.327 us, Write time : 130868.548 us
+[WARN] [1796625834.618742293] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.348358 ms (missed cycles : 8).
+[WARN] [1796625835.638710964] [controller_manager]: Overrun might occur, Total time : 157222.143 us (Expected < 20000.000 us) --> Read time : 26363.427 us, Update time : 451.922 us, Write time : 130406.794 us
+[WARN] [1796625835.638994961] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.600083 ms (missed cycles : 8).
+[WARN] [1796625836.657783478] [controller_manager]: Overrun might occur, Total time : 156268.113 us (Expected < 20000.000 us) --> Read time : 24658.350 us, Update time : 963.768 us, Write time : 130645.995 us
+[WARN] [1796625836.658112308] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 156.715152 ms (missed cycles : 8).
+[WARN] [1796625837.677964203] [controller_manager]: Overrun might occur, Total time : 156426.613 us (Expected < 20000.000 us) --> Read time : 24656.962 us, Update time : 381.293 us, Write time : 131388.358 us
+[WARN] [1796625837.678145868] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 156.752878 ms (missed cycles : 8).
+[WARN] [1796625838.698147743] [controller_manager]: Overrun might occur, Total time : 156637.629 us (Expected < 20000.000 us) --> Read time : 24855.460 us, Update time : 396.644 us, Write time : 131385.525 us
+[WARN] [1796625838.698503888] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.103694 ms (missed cycles : 8).
+[WARN] [1796625839.717122443] [controller_manager]: Overrun might occur, Total time : 155602.973 us (Expected < 20000.000 us) --> Read time : 23929.599 us, Update time : 395.885 us, Write time : 131277.489 us
+[WARN] [1796625839.717288460] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 155.895155 ms (missed cycles : 8).
+[WARN] [1796625840.736256308] [controller_manager]: Overrun might occur, Total time : 154775.591 us (Expected < 20000.000 us) --> Read time : 23109.403 us, Update time : 358.737 us, Write time : 131307.451 us
+[WARN] [1796625840.736426843] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 155.033761 ms (missed cycles : 8).
+[WARN] [1796625841.756608957] [controller_manager]: Overrun might occur, Total time : 155095.978 us (Expected < 20000.000 us) --> Read time : 23299.568 us, Update time : 524.328 us, Write time : 131272.082 us
+[WARN] [1796625841.756833826] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 155.437854 ms (missed cycles : 8).
+[WARN] [1796625842.778059670] [controller_manager]: Overrun might occur, Total time : 156560.500 us (Expected < 20000.000 us) --> Read time : 23504.084 us, Update time : 1026.156 us, Write time : 132030.260 us
+[WARN] [1796625842.778368000] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 156.971825 ms (missed cycles : 8).
+[WARN] [1796625843.795736716] [controller_manager]: Overrun might occur, Total time : 154236.134 us (Expected < 20000.000 us) --> Read time : 22695.036 us, Update time : 1328.469 us, Write time : 130212.629 us
+[WARN] [1796625843.796125601] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 154.728500 ms (missed cycles : 8).
+[WARN] [1796625844.815290336] [controller_manager]: Overrun might occur, Total time : 153764.250 us (Expected < 20000.000 us) --> Read time : 22794.091 us, Update time : 517.699 us, Write time : 130452.460 us
+[WARN] [1796625844.815706240] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 154.304583 ms (missed cycles : 8).
+[WARN] [1796625845.835090047] [controller_manager]: Overrun might occur, Total time : 153566.806 us (Expected < 20000.000 us) --> Read time : 21859.581 us, Update time : 740.900 us, Write time : 130966.325 us
+[WARN] [1796625845.835555116] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 154.156200 ms (missed cycles : 8).
+[WARN] [1796625846.855083755] [controller_manager]: Overrun might occur, Total time : 153573.825 us (Expected < 20000.000 us) --> Read time : 21944.969 us, Update time : 383.959 us, Write time : 131244.897 us
+[WARN] [1796625846.855259235] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.866097 ms (missed cycles : 8).
+[WARN] [1796625847.874213768] [controller_manager]: Overrun might occur, Total time : 152731.075 us (Expected < 20000.000 us) --> Read time : 21133.311 us, Update time : 425.940 us, Write time : 131171.824 us
+[WARN] [1796625847.874376581] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.983721 ms (missed cycles : 8).
+[WARN] [1796625848.894384438] [controller_manager]: Overrun might occur, Total time : 152821.610 us (Expected < 20000.000 us) --> Read time : 23557.620 us, Update time : 3807.981 us, Write time : 125456.009 us
+[WARN] [1796625848.894558807] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.164798 ms (missed cycles : 8).
+[WARN] [1796625849.915037844] [controller_manager]: Overrun might occur, Total time : 153537.880 us (Expected < 20000.000 us) --> Read time : 20454.521 us, Update time : 467.458 us, Write time : 132615.901 us
+[WARN] [1796625849.915302248] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.907462 ms (missed cycles : 8).
+[WARN] [1796625850.934250597] [controller_manager]: Overrun might occur, Total time : 152120.080 us (Expected < 20000.000 us) --> Read time : 21693.694 us, Update time : 4428.086 us, Write time : 125998.300 us
+[WARN] [1796625850.935076681] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.678914 ms (missed cycles : 8).
+[WARN] [1796625851.953016910] [controller_manager]: Overrun might occur, Total time : 151401.385 us (Expected < 20000.000 us) --> Read time : 20655.279 us, Update time : 3816.148 us, Write time : 126929.958 us
+[WARN] [1796625851.953273481] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.872140 ms (missed cycles : 8).
+[WARN] [1796625852.974021053] [controller_manager]: Overrun might occur, Total time : 152479.189 us (Expected < 20000.000 us) --> Read time : 20568.484 us, Update time : 375.996 us, Write time : 131534.709 us
+[WARN] [1796625852.974248736] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.854042 ms (missed cycles : 8).
+[WARN] [1796625853.992067521] [controller_manager]: Overrun might occur, Total time : 150400.598 us (Expected < 20000.000 us) --> Read time : 18688.187 us, Update time : 299.312 us, Write time : 131413.099 us
+[WARN] [1796625853.992274241] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 150.880696 ms (missed cycles : 8).
+[WARN] [1796625855.012197710] [controller_manager]: Overrun might occur, Total time : 150716.633 us (Expected < 20000.000 us) --> Read time : 19189.053 us, Update time : 402.867 us, Write time : 131124.713 us
+[WARN] [1796625855.012415911] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.022421 ms (missed cycles : 8).
+[WARN] [1796625856.032343731] [controller_manager]: Overrun might occur, Total time : 150856.889 us (Expected < 20000.000 us) --> Read time : 18189.840 us, Update time : 826.195 us, Write time : 131840.854 us
+[WARN] [1796625856.032590451] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.196406 ms (missed cycles : 8).
+[WARN] [1796625857.051473041] [controller_manager]: Overrun might occur, Total time : 149975.583 us (Expected < 20000.000 us) --> Read time : 18422.523 us, Update time : 806.344 us, Write time : 130746.716 us
+[WARN] [1796625857.051660780] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 150.266864 ms (missed cycles : 8).
+[WARN] [1796625858.071877708] [controller_manager]: Overrun might occur, Total time : 150298.821 us (Expected < 20000.000 us) --> Read time : 18547.429 us, Update time : 632.253 us, Write time : 131119.139 us
+[WARN] [1796625858.072654664] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.249878 ms (missed cycles : 8).
+[WARN] [1796625859.090761742] [controller_manager]: Overrun might occur, Total time : 149218.460 us (Expected < 20000.000 us) --> Read time : 18677.409 us, Update time : 876.676 us, Write time : 129664.375 us
+[WARN] [1796625859.091011981] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 149.617324 ms (missed cycles : 8).
+[WARN] [1796625860.110979523] [controller_manager]: Overrun might occur, Total time : 149397.385 us (Expected < 20000.000 us) --> Read time : 18201.822 us, Update time : 1126.803 us, Write time : 130068.760 us
+[WARN] [1796625860.111360667] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 149.960992 ms (missed cycles : 8).
+[WARN] [1796625861.130143017] [controller_manager]: Overrun might occur, Total time : 148034.787 us (Expected < 20000.000 us) --> Read time : 17191.035 us, Update time : 301.608 us, Write time : 130542.144 us
+[WARN] [1796625861.130457014] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 149.061876 ms (missed cycles : 8).
+[WARN] [1796625862.150220669] [controller_manager]: Overrun might occur, Total time : 148737.835 us (Expected < 20000.000 us) --> Read time : 17085.239 us, Update time : 529.013 us, Write time : 131123.583 us
+[WARN] [1796625862.150409408] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 149.015974 ms (missed cycles : 8).
+[WARN] [1796625863.169261720] [controller_manager]: Overrun might occur, Total time : 147779.475 us (Expected < 20000.000 us) --> Read time : 16118.934 us, Update time : 358.700 us, Write time : 131301.841 us
+[WARN] [1796625863.169433756] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 148.039451 ms (missed cycles : 8).
+[WARN] [1796625864.188425992] [controller_manager]: Overrun might occur, Total time : 146849.076 us (Expected < 20000.000 us) --> Read time : 15153.388 us, Update time : 532.550 us, Write time : 131163.138 us
+[WARN] [1796625864.188604880] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.211427 ms (missed cycles : 8).
+[WARN] [1796625865.208570773] [controller_manager]: Overrun might occur, Total time : 147027.018 us (Expected < 20000.000 us) --> Read time : 15487.255 us, Update time : 1242.413 us, Write time : 130297.350 us
+[WARN] [1796625865.208828363] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.433874 ms (missed cycles : 8).
+[WARN] [1796625866.226738370] [controller_manager]: Overrun might occur, Total time : 144978.946 us (Expected < 20000.000 us) --> Read time : 13261.462 us, Update time : 453.551 us, Write time : 131263.933 us
+[WARN] [1796625866.226937331] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 145.543101 ms (missed cycles : 8).
+[WARN] [1796625867.245909235] [controller_manager]: Overrun might occur, Total time : 144397.990 us (Expected < 20000.000 us) --> Read time : 13926.011 us, Update time : 1309.932 us, Write time : 129162.047 us
+[WARN] [1796625867.246308101] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 144.908982 ms (missed cycles : 8).
+[WARN] [1796625868.265200635] [controller_manager]: Overrun might occur, Total time : 143625.775 us (Expected < 20000.000 us) --> Read time : 12792.134 us, Update time : 323.830 us, Write time : 130509.811 us
+[WARN] [1796625868.265674964] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 144.279659 ms (missed cycles : 8).
+[WARN] [1796625869.283303029] [controller_manager]: Overrun might occur, Total time : 141786.776 us (Expected < 20000.000 us) --> Read time : 10050.716 us, Update time : 1186.730 us, Write time : 130549.330 us
+[WARN] [1796625869.283725692] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 142.322017 ms (missed cycles : 8).
+[WARN] [1796625870.300310452] [controller_manager]: Overrun might occur, Total time : 138801.897 us (Expected < 20000.000 us) --> Read time : 8259.401 us, Update time : 793.455 us, Write time : 129749.041 us
+[WARN] [1796625870.300491043] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 139.097553 ms (missed cycles : 7).
+[WARN] [1796625871.318429179] [controller_manager]: Overrun might occur, Total time : 156935.905 us (Expected < 20000.000 us) --> Read time : 25322.696 us, Update time : 669.920 us, Write time : 130943.289 us
+[WARN] [1796625871.318777249] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.376945 ms (missed cycles : 8).
+[WARN] [1796625872.335548971] [controller_manager]: Overrun might occur, Total time : 153820.213 us (Expected < 20000.000 us) --> Read time : 22158.912 us, Update time : 372.608 us, Write time : 131288.693 us
+[WARN] [1796625872.335722025] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 154.328220 ms (missed cycles : 8).
+[WARN] [1796625873.351890271] [controller_manager]: Overrun might occur, Total time : 150290.135 us (Expected < 20000.000 us) --> Read time : 19589.382 us, Update time : 1113.507 us, Write time : 129587.246 us
+[WARN] [1796625873.352641578] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.234478 ms (missed cycles : 8).
+[WARN] [1796625874.368871157] [controller_manager]: Overrun might occur, Total time : 147269.295 us (Expected < 20000.000 us) --> Read time : 15587.754 us, Update time : 334.479 us, Write time : 131347.062 us
+[WARN] [1796625874.369076877] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.682517 ms (missed cycles : 8).
+[WARN] [1796625875.385128495] [controller_manager]: Overrun might occur, Total time : 143619.017 us (Expected < 20000.000 us) --> Read time : 13710.199 us, Update time : 1787.742 us, Write time : 128121.076 us
+[WARN] [1796625875.385622675] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 144.221056 ms (missed cycles : 8).
+[WARN] [1796625876.401129816] [controller_manager]: Overrun might occur, Total time : 139634.018 us (Expected < 20000.000 us) --> Read time : 8909.431 us, Update time : 1056.489 us, Write time : 129668.098 us
+[WARN] [1796625876.401369370] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 139.974991 ms (missed cycles : 7).
+[WARN] [1796625877.417310303] [controller_manager]: Overrun might occur, Total time : 155801.842 us (Expected < 20000.000 us) --> Read time : 26010.338 us, Update time : 817.048 us, Write time : 128974.456 us
+[WARN] [1796625877.417715484] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 156.318772 ms (missed cycles : 8).
+[WARN] [1796625878.433329180] [controller_manager]: Overrun might occur, Total time : 151838.065 us (Expected < 20000.000 us) --> Read time : 21278.069 us, Update time : 552.679 us, Write time : 130007.317 us
+[WARN] [1796625878.433520715] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.126855 ms (missed cycles : 8).
+[WARN] [1796625879.449500204] [controller_manager]: Overrun might occur, Total time : 147935.770 us (Expected < 20000.000 us) --> Read time : 17374.348 us, Update time : 650.456 us, Write time : 129910.966 us
+[WARN] [1796625879.449788886] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 148.393082 ms (missed cycles : 8).
+[WARN] [1796625880.465587488] [controller_manager]: Overrun might occur, Total time : 144013.994 us (Expected < 20000.000 us) --> Read time : 13343.554 us, Update time : 412.015 us, Write time : 130258.425 us
+[WARN] [1796625880.465751468] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 144.358478 ms (missed cycles : 8).
+[WARN] [1796625881.481669605] [controller_manager]: Overrun might occur, Total time : 140087.402 us (Expected < 20000.000 us) --> Read time : 8458.843 us, Update time : 343.848 us, Write time : 131284.711 us
+[WARN] [1796625881.481821474] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 140.428410 ms (missed cycles : 8).
+[WARN] [1796625882.499875090] [controller_manager]: Overrun might occur, Total time : 138329.402 us (Expected < 20000.000 us) --> Read time : 6621.361 us, Update time : 380.849 us, Write time : 131327.192 us
+[WARN] [1796625882.500046181] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 138.653062 ms (missed cycles : 7).
+[WARN] [1796625883.517996280] [controller_manager]: Overrun might occur, Total time : 156460.391 us (Expected < 20000.000 us) --> Read time : 24823.720 us, Update time : 1415.097 us, Write time : 130221.574 us
+[WARN] [1796625883.518184963] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 156.791437 ms (missed cycles : 8).
+[WARN] [1796625884.537129404] [controller_manager]: Overrun might occur, Total time : 155632.361 us (Expected < 20000.000 us) --> Read time : 24784.460 us, Update time : 389.811 us, Write time : 130458.090 us
+[WARN] [1796625884.537305088] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 155.910061 ms (missed cycles : 8).
+[WARN] [1796625885.554371603] [controller_manager]: Overrun might occur, Total time : 152857.851 us (Expected < 20000.000 us) --> Read time : 21115.756 us, Update time : 513.958 us, Write time : 131228.137 us
+[WARN] [1796625885.554778469] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.382702 ms (missed cycles : 8).
+[WARN] [1796625886.574730048] [controller_manager]: Overrun might occur, Total time : 153204.774 us (Expected < 20000.000 us) --> Read time : 22445.743 us, Update time : 387.904 us, Write time : 130371.127 us
+[WARN] [1796625886.575001897] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.600130 ms (missed cycles : 8).
+[WARN] [1796625887.593629804] [controller_manager]: Overrun might occur, Total time : 152102.876 us (Expected < 20000.000 us) --> Read time : 20530.835 us, Update time : 2436.772 us, Write time : 129135.269 us
+[WARN] [1796625887.594032634] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.629829 ms (missed cycles : 8).
+[WARN] [1796625888.614028657] [controller_manager]: Overrun might occur, Total time : 152298.189 us (Expected < 20000.000 us) --> Read time : 20515.188 us, Update time : 849.528 us, Write time : 130933.473 us
+[WARN] [1796625888.614340154] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.945701 ms (missed cycles : 8).
+[WARN] [1796625889.632916765] [controller_manager]: Overrun might occur, Total time : 151342.181 us (Expected < 20000.000 us) --> Read time : 19647.400 us, Update time : 675.123 us, Write time : 131019.658 us
+[WARN] [1796625889.633294373] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.895753 ms (missed cycles : 8).
+[WARN] [1796625890.651958335] [controller_manager]: Overrun might occur, Total time : 150395.578 us (Expected < 20000.000 us) --> Read time : 18696.057 us, Update time : 292.441 us, Write time : 131407.080 us
+[WARN] [1796625890.652129518] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 150.736029 ms (missed cycles : 8).
+[WARN] [1796625891.672072635] [controller_manager]: Overrun might occur, Total time : 150586.577 us (Expected < 20000.000 us) --> Read time : 17912.676 us, Update time : 356.033 us, Write time : 132317.868 us
+[WARN] [1796625891.672229522] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 150.836292 ms (missed cycles : 8).
+[WARN] [1796625892.690192991] [controller_manager]: Overrun might occur, Total time : 148688.632 us (Expected < 20000.000 us) --> Read time : 17029.851 us, Update time : 381.015 us, Write time : 131277.766 us
+[WARN] [1796625892.690350805] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 148.958093 ms (missed cycles : 8).
+[WARN] [1796625893.710327958] [controller_manager]: Overrun might occur, Total time : 148821.705 us (Expected < 20000.000 us) --> Read time : 18079.989 us, Update time : 596.383 us, Write time : 130145.333 us
+[WARN] [1796625893.710502271] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 149.108707 ms (missed cycles : 8).
+[WARN] [1796625894.729509267] [controller_manager]: Overrun might occur, Total time : 147920.326 us (Expected < 20000.000 us) --> Read time : 16373.043 us, Update time : 777.215 us, Write time : 130770.068 us
+[WARN] [1796625894.729745801] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 148.345330 ms (missed cycles : 8).
+[WARN] [1796625895.749663214] [controller_manager]: Overrun might occur, Total time : 148127.638 us (Expected < 20000.000 us) --> Read time : 16744.280 us, Update time : 517.662 us, Write time : 130865.696 us
+[WARN] [1796625895.749910915] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 148.516444 ms (missed cycles : 8).
+[WARN] [1796625896.770483933] [controller_manager]: Overrun might occur, Total time : 148935.575 us (Expected < 20000.000 us) --> Read time : 16853.853 us, Update time : 878.177 us, Write time : 131203.545 us
+[WARN] [1796625896.772276415] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 150.875833 ms (missed cycles : 8).
+[WARN] [1796625897.788927305] [controller_manager]: Overrun might occur, Total time : 147434.035 us (Expected < 20000.000 us) --> Read time : 15806.271 us, Update time : 332.071 us, Write time : 131295.693 us
+[WARN] [1796625897.789118858] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.724221 ms (missed cycles : 8).
+[WARN] [1796625898.809041845] [controller_manager]: Overrun might occur, Total time : 147555.107 us (Expected < 20000.000 us) --> Read time : 15872.270 us, Update time : 458.366 us, Write time : 131224.471 us
+[WARN] [1796625898.809202659] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.809521 ms (missed cycles : 8).
+[WARN] [1796625899.829149645] [controller_manager]: Overrun might occur, Total time : 147655.310 us (Expected < 20000.000 us) --> Read time : 16073.583 us, Update time : 800.826 us, Write time : 130780.901 us
+[WARN] [1796625899.829299736] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.906913 ms (missed cycles : 8).
+[WARN] [1796625900.848331565] [controller_manager]: Overrun might occur, Total time : 146799.244 us (Expected < 20000.000 us) --> Read time : 15948.917 us, Update time : 816.344 us, Write time : 130033.983 us
+[WARN] [1796625900.848511156] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.117778 ms (missed cycles : 8).
+[WARN] [1796625901.868469272] [controller_manager]: Overrun might occur, Total time : 146974.835 us (Expected < 20000.000 us) --> Read time : 15400.423 us, Update time : 566.124 us, Write time : 131008.288 us
+[WARN] [1796625901.868714270] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.319317 ms (missed cycles : 8).
+[WARN] [1796625902.888754793] [controller_manager]: Overrun might occur, Total time : 147185.389 us (Expected < 20000.000 us) --> Read time : 16331.136 us, Update time : 309.590 us, Write time : 130544.663 us
+[WARN] [1796625902.889193085] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.798003 ms (missed cycles : 8).
+[WARN] [1796625903.909103868] [controller_manager]: Overrun might occur, Total time : 147597.459 us (Expected < 20000.000 us) --> Read time : 18920.944 us, Update time : 380.441 us, Write time : 128296.074 us
+[WARN] [1796625903.911248458] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 149.851228 ms (missed cycles : 8).
+[WARN] [1796625904.929015540] [controller_manager]: Overrun might occur, Total time : 147453.997 us (Expected < 20000.000 us) --> Read time : 16427.709 us, Update time : 991.564 us, Write time : 130034.724 us
+[WARN] [1796625904.929222872] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.828400 ms (missed cycles : 8).
+[WARN] [1796625905.948156776] [controller_manager]: Overrun might occur, Total time : 146665.190 us (Expected < 20000.000 us) --> Read time : 15897.381 us, Update time : 455.847 us, Write time : 130311.962 us
+[WARN] [1796625905.948703215] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.302651 ms (missed cycles : 8).
+[WARN] [1796625906.968241520] [controller_manager]: Overrun might occur, Total time : 146649.986 us (Expected < 20000.000 us) --> Read time : 14876.168 us, Update time : 674.623 us, Write time : 131099.195 us
+[WARN] [1796625906.968423648] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.029973 ms (missed cycles : 8).
+[WARN] [1796625907.988277191] [controller_manager]: Overrun might occur, Total time : 146597.265 us (Expected < 20000.000 us) --> Read time : 15093.426 us, Update time : 938.380 us, Write time : 130565.459 us
+[WARN] [1796625907.988529800] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.136218 ms (missed cycles : 8).
+[WARN] [1796625909.008464935] [controller_manager]: Overrun might occur, Total time : 146916.057 us (Expected < 20000.000 us) --> Read time : 17146.868 us, Update time : 1109.952 us, Write time : 128659.237 us
+[WARN] [1796625909.009064484] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.668995 ms (missed cycles : 8).
+[WARN] [1796625910.027923611] [controller_manager]: Overrun might occur, Total time : 146359.823 us (Expected < 20000.000 us) --> Read time : 15459.218 us, Update time : 379.645 us, Write time : 130520.960 us
+[WARN] [1796625910.028342293] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 146.876563 ms (missed cycles : 8).
+[WARN] [1796625911.050977642] [controller_manager]: Overrun might occur, Total time : 149360.588 us (Expected < 20000.000 us) --> Read time : 14642.171 us, Update time : 765.177 us, Write time : 133953.240 us
+[WARN] [1796625911.051175881] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 149.781687 ms (missed cycles : 8).
+[WARN] [1796625912.068137748] [controller_manager]: Overrun might occur, Total time : 146277.027 us (Expected < 20000.000 us) --> Read time : 14337.674 us, Update time : 932.972 us, Write time : 131006.381 us
+[WARN] [1796625912.068683224] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.278216 ms (missed cycles : 8).
+[WARN] [1796625913.088448083] [controller_manager]: Overrun might occur, Total time : 146771.244 us (Expected < 20000.000 us) --> Read time : 15171.925 us, Update time : 4397.790 us, Write time : 127201.529 us
+[WARN] [1796625913.093090316] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.695270 ms (missed cycles : 8).
+[WARN] [1796625914.109071600] [controller_manager]: Overrun might occur, Total time : 147541.812 us (Expected < 20000.000 us) --> Read time : 19615.863 us, Update time : 3987.647 us, Write time : 123938.302 us
+[WARN] [1796625914.109274635] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.879664 ms (missed cycles : 8).
+[WARN] [1796625915.130038762] [controller_manager]: Overrun might occur, Total time : 148530.227 us (Expected < 20000.000 us) --> Read time : 16131.749 us, Update time : 1409.634 us, Write time : 130988.844 us
+[WARN] [1796625915.130425888] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 149.020917 ms (missed cycles : 8).
+[WARN] [1796625916.148705669] [controller_manager]: Overrun might occur, Total time : 147178.240 us (Expected < 20000.000 us) --> Read time : 15306.349 us, Update time : 1407.338 us, Write time : 130464.553 us
+[WARN] [1796625916.152738185] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.330510 ms (missed cycles : 8).
+[WARN] [1796625917.172310527] [controller_manager]: Overrun might occur, Total time : 150520.208 us (Expected < 20000.000 us) --> Read time : 16266.341 us, Update time : 1076.119 us, Write time : 133177.748 us
+[WARN] [1796625917.172752189] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.354681 ms (missed cycles : 8).
+[WARN] [1796625918.189221821] [controller_manager]: Overrun might occur, Total time : 147265.350 us (Expected < 20000.000 us) --> Read time : 15283.387 us, Update time : 3095.210 us, Write time : 128886.753 us
+[WARN] [1796625918.192479345] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.074207 ms (missed cycles : 8).
+[WARN] [1796625919.209047735] [controller_manager]: Overrun might occur, Total time : 147348.239 us (Expected < 20000.000 us) --> Read time : 16424.635 us, Update time : 334.016 us, Write time : 130589.588 us
+[WARN] [1796625919.209380973] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.985538 ms (missed cycles : 8).
+[WARN] [1796625920.254057772] [controller_manager]: Overrun might occur, Total time : 152437.189 us (Expected < 20000.000 us) --> Read time : 22220.319 us, Update time : 2237.645 us, Write time : 127979.225 us
+[WARN] [1796625920.254283233] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.887521 ms (missed cycles : 8).
+[WARN] [1796625921.274216571] [controller_manager]: Overrun might occur, Total time : 152289.004 us (Expected < 20000.000 us) --> Read time : 20570.390 us, Update time : 2363.847 us, Write time : 129354.767 us
+[WARN] [1796625921.274708215] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.309429 ms (missed cycles : 8).
+[WARN] [1796625922.346261158] [controller_manager]: Overrun might occur, Total time : 164732.235 us (Expected < 20000.000 us) --> Read time : 6604.065 us, Update time : 2104.035 us, Write time : 156024.135 us
+[WARN] [1796625922.346588932] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 165.193165 ms (missed cycles : 9).
+[WARN] [1796625923.365406245] [controller_manager]: Overrun might occur, Total time : 143863.903 us (Expected < 20000.000 us) --> Read time : 12716.561 us, Update time : 740.845 us, Write time : 130406.497 us
+[WARN] [1796625923.365600965] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 144.207272 ms (missed cycles : 8).
+[WARN] [1796625924.387207047] [controller_manager]: Overrun might occur, Total time : 145393.740 us (Expected < 20000.000 us) --> Read time : 13165.945 us, Update time : 6245.346 us, Write time : 125982.449 us
+[WARN] [1796625924.387473933] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 146.077869 ms (missed cycles : 8).
+[WARN] [1796625925.406643261] [controller_manager]: Overrun might occur, Total time : 145126.056 us (Expected < 20000.000 us) --> Read time : 13929.733 us, Update time : 2908.157 us, Write time : 128288.166 us
+[WARN] [1796625925.406956776] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 145.561953 ms (missed cycles : 8).
+[WARN] [1796625926.426977466] [controller_manager]: Overrun might occur, Total time : 145361.332 us (Expected < 20000.000 us) --> Read time : 14242.268 us, Update time : 930.861 us, Write time : 130188.203 us
+[WARN] [1796625926.427180186] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 145.786344 ms (missed cycles : 8).
+[WARN] [1796625927.499644101] [controller_manager]: Overrun might occur, Total time : 178090.659 us (Expected < 20000.000 us) --> Read time : 20184.265 us, Update time : 2296.755 us, Write time : 155609.639 us
+[WARN] [1796625927.502819404] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 181.411581 ms (missed cycles : 10).
+[WARN] [1796625928.519839660] [controller_manager]: Overrun might occur, Total time : 138212.680 us (Expected < 20000.000 us) --> Read time : 6344.030 us, Update time : 3636.946 us, Write time : 128231.704 us
+[WARN] [1796625928.520171286] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 138.777167 ms (missed cycles : 7).
+[WARN] [1796625929.538996913] [controller_manager]: Overrun might occur, Total time : 137177.394 us (Expected < 20000.000 us) --> Read time : 6144.662 us, Update time : 2825.287 us, Write time : 128207.445 us
+[WARN] [1796625929.539233837] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 137.839829 ms (missed cycles : 7).
+[WARN] [1796625930.559180453] [controller_manager]: Overrun might occur, Total time : 137619.520 us (Expected < 20000.000 us) --> Read time : 5121.506 us, Update time : 5097.246 us, Write time : 127400.768 us
+[WARN] [1796625930.559688411] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 138.293125 ms (missed cycles : 7).
+[WARN] [1796625931.579097663] [controller_manager]: Overrun might occur, Total time : 157442.935 us (Expected < 20000.000 us) --> Read time : 25310.029 us, Update time : 3132.247 us, Write time : 129000.659 us
+[WARN] [1796625931.579420178] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 158.020299 ms (missed cycles : 8).
+[WARN] [1796625932.597970308] [controller_manager]: Overrun might occur, Total time : 156222.375 us (Expected < 20000.000 us) --> Read time : 24580.463 us, Update time : 4704.695 us, Write time : 126937.217 us
+[WARN] [1796625932.598465710] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.060888 ms (missed cycles : 8).
+[WARN] [1796625933.618030493] [controller_manager]: Overrun might occur, Total time : 156265.445 us (Expected < 20000.000 us) --> Read time : 24377.831 us, Update time : 378.071 us, Write time : 131509.543 us
+[WARN] [1796625933.618508304] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.113740 ms (missed cycles : 8).
+[WARN] [1796625934.637428494] [controller_manager]: Overrun might occur, Total time : 151452.592 us (Expected < 20000.000 us) --> Read time : 20461.212 us, Update time : 2605.572 us, Write time : 128385.808 us
+[WARN] [1796625934.639649921] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 158.251450 ms (missed cycles : 8).
+[WARN] [1796625935.656127129] [controller_manager]: Overrun might occur, Total time : 154153.036 us (Expected < 20000.000 us) --> Read time : 22573.586 us, Update time : 5525.272 us, Write time : 126054.178 us
+[WARN] [1796625935.656388646] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 154.991674 ms (missed cycles : 8).
+[WARN] [1796625936.675114948] [controller_manager]: Overrun might occur, Total time : 153618.539 us (Expected < 20000.000 us) --> Read time : 21932.553 us, Update time : 392.441 us, Write time : 131293.545 us
+[WARN] [1796625936.675299243] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.905956 ms (missed cycles : 8).
+[WARN] [1796625937.694290024] [controller_manager]: Overrun might occur, Total time : 152787.768 us (Expected < 20000.000 us) --> Read time : 22776.176 us, Update time : 804.291 us, Write time : 129207.301 us
+[WARN] [1796625937.694571263] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.176236 ms (missed cycles : 8).
+[WARN] [1796625938.713451156] [controller_manager]: Overrun might occur, Total time : 151906.237 us (Expected < 20000.000 us) --> Read time : 20384.324 us, Update time : 527.811 us, Write time : 130994.102 us
+[WARN] [1796625938.713730376] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.335627 ms (missed cycles : 8).
+[WARN] [1796625939.732692102] [controller_manager]: Overrun might occur, Total time : 151170.595 us (Expected < 20000.000 us) --> Read time : 19408.314 us, Update time : 544.681 us, Write time : 131217.600 us
+[WARN] [1796625939.733186210] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.789090 ms (missed cycles : 8).
+[WARN] [1796625940.751724235] [controller_manager]: Overrun might occur, Total time : 150205.769 us (Expected < 20000.000 us) --> Read time : 18667.042 us, Update time : 1321.471 us, Write time : 130217.256 us
+[WARN] [1796625940.752101899] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 150.699372 ms (missed cycles : 8).
+[WARN] [1796625941.773879567] [controller_manager]: Overrun might occur, Total time : 152331.752 us (Expected < 20000.000 us) --> Read time : 17706.660 us, Update time : 573.069 us, Write time : 134052.023 us
+[WARN] [1796625941.774392544] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.988184 ms (missed cycles : 8).
+[WARN] [1796625942.790188424] [controller_manager]: Overrun might occur, Total time : 148650.892 us (Expected < 20000.000 us) --> Read time : 16764.815 us, Update time : 408.849 us, Write time : 131477.228 us
+[WARN] [1796625942.790603236] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 149.209487 ms (missed cycles : 8).
+[WARN] [1796625943.809070392] [controller_manager]: Overrun might occur, Total time : 147587.881 us (Expected < 20000.000 us) --> Read time : 15904.803 us, Update time : 375.571 us, Write time : 131307.507 us
+[WARN] [1796625943.809284872] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.890382 ms (missed cycles : 8).
+[WARN] [1796625944.829170146] [controller_manager]: Overrun might occur, Total time : 147678.955 us (Expected < 20000.000 us) --> Read time : 16144.913 us, Update time : 1515.933 us, Write time : 130018.109 us
+[WARN] [1796625944.829329904] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.937211 ms (missed cycles : 8).
+[WARN] [1796625945.848362074] [controller_manager]: Overrun might occur, Total time : 146821.110 us (Expected < 20000.000 us) --> Read time : 15871.563 us, Update time : 532.848 us, Write time : 130416.699 us
+[WARN] [1796625945.848577832] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.183379 ms (missed cycles : 8).
+[WARN] [1796625946.867508243] [controller_manager]: Overrun might occur, Total time : 145988.098 us (Expected < 20000.000 us) --> Read time : 15622.287 us, Update time : 3097.791 us, Write time : 127268.020 us
+[WARN] [1796625946.867814630] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 146.416492 ms (missed cycles : 8).
+[WARN] [1796625947.886765430] [controller_manager]: Overrun might occur, Total time : 145117.438 us (Expected < 20000.000 us) --> Read time : 13361.731 us, Update time : 493.459 us, Write time : 131262.248 us
+[WARN] [1796625947.887042187] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 145.642661 ms (missed cycles : 8).
+[WARN] [1796625948.906012228] [controller_manager]: Overrun might occur, Total time : 144222.111 us (Expected < 20000.000 us) --> Read time : 14794.941 us, Update time : 1014.251 us, Write time : 128412.919 us
+[WARN] [1796625948.906446799] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 145.043791 ms (missed cycles : 8).
+[WARN] [1796625949.923939074] [controller_manager]: Overrun might occur, Total time : 142319.997 us (Expected < 20000.000 us) --> Read time : 11598.077 us, Update time : 291.998 us, Write time : 130429.922 us
+[WARN] [1796625949.924143331] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 142.749453 ms (missed cycles : 8).
+[WARN] [1796625950.950241984] [controller_manager]: Overrun might occur, Total time : 148520.189 us (Expected < 20000.000 us) --> Read time : 10541.270 us, Update time : 395.793 us, Write time : 137583.126 us
+[WARN] [1796625950.950719443] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 149.316287 ms (missed cycles : 8).
+[WARN] [1796625951.962399077] [controller_manager]: Overrun might occur, Total time : 140827.379 us (Expected < 20000.000 us) --> Read time : 8918.061 us, Update time : 345.016 us, Write time : 131564.302 us
+[WARN] [1796625951.962601798] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 141.207679 ms (missed cycles : 8).
+[WARN] [1796625952.981337063] [controller_manager]: Overrun might occur, Total time : 139827.978 us (Expected < 20000.000 us) --> Read time : 8120.863 us, Update time : 344.627 us, Write time : 131362.488 us
+[WARN] [1796625952.981521580] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 140.127664 ms (missed cycles : 8).
+[WARN] [1796625954.000460103] [controller_manager]: Overrun might occur, Total time : 138782.302 us (Expected < 20000.000 us) --> Read time : 7835.069 us, Update time : 646.829 us, Write time : 130300.404 us
+[WARN] [1796625954.000941488] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 139.536443 ms (missed cycles : 7).
+[WARN] [1796625955.019617920] [controller_manager]: Overrun might occur, Total time : 138068.289 us (Expected < 20000.000 us) --> Read time : 6369.173 us, Update time : 388.979 us, Write time : 131310.137 us
+[WARN] [1796625955.019786196] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 138.393281 ms (missed cycles : 7).
+[WARN] [1796625956.038822440] [controller_manager]: Overrun might occur, Total time : 157307.752 us (Expected < 20000.000 us) --> Read time : 26677.517 us, Update time : 1282.953 us, Write time : 129347.282 us
+[WARN] [1796625956.039113272] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.717930 ms (missed cycles : 8).
+[WARN] [1796625957.057866870] [controller_manager]: Overrun might occur, Total time : 156355.574 us (Expected < 20000.000 us) --> Read time : 24847.327 us, Update time : 770.717 us, Write time : 130737.530 us
+[WARN] [1796625957.058188015] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 156.785841 ms (missed cycles : 8).
+[WARN] [1796625958.078444324] [controller_manager]: Overrun might occur, Total time : 156926.513 us (Expected < 20000.000 us) --> Read time : 24998.381 us, Update time : 1206.546 us, Write time : 130721.586 us
+[WARN] [1796625958.079182096] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.776681 ms (missed cycles : 8).
+[WARN] [1796625959.097170848] [controller_manager]: Overrun might occur, Total time : 155641.282 us (Expected < 20000.000 us) --> Read time : 24659.976 us, Update time : 1244.417 us, Write time : 129736.889 us
+[WARN] [1796625959.097675548] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 156.268614 ms (missed cycles : 8).
+[WARN] [1796625960.117059771] [controller_manager]: Overrun might occur, Total time : 155497.452 us (Expected < 20000.000 us) --> Read time : 23125.378 us, Update time : 704.773 us, Write time : 131667.301 us
+[WARN] [1796625960.117501249] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 156.100260 ms (missed cycles : 8).
+[WARN] [1796625961.136461309] [controller_manager]: Overrun might occur, Total time : 154769.919 us (Expected < 20000.000 us) --> Read time : 23029.841 us, Update time : 314.368 us, Write time : 131425.710 us
+[WARN] [1796625961.136626345] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 155.233373 ms (missed cycles : 8).
+[WARN] [1796625962.155576367] [controller_manager]: Overrun might occur, Total time : 154052.034 us (Expected < 20000.000 us) --> Read time : 22369.753 us, Update time : 321.108 us, Write time : 131361.173 us
+[WARN] [1796625962.155760421] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 154.366654 ms (missed cycles : 8).
+[WARN] [1796625963.174715759] [controller_manager]: Overrun might occur, Total time : 153144.228 us (Expected < 20000.000 us) --> Read time : 22883.509 us, Update time : 602.032 us, Write time : 129658.687 us
+[WARN] [1796625963.174990386] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.596433 ms (missed cycles : 8).
+[WARN] [1796625964.193840187] [controller_manager]: Overrun might occur, Total time : 152350.827 us (Expected < 20000.000 us) --> Read time : 20662.396 us, Update time : 450.016 us, Write time : 131238.415 us
+[WARN] [1796625964.194044593] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.649529 ms (missed cycles : 8).
+[WARN] [1796625965.213091467] [controller_manager]: Overrun might occur, Total time : 151589.110 us (Expected < 20000.000 us) --> Read time : 19929.476 us, Update time : 873.141 us, Write time : 130786.493 us
+[WARN] [1796625965.213349928] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.954419 ms (missed cycles : 8).
+[WARN] [1796625966.232120989] [controller_manager]: Overrun might occur, Total time : 150621.246 us (Expected < 20000.000 us) --> Read time : 18936.520 us, Update time : 602.088 us, Write time : 131082.638 us
+[WARN] [1796625966.232306950] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 150.912497 ms (missed cycles : 8).
+[WARN] [1796625967.251321102] [controller_manager]: Overrun might occur, Total time : 149810.494 us (Expected < 20000.000 us) --> Read time : 18213.693 us, Update time : 710.402 us, Write time : 130886.399 us
+[WARN] [1796625967.251652803] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 150.250647 ms (missed cycles : 8).
+[WARN] [1796625968.269431538] [controller_manager]: Overrun might occur, Total time : 147464.086 us (Expected < 20000.000 us) --> Read time : 16843.703 us, Update time : 366.942 us, Write time : 130253.441 us
+[WARN] [1796625968.269638648] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 148.244880 ms (missed cycles : 8).
+[WARN] [1796625969.287643196] [controller_manager]: Overrun might occur, Total time : 145998.301 us (Expected < 20000.000 us) --> Read time : 14328.575 us, Update time : 766.642 us, Write time : 130903.084 us
+[WARN] [1796625969.288098618] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 146.703129 ms (missed cycles : 8).
+[WARN] [1796625970.306833569] [controller_manager]: Overrun might occur, Total time : 145239.419 us (Expected < 20000.000 us) --> Read time : 14211.446 us, Update time : 388.960 us, Write time : 130639.013 us
+[WARN] [1796625970.307330546] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 145.935427 ms (missed cycles : 8).
+[WARN] [1796625971.325983256] [controller_manager]: Overrun might occur, Total time : 144466.388 us (Expected < 20000.000 us) --> Read time : 12626.329 us, Update time : 311.035 us, Write time : 131529.024 us
+[WARN] [1796625971.326385642] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 144.982782 ms (missed cycles : 8).
+[WARN] [1796625972.344924316] [controller_manager]: Overrun might occur, Total time : 143384.599 us (Expected < 20000.000 us) --> Read time : 12708.069 us, Update time : 417.978 us, Write time : 130258.552 us
+[WARN] [1796625972.345080852] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 143.688306 ms (missed cycles : 8).
+[WARN] [1796625973.363265176] [controller_manager]: Overrun might occur, Total time : 141741.242 us (Expected < 20000.000 us) --> Read time : 9950.368 us, Update time : 331.423 us, Write time : 131459.451 us
+[WARN] [1796625973.363577211] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 142.181962 ms (missed cycles : 8).
+[WARN] [1796625974.382241014] [controller_manager]: Overrun might occur, Total time : 140739.508 us (Expected < 20000.000 us) --> Read time : 9018.782 us, Update time : 316.164 us, Write time : 131404.562 us
+[WARN] [1796625974.382759621] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 141.357131 ms (missed cycles : 8).
+[WARN] [1796625975.401382775] [controller_manager]: Overrun might occur, Total time : 139790.683 us (Expected < 20000.000 us) --> Read time : 8119.049 us, Update time : 370.127 us, Write time : 131301.507 us
+[WARN] [1796625975.401578274] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 140.184858 ms (missed cycles : 8).
+[WARN] [1796625976.421594159] [controller_manager]: Overrun might occur, Total time : 140097.236 us (Expected < 20000.000 us) --> Read time : 8409.602 us, Update time : 591.310 us, Write time : 131096.324 us
+[WARN] [1796625976.421903304] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 140.507889 ms (missed cycles : 8).
+[WARN] [1796625977.440643403] [controller_manager]: Overrun might occur, Total time : 139138.409 us (Expected < 20000.000 us) --> Read time : 7553.441 us, Update time : 522.496 us, Write time : 131062.472 us
+[WARN] [1796625977.440835531] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 139.439189 ms (missed cycles : 7).
+[WARN] [1796625978.458901653] [controller_manager]: Overrun might occur, Total time : 157400.233 us (Expected < 20000.000 us) --> Read time : 26783.035 us, Update time : 1493.063 us, Write time : 129124.135 us
+[WARN] [1796625978.459468704] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 158.064196 ms (missed cycles : 8).
+[WARN] [1796625979.478946685] [controller_manager]: Overrun might occur, Total time : 157435.658 us (Expected < 20000.000 us) --> Read time : 26759.905 us, Update time : 1126.973 us, Write time : 129548.780 us
+[WARN] [1796625979.479148388] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.755027 ms (missed cycles : 8).
+[WARN] [1796625980.498391445] [controller_manager]: Overrun might occur, Total time : 156847.885 us (Expected < 20000.000 us) --> Read time : 24950.326 us, Update time : 1060.048 us, Write time : 130837.511 us
+[WARN] [1796625980.498900052] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.495433 ms (missed cycles : 8).
+[WARN] [1796625981.517186283] [controller_manager]: Overrun might occur, Total time : 155664.727 us (Expected < 20000.000 us) --> Read time : 24227.665 us, Update time : 418.997 us, Write time : 131018.065 us
+[WARN] [1796625981.517347504] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 155.954015 ms (missed cycles : 8).
+[WARN] [1796625982.535444552] [controller_manager]: Overrun might occur, Total time : 153912.369 us (Expected < 20000.000 us) --> Read time : 23113.896 us, Update time : 462.755 us, Write time : 130335.718 us
+[WARN] [1796625982.535796160] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 154.400560 ms (missed cycles : 8).
+[WARN] [1796625983.554467667] [controller_manager]: Overrun might occur, Total time : 152957.284 us (Expected < 20000.000 us) --> Read time : 21303.354 us, Update time : 422.626 us, Write time : 131231.304 us
+[WARN] [1796625983.554636573] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.242972 ms (missed cycles : 8).
+[WARN] [1796625984.572832564] [controller_manager]: Overrun might occur, Total time : 151329.908 us (Expected < 20000.000 us) --> Read time : 20425.879 us, Update time : 457.867 us, Write time : 130446.162 us
+[WARN] [1796625984.573139062] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.745165 ms (missed cycles : 8).
+[WARN] [1796625985.592767505] [controller_manager]: Overrun might occur, Total time : 151218.076 us (Expected < 20000.000 us) --> Read time : 19670.071 us, Update time : 741.476 us, Write time : 130806.529 us
+[WARN] [1796625985.593091928] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.694753 ms (missed cycles : 8).
+[WARN] [1796625986.611949544] [controller_manager]: Overrun might occur, Total time : 150437.897 us (Expected < 20000.000 us) --> Read time : 18777.837 us, Update time : 499.367 us, Write time : 131160.693 us
+[WARN] [1796625986.612228616] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 150.832830 ms (missed cycles : 8).
+[WARN] [1796625987.631023473] [controller_manager]: Overrun might occur, Total time : 149506.293 us (Expected < 20000.000 us) --> Read time : 18085.472 us, Update time : 1316.712 us, Write time : 130104.109 us
+[WARN] [1796625987.631586154] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 150.139757 ms (missed cycles : 8).
+[WARN] [1796625988.650153643] [controller_manager]: Overrun might occur, Total time : 148621.577 us (Expected < 20000.000 us) --> Read time : 17937.806 us, Update time : 580.791 us, Write time : 130102.980 us
+[WARN] [1796625988.650354215] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 148.958151 ms (missed cycles : 8).
+[WARN] [1796625989.669532310] [controller_manager]: Overrun might occur, Total time : 147835.564 us (Expected < 20000.000 us) --> Read time : 15971.543 us, Update time : 745.827 us, Write time : 131118.194 us
+[WARN] [1796625989.670021565] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 148.615965 ms (missed cycles : 8).
+[WARN] [1796625990.687443989] [controller_manager]: Overrun might occur, Total time : 145962.931 us (Expected < 20000.000 us) --> Read time : 15259.845 us, Update time : 337.960 us, Write time : 130365.126 us
+[WARN] [1796625990.687787801] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 146.384719 ms (missed cycles : 8).
+[WARN] [1796625991.706721027] [controller_manager]: Overrun might occur, Total time : 145195.104 us (Expected < 20000.000 us) --> Read time : 13929.078 us, Update time : 3050.458 us, Write time : 128215.568 us
+[WARN] [1796625991.707154431] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 145.755775 ms (missed cycles : 8).
+[WARN] [1796625992.725981529] [controller_manager]: Overrun might occur, Total time : 144489.665 us (Expected < 20000.000 us) --> Read time : 12633.755 us, Update time : 456.904 us, Write time : 131399.006 us
+[WARN] [1796625992.726189027] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 144.794519 ms (missed cycles : 8).
+[WARN] [1796625993.744814589] [controller_manager]: Overrun might occur, Total time : 143252.323 us (Expected < 20000.000 us) --> Read time : 11599.596 us, Update time : 342.497 us, Write time : 131310.230 us
+[WARN] [1796625993.745002292] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 143.608765 ms (missed cycles : 8).
+[WARN] [1796625994.762974914] [controller_manager]: Overrun might occur, Total time : 141487.928 us (Expected < 20000.000 us) --> Read time : 9864.183 us, Update time : 291.646 us, Write time : 131332.099 us
+[WARN] [1796625994.763144191] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 141.750831 ms (missed cycles : 8).
+[WARN] [1796625995.782134713] [controller_manager]: Overrun might occur, Total time : 140633.861 us (Expected < 20000.000 us) --> Read time : 9705.499 us, Update time : 367.979 us, Write time : 130560.383 us
+[WARN] [1796625995.782349767] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 140.955740 ms (missed cycles : 8).
+[WARN] [1796625996.801317474] [controller_manager]: Overrun might occur, Total time : 139796.238 us (Expected < 20000.000 us) --> Read time : 8389.991 us, Update time : 1190.157 us, Write time : 130216.090 us
+[WARN] [1796625996.801612065] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 140.215686 ms (missed cycles : 8).
+[WARN] [1796625997.820505773] [controller_manager]: Overrun might occur, Total time : 139004.337 us (Expected < 20000.000 us) --> Read time : 8229.696 us, Update time : 509.811 us, Write time : 130264.830 us
+[WARN] [1796625997.820987325] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 139.592279 ms (missed cycles : 7).
+[WARN] [1796625998.839734127] [controller_manager]: Overrun might occur, Total time : 138218.528 us (Expected < 20000.000 us) --> Read time : 6502.283 us, Update time : 830.661 us, Write time : 130885.584 us
+[WARN] [1796625998.840085124] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 138.688430 ms (missed cycles : 7).
+[WARN] [1796625999.858685723] [controller_manager]: Overrun might occur, Total time : 157201.326 us (Expected < 20000.000 us) --> Read time : 25768.802 us, Update time : 475.885 us, Write time : 130956.639 us
+[WARN] [1796625999.858948184] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.552694 ms (missed cycles : 8).
+[WARN] [1796626000.879020420] [controller_manager]: Overrun might occur, Total time : 157517.175 us (Expected < 20000.000 us) --> Read time : 25917.096 us, Update time : 817.049 us, Write time : 130783.030 us
+[WARN] [1796626000.879461306] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 158.055298 ms (missed cycles : 8).
+[WARN] [1796626001.898022017] [controller_manager]: Overrun might occur, Total time : 156521.294 us (Expected < 20000.000 us) --> Read time : 24753.939 us, Update time : 312.145 us, Write time : 131455.210 us
+[WARN] [1796626001.898181626] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 156.788229 ms (missed cycles : 8).
+[WARN] [1796626002.917406517] [controller_manager]: Overrun might occur, Total time : 155808.169 us (Expected < 20000.000 us) --> Read time : 23791.465 us, Update time : 308.460 us, Write time : 131708.244 us
+[WARN] [1796626002.917582738] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 156.189119 ms (missed cycles : 8).
+[WARN] [1796626003.937197385] [controller_manager]: Overrun might occur, Total time : 155175.156 us (Expected < 20000.000 us) --> Read time : 23603.262 us, Update time : 1384.897 us, Write time : 130186.997 us
+[WARN] [1796626003.937351310] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 155.958320 ms (missed cycles : 8).
+[WARN] [1796626004.956358110] [controller_manager]: Overrun might occur, Total time : 154858.326 us (Expected < 20000.000 us) --> Read time : 24256.684 us, Update time : 1525.692 us, Write time : 129075.950 us
+[WARN] [1796626004.956542312] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 155.148619 ms (missed cycles : 8).
+[WARN] [1796626005.977263710] [controller_manager]: Overrun might occur, Total time : 155672.060 us (Expected < 20000.000 us) --> Read time : 23461.560 us, Update time : 2177.724 us, Write time : 130032.776 us
+[WARN] [1796626005.978041630] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 156.644547 ms (missed cycles : 8).
+[WARN] [1796626006.995831069] [controller_manager]: Overrun might occur, Total time : 151872.496 us (Expected < 20000.000 us) --> Read time : 20171.103 us, Update time : 1687.450 us, Write time : 130013.943 us
+[WARN] [1796626006.996157899] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 154.760595 ms (missed cycles : 8).
+[WARN] [1796626008.014969460] [controller_manager]: Overrun might occur, Total time : 153438.133 us (Expected < 20000.000 us) --> Read time : 21929.442 us, Update time : 1521.007 us, Write time : 129987.684 us
+[WARN] [1796626008.015450827] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 154.046374 ms (missed cycles : 8).
+[WARN] [1796626009.034994363] [controller_manager]: Overrun might occur, Total time : 153323.874 us (Expected < 20000.000 us) --> Read time : 22391.309 us, Update time : 365.182 us, Write time : 130567.383 us
+[WARN] [1796626009.035174251] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.781205 ms (missed cycles : 8).
+[WARN] [1796626010.054251532] [controller_manager]: Overrun might occur, Total time : 152644.862 us (Expected < 20000.000 us) --> Read time : 21724.703 us, Update time : 478.904 us, Write time : 130441.255 us
+[WARN] [1796626010.056091073] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 154.693509 ms (missed cycles : 8).
+[WARN] [1796626011.074224880] [controller_manager]: Overrun might occur, Total time : 152563.530 us (Expected < 20000.000 us) --> Read time : 20927.506 us, Update time : 776.994 us, Write time : 130859.030 us
+[WARN] [1796626011.074423452] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.029759 ms (missed cycles : 8).
+[WARN] [1796626012.093366030] [controller_manager]: Overrun might occur, Total time : 151859.165 us (Expected < 20000.000 us) --> Read time : 20947.450 us, Update time : 583.718 us, Write time : 130327.997 us
+[WARN] [1796626012.093576547] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.179928 ms (missed cycles : 8).
+[WARN] [1796626013.112564310] [controller_manager]: Overrun might occur, Total time : 151054.817 us (Expected < 20000.000 us) --> Read time : 19452.294 us, Update time : 384.404 us, Write time : 131218.119 us
+[WARN] [1796626013.112844308] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.445744 ms (missed cycles : 8).
+[WARN] [1796626014.132676602] [controller_manager]: Overrun might occur, Total time : 151165.318 us (Expected < 20000.000 us) --> Read time : 20395.843 us, Update time : 307.942 us, Write time : 130461.533 us
+[WARN] [1796626014.133900092] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.598980 ms (missed cycles : 8).
+[WARN] [1796626015.152441581] [controller_manager]: Overrun might occur, Total time : 150104.159 us (Expected < 20000.000 us) --> Read time : 17860.066 us, Update time : 450.293 us, Write time : 131793.800 us
+[WARN] [1796626015.152664505] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.270034 ms (missed cycles : 8).
+[WARN] [1796626016.172115376] [controller_manager]: Overrun might occur, Total time : 150160.140 us (Expected < 20000.000 us) --> Read time : 18273.489 us, Update time : 429.922 us, Write time : 131456.729 us
+[WARN] [1796626016.172723834] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.321233 ms (missed cycles : 8).
+[WARN] [1796626017.192731996] [controller_manager]: Overrun might occur, Total time : 150782.763 us (Expected < 20000.000 us) --> Read time : 19195.907 us, Update time : 1120.602 us, Write time : 130466.254 us
+[WARN] [1796626017.192973717] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.579764 ms (missed cycles : 8).
+[WARN] [1796626018.212115293] [controller_manager]: Overrun might occur, Total time : 150605.062 us (Expected < 20000.000 us) --> Read time : 18238.285 us, Update time : 1426.952 us, Write time : 130939.825 us
+[WARN] [1796626018.214053482] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.657863 ms (missed cycles : 8).
+[WARN] [1796626019.231741163] [controller_manager]: Overrun might occur, Total time : 150181.566 us (Expected < 20000.000 us) --> Read time : 18421.025 us, Update time : 1041.899 us, Write time : 130718.642 us
+[WARN] [1796626019.231957216] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 150.562227 ms (missed cycles : 8).
+[WARN] [1796626020.251066719] [controller_manager]: Overrun might occur, Total time : 149416.942 us (Expected < 20000.000 us) --> Read time : 17477.402 us, Update time : 908.956 us, Write time : 131030.584 us
+[WARN] [1796626020.251569364] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 150.161004 ms (missed cycles : 8).
+[WARN] [1796626021.270997697] [controller_manager]: Overrun might occur, Total time : 148965.167 us (Expected < 20000.000 us) --> Read time : 18006.750 us, Update time : 1953.188 us, Write time : 129005.229 us
+[WARN] [1796626021.271344435] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 149.949871 ms (missed cycles : 8).
+[WARN] [1796626022.290425068] [controller_manager]: Overrun might occur, Total time : 148743.242 us (Expected < 20000.000 us) --> Read time : 17055.868 us, Update time : 782.290 us, Write time : 130905.084 us
+[WARN] [1796626022.291148729] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 149.740554 ms (missed cycles : 8).
+[WARN] [1796626023.309165888] [controller_manager]: Overrun might occur, Total time : 147554.900 us (Expected < 20000.000 us) --> Read time : 17447.032 us, Update time : 364.256 us, Write time : 129743.612 us
+[WARN] [1796626023.309389590] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.994693 ms (missed cycles : 8).
+[WARN] [1796626024.330722854] [controller_manager]: Overrun might occur, Total time : 149095.297 us (Expected < 20000.000 us) --> Read time : 15758.305 us, Update time : 363.183 us, Write time : 132973.809 us
+[WARN] [1796626024.330981093] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 149.585788 ms (missed cycles : 8).
+[WARN] [1796626025.348586274] [controller_manager]: Overrun might occur, Total time : 146930.035 us (Expected < 20000.000 us) --> Read time : 15341.493 us, Update time : 4180.190 us, Write time : 127408.352 us
+[WARN] [1796626025.348990863] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.595799 ms (missed cycles : 8).
+[WARN] [1796626026.372095743] [controller_manager]: Overrun might occur, Total time : 149937.308 us (Expected < 20000.000 us) --> Read time : 13620.728 us, Update time : 742.346 us, Write time : 135574.234 us
+[WARN] [1796626026.372322907] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 150.928103 ms (missed cycles : 8).
+[WARN] [1796626027.387818512] [controller_manager]: Overrun might occur, Total time : 146222.059 us (Expected < 20000.000 us) --> Read time : 14632.406 us, Update time : 4551.650 us, Write time : 127038.003 us
+[WARN] [1796626027.388077381] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 146.683391 ms (missed cycles : 8).
+[WARN] [1796626028.409919066] [controller_manager]: Overrun might occur, Total time : 148356.080 us (Expected < 20000.000 us) --> Read time : 14524.481 us, Update time : 4860.407 us, Write time : 128971.192 us
+[WARN] [1796626028.410152823] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 148.757000 ms (missed cycles : 8).
+[WARN] [1796626029.426817086] [controller_manager]: Overrun might occur, Total time : 143820.967 us (Expected < 20000.000 us) --> Read time : 12131.185 us, Update time : 4161.579 us, Write time : 127528.203 us
+[WARN] [1796626029.427205305] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 145.805334 ms (missed cycles : 8).
+[WARN] [1796626030.446840137] [controller_manager]: Overrun might occur, Total time : 145202.346 us (Expected < 20000.000 us) --> Read time : 14770.979 us, Update time : 386.146 us, Write time : 130045.221 us
+[WARN] [1796626030.447078876] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 145.685238 ms (missed cycles : 8).
+[WARN] [1796626031.466422155] [controller_manager]: Overrun might occur, Total time : 144745.422 us (Expected < 20000.000 us) --> Read time : 12787.346 us, Update time : 600.292 us, Write time : 131357.784 us
+[WARN] [1796626031.466622246] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 145.227089 ms (missed cycles : 8).
+[WARN] [1796626032.485154049] [controller_manager]: Overrun might occur, Total time : 143462.247 us (Expected < 20000.000 us) --> Read time : 11817.409 us, Update time : 833.197 us, Write time : 130811.641 us
+[WARN] [1796626032.485362529] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 143.969354 ms (missed cycles : 8).
+[WARN] [1796626033.505263156] [controller_manager]: Overrun might occur, Total time : 143682.375 us (Expected < 20000.000 us) --> Read time : 12209.036 us, Update time : 1785.542 us, Write time : 129687.797 us
+[WARN] [1796626033.505486654] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 144.093035 ms (missed cycles : 8).
+[WARN] [1796626034.524645638] [controller_manager]: Overrun might occur, Total time : 143116.232 us (Expected < 20000.000 us) --> Read time : 12627.736 us, Update time : 371.516 us, Write time : 130116.980 us
+[WARN] [1796626034.524886080] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 143.492461 ms (missed cycles : 8).
+[WARN] [1796626035.543795048] [controller_manager]: Overrun might occur, Total time : 142222.460 us (Expected < 20000.000 us) --> Read time : 10286.902 us, Update time : 763.606 us, Write time : 131171.952 us
+[WARN] [1796626035.544031750] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 142.637001 ms (missed cycles : 8).
+[WARN] [1796626036.564185763] [controller_manager]: Overrun might occur, Total time : 142482.143 us (Expected < 20000.000 us) --> Read time : 9762.628 us, Update time : 3093.661 us, Write time : 129625.854 us
+[WARN] [1796626036.564708629] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 143.305325 ms (missed cycles : 8).
+[WARN] [1796626037.581933961] [controller_manager]: Overrun might occur, Total time : 140255.642 us (Expected < 20000.000 us) --> Read time : 9244.188 us, Update time : 630.087 us, Write time : 130381.367 us
+[WARN] [1796626037.582127756] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 140.734581 ms (missed cycles : 8).
+[WARN] [1796626038.601131926] [controller_manager]: Overrun might occur, Total time : 139452.889 us (Expected < 20000.000 us) --> Read time : 7767.125 us, Update time : 1158.158 us, Write time : 130527.606 us
+[WARN] [1796626038.601382387] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 139.988175 ms (missed cycles : 7).
+[WARN] [1796626039.621219385] [controller_manager]: Overrun might occur, Total time : 139564.592 us (Expected < 20000.000 us) --> Read time : 8864.654 us, Update time : 449.052 us, Write time : 130250.886 us
+[WARN] [1796626039.621451994] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 140.056319 ms (missed cycles : 8).
+[WARN] [1796626040.641056271] [controller_manager]: Overrun might occur, Total time : 137867.642 us (Expected < 20000.000 us) --> Read time : 5721.771 us, Update time : 1096.936 us, Write time : 131048.935 us
+[WARN] [1796626040.643409660] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 142.008930 ms (missed cycles : 8).
+[WARN] [1796626041.659740203] [controller_manager]: Overrun might occur, Total time : 135498.215 us (Expected < 20000.000 us) --> Read time : 4044.154 us, Update time : 364.645 us, Write time : 131089.416 us
+[WARN] [1796626041.660150311] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 138.747228 ms (missed cycles : 7).
+[WARN] [1796626042.680008363] [controller_manager]: Overrun might occur, Total time : 137632.605 us (Expected < 20000.000 us) --> Read time : 5752.418 us, Update time : 4204.745 us, Write time : 127675.442 us
+[WARN] [1796626042.680222621] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 138.828835 ms (missed cycles : 7).
+[WARN] [1796626043.698978663] [controller_manager]: Overrun might occur, Total time : 136942.889 us (Expected < 20000.000 us) --> Read time : 5651.308 us, Update time : 928.104 us, Write time : 130363.477 us
+[WARN] [1796626043.699198014] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 137.804042 ms (missed cycles : 7).
+[WARN] [1796626044.721081069] [controller_manager]: Overrun might occur, Total time : 157904.969 us (Expected < 20000.000 us) --> Read time : 24865.142 us, Update time : 350.331 us, Write time : 132689.496 us
+[WARN] [1796626044.721447714] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 160.052428 ms (missed cycles : 9).
+[WARN] [1796626045.738683287] [controller_manager]: Overrun might occur, Total time : 156985.366 us (Expected < 20000.000 us) --> Read time : 25225.843 us, Update time : 1680.839 us, Write time : 130078.684 us
+[WARN] [1796626045.739010951] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.616554 ms (missed cycles : 8).
+[WARN] [1796626046.758027881] [controller_manager]: Overrun might occur, Total time : 156375.741 us (Expected < 20000.000 us) --> Read time : 26132.725 us, Update time : 517.330 us, Write time : 129725.686 us
+[WARN] [1796626046.758348619] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 156.946703 ms (missed cycles : 8).
+[WARN] [1796626047.778242505] [controller_manager]: Overrun might occur, Total time : 156726.164 us (Expected < 20000.000 us) --> Read time : 23530.671 us, Update time : 422.256 us, Write time : 132773.237 us
+[WARN] [1796626047.778504003] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.110254 ms (missed cycles : 8).
+[WARN] [1796626048.796168146] [controller_manager]: Overrun might occur, Total time : 153927.314 us (Expected < 20000.000 us) --> Read time : 22975.508 us, Update time : 1807.616 us, Write time : 129144.190 us
+[WARN] [1796626048.796454774] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 155.056006 ms (missed cycles : 8).
+[WARN] [1796626049.815674702] [controller_manager]: Overrun might occur, Total time : 154048.961 us (Expected < 20000.000 us) --> Read time : 22350.347 us, Update time : 6067.601 us, Write time : 125631.013 us
+[WARN] [1796626049.815931477] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 154.531673 ms (missed cycles : 8).
+[WARN] [1796626050.836064639] [controller_manager]: Overrun might occur, Total time : 154505.293 us (Expected < 20000.000 us) --> Read time : 21559.612 us, Update time : 1918.486 us, Write time : 131027.195 us
+[WARN] [1796626050.836436081] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 155.031980 ms (missed cycles : 8).
+[WARN] [1796626051.854092409] [controller_manager]: Overrun might occur, Total time : 152324.677 us (Expected < 20000.000 us) --> Read time : 20519.138 us, Update time : 4240.374 us, Write time : 127565.165 us
+[WARN] [1796626051.854494073] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.089120 ms (missed cycles : 8).
+[WARN] [1796626052.873985851] [controller_manager]: Overrun might occur, Total time : 151775.295 us (Expected < 20000.000 us) --> Read time : 20608.453 us, Update time : 1640.784 us, Write time : 129526.058 us
+[WARN] [1796626052.874288274] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.893155 ms (missed cycles : 8).
+[WARN] [1796626053.893506628] [controller_manager]: Overrun might occur, Total time : 151908.997 us (Expected < 20000.000 us) --> Read time : 21496.279 us, Update time : 928.234 us, Write time : 129484.484 us
+[WARN] [1796626053.894031513] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.625912 ms (missed cycles : 8).
+[WARN] [1796626054.912167005] [controller_manager]: Overrun might occur, Total time : 150301.397 us (Expected < 20000.000 us) --> Read time : 20027.864 us, Update time : 458.218 us, Write time : 129815.315 us
+[WARN] [1796626054.914270396] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.868702 ms (missed cycles : 8).
+[WARN] [1796626055.931596061] [controller_manager]: Overrun might occur, Total time : 146607.613 us (Expected < 20000.000 us) --> Read time : 17084.221 us, Update time : 874.364 us, Write time : 128649.028 us
+[WARN] [1796626055.932225056] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 150.828047 ms (missed cycles : 8).
+[WARN] [1796626056.983290998] [controller_manager]: Overrun might occur, Total time : 181720.601 us (Expected < 20000.000 us) --> Read time : 18549.247 us, Update time : 3257.234 us, Write time : 159914.120 us
+[WARN] [1796626056.983712105] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 182.317467 ms (missed cycles : 10).
+[WARN] [1796626057.998091256] [controller_manager]: Overrun might occur, Total time : 156465.868 us (Expected < 20000.000 us) --> Read time : 23985.222 us, Update time : 430.015 us, Write time : 132050.631 us
+[WARN] [1796626057.998560956] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.156596 ms (missed cycles : 8).
+[WARN] [1796626059.015926213] [controller_manager]: Overrun might occur, Total time : 154284.590 us (Expected < 20000.000 us) --> Read time : 24132.444 us, Update time : 2309.742 us, Write time : 127842.404 us
+[WARN] [1796626059.016210266] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 154.815943 ms (missed cycles : 8).
+[WARN] [1796626060.035964727] [controller_manager]: Overrun might occur, Total time : 153791.779 us (Expected < 20000.000 us) --> Read time : 22211.292 us, Update time : 4997.665 us, Write time : 126582.822 us
+[WARN] [1796626060.036155707] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 154.761995 ms (missed cycles : 8).
+[WARN] [1796626061.056782235] [controller_manager]: Overrun might occur, Total time : 155221.768 us (Expected < 20000.000 us) --> Read time : 22419.068 us, Update time : 473.867 us, Write time : 132328.833 us
+[WARN] [1796626061.057082270] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 155.687539 ms (missed cycles : 8).
+[WARN] [1796626062.135202089] [controller_manager]: Overrun might occur, Total time : 173636.884 us (Expected < 20000.000 us) --> Read time : 6963.387 us, Update time : 973.068 us, Write time : 165700.429 us
+[WARN] [1796626062.135427662] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 174.033413 ms (missed cycles : 9).
+[WARN] [1796626063.144370691] [controller_manager]: Overrun might occur, Total time : 142830.037 us (Expected < 20000.000 us) --> Read time : 15000.953 us, Update time : 1443.362 us, Write time : 126385.722 us
+[WARN] [1796626063.144624097] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 143.229366 ms (missed cycles : 8).
+[WARN] [1796626064.162715927] [controller_manager]: Overrun might occur, Total time : 141199.398 us (Expected < 20000.000 us) --> Read time : 9285.374 us, Update time : 1227.715 us, Write time : 130686.309 us
+[WARN] [1796626064.163004221] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 141.609009 ms (missed cycles : 8).
+[WARN] [1796626065.194261070] [controller_manager]: Overrun might occur, Total time : 152548.076 us (Expected < 20000.000 us) --> Read time : 8281.269 us, Update time : 1543.398 us, Write time : 142723.409 us
+[WARN] [1796626065.194467662] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.073394 ms (missed cycles : 8).
+[WARN] [1796626066.199918062] [controller_manager]: Overrun might occur, Total time : 138422.952 us (Expected < 20000.000 us) --> Read time : 18715.748 us, Update time : 854.569 us, Write time : 118852.635 us
+[WARN] [1796626066.200180486] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 138.782015 ms (missed cycles : 7).
+[WARN] [1796626067.217941151] [controller_manager]: Overrun might occur, Total time : 156431.906 us (Expected < 20000.000 us) --> Read time : 25553.265 us, Update time : 957.254 us, Write time : 129921.387 us
+[WARN] [1796626067.218125335] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 156.731346 ms (missed cycles : 8).
+[WARN] [1796626068.238009692] [controller_manager]: Overrun might occur, Total time : 156387.851 us (Expected < 20000.000 us) --> Read time : 23998.848 us, Update time : 1446.733 us, Write time : 130942.270 us
+[WARN] [1796626068.238219969] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 156.825998 ms (missed cycles : 8).
+[WARN] [1796626069.255941726] [controller_manager]: Overrun might occur, Total time : 154433.270 us (Expected < 20000.000 us) --> Read time : 22003.192 us, Update time : 3533.833 us, Write time : 128896.245 us
+[WARN] [1796626069.256455612] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 155.059975 ms (missed cycles : 8).
+[WARN] [1796626070.274403869] [controller_manager]: Overrun might occur, Total time : 152851.742 us (Expected < 20000.000 us) --> Read time : 22536.560 us, Update time : 441.035 us, Write time : 129874.147 us
+[WARN] [1796626070.276105471] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 154.709555 ms (missed cycles : 8).
+[WARN] [1796626071.293563989] [controller_manager]: Overrun might occur, Total time : 151708.600 us (Expected < 20000.000 us) --> Read time : 20309.684 us, Update time : 1767.175 us, Write time : 129631.741 us
+[WARN] [1796626071.293797469] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.403461 ms (missed cycles : 8).
+[WARN] [1796626072.312952256] [controller_manager]: Overrun might occur, Total time : 151418.769 us (Expected < 20000.000 us) --> Read time : 20857.644 us, Update time : 1973.156 us, Write time : 128587.969 us
+[WARN] [1796626072.313154070] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.758432 ms (missed cycles : 8).
+[WARN] [1796626073.331736971] [controller_manager]: Overrun might occur, Total time : 150142.220 us (Expected < 20000.000 us) --> Read time : 20638.922 us, Update time : 2574.597 us, Write time : 126928.701 us
+[WARN] [1796626073.332039747] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 150.644553 ms (missed cycles : 8).
+[WARN] [1796626074.403038837] [controller_manager]: Overrun might occur, Total time : 180877.993 us (Expected < 20000.000 us) --> Read time : 23379.000 us, Update time : 2288.024 us, Write time : 155210.969 us
+[WARN] [1796626074.403456372] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 182.060086 ms (missed cycles : 10).
+[WARN] [1796626075.449027919] [controller_manager]: Overrun might occur, Total time : 147468.327 us (Expected < 20000.000 us) --> Read time : 15010.454 us, Update time : 580.811 us, Write time : 131877.062 us
+[WARN] [1796626075.449230955] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.836224 ms (missed cycles : 8).
+[WARN] [1796626076.494392430] [controller_manager]: Overrun might occur, Total time : 152761.890 us (Expected < 20000.000 us) --> Read time : 20320.128 us, Update time : 2304.783 us, Write time : 130136.979 us
+[WARN] [1796626076.494656780] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.259513 ms (missed cycles : 8).
+[WARN] [1796626077.512551019] [controller_manager]: Overrun might occur, Total time : 150577.125 us (Expected < 20000.000 us) --> Read time : 19792.334 us, Update time : 3578.184 us, Write time : 127206.607 us
+[WARN] [1796626077.513230719] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.830673 ms (missed cycles : 8).
+[WARN] [1796626078.531900119] [controller_manager]: Overrun might occur, Total time : 150180.960 us (Expected < 20000.000 us) --> Read time : 19616.557 us, Update time : 840.125 us, Write time : 129724.278 us
+[WARN] [1796626078.532214636] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 150.815424 ms (missed cycles : 8).
+[WARN] [1796626079.550588853] [controller_manager]: Overrun might occur, Total time : 149092.597 us (Expected < 20000.000 us) --> Read time : 19715.354 us, Update time : 334.813 us, Write time : 129042.430 us
+[WARN] [1796626079.550768408] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 149.374751 ms (missed cycles : 8).
+[WARN] [1796626080.570248618] [controller_manager]: Overrun might occur, Total time : 148727.949 us (Expected < 20000.000 us) --> Read time : 17494.143 us, Update time : 404.590 us, Write time : 130829.216 us
+[WARN] [1796626080.570789745] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 149.381311 ms (missed cycles : 8).
+[WARN] [1796626081.589158592] [controller_manager]: Overrun might occur, Total time : 147654.716 us (Expected < 20000.000 us) --> Read time : 15653.654 us, Update time : 331.591 us, Write time : 131669.471 us
+[WARN] [1796626081.589394572] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 148.000527 ms (missed cycles : 8).
+[WARN] [1796626082.607932473] [controller_manager]: Overrun might occur, Total time : 146401.147 us (Expected < 20000.000 us) --> Read time : 15754.245 us, Update time : 434.183 us, Write time : 130212.719 us
+[WARN] [1796626082.608109417] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 146.716427 ms (missed cycles : 8).
+[WARN] [1796626083.627116556] [controller_manager]: Overrun might occur, Total time : 145612.874 us (Expected < 20000.000 us) --> Read time : 13929.533 us, Update time : 942.328 us, Write time : 130741.013 us
+[WARN] [1796626083.627292407] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 145.898639 ms (missed cycles : 8).
+[WARN] [1796626084.646271621] [controller_manager]: Overrun might occur, Total time : 144732.916 us (Expected < 20000.000 us) --> Read time : 13170.260 us, Update time : 367.665 us, Write time : 131194.991 us
+[WARN] [1796626084.646463027] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 145.069407 ms (missed cycles : 8).
+[WARN] [1796626085.666741918] [controller_manager]: Overrun might occur, Total time : 145163.839 us (Expected < 20000.000 us) --> Read time : 13258.407 us, Update time : 690.737 us, Write time : 131214.695 us
+[WARN] [1796626085.667032121] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 145.637668 ms (missed cycles : 8).
+[WARN] [1796626086.684769286] [controller_manager]: Overrun might occur, Total time : 143156.369 us (Expected < 20000.000 us) --> Read time : 12617.578 us, Update time : 806.181 us, Write time : 129732.610 us
+[WARN] [1796626086.684997395] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 143.602128 ms (missed cycles : 8).
+[WARN] [1796626087.703896480] [controller_manager]: Overrun might occur, Total time : 142224.838 us (Expected < 20000.000 us) --> Read time : 10863.958 us, Update time : 4014.219 us, Write time : 127346.661 us
+[WARN] [1796626087.704380181] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 142.976265 ms (missed cycles : 8).
+[WARN] [1796626088.722963156] [controller_manager]: Overrun might occur, Total time : 141399.824 us (Expected < 20000.000 us) --> Read time : 10457.553 us, Update time : 680.255 us, Write time : 130262.016 us
+[WARN] [1796626088.723183914] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 141.789665 ms (missed cycles : 8).
+[WARN] [1796626089.742074999] [controller_manager]: Overrun might occur, Total time : 140507.810 us (Expected < 20000.000 us) --> Read time : 8896.821 us, Update time : 765.292 us, Write time : 130845.697 us
+[WARN] [1796626089.742416756] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 141.019988 ms (missed cycles : 8).
+[WARN] [1796626090.761299044] [controller_manager]: Overrun might occur, Total time : 139797.796 us (Expected < 20000.000 us) --> Read time : 7935.789 us, Update time : 352.758 us, Write time : 131509.249 us
+[WARN] [1796626090.761517024] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 140.121794 ms (missed cycles : 8).
+[WARN] [1796626091.780428479] [controller_manager]: Overrun might occur, Total time : 138830.652 us (Expected < 20000.000 us) --> Read time : 6951.646 us, Update time : 336.109 us, Write time : 131542.897 us
+[WARN] [1796626091.780620700] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 139.226729 ms (missed cycles : 7).
+[WARN] [1796626092.799390082] [controller_manager]: Overrun might occur, Total time : 137832.454 us (Expected < 20000.000 us) --> Read time : 6146.262 us, Update time : 369.942 us, Write time : 131316.250 us
+[WARN] [1796626092.799555248] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 138.162184 ms (missed cycles : 7).
+[WARN] [1796626093.818494073] [controller_manager]: Overrun might occur, Total time : 157000.737 us (Expected < 20000.000 us) --> Read time : 25339.118 us, Update time : 370.258 us, Write time : 131291.361 us
+[WARN] [1796626093.818661331] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.267878 ms (missed cycles : 8).
+[WARN] [1796626094.837688192] [controller_manager]: Overrun might occur, Total time : 156189.908 us (Expected < 20000.000 us) --> Read time : 24718.492 us, Update time : 545.978 us, Write time : 130925.438 us
+[WARN] [1796626094.837918191] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 156.523961 ms (missed cycles : 8).
+[WARN] [1796626095.855870707] [controller_manager]: Overrun might occur, Total time : 154373.270 us (Expected < 20000.000 us) --> Read time : 23451.907 us, Update time : 559.274 us, Write time : 130362.089 us
+[WARN] [1796626095.856092872] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 154.697568 ms (missed cycles : 8).
+[WARN] [1796626096.875025549] [controller_manager]: Overrun might occur, Total time : 153062.111 us (Expected < 20000.000 us) --> Read time : 21471.010 us, Update time : 958.180 us, Write time : 130632.921 us
+[WARN] [1796626096.875329029] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.930669 ms (missed cycles : 8).
+[WARN] [1796626097.894163021] [controller_manager]: Overrun might occur, Total time : 152654.576 us (Expected < 20000.000 us) --> Read time : 21872.137 us, Update time : 339.499 us, Write time : 130442.940 us
+[WARN] [1796626097.894503297] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.109233 ms (missed cycles : 8).
+[WARN] [1796626098.913321586] [controller_manager]: Overrun might occur, Total time : 151817.450 us (Expected < 20000.000 us) --> Read time : 20130.276 us, Update time : 729.293 us, Write time : 130957.881 us
+[WARN] [1796626098.913759842] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.356186 ms (missed cycles : 8).
+[WARN] [1796626099.933067351] [controller_manager]: Overrun might occur, Total time : 151501.638 us (Expected < 20000.000 us) --> Read time : 19125.560 us, Update time : 552.997 us, Write time : 131823.081 us
+[WARN] [1796626099.933421812] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.020396 ms (missed cycles : 8).
+[WARN] [1796626100.952824967] [controller_manager]: Overrun might occur, Total time : 151314.508 us (Expected < 20000.000 us) --> Read time : 18600.711 us, Update time : 585.978 us, Write time : 132127.819 us
+[WARN] [1796626100.953222928] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.821309 ms (missed cycles : 8).
+[WARN] [1796626101.970768594] [controller_manager]: Overrun might occur, Total time : 149263.392 us (Expected < 20000.000 us) --> Read time : 17444.588 us, Update time : 308.036 us, Write time : 131510.768 us
+[WARN] [1796626101.970975963] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 149.582381 ms (missed cycles : 8).
+[WARN] [1796626102.989774400] [controller_manager]: Overrun might occur, Total time : 148281.544 us (Expected < 20000.000 us) --> Read time : 16596.000 us, Update time : 398.924 us, Write time : 131286.620 us
+[WARN] [1796626102.989962344] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 148.569020 ms (missed cycles : 8).
+[WARN] [1796626104.008903280] [controller_manager]: Overrun might occur, Total time : 147406.938 us (Expected < 20000.000 us) --> Read time : 16459.778 us, Update time : 606.515 us, Write time : 130340.645 us
+[WARN] [1796626104.009119427] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.725011 ms (missed cycles : 8).
+[WARN] [1796626105.029088264] [controller_manager]: Overrun might occur, Total time : 147561.512 us (Expected < 20000.000 us) --> Read time : 16862.518 us, Update time : 2040.192 us, Write time : 128658.802 us
+[WARN] [1796626105.029271523] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.877292 ms (missed cycles : 8).
+[WARN] [1796626106.048338402] [controller_manager]: Overrun might occur, Total time : 146798.960 us (Expected < 20000.000 us) --> Read time : 17014.775 us, Update time : 718.681 us, Write time : 129065.504 us
+[WARN] [1796626106.048801770] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.404669 ms (missed cycles : 8).
+[WARN] [1796626107.068422036] [controller_manager]: Overrun might occur, Total time : 145450.875 us (Expected < 20000.000 us) --> Read time : 12701.836 us, Update time : 987.921 us, Write time : 131761.118 us
+[WARN] [1796626107.068647979] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.253619 ms (missed cycles : 8).
+[WARN] [1796626108.087634656] [controller_manager]: Overrun might occur, Total time : 146102.371 us (Expected < 20000.000 us) --> Read time : 14428.197 us, Update time : 760.940 us, Write time : 130913.234 us
+[WARN] [1796626108.088138968] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 146.733441 ms (missed cycles : 8).
+[WARN] [1796626109.106661813] [controller_manager]: Overrun might occur, Total time : 145169.580 us (Expected < 20000.000 us) --> Read time : 13610.572 us, Update time : 550.034 us, Write time : 131008.974 us
+[WARN] [1796626109.107087181] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 145.682395 ms (missed cycles : 8).
+[WARN] [1796626110.126768391] [controller_manager]: Overrun might occur, Total time : 145248.543 us (Expected < 20000.000 us) --> Read time : 13608.591 us, Update time : 1676.806 us, Write time : 129963.146 us
+[WARN] [1796626110.127021038] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 145.626807 ms (missed cycles : 8).
+[WARN] [1796626111.147062097] [controller_manager]: Overrun might occur, Total time : 145535.634 us (Expected < 20000.000 us) --> Read time : 12760.263 us, Update time : 422.164 us, Write time : 132353.207 us
+[WARN] [1796626111.147279818] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 145.885588 ms (missed cycles : 8).
+[WARN] [1796626112.166076496] [controller_manager]: Overrun might occur, Total time : 144568.954 us (Expected < 20000.000 us) --> Read time : 13752.646 us, Update time : 699.755 us, Write time : 130116.553 us
+[WARN] [1796626112.166264940] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 144.871357 ms (missed cycles : 8).
+[WARN] [1796626113.185319134] [controller_manager]: Overrun might occur, Total time : 143764.532 us (Expected < 20000.000 us) --> Read time : 12078.284 us, Update time : 522.645 us, Write time : 131163.603 us
+[WARN] [1796626113.185751854] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 144.356475 ms (missed cycles : 8).
+[WARN] [1796626114.204416495] [controller_manager]: Overrun might occur, Total time : 142872.334 us (Expected < 20000.000 us) --> Read time : 12149.914 us, Update time : 506.294 us, Write time : 130216.126 us
+[WARN] [1796626114.204711827] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 143.316893 ms (missed cycles : 8).
+[WARN] [1796626115.224520647] [controller_manager]: Overrun might occur, Total time : 142992.759 us (Expected < 20000.000 us) --> Read time : 11290.715 us, Update time : 480.590 us, Write time : 131221.454 us
+[WARN] [1796626115.224923515] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 143.520470 ms (missed cycles : 8).
+[WARN] [1796626116.243939710] [controller_manager]: Overrun might occur, Total time : 142430.928 us (Expected < 20000.000 us) --> Read time : 10580.830 us, Update time : 966.827 us, Write time : 130883.271 us
+[WARN] [1796626116.244113617] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 142.720608 ms (missed cycles : 8).
+[WARN] [1796626117.262996423] [controller_manager]: Overrun might occur, Total time : 141463.045 us (Expected < 20000.000 us) --> Read time : 9720.224 us, Update time : 617.737 us, Write time : 131125.084 us
+[WARN] [1796626117.263519939] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 142.116875 ms (missed cycles : 8).
+[WARN] [1796626118.282896595] [controller_manager]: Overrun might occur, Total time : 141377.083 us (Expected < 20000.000 us) --> Read time : 9695.409 us, Update time : 328.887 us, Write time : 131352.787 us
+[WARN] [1796626118.283052168] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 141.658975 ms (missed cycles : 8).
+[WARN] [1796626119.302159455] [controller_manager]: Overrun might occur, Total time : 140663.532 us (Expected < 20000.000 us) --> Read time : 8954.191 us, Update time : 444.368 us, Write time : 131264.973 us
+[WARN] [1796626119.302427694] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 141.033594 ms (missed cycles : 8).
+[WARN] [1796626120.321123187] [controller_manager]: Overrun might occur, Total time : 139514.335 us (Expected < 20000.000 us) --> Read time : 7954.752 us, Update time : 424.924 us, Write time : 131134.659 us
+[WARN] [1796626120.321272113] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 139.879104 ms (missed cycles : 7).
+[WARN] [1796626121.341305339] [controller_manager]: Overrun might occur, Total time : 139811.444 us (Expected < 20000.000 us) --> Read time : 9272.930 us, Update time : 432.961 us, Write time : 130105.553 us
+[WARN] [1796626121.341488560] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 140.095811 ms (missed cycles : 8).
+[WARN] [1796626122.359595316] [controller_manager]: Overrun might occur, Total time : 138078.010 us (Expected < 20000.000 us) --> Read time : 6412.446 us, Update time : 1623.158 us, Write time : 130042.406 us
+[WARN] [1796626122.360132164] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 138.729545 ms (missed cycles : 7).
+[WARN] [1796626123.378919546] [controller_manager]: Overrun might occur, Total time : 157428.845 us (Expected < 20000.000 us) --> Read time : 26867.647 us, Update time : 593.422 us, Write time : 129967.776 us
+[WARN] [1796626123.379548839] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 158.148516 ms (missed cycles : 8).
+[WARN] [1796626124.398920180] [controller_manager]: Overrun might occur, Total time : 157404.587 us (Expected < 20000.000 us) --> Read time : 25931.134 us, Update time : 1205.900 us, Write time : 130267.553 us
+[WARN] [1796626124.399333381] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.932206 ms (missed cycles : 8).
+[WARN] [1796626125.417885264] [controller_manager]: Overrun might occur, Total time : 156365.962 us (Expected < 20000.000 us) --> Read time : 24818.380 us, Update time : 835.199 us, Write time : 130712.383 us
+[WARN] [1796626125.418047504] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 156.654310 ms (missed cycles : 8).
+[WARN] [1796626126.436226259] [controller_manager]: Overrun might occur, Total time : 154713.323 us (Expected < 20000.000 us) --> Read time : 22829.077 us, Update time : 333.331 us, Write time : 131550.915 us
+[WARN] [1796626126.436966588] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 155.561580 ms (missed cycles : 8).
+[WARN] [1796626127.455373342] [controller_manager]: Overrun might occur, Total time : 152893.704 us (Expected < 20000.000 us) --> Read time : 21008.994 us, Update time : 322.239 us, Write time : 131562.471 us
+[WARN] [1796626127.455737340] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 154.342665 ms (missed cycles : 8).
+[WARN] [1796626128.473311209] [controller_manager]: Overrun might occur, Total time : 151824.341 us (Expected < 20000.000 us) --> Read time : 20113.333 us, Update time : 343.165 us, Write time : 131367.843 us
+[WARN] [1796626128.473474764] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.081145 ms (missed cycles : 8).
+[WARN] [1796626129.491399928] [controller_manager]: Overrun might occur, Total time : 149889.257 us (Expected < 20000.000 us) --> Read time : 18502.211 us, Update time : 315.869 us, Write time : 131071.177 us
+[WARN] [1796626129.491552242] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 150.159030 ms (missed cycles : 8).
+[WARN] [1796626130.510569641] [controller_manager]: Overrun might occur, Total time : 149088.133 us (Expected < 20000.000 us) --> Read time : 18582.878 us, Update time : 1019.994 us, Write time : 129485.261 us
+[WARN] [1796626130.510748269] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 149.355409 ms (missed cycles : 8).
+[WARN] [1796626131.529697650] [controller_manager]: Overrun might occur, Total time : 148180.194 us (Expected < 20000.000 us) --> Read time : 16691.963 us, Update time : 491.127 us, Write time : 130997.104 us
+[WARN] [1796626131.529873945] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 148.480492 ms (missed cycles : 8).
+[WARN] [1796626132.547863386] [controller_manager]: Overrun might occur, Total time : 145641.652 us (Expected < 20000.000 us) --> Read time : 14076.033 us, Update time : 858.699 us, Write time : 130706.920 us
+[WARN] [1796626132.548046200] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 146.652859 ms (missed cycles : 8).
+[WARN] [1796626133.566154085] [controller_manager]: Overrun might occur, Total time : 144639.713 us (Expected < 20000.000 us) --> Read time : 13038.724 us, Update time : 727.477 us, Write time : 130873.512 us
+[WARN] [1796626133.566496546] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 145.097464 ms (missed cycles : 8).
+[WARN] [1796626134.584155379] [controller_manager]: Overrun might occur, Total time : 142613.113 us (Expected < 20000.000 us) --> Read time : 10967.735 us, Update time : 433.442 us, Write time : 131211.936 us
+[WARN] [1796626134.584338378] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 142.944184 ms (missed cycles : 8).
+[WARN] [1796626135.602299782] [controller_manager]: Overrun might occur, Total time : 140793.697 us (Expected < 20000.000 us) --> Read time : 9245.559 us, Update time : 1145.661 us, Write time : 130402.477 us
+[WARN] [1796626135.602627021] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 141.226902 ms (missed cycles : 8).
+[WARN] [1796626136.620563426] [controller_manager]: Overrun might occur, Total time : 139068.819 us (Expected < 20000.000 us) --> Read time : 7271.553 us, Update time : 470.609 us, Write time : 131326.657 us
+[WARN] [1796626136.620776721] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 139.382787 ms (missed cycles : 7).
+[WARN] [1796626137.636626915] [controller_manager]: Overrun might occur, Total time : 155130.357 us (Expected < 20000.000 us) --> Read time : 25259.063 us, Update time : 1010.327 us, Write time : 128860.967 us
+[WARN] [1796626137.636911709] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 155.517794 ms (missed cycles : 8).
+[WARN] [1796626138.653682695] [controller_manager]: Overrun might occur, Total time : 152192.430 us (Expected < 20000.000 us) --> Read time : 21575.158 us, Update time : 542.812 us, Write time : 130074.460 us
+[WARN] [1796626138.653893471] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 152.499389 ms (missed cycles : 8).
+[WARN] [1796626139.670944696] [controller_manager]: Overrun might occur, Total time : 149440.871 us (Expected < 20000.000 us) --> Read time : 18796.025 us, Update time : 975.309 us, Write time : 129669.537 us
+[WARN] [1796626139.671195676] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 149.800371 ms (missed cycles : 8).
+[WARN] [1796626140.685975542] [controller_manager]: Overrun might occur, Total time : 144440.511 us (Expected < 20000.000 us) --> Read time : 13764.442 us, Update time : 843.810 us, Write time : 129832.259 us
+[WARN] [1796626140.686155578] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 144.762885 ms (missed cycles : 8).
+[WARN] [1796626141.702206549] [controller_manager]: Overrun might occur, Total time : 140725.957 us (Expected < 20000.000 us) --> Read time : 10907.828 us, Update time : 1831.490 us, Write time : 127986.639 us
+[WARN] [1796626141.702452492] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 141.057965 ms (missed cycles : 8).
+[WARN] [1796626142.719369884] [controller_manager]: Overrun might occur, Total time : 137539.716 us (Expected < 20000.000 us) --> Read time : 5759.431 us, Update time : 549.534 us, Write time : 131230.751 us
+[WARN] [1796626142.719994269] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 138.598224 ms (missed cycles : 7).
+[WARN] [1796626143.734431045] [controller_manager]: Overrun might occur, Total time : 152857.981 us (Expected < 20000.000 us) --> Read time : 22141.543 us, Update time : 307.831 us, Write time : 130408.607 us
+[WARN] [1796626143.734587137] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 153.194203 ms (missed cycles : 8).
+[WARN] [1796626144.750640812] [controller_manager]: Overrun might occur, Total time : 149140.688 us (Expected < 20000.000 us) --> Read time : 18410.453 us, Update time : 483.701 us, Write time : 130246.534 us
+[WARN] [1796626144.751111846] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 149.706338 ms (missed cycles : 8).
+[WARN] [1796626145.767699240] [controller_manager]: Overrun might occur, Total time : 144769.009 us (Expected < 20000.000 us) --> Read time : 13236.982 us, Update time : 626.737 us, Write time : 130905.290 us
+[WARN] [1796626145.767901757] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 146.507989 ms (missed cycles : 8).
+[WARN] [1796626146.783555248] [controller_manager]: Overrun might occur, Total time : 142030.062 us (Expected < 20000.000 us) --> Read time : 11491.732 us, Update time : 343.721 us, Write time : 130194.609 us
+[WARN] [1796626146.784554650] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 143.149994 ms (missed cycles : 8).
+[WARN] [1796626147.798973649] [controller_manager]: Overrun might occur, Total time : 137480.716 us (Expected < 20000.000 us) --> Read time : 6891.406 us, Update time : 565.590 us, Write time : 130023.720 us
+[WARN] [1796626147.799179296] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 137.783991 ms (missed cycles : 7).
+[WARN] [1796626148.818204120] [controller_manager]: Overrun might occur, Total time : 156693.738 us (Expected < 20000.000 us) --> Read time : 23056.483 us, Update time : 1417.288 us, Write time : 132219.967 us
+[WARN] [1796626148.818602210] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 157.203332 ms (missed cycles : 8).
+[WARN] [1796626149.832288268] [controller_manager]: Overrun might occur, Total time : 150730.642 us (Expected < 20000.000 us) --> Read time : 18992.394 us, Update time : 338.313 us, Write time : 131399.935 us
+[WARN] [1796626149.832569933] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 151.174721 ms (missed cycles : 8).
+[WARN] [1796626150.848428887] [controller_manager]: Overrun might occur, Total time : 146491.461 us (Expected < 20000.000 us) --> Read time : 17167.515 us, Update time : 759.384 us, Write time : 128564.562 us
+[WARN] [1796626150.848774144] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 50 Hz. The loop took 147.379025 ms (missed cycles : 8).

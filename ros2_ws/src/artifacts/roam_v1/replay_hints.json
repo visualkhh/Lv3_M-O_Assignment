@@ -1,0 +1,229 @@
+[
+ {
+  "res": "640x480",
+  "ep": "run_1210/ep_190911/approach",
+  "item": "coke250",
+  "ori": "standing",
+  "frames": 11,
+  "blobs": 0,
+  "hints": 0,
+  "target": [
+   0.7152,
+   0.5179
+  ],
+  "hint_to_target": [],
+  "true_hint": false,
+  "false_hints": 0,
+  "hint_dist_from_cam": []
+ },
+ {
+  "res": "640x480",
+  "ep": "run_1210/ep_194610/approach",
+  "item": "coke250",
+  "ori": "standing",
+  "frames": 9,
+  "blobs": 0,
+  "hints": 0,
+  "target": [
+   0.2164,
+   -0.6888
+  ],
+  "hint_to_target": [],
+  "true_hint": false,
+  "false_hints": 0,
+  "hint_dist_from_cam": []
+ },
+ {
+  "res": "640x480",
+  "ep": "run_1210/ep_202150/approach",
+  "item": "coke250",
+  "ori": "standing",
+  "frames": 5,
+  "blobs": 0,
+  "hints": 0,
+  "target": null,
+  "hint_to_target": [],
+  "true_hint": false,
+  "false_hints": 0,
+  "hint_dist_from_cam": []
+ },
+ {
+  "res": "640x480",
+  "ep": "run_1210/ep_202247/approach",
+  "item": "coke250",
+  "ori": "standing",
+  "frames": 10,
+  "blobs": 0,
+  "hints": 0,
+  "target": [
+   0.8728,
+   0.2301
+  ],
+  "hint_to_target": [],
+  "true_hint": false,
+  "false_hints": 0,
+  "hint_dist_from_cam": []
+ },
+ {
+  "res": "640x480",
+  "ep": "run_1210/ep_211004/approach",
+  "item": "coke250",
+  "ori": "standing",
+  "frames": 4,
+  "blobs": 0,
+  "hints": 0,
+  "target": null,
+  "hint_to_target": [],
+  "true_hint": false,
+  "false_hints": 0,
+  "hint_dist_from_cam": []
+ },
+ {
+  "res": "640x480",
+  "ep": "run_1210/ep_211023/approach",
+  "item": "coke250",
+  "ori": "standing",
+  "frames": 6,
+  "blobs": 0,
+  "hints": 0,
+  "target": [
+   0.8157,
+   0.3475
+  ],
+  "hint_to_target": [],
+  "true_hint": false,
+  "false_hints": 0,
+  "hint_dist_from_cam": []
+ },
+ {
+  "res": "640x480",
+  "ep": "run_1210/ep_222416/approach",
+  "item": "coke250",
+  "ori": "standing",
+  "frames": 7,
+  "blobs": 0,
+  "hints": 0,
+  "target": [
+   0.0606,
+   0.7975
+  ],
+  "hint_to_target": [],
+  "true_hint": false,
+  "false_hints": 0,
+  "hint_dist_from_cam": []
+ },
+ {
+  "res": "640x360",
+  "ep": "run_1211/ep_092450/approach",
+  "item": "coke250",
+  "ori": "standing",
+  "frames": 4,
+  "blobs": 0,
+  "hints": 0,
+  "target": null,
+  "hint_to_target": [],
+  "true_hint": false,
+  "false_hints": 0,
+  "hint_dist_from_cam": []
+ },
+ {
+  "res": "640x360",
+  "ep": "run_1211/ep_092510/approach",
+  "item": "coke250",
+  "ori": "standing",
+  "frames": 42,
+  "blobs": 1,
+  "hints": 1,
+  "target": null,
+  "hint_to_target": [],
+  "true_hint": false,
+  "false_hints": 0,
+  "hint_dist_from_cam": [
+   0.735
+  ]
+ },
+ {
+  "res": "640x360",
+  "ep": "run_1211/ep_092555/approach",
+  "item": "coke250",
+  "ori": "standing",
+  "frames": 25,
+  "blobs": 1,
+  "hints": 1,
+  "target": null,
+  "hint_to_target": [],
+  "true_hint": false,
+  "false_hints": 0,
+  "hint_dist_from_cam": [
+   0.7
+  ]
+ },
+ {
+  "res": "640x360",
+  "ep": "run_1211/ep_093128/approach",
+  "item": "coke250",
+  "ori": "standing",
+  "frames": 7,
+  "blobs": 0,
+  "hints": 0,
+  "target": [
+   -0.5369,
+   0.3481
+  ],
+  "hint_to_target": [],
+  "true_hint": false,
+  "false_hints": 0,
+  "hint_dist_from_cam": []
+ },
+ {
+  "res": "640x360",
+  "ep": "run_1211/ep_093356/approach",
+  "item": "coke250",
+  "ori": "standing",
+  "frames": 6,
+  "blobs": 0,
+  "hints": 0,
+  "target": [
+   -1.1768,
+   -0.0199
+  ],
+  "hint_to_target": [],
+  "true_hint": false,
+  "false_hints": 0,
+  "hint_dist_from_cam": []
+ },
+ {
+  "res": "640x360",
+  "ep": "run_1211/ep_094234/approach",
+  "item": "coke250",
+  "ori": "standing",
+  "frames": 8,
+  "blobs": 0,
+  "hints": 0,
+  "target": [
+   0.7709,
+   -0.281
+  ],
+  "hint_to_target": [],
+  "true_hint": false,
+  "false_hints": 0,
+  "hint_dist_from_cam": []
+ },
+ {
+  "res": "640x360",
+  "ep": "run_1211/ep_094956/approach",
+  "item": "coke250",
+  "ori": "standing",
+  "frames": 6,
+  "blobs": 0,
+  "hints": 0,
+  "target": [
+   1.1705,
+   -0.6391
+  ],
+  "hint_to_target": [],
+  "true_hint": false,
+  "false_hints": 0,
+  "hint_dist_from_cam": []
+ }
+]

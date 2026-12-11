@@ -1,0 +1,756 @@
+{
+ "rule": "demo_photos 각 launch의 rgb 2장마다 1장 + pick_demos 회차 첫 장; Y1 제외 launch는 뺌",
+ "eb_window": [
+  "2612101809",
+  "2612102046"
+ ],
+ "excluded_launch": [
+  "demo_photos/launch_261210190814",
+  "demo_photos/launch_261210191606",
+  "demo_photos/launch_261210191638",
+  "demo_photos/launch_261210194538"
+ ],
+ "n": 182,
+ "items": [
+  {
+   "id": 0,
+   "key": "demo_photos/launch_261208153600/chocoafter_2612081547.jpg"
+  },
+  {
+   "id": 1,
+   "key": "demo_photos/launch_261208153600/chocograsp_2612081546.jpg"
+  },
+  {
+   "id": 2,
+   "key": "demo_photos/launch_261208153600/chocopickend_2612081546.jpg"
+  },
+  {
+   "id": 3,
+   "key": "demo_photos/launch_261208153600/chocoprepick_2612081546.jpg"
+  },
+  {
+   "id": 4,
+   "key": "demo_photos/launch_261208153600/chocosuspect_2612081545.jpg"
+  },
+  {
+   "id": 5,
+   "key": "demo_photos/launch_261208153600/cokefound_2612081541.jpg"
+  },
+  {
+   "id": 6,
+   "key": "demo_photos/launch_261208153600/cokepick_2612081542.jpg"
+  },
+  {
+   "id": 7,
+   "key": "demo_photos/launch_261208153600/cokeplace_2612081543.jpg"
+  },
+  {
+   "id": 8,
+   "key": "demo_photos/launch_261208153600/cokeremeasure_2612081542.jpg"
+  },
+  {
+   "id": 9,
+   "key": "demo_photos/launch_261210095836/binreject_2612101006.jpg"
+  },
+  {
+   "id": 10,
+   "key": "demo_photos/launch_261210120626/binend_2612101207.jpg"
+  },
+  {
+   "id": 11,
+   "key": "demo_photos/launch_261210133634/binbinlook_2612101337.jpg"
+  },
+  {
+   "id": 12,
+   "key": "demo_photos/launch_261210133634/binbinlook_2612101354.jpg"
+  },
+  {
+   "id": 13,
+   "key": "demo_photos/launch_261210133634/binbinlook_2612101405.jpg"
+  },
+  {
+   "id": 14,
+   "key": "demo_photos/launch_261210133634/binbinseen_2612101356.jpg"
+  },
+  {
+   "id": 15,
+   "key": "demo_photos/launch_261210133634/binend_2612101352.jpg"
+  },
+  {
+   "id": 16,
+   "key": "demo_photos/launch_261210133634/binend_2612101403.jpg"
+  },
+  {
+   "id": 17,
+   "key": "demo_photos/launch_261210133634/binfound_2612101350.jpg"
+  },
+  {
+   "id": 18,
+   "key": "demo_photos/launch_261210133634/binnotfound_2612101338.jpg"
+  },
+  {
+   "id": 19,
+   "key": "demo_photos/launch_261210133634/binnotfound_2612101340.jpg"
+  },
+  {
+   "id": 20,
+   "key": "demo_photos/launch_261210133634/binnotfound_2612101403.jpg"
+  },
+  {
+   "id": 21,
+   "key": "demo_photos/launch_261210133634/binnotfound_2612101407.jpg"
+  },
+  {
+   "id": 22,
+   "key": "demo_photos/launch_261210133634/binprobe_2612101417.jpg"
+  },
+  {
+   "id": 23,
+   "key": "demo_photos/launch_261210133634/binprobe_2612101419.jpg"
+  },
+  {
+   "id": 24,
+   "key": "demo_photos/launch_261210133634/binprobeend_2612101418.jpg"
+  },
+  {
+   "id": 25,
+   "key": "demo_photos/launch_261210133634/binprobeend_2612101420.jpg"
+  },
+  {
+   "id": 26,
+   "key": "demo_photos/launch_261210133634/binreject_2612101355.jpg"
+  },
+  {
+   "id": 27,
+   "key": "demo_photos/launch_261210133634/binreject_2612101403.jpg"
+  },
+  {
+   "id": 28,
+   "key": "demo_photos/launch_261210133634/binstart_2612101337.jpg"
+  },
+  {
+   "id": 29,
+   "key": "demo_photos/launch_261210133634/binstart_2612101354.jpg"
+  },
+  {
+   "id": 30,
+   "key": "demo_photos/launch_261210133634/binstart_2612101405.jpg"
+  },
+  {
+   "id": 31,
+   "key": "demo_photos/launch_261210133634/binsuspect_2612101350.jpg"
+  },
+  {
+   "id": 32,
+   "key": "demo_photos/launch_261210133634/binsuspect_2612101356.jpg"
+  },
+  {
+   "id": 33,
+   "key": "demo_photos/launch_261210133634/binsuspect_2612101403.jpg"
+  },
+  {
+   "id": 34,
+   "key": "demo_photos/launch_261210133634/cokefound_2612101351.jpg"
+  },
+  {
+   "id": 35,
+   "key": "demo_photos/launch_261210133634/cokenotfound_2612101351.jpg"
+  },
+  {
+   "id": 36,
+   "key": "demo_photos/launch_261210133634/cokereject_2612101357.jpg"
+  },
+  {
+   "id": 37,
+   "key": "demo_photos/launch_261210133634/cokeremeasure_2612101352.jpg"
+  },
+  {
+   "id": 38,
+   "key": "demo_photos/launch_261210133634/cokesuspect_2612101351.jpg"
+  },
+  {
+   "id": 39,
+   "key": "demo_photos/launch_261210133634/cokesuspect_2612101358.jpg"
+  },
+  {
+   "id": 40,
+   "key": "demo_photos/launch_261210133634/itemend_2612101412.jpg"
+  },
+  {
+   "id": 41,
+   "key": "demo_photos/launch_261210133634/itemend_2612101417.jpg"
+  },
+  {
+   "id": 42,
+   "key": "demo_photos/launch_261210133634/itemend_2612101418_2.jpg"
+  },
+  {
+   "id": 43,
+   "key": "demo_photos/launch_261210133634/itemend_2612101419_2.jpg"
+  },
+  {
+   "id": 44,
+   "key": "demo_photos/launch_261210133634/itemstart_2612101412.jpg"
+  },
+  {
+   "id": 45,
+   "key": "demo_photos/launch_261210133634/itemstart_2612101417.jpg"
+  },
+  {
+   "id": 46,
+   "key": "demo_photos/launch_261210133634/itemstart_2612101418.jpg"
+  },
+  {
+   "id": 47,
+   "key": "demo_photos/launch_261210133634/itemstart_2612101419.jpg"
+  },
+  {
+   "id": 48,
+   "key": "demo_photos/launch_261210142553/binbinlook_2612101426.jpg"
+  },
+  {
+   "id": 49,
+   "key": "demo_photos/launch_261210142553/binend_2612101426.jpg"
+  },
+  {
+   "id": 50,
+   "key": "demo_photos/launch_261210142553/binstart_2612101426.jpg"
+  },
+  {
+   "id": 51,
+   "key": "demo_photos/launch_261210142553/cokesuspect_2612101426.jpg"
+  },
+  {
+   "id": 52,
+   "key": "demo_photos/launch_261210142954/binbinalign_2612101506.jpg"
+  },
+  {
+   "id": 53,
+   "key": "demo_photos/launch_261210142954/binbinlook_2612101436.jpg"
+  },
+  {
+   "id": 54,
+   "key": "demo_photos/launch_261210142954/binbinlook_2612101447.jpg"
+  },
+  {
+   "id": 55,
+   "key": "demo_photos/launch_261210142954/binbinlook_2612101503.jpg"
+  },
+  {
+   "id": 56,
+   "key": "demo_photos/launch_261210142954/binbinseen_2612101436.jpg"
+  },
+  {
+   "id": 57,
+   "key": "demo_photos/launch_261210142954/binbinseen_2612101447.jpg"
+  },
+  {
+   "id": 58,
+   "key": "demo_photos/launch_261210142954/binbinseen_2612101503.jpg"
+  },
+  {
+   "id": 59,
+   "key": "demo_photos/launch_261210142954/binend_2612101437.jpg"
+  },
+  {
+   "id": 60,
+   "key": "demo_photos/launch_261210142954/binend_2612101449.jpg"
+  },
+  {
+   "id": 61,
+   "key": "demo_photos/launch_261210142954/binend_2612101506.jpg"
+  },
+  {
+   "id": 62,
+   "key": "demo_photos/launch_261210142954/binfound_2612101436.jpg"
+  },
+  {
+   "id": 63,
+   "key": "demo_photos/launch_261210142954/binfound_2612101447.jpg"
+  },
+  {
+   "id": 64,
+   "key": "demo_photos/launch_261210142954/binfound_2612101503.jpg"
+  },
+  {
+   "id": 65,
+   "key": "demo_photos/launch_261210142954/binstart_2612101436.jpg"
+  },
+  {
+   "id": 66,
+   "key": "demo_photos/launch_261210142954/binstart_2612101447.jpg"
+  },
+  {
+   "id": 67,
+   "key": "demo_photos/launch_261210142954/binstart_2612101503.jpg"
+  },
+  {
+   "id": 68,
+   "key": "demo_photos/launch_261210142954/binsuspect_2612101436.jpg"
+  },
+  {
+   "id": 69,
+   "key": "demo_photos/launch_261210142954/binsuspect_2612101447.jpg"
+  },
+  {
+   "id": 70,
+   "key": "demo_photos/launch_261210142954/binsuspect_2612101503.jpg"
+  },
+  {
+   "id": 71,
+   "key": "demo_photos/launch_261210142954/cokeblocked_2612101455.jpg"
+  },
+  {
+   "id": 72,
+   "key": "demo_photos/launch_261210142954/cokeblocked_2612101455_3.jpg"
+  },
+  {
+   "id": 73,
+   "key": "demo_photos/launch_261210142954/cokecarry_2612101504.jpg"
+  },
+  {
+   "id": 74,
+   "key": "demo_photos/launch_261210142954/cokecarrywp_2612101455.jpg"
+  },
+  {
+   "id": 75,
+   "key": "demo_photos/launch_261210142954/cokecarrywp_2612101455_3.jpg"
+  },
+  {
+   "id": 76,
+   "key": "demo_photos/launch_261210142954/cokecarrywp_2612101505_2.jpg"
+  },
+  {
+   "id": 77,
+   "key": "demo_photos/launch_261210142954/cokecarrywp_2612101505_4.jpg"
+  },
+  {
+   "id": 78,
+   "key": "demo_photos/launch_261210142954/cokefinalmeasure_2612101436.jpg"
+  },
+  {
+   "id": 79,
+   "key": "demo_photos/launch_261210142954/cokefinalmeasure_2612101448.jpg"
+  },
+  {
+   "id": 80,
+   "key": "demo_photos/launch_261210142954/cokefinalmeasure_2612101504.jpg"
+  },
+  {
+   "id": 81,
+   "key": "demo_photos/launch_261210142954/cokefound_2612101436.jpg"
+  },
+  {
+   "id": 82,
+   "key": "demo_photos/launch_261210142954/cokefound_2612101448.jpg"
+  },
+  {
+   "id": 83,
+   "key": "demo_photos/launch_261210142954/cokefound_2612101503.jpg"
+  },
+  {
+   "id": 84,
+   "key": "demo_photos/launch_261210142954/cokegrasp_2612101448.jpg"
+  },
+  {
+   "id": 85,
+   "key": "demo_photos/launch_261210142954/cokegrasp_2612101504.jpg"
+  },
+  {
+   "id": 86,
+   "key": "demo_photos/launch_261210142954/cokepick_2612101448.jpg"
+  },
+  {
+   "id": 87,
+   "key": "demo_photos/launch_261210142954/cokepick_2612101504.jpg"
+  },
+  {
+   "id": 88,
+   "key": "demo_photos/launch_261210142954/cokeprepick_2612101448.jpg"
+  },
+  {
+   "id": 89,
+   "key": "demo_photos/launch_261210142954/cokeprepick_2612101504.jpg"
+  },
+  {
+   "id": 90,
+   "key": "demo_photos/launch_261210142954/cokeremeasure_2612101436.jpg"
+  },
+  {
+   "id": 91,
+   "key": "demo_photos/launch_261210142954/cokeremeasure_2612101448.jpg"
+  },
+  {
+   "id": 92,
+   "key": "demo_photos/launch_261210142954/cokeremeasure_2612101504.jpg"
+  },
+  {
+   "id": 93,
+   "key": "demo_photos/launch_261210142954/cokesuspect_2612101436.jpg"
+  },
+  {
+   "id": 94,
+   "key": "demo_photos/launch_261210142954/cokesuspect_2612101448.jpg"
+  },
+  {
+   "id": 95,
+   "key": "demo_photos/launch_261210142954/cokesuspect_2612101503.jpg"
+  },
+  {
+   "id": 96,
+   "key": "demo_photos/launch_261210142954/itemend_2612101519.jpg"
+  },
+  {
+   "id": 97,
+   "key": "demo_photos/launch_261210142954/itemstart_2612101519.jpg"
+  },
+  {
+   "id": 98,
+   "key": "demo_photos/launch_261210152441/binbinlook_2612101557.jpg"
+  },
+  {
+   "id": 99,
+   "key": "demo_photos/launch_261210152441/binbinseen_2612101557.jpg"
+  },
+  {
+   "id": 100,
+   "key": "demo_photos/launch_261210152441/binend_2612101558.jpg"
+  },
+  {
+   "id": 101,
+   "key": "demo_photos/launch_261210152441/binfound_2612101557.jpg"
+  },
+  {
+   "id": 102,
+   "key": "demo_photos/launch_261210152441/binstart_2612101557.jpg"
+  },
+  {
+   "id": 103,
+   "key": "demo_photos/launch_261210152441/binsuspect_2612101557.jpg"
+  },
+  {
+   "id": 104,
+   "key": "demo_photos/launch_261210152441/cokefound_2612101558.jpg"
+  },
+  {
+   "id": 105,
+   "key": "demo_photos/launch_261210152441/cokenotfound_2612101610.jpg"
+  },
+  {
+   "id": 106,
+   "key": "demo_photos/launch_261210152441/cokeremeasure_2612101611.jpg"
+  },
+  {
+   "id": 107,
+   "key": "demo_photos/launch_261210152441/cokesuspect_2612101611.jpg"
+  },
+  {
+   "id": 108,
+   "key": "demo_photos/launch_261210152441/itemend_2612101528.jpg"
+  },
+  {
+   "id": 109,
+   "key": "demo_photos/launch_261210152441/itemend_2612101545.jpg"
+  },
+  {
+   "id": 110,
+   "key": "demo_photos/launch_261210152441/itemstart_2612101525.jpg"
+  },
+  {
+   "id": 111,
+   "key": "demo_photos/launch_261210152441/itemstart_2612101544.jpg"
+  },
+  {
+   "id": 112,
+   "key": "demo_photos/launch_261210152441/itemstart_2612101545.jpg"
+  },
+  {
+   "id": 113,
+   "key": "pi_backup_20261210/pick_demos/fail/20261127-181746/0000000.jpg"
+  },
+  {
+   "id": 114,
+   "key": "pi_backup_20261210/pick_demos/fail/20261127-181950/0000000.jpg"
+  },
+  {
+   "id": 115,
+   "key": "pi_backup_20261210/pick_demos/fail/20261127-182002/0000000.jpg"
+  },
+  {
+   "id": 116,
+   "key": "pi_backup_20261210/pick_demos/fail/20261127-182017/0000000.jpg"
+  },
+  {
+   "id": 117,
+   "key": "pi_backup_20261210/pick_demos/fail/20261127-183524/0000000.jpg"
+  },
+  {
+   "id": 118,
+   "key": "pi_backup_20261210/pick_demos/fail/20261127-184834/0000000.jpg"
+  },
+  {
+   "id": 119,
+   "key": "pi_backup_20261210/pick_demos/fail/20261127-185002/0000000.jpg"
+  },
+  {
+   "id": 120,
+   "key": "pi_backup_20261210/pick_demos/fail/20261127-185047/0000000.jpg"
+  },
+  {
+   "id": 121,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-133140/0000000.jpg"
+  },
+  {
+   "id": 122,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-133327/0000000.jpg"
+  },
+  {
+   "id": 123,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-133511/0000000.jpg"
+  },
+  {
+   "id": 124,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-133555/0000000.jpg"
+  },
+  {
+   "id": 125,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-133749/0000000.jpg"
+  },
+  {
+   "id": 126,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-133834/0000000.jpg"
+  },
+  {
+   "id": 127,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-133926/0000000.jpg"
+  },
+  {
+   "id": 128,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-134026/0000000.jpg"
+  },
+  {
+   "id": 129,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-134113/0000000.jpg"
+  },
+  {
+   "id": 130,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-134205/0000000.jpg"
+  },
+  {
+   "id": 131,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-134256/0000000.jpg"
+  },
+  {
+   "id": 132,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-134348/0000000.jpg"
+  },
+  {
+   "id": 133,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-134436/0000000.jpg"
+  },
+  {
+   "id": 134,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-134539/0000000.jpg"
+  },
+  {
+   "id": 135,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-134557/0000000.jpg"
+  },
+  {
+   "id": 136,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-135222/0000000.jpg"
+  },
+  {
+   "id": 137,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-135429/0000000.jpg"
+  },
+  {
+   "id": 138,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-135514/0000000.jpg"
+  },
+  {
+   "id": 139,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-135557/0000000.jpg"
+  },
+  {
+   "id": 140,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-135700/0000000.jpg"
+  },
+  {
+   "id": 141,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-135855/0000000.jpg"
+  },
+  {
+   "id": 142,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-135948/0000000.jpg"
+  },
+  {
+   "id": 143,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-140234/0000000.jpg"
+  },
+  {
+   "id": 144,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-140317/0000000.jpg"
+  },
+  {
+   "id": 145,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-140414/0000000.jpg"
+  },
+  {
+   "id": 146,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-140452/0000000.jpg"
+  },
+  {
+   "id": 147,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-141308/0000000.jpg"
+  },
+  {
+   "id": 148,
+   "key": "pi_backup_20261210/pick_demos/fail/20261130-163503/0000000.jpg"
+  },
+  {
+   "id": 149,
+   "key": "pi_backup_20261210/pick_demos/ok/20261127-181522/0000000.jpg"
+  },
+  {
+   "id": 150,
+   "key": "pi_backup_20261210/pick_demos/ok/20261127-181637/0000000.jpg"
+  },
+  {
+   "id": 151,
+   "key": "pi_backup_20261210/pick_demos/ok/20261127-181836/0000000.jpg"
+  },
+  {
+   "id": 152,
+   "key": "pi_backup_20261210/pick_demos/ok/20261127-182031/0000000.jpg"
+  },
+  {
+   "id": 153,
+   "key": "pi_backup_20261210/pick_demos/ok/20261127-182141/0000000.jpg"
+  },
+  {
+   "id": 154,
+   "key": "pi_backup_20261210/pick_demos/ok/20261127-183213/0000000.jpg"
+  },
+  {
+   "id": 155,
+   "key": "pi_backup_20261210/pick_demos/ok/20261127-183301/0000000.jpg"
+  },
+  {
+   "id": 156,
+   "key": "pi_backup_20261210/pick_demos/ok/20261127-183348/0000000.jpg"
+  },
+  {
+   "id": 157,
+   "key": "pi_backup_20261210/pick_demos/ok/20261127-183435/0000000.jpg"
+  },
+  {
+   "id": 158,
+   "key": "pi_backup_20261210/pick_demos/ok/20261127-183605/0000000.jpg"
+  },
+  {
+   "id": 159,
+   "key": "pi_backup_20261210/pick_demos/ok/20261127-184512/0000000.jpg"
+  },
+  {
+   "id": 160,
+   "key": "pi_backup_20261210/pick_demos/ok/20261127-184558/0000000.jpg"
+  },
+  {
+   "id": 161,
+   "key": "pi_backup_20261210/pick_demos/ok/20261127-184651/0000000.jpg"
+  },
+  {
+   "id": 162,
+   "key": "pi_backup_20261210/pick_demos/ok/20261127-184742/0000000.jpg"
+  },
+  {
+   "id": 163,
+   "key": "pi_backup_20261210/pick_demos/ok/20261127-184915/0000000.jpg"
+  },
+  {
+   "id": 164,
+   "key": "pi_backup_20261210/pick_demos/ok/20261127-185129/0000000.jpg"
+  },
+  {
+   "id": 165,
+   "key": "pi_backup_20261210/pick_demos/ok/20261127-185214/0000000.jpg"
+  },
+  {
+   "id": 166,
+   "key": "pi_backup_20261210/pick_demos/ok/20261127-185302/0000000.jpg"
+  },
+  {
+   "id": 167,
+   "key": "pi_backup_20261210/pick_demos/ok/20261127-185351/0000000.jpg"
+  },
+  {
+   "id": 168,
+   "key": "pi_backup_20261210/pick_demos/ok/20261130-133225/0000000.jpg"
+  },
+  {
+   "id": 169,
+   "key": "pi_backup_20261210/pick_demos/ok/20261130-133410/0000000.jpg"
+  },
+  {
+   "id": 170,
+   "key": "pi_backup_20261210/pick_demos/ok/20261130-133642/0000000.jpg"
+  },
+  {
+   "id": 171,
+   "key": "pi_backup_20261210/pick_demos/ok/20261130-135117/0000000.jpg"
+  },
+  {
+   "id": 172,
+   "key": "pi_backup_20261210/pick_demos/ok/20261130-135316/0000000.jpg"
+  },
+  {
+   "id": 173,
+   "key": "pi_backup_20261210/pick_demos/ok/20261130-135745/0000000.jpg"
+  },
+  {
+   "id": 174,
+   "key": "pi_backup_20261210/pick_demos/ok/20261130-140540/0000000.jpg"
+  },
+  {
+   "id": 175,
+   "key": "pi_backup_20261210/pick_demos/ok/20261130-140647/0000000.jpg"
+  },
+  {
+   "id": 176,
+   "key": "pi_backup_20261210/pick_demos/ok/20261130-140900/0000000.jpg"
+  },
+  {
+   "id": 177,
+   "key": "pi_backup_20261210/pick_demos/ok/20261130-141000/0000000.jpg"
+  },
+  {
+   "id": 178,
+   "key": "pi_backup_20261210/pick_demos/ok/20261130-141100/0000000.jpg"
+  },
+  {
+   "id": 179,
+   "key": "pi_backup_20261210/pick_demos/ok/20261130-141203/0000000.jpg"
+  },
+  {
+   "id": 180,
+   "key": "pi_backup_20261210/pick_demos/ok/20261130-163357/0000000.jpg"
+  },
+  {
+   "id": 181,
+   "key": "pi_backup_20261210/pick_demos/ok/20261130-163431-place/0000000.jpg"
+  }
+ ],
+ "sheets": [
+  "bg_000.jpg",
+  "bg_001.jpg",
+  "bg_002.jpg",
+  "bg_003.jpg",
+  "bg_004.jpg",
+  "bg_005.jpg",
+  "bg_006.jpg",
+  "bg_007.jpg",
+  "bg_008.jpg",
+  "bg_009.jpg"
+ ]
+}

@@ -1,0 +1,33 @@
+PASS H1 누운 콜라 → grasp_tail
+PASS H1 r가 O2 창 [.275, .305] 안
+PASS H1 φ .9 그대로·IK 세 자세
+PASS H1 높이 = 바닥 + H/2 + dz(0)
+PASS H1 닫는 폭 .0525·넣는 깊이 .08·놓기 창 기록
+PASS H1 jg가 φ .9 IK와 같음
+PASS H1 끝 쪽 자리는 축 선 위(y≈0)
+PASS H1 기록: 잰 뒤 이동 ≤ .20·견딤 기록
+PASS H1 RUNLOG 잡기 기록에 견딤·인식 가정
+PASS H1 PICKED 설정
+PASS H2 미끄러져 창 밖 → 뒤로 맞춤 → grasp_tail
+PASS H2 맞춤 거리 −.02 근처
+PASS H3 후진 막힘 → 창 밖 → 14, grasp_tail 없음
+PASS H4 끝 쪽 자리 길 없음 → 14, 직진 0·재기 1번만
+PASS H5 --shape off·누운 물품 → 7(지금과 같음), pick_lying 안 부름
+PASS H5 --shape measured·누운 물품 → pick_lying
+PASS H5 --shape measured·세운 물품 → 지금 길(팔 자세 검사까지 감 → 7)
+PASS H6 pick은 grasp_tail(…, ITEM_GRIP_W[a.item])로 넘김(세운 물품 폭 그대로)
+PASS H6 grasp_tail 닫기 = grip_close_g3(grip_w)·Gd에 G_extra
+PASS H6 deliver 넣는 깊이 ins_t 세 곳·기록
+PASS H6 reset 다시 잡기 폭 G.get('grip_w')
+PASS H6 --shape 기본 off
+PASS H6 RAW는 --shape measured일 때만 채움
+PASS H7 처짐 1.45 cm: +.03에서 dz_sag ≈ .0145 잼
+PASS H7 보정 뒤 실제 패드 높이 ≈ 목표(±1 mm)
+PASS H7 손가락–바닥 여유 ≥ .002(누운 콜라 명목 ≈ 9.5 mm)
+PASS H7 (None, 보정 관절)·위로 안 감·복귀 안 함
+PASS H7 보정 명령은 목표보다 처짐만큼 높음
+PASS H8 보정 목표 IK 없음 → 14, 최종 내리기 없음·위로·복귀
+PASS H8b +.03 자세 IK 없음 → 14, 내리지 않음
+PASS H9 도착 뒤 처짐 더 큼 → 여유 < .002 → 닫지 않고 위로(+.06)·복귀, 14
+PASS H9b grasp_tail: lower 있으면 lower만, 없으면 원래 내리기·처짐 보정(세운 물품 그대로)
+ALL PASS

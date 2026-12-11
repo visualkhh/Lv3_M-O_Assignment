@@ -1,0 +1,114 @@
+{
+ "version": 3,
+ "schema": "crushed_eval_v2_360_prereg",
+ "created": "2026-12-09 22:04:40",
+ "lv3": "CRUSHED-360-01 conditional approval S1-S6 (12-09)",
+ "request_sha256": "b8b389d7b67be134e2809b4aa0c46b359272d58c142f25bc3d2aff9cd40e94a9",
+ "code_sha256": "79a2c0479af9e2efb73027ce6462d49e40eeb191ae9f72f194f3651a82d7f260",
+ "deps_sha256": {
+  "crushed_eval_v1": "809b506487dee46b074087e594098f99647425942aaa4cc238d548e684563433",
+  "orbit_ridge_v2_360": "02be045984490de87fcf1b73963e4963a2a7fe0009089471480be692de5f2046",
+  "orbit_box_head_v1_360": "4ddefe5747ffd32ba07b6e1f5145a5049475312428122ef73a97e3e7e765d5cb",
+  "orbit_convert_360": "47af17a50198dde0376413beca52c95404686b91d323dcc44e06e4023d4baab0",
+  "crushed_convert_360": "d7b7fcf62e38019207218cf285ae3c317cd81e64230d2496dac42fa2d4348261",
+  "crushed_e3_split_v1": "76da3b7ee21f29f250cc5206250fcb42f1051b564880ccf7f7be9a32ed62e7f9"
+ },
+ "inputs_sha256": {
+  "real_index_360": "e782558cc79924478e20650213f352e93751e20310041e349d45565ea9cc1c77",
+  "real_features_360": "30f11e3e20c43564956ef79b8c2ddb814b0cdce730cb22dedd01e5999ebb34eb",
+  "synth_labels": "50ddd7437be9c95966044952d68e3973590c9aadc25589da996d8db650156cc0",
+  "crushed_index_480": "ff56d779fd31094f5df681cac6c9a39f027173a1ce7edc65e541aa0caaa7b027",
+  "gripper_mask_1209_480": "cfd88932153e21ce47271e7f22dbc15e7ed2ffde1e9319fbb828846517d97d3c",
+  "e3_split": "5a37425513ba62ac04669c5d77694e17caf414eb4bfbdc88dfaf206ab034b680"
+ },
+ "c4_box_patch_feats_sha256_reference": "f049a728acde92a5eff59953b176c758a2fc124b0e8bae824105e09a2dba487e",
+ "v1_record": {
+  "folder": "/home/pa4/waffle-mpx-lyrical/artifacts/crushed_eval_v1",
+  "files": {
+   "prereg_v1.json": "10f9040d0ed10aba85208260f8a782217b7ec023387ae218e2cbb491c1decc9b",
+   "frozen_ridge.npz": "556a1c827d6f8680d66b35a587ffea681bb1866b8001ec404d98e7a625da564a",
+   "frozen_box_head.pt": "99dc67ab31fdc658303fee6d1650047a3977fa0ce6c9b3d9ec194875f9042a39",
+   "e0_reference.json": "c1317f3c8dfea9f319101582d6623b955fbd0c73cf696a7f496c8d11a0dcb898"
+  },
+  "note": "480 E0 kept as a record only; v2 does not read it"
+ },
+ "crushed_laps_present_at_prereg": [
+  "run_1209_1752/coke250_crushed1_lying_multi_20261209-175228",
+  "run_1209_1814/coke250_crushed1_lying_multi_20261209-180953",
+  "run_1209_1826/chocoemong190_choco_crushed1_lying_multi_20261209-182200",
+  "run_1209_1838/chocoemong190_choco_crushed1_standing_multi_20261209-183545",
+  "run_1209_1843/chocoemong190_choco_crushed2_standing_multi_20261209-184228"
+ ],
+ "crushed_model_outputs_at_prereg": [],
+ "converted_at_prereg": false,
+ "criteria": {
+  "source": "crushed_eval_v1.py functions imported unchanged",
+  "CEIL": 0.95,
+  "GAIN1": 0.05,
+  "DROP2": 0.02,
+  "GAIN3": 0.03,
+  "primary": [
+   "rev",
+   "box_only"
+  ],
+  "alphas": [
+   0.1,
+   1.0,
+   10.0,
+   100.0,
+   1000.0,
+   10000.0
+  ],
+  "functions": [
+   "c4",
+   "decide",
+   "e2_core",
+   "box_table",
+   "fit_ridge_w",
+   "choose_alpha_w",
+   "synth_weight",
+   "bprime_sample",
+   "crop2",
+   "synth_rows",
+   "base_item",
+   "_labels"
+  ],
+  "v1_conditions": "C1-C7 as in prereg_v1 (b′ +.03, C3 weight, C4 lap mean + ceiling .95, C5 edited rows, C6 frozen models, C7 limits)"
+ },
+ "geometry": {
+  "conversion": "orbit_convert_360: colour BOX .75 on grey (114) 640x360 at x 80; box x'=.75x+80, y'=.75y",
+  "synth": "same formula in memory (syn360 == orbit_convert_360.conv_rgb, fake-tested); row set = v1 (visible_px >= 1500 counted at 480)",
+  "crop": "square centred on box, side max(w,h)*1.8 >= 160 px (360 pixels), black outside, resized 512; box_only = outside box grey 128",
+  "band": "crop touches x < 80 or x >= 560 (counted and reported for real, synth, crushed)"
+ },
+ "order": [
+  "prereg",
+  "convert (crushed_convert_360.run once)",
+  "extract_synth (E0')",
+  "e0ref (E0' reference, report only)",
+  "freeze (ridge item5/pose2/type3 rev+auto on 12 real 360 laps, alpha by lap CV; box head on fresh 360 patch features; SHAs recorded) — before any crushed feature",
+  "extract_crushed",
+  "eval (E1 + E2 once)"
+ ],
+ "e1": "frozen models on the 521 converted crushed frames, no refit: item5 (base item), pose2, type3 per lap and pooled; box head vs auto v2 vs prior_a, edited rows = conclusion (C5). Also the same frozen models on the E3 validation frames (split 5a374255) per lap = the \"before\" number for E3 (validation read once here).",
+ "e2": "as prereg_v1 e2 (sets a, b, bprime, c; cond1 b-a >= .05, cond2 a_lofo-b_lofo <= .02, cond3 b-bprime >= .03, ceiling a >= .95; class with < 2 crushed laps or missing class -> 참고)",
+ "k1": "Lv3 K1 (descriptive only, never used for verdicts): E1 and E2 crushed scores split by crop flags of the condition box in 360 pixels: floor160 = square side == 160 (max(w,h)*1.8 <= 160), band = crop x0 < 80 or x0 + side > 560; groups yes/no for each flag and the 2x2 cells; n and accuracy pooled and per lap. E2 crushed predictions are recomputed with the same fit (alpha + ridge); whether they reproduce e2_core alpha and C4 score is recorded (a mismatch is reported, never fixed after results). Per-row E1 predictions and flags saved to crushed_preds.jsonl.",
+ "report": [
+  "S4: E3 train/val/gap frame counts per item (must equal the split file)",
+  "S5: band-touching crop counts; \"실제 640×360 검증 0장\"; M5; one shape per item",
+  "alpha at grid edge (.1 or 1e4) per set; LOFO fold alphas not stored",
+  "cond2 on the class mean; per-class LOFO drop column; can drop > .05 in the conclusion sentence"
+ ],
+ "resources": "S6: systemd-run MemoryMax=4G, one process (workers <= 8), no other GPU job, new folder artifacts/crushed_eval_v2_360; artifacts/crushed_eval_v1 untouched",
+ "limits": [
+  "합성 사진은 640×480 안의 작은 물체를 512로 키운 crop이라 실물 crop과 배율이 다르다.",
+  "합성 메시는 일반 캔·병·팩 모양이다(실제 제품 3종의 치수·라벨 아님).",
+  "찌그러짐 정량 범위를 모른다(사용자 사진·설명만).",
+  "640×480 사진을 .75로 줄이고 좌우 80 px 회색 띠를 붙인 변환본이다. 실제 640×360에는 띠 자리에 장면이 있다.",
+  "실제 640×360으로 찍은 검증 사진은 0장이다(실물·찌그러짐·합성 모두 480 변환본).",
+  "찌그러진 모양은 품목마다 1개뿐이다(캔 눕힘 1바퀴, 초코 눕힘·세움 각 1바퀴).",
+  "M5: 찌그러짐 사진(12-09)은 그리퍼가 열려 있고(+.0145) 실물 12바퀴(12-07)는 닫혀 있다(−.0048). 두 차이가 함께 바뀐다.",
+  "crop 바닥 160 px은 360 화소 그대로라 480보다 넓은 시야다(Lv3 판단 3)."
+ ],
+ "changes": "no change after this prereg; a new version is refused once any convert/extract/freeze output exists"
+}

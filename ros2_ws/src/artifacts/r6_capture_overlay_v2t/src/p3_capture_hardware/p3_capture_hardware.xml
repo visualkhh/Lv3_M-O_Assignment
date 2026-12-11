@@ -1,0 +1,9 @@
+<library path="p3_capture_hardware">
+  <class name="p3_capture_hardware/TurtleBot3ManipulationSystemHardware"
+         type="robotis::p3_capture_hardware::TurtleBot3ManipulationSystemHardware"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>
+      Project3 capture-only copy of TurtleBot3ManipulationSystemHardware (keep_arm_torque_on_deactivate, require_arm_inside_limits; both default false)
+    </description>
+  </class>
+</library>

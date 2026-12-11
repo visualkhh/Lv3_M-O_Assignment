@@ -1,0 +1,125 @@
+--- /tmp/claude-1000/s/587435592703/scratchpad/search_spin_79a45a38.py	2026-12-10 20:31:00.896757525 +0900
++++ demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-10 20:31:24.180762074 +0900
+@@ -296,7 +296,9 @@
+ TRAIL_STEP = 0.05
+ BIN_HALF_W = 0.12          # 수거함 입구 안쪽 반폭(사용자 실측 폭 240/245) — Lv3 C2 놓기 전 옆 오차 기준
+ BIN_RECHECK_MAX = 0.20     # (12-10 SEEN-FLOOR-V1부터 안 씀) 옛 C1 카메라 다시 보기 — 운반 자세 카메라는 태그를 못 봐 항상 13 → 라이다 재고정(RELOC_MAX_D)으로 바꿈
+-CARRY_WZ = 0.15            # Lv3 C3: 든 채 회전 속도 상한(rad/s)
++CARRY_WZ = 0.15            # Lv3 C3: 든 채 회전 속도 상한(rad/s) — 아래 SPEED배(SPEED-X2)
++SPEED = 2.0               # 12-10 밤 SPEED-X2(사용자 "팔과 주행 모두 지금의 2배 정도 속도로… 실제 주행도 빠른 속도로"): 바퀴 속도 상한·기본값과
++                          # 팔 이동 시간(1/SPEED)에 곱함. --speed로 바꿈(1.0 = 전 속도). Pi pi_exec_cont twist 상한도 .16/.40으로 같이 올림.
+ ITEM_HALF_W = {'coke250': 0.02625, 'pokeball_soda220_label': 0.0264, 'pokeball_soda220_nolabel': 0.0264,
+                'chocoemong190_choco': 0.031, 'chocoemong190_matcha': 0.031}   # 라이다 높이 단면 반폭(초코에몽은 50×37 대각선 절반)
+ 
+@@ -608,7 +610,8 @@
+     ap.add_argument('--turn', type=float, default=None, help='제자리 회전만 하고 끝(도, +왼쪽/−오른쪽)')
+     ap.add_argument('--move', type=float, default=None, help='직진만 하고 끝(m, −는 후진)')
+     ap.add_argument('--sweep-margin', type=float, default=0.05, help='제자리 회전 때 차체·팔 끝과 라이다 점 최소 여유(m)')
+-    ap.add_argument('--search-wz', type=float, default=0.15, help='찾으며 계속 돌 때 회전 속도(rad/s, 재방문 기준 .15)')
++    ap.add_argument('--search-wz', type=float, default=0.15, help='찾으며 계속 돌 때 회전 속도(rad/s, 재방문 기준 .15) — 실제는 ×--speed')
++    ap.add_argument('--speed', type=float, default=SPEED, help='12-10 SPEED-X2: 바퀴 속도·팔 이동 빠르기 배율(1.0 = 12-10 전 속도, 기본 2.0, 0.5~2.0)')
+     ap.add_argument('--search-turn-deg', type=float, default=SEARCH_TURN_DEG, help='찾기 한 바퀴의 odom 회전량(도). 12-10: odom 360°=실제 약 330°라 400')
+     ap.add_argument('--confirm-need', type=int, default=3, help='의심 뒤 정지 10장 중 같은 자리에서 이만큼 보이면 찾음'
+                     '(12-10 16시 사용자: 5 → 3, 처리 장 수가 모자라 기준을 못 넘는 일이 잦음)')
+@@ -622,6 +625,10 @@
+         ap.error('--frames-ready 는 --approach-frames <세션>/<회차>/approach 와 함께(READY는 회차 폴더에 씀)')
+     if (a.guard_map or a.guard_learn_near or a.guard_freeze) and not a.guard:
+         ap.error('--guard-map·--guard-learn-near·--guard-freeze 는 --guard 와 함께')
++    if not (0.5 <= a.speed <= 2.0):
++        ap.error('--speed 는 0.5~2.0 (Pi pi_exec_cont twist 상한 .16 m/s·.40 rad/s = 12-10 전 속도의 2배)')
++    SPD = a.speed                       # SPEED-X2: 바퀴 기본값·상한 ×SPD, 팔 이동 시간 ÷SPD
++    a.vx *= SPD; a.wz *= SPD; a.search_wz *= SPD
+     RUN_ID = [time.strftime('%Y%m%dT%H%M%S')]   # 12-10: RUNLOG·화면 글·사진 메타를 같은 run으로 묶음
+     CONSOLE = [None]
+     if not a.no_console_log:
+@@ -1654,7 +1661,7 @@
+                                f'(< 여유 {a.sweep_margin} m), 회전 {at:+.0f}° 지점에서 닿음', pt, gap, dict(cmd_deg=deg, at_deg=round(at, 1)))
+             raise Blocked(msg, det)
+         goal = math.radians(deg)
+-        wz = min(a.wz, CARRY_WZ) if CARRY[0] else a.wz     # Lv3 BIN-V2-01 C3: 든 채 회전 ≤ .15 rad/s
++        wz = min(a.wz, CARRY_WZ * SPD) if CARRY[0] else a.wz     # Lv3 BIN-V2-01 C3: 든 채 회전 ≤ .15 rad/s × SPEED-X2
+         tr = Turn()
+         t0 = mono()
+         while True:
+@@ -1665,7 +1672,7 @@
+             if abs(goal - done) < 0.03 or mono() - t0 > abs(deg) / math.degrees(wz) * 2.5 + 2:
+                 break
+             guard_turn(math.degrees(goal - done), done)
+-            send(0, math.copysign(wz if abs(goal - done) > 0.15 else max(0.08, wz * 0.5), goal - done))
++            send(0, math.copysign(wz if abs(goal - done) > 0.15 else max(0.08 * SPD, wz * 0.5), goal - done))
+         stop(); spin(0.6)
+         return math.degrees(tr.done())
+ 
+@@ -1914,7 +1921,7 @@
+     ARM_J = ['joint1', 'joint2', 'joint3', 'joint4']
+ 
+     EFFORT_OK = [False]
+-    RUNLOG = []
++    RUNLOG = [dict(speed=dict(factor=SPD, vx=round(a.vx, 3), wz=round(a.wz, 3), search_wz=round(a.search_wz, 3), carry_wz=round(CARRY_WZ * SPD, 3)))]   # SPEED-X2
+ 
+     # ---------------- 12-08: 기록 사진(사용자 지시) ----------------
+     # 한 launch에서 찍은 사진은 같은 폴더: start_pick_demo.sh가 ~/p3_demo_search/photos/launch_<시각>을 만들고 CURRENT에 경로를 적음.
+@@ -2029,7 +2036,8 @@
+         if any(abs(v) > math.pi - 0.05 for v in raw):
+             raise Abort(f'{label}: 모터 범위 밖 {raw}')
+         cur0, _ = logical_now(); effort_ma()
+-        need = 3.0 * max(abs(x - y) for x, y in zip(q, cur0))      # Lv3 6: Δq/dur × .15 s ≤ .05 rad
++        dur = dur / SPD                                            # SPEED-X2: 팔 이동 시간 1/SPEED
++        need = 3.0 / SPD * max(abs(x - y) for x, y in zip(q, cur0))      # Lv3 6: Δq/dur × .15 s ≤ .05 rad → SPEED-X2로 ≤ .05×SPEED rad
+         if need > dur:
+             dur = need
+         dur = max(dur, 3.0) if not EFFORT_OK[0] else dur          # effort 못 받으면 dur ≥ 3 s
+@@ -2206,7 +2214,7 @@
+                     print(f'{label}: 2초 동안 안 다가감 → Pi 안전 정지로 보임(앞 라이다 {front():.2f} m, Pi는 .30 m 미만이면 전진 막음). '
+                           f'이 자리(물품 link1 앞 {p1[0]:.3f} m)에서 계속', flush=True)
+                     break
+-                send(min(a.vx, 0.6 * remain + 0.015), max(-0.12, min(0.12, 1.5 * math.atan2(p1[1], p1[0]))))
++                send(min(a.vx, 0.6 * remain + 0.015), max(-0.12 * SPD, min(0.12 * SPD, 1.5 * math.atan2(p1[1], p1[0]))))
+             stop(); spin(0.8)
+ 
+         p1 = tf_pt('link1', 'odom', (t[0], t[1], 0.0))
+@@ -2259,7 +2267,7 @@
+                 print(f'2초 동안 안 다가감 → Pi 안전 정지로 보임(앞 라이다 {front():.2f} m, Pi는 .30 m 미만이면 전진 막음). '
+                       f'이 자리(물품 link1 앞 {p1[0]:.3f} m)에서 집기 계산', flush=True)
+                 break
+-            send(min(a.vx, 0.6 * remain + 0.015), max(-0.12, min(0.12, 1.5 * math.atan2(p1[1], p1[0]))))
++            send(min(a.vx, 0.6 * remain + 0.015), max(-0.12 * SPD, min(0.12 * SPD, 1.5 * math.atan2(p1[1], p1[0]))))
+         stop(); spin(0.8)
+         # 12-10 B1 마지막 재기는 집는 자리(link1 앞 .30 ≈ 차체 중심 .21)에서 D435 깊이가 물품에 12~15 %만 나오고(최소 거리 안) 그리퍼가 가려
+         # 물리적으로 못 잼(12-10 14:36 cokefinalmeasure_2612101436). → 카메라로 잰 마지막 값은 다시 재기(.42) 값이고, 거기서 집는 자리까지 odom 직진만.
+@@ -2491,7 +2499,7 @@
+             elif mono() - best[1] > 3.0:
+                 carry_blocked(f'{label}: 3초 동안 안 다가감(Pi 정지로 보임, 앞 {front():.2f} m)', ahead, goal)
+                 best = (float('inf'), mono()); t0 = mono(); continue
+-            send(min(0.04, 0.6 * d + 0.015), max(-0.15, min(0.15, 1.5 * err)))
++            send(min(0.04 * SPD, 0.6 * d + 0.015), max(-0.15 * SPD, min(0.15 * SPD, 1.5 * err)))
+         stop(); spin(0.3)
+ 
+     def ik_near(x, y, z, phi, dphi=0.40, step=0.05):
+@@ -2782,7 +2790,7 @@
+             elif mono() - best[1] > 2.0:
+                 print(f'[수거함] 2초 동안 안 다가감 → Pi 안전 정지로 보임(앞 {front():.2f} m). 이 자리에서 넣기', flush=True)
+                 break
+-            send(min(0.04, 0.6 * remain + 0.01), max(-0.10, min(0.10, 1.5 * math.atan2(p1[1], p1[0]))))
++            send(min(0.04 * SPD, 0.6 * remain + 0.01), max(-0.10 * SPD, min(0.10 * SPD, 1.5 * math.atan2(p1[1], p1[0]))))
+         stop(); spin(0.8)
+         p1 = tf_pt('link1', 'odom', (bfr[0], bfr[1], 0.0))
+         inside, lat = cx - p1[0], p1[1]
+@@ -2862,7 +2870,7 @@
+             g = rear_gap(dist - done)
+             if g < float('inf'):
+                 stop(); print(f'[후진] {done:.2f} m 간 뒤 뒤 {g:.2f} m에 물체 → 멈춤', flush=True); break
+-            send(-0.04, 0.0)
++            send(-0.04 * SPD, 0.0)
+         stop(); spin(0.5)
+         return True
+ 
+@@ -2904,7 +2912,7 @@
+             f = front()
+             if f < 0.33:
+                 print(f'앞 {f:.2f} m에 물체 → 접근 멈춤'); break
+-            send(min(a.vx, 0.5 * (d - a.stop_d) + 0.02), max(-0.15, min(0.15, 1.2 * err)))
++            send(min(a.vx, 0.5 * (d - a.stop_d) + 0.02), max(-0.15 * SPD, min(0.15 * SPD, 1.2 * err)))
+         stop(); spin(0.6)
+         x, y, yaw = pose()
+         print(f'접근 끝: 물품까지 {math.hypot(t[0] - x, t[1] - y):.2f} m')

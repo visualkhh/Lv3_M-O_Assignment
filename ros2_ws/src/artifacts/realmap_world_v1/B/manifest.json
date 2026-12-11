@@ -1,0 +1,339 @@
+{
+  "schema": "realmap_world_v1",
+  "status": "nominal",
+  "map": "p3_B",
+  "operational_verified": false,
+  "source": {
+    "image": "artifacts/p3_maps_v1/p3_B.pgm",
+    "image_sha256": "9b656f6436a9f23cbd2e29a737e05d41bea231b8217147659917eea00494eba1",
+    "yaml": "artifacts/p3_maps_v1/p3_B.yaml",
+    "yaml_sha256": "7c34a566a1cc3b41ea25a034a1b8f528012f233695347c84c30794a6f399c3f8"
+  },
+  "layout": "lessons/13-react/nav_cfg/real_maps/p3_layout_nominal_v1.json",
+  "layout_sha256": "c4cff076343c678c2efbeeedeb8a83a025ffb55387a79e736ff9c5b93d73616b",
+  "script": "lessons/13-react/nav_cfg/real_maps/realmap_world.py",
+  "script_sha256": "8afd9c6d227069215f9bd104b475f6ff678ab7871fcc5d7e7a21ff82d389f48e",
+  "resolution": 0.02,
+  "origin": [
+    -0.6573675632476808,
+    -0.6958662033081056,
+    0.0
+  ],
+  "shape": [
+    133,
+    151
+  ],
+  "rules": {
+    "unknown": "blocked",
+    "outside_raster": "blocked",
+    "fine_cell_rule": "blocked if overlapping any blocked 5 cm cell",
+    "bins": "nominal layout fit inverse; closed-square touch -> blocked; used_xy includes the 25 mm lip below the lidar plane, so the grid is conservative for lidar",
+    "tape_zones": "floor marks only, not in the grid, not lidar-visible"
+  },
+  "fit": {
+    "deg": -0.5,
+    "dx": 0.4,
+    "dy": 0.38
+  },
+  "fit_convention": "layout_xy = R(deg) @ map_xy + [dx, dy]",
+  "bins": {
+    "can": {
+      "centre_layout": [
+        2.2,
+        0.5
+      ],
+      "centre_map": [
+        1.798884,
+        0.135703
+      ],
+      "yaw_map_rad": 0.008727,
+      "corners_map": [
+        [
+          1.701961,
+          0.011853
+        ],
+        [
+          1.897954,
+          0.013563
+        ],
+        [
+          1.895807,
+          0.259554
+        ],
+        [
+          1.699815,
+          0.257843
+        ]
+      ],
+      "tag_id": 30,
+      "entrance_dir_map": [
+        -0.999962,
+        -0.008727
+      ],
+      "new_blocked_cells": 130,
+      "inside_grid": true,
+      "source_cells_under": {
+        "free": 24,
+        "unknown": 0,
+        "occupied": 6,
+        "outside": 0
+      },
+      "position": "nominal_layout_fit_inverse",
+      "lidar_visible": true
+    },
+    "pet": {
+      "centre_layout": [
+        2.2,
+        1.0
+      ],
+      "centre_map": [
+        1.794521,
+        0.635684
+      ],
+      "yaw_map_rad": 0.008727,
+      "corners_map": [
+        [
+          1.697598,
+          0.511834
+        ],
+        [
+          1.893591,
+          0.513544
+        ],
+        [
+          1.891444,
+          0.759535
+        ],
+        [
+          1.695451,
+          0.757824
+        ]
+      ],
+      "tag_id": 31,
+      "entrance_dir_map": [
+        -0.999962,
+        -0.008727
+      ],
+      "new_blocked_cells": 130,
+      "inside_grid": true,
+      "source_cells_under": {
+        "free": 24,
+        "unknown": 0,
+        "occupied": 3,
+        "outside": 0
+      },
+      "position": "nominal_layout_fit_inverse",
+      "lidar_visible": true
+    },
+    "pack": {
+      "centre_layout": [
+        2.2,
+        1.5
+      ],
+      "centre_map": [
+        1.790158,
+        1.135665
+      ],
+      "yaw_map_rad": 0.008727,
+      "corners_map": [
+        [
+          1.693235,
+          1.011815
+        ],
+        [
+          1.889227,
+          1.013525
+        ],
+        [
+          1.887081,
+          1.259516
+        ],
+        [
+          1.691088,
+          1.257805
+        ]
+      ],
+      "tag_id": 32,
+      "entrance_dir_map": [
+        -0.999962,
+        -0.008727
+      ],
+      "new_blocked_cells": 130,
+      "inside_grid": true,
+      "source_cells_under": {
+        "free": 29,
+        "unknown": 0,
+        "occupied": 0,
+        "outside": 0
+      },
+      "position": "nominal_layout_fit_inverse",
+      "lidar_visible": true
+    }
+  },
+  "zones": {
+    "T1": {
+      "centre_layout": [
+        0.8,
+        0.95
+      ],
+      "centre_map": [
+        0.395011,
+        0.573469
+      ],
+      "corners_map": [
+        [
+          0.293409,
+          0.470078
+        ],
+        [
+          0.498401,
+          0.471867
+        ],
+        [
+          0.496612,
+          0.676859
+        ],
+        [
+          0.29162,
+          0.675071
+        ]
+      ],
+      "in_grid": false,
+      "lidar_visible": false,
+      "source_cells_under": {
+        "free": 28,
+        "unknown": 0,
+        "occupied": 0,
+        "outside": 0
+      }
+    },
+    "T2": {
+      "centre_layout": [
+        1.15,
+        1.43
+      ],
+      "centre_map": [
+        0.740809,
+        1.056505
+      ],
+      "corners_map": [
+        [
+          0.639207,
+          0.953114
+        ],
+        [
+          0.844199,
+          0.954903
+        ],
+        [
+          0.84241,
+          1.159895
+        ],
+        [
+          0.637418,
+          1.158107
+        ]
+      ],
+      "in_grid": false,
+      "lidar_visible": false,
+      "source_cells_under": {
+        "free": 33,
+        "unknown": 0,
+        "occupied": 0,
+        "outside": 0
+      }
+    },
+    "T3": {
+      "centre_layout": [
+        1.35,
+        0.79
+      ],
+      "centre_map": [
+        0.946386,
+        0.418275
+      ],
+      "corners_map": [
+        [
+          0.844784,
+          0.314884
+        ],
+        [
+          1.049777,
+          0.316673
+        ],
+        [
+          1.047988,
+          0.521665
+        ],
+        [
+          0.842995,
+          0.519876
+        ]
+      ],
+      "in_grid": false,
+      "lidar_visible": false,
+      "source_cells_under": {
+        "free": 25,
+        "unknown": 0,
+        "occupied": 0,
+        "outside": 0
+      }
+    }
+  },
+  "bin_note": "No bin exists in the SLAM raster. Bin positions are NOMINAL (layout fit inverse). Lv3 L3-47: results using them are labelled \"bin 명목 위치\" and are not strict-reach evidence.",
+  "start_layout": [
+    0.55,
+    0.55,
+    0.0
+  ],
+  "start_map": [
+    0.148511,
+    0.171303,
+    0.008727
+  ],
+  "start_clearance_m": 0.2395,
+  "footprint": [
+    [
+      -0.205,
+      -0.16
+    ],
+    [
+      0.125,
+      -0.16
+    ],
+    [
+      0.125,
+      0.16
+    ],
+    [
+      -0.205,
+      0.16
+    ]
+  ],
+  "counts": {
+    "source_cells": {
+      "free": 1539,
+      "unknown": 1367,
+      "occupied": 274
+    },
+    "fine_blocked_map": 10720,
+    "fine_blocked_world": 11110,
+    "fine_total": 20083
+  },
+  "checks": {
+    "source_blocked_covered": true,
+    "fine_blocked_within_1_cell": true,
+    "fine_free_is_source_free": true,
+    "grid_superset_of_map": true,
+    "bins_inside_and_blocked": true,
+    "zones_round_trip": true,
+    "start_clearance_positive": true,
+    "pgm_round_trip": true
+  },
+  "all_checks_pass": true,
+  "files": {
+    "world.pgm": "a9d80ff672299b36ef5bdb5e275cb9d6724a85be8cad69a18ba10f4686d144e6",
+    "world.yaml": "510478614ea641c457eacb7edacc3ac6e272dbcb63316eb00a3da7c93c7be43a",
+    "collision_grid.npy": "9bc19f8b7443288da65916f4b9de0217ea1070b9c35fca9f2c19c4365c1afd37"
+  }
+}

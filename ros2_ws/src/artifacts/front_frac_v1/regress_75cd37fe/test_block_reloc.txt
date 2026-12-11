@@ -1,0 +1,24 @@
+PASS B1 side_of 8방향 
+PASS B1 front_pt_xy 앞 벽 .5: 지금 ≈.564, 후진 .2 뒤 ≈.764, 뒤돌면 inf (0.564, 0.764, inf, (0.5, -0.010000000000000009))
+PASS B2 앞 막힘·뒤 빔 → 후진 없이 회전 뒤 전진 ((0.0, 60, inf), {'rot': [60], 'back': [], 'fwd': [0.3], 'rep': []})
+PASS B3 제자리 회전 막힘 → 후진 뒤 회전 계획 ((0.2, 15, 0.7619377198316847), None, [])
+PASS B4 사방 막힘 → Blocked(5) + blockfwd 상세 기록 ('앞 0.45 m, 후진·회전으로도 나아갈 방향 없음', [{'back': 0.0, 'heads_front_ok': 0, 'heads_sweep_blocked': 0, 'best': None}, {'back': 0.1, 'heads_front_ok': 0, 'heads_sweep_blocked': 0, 'best': None}, {'back': 0.2, 'why': '뒤 띠 0.20 m에 물체 → 후진 0.2 m 못 함'}])
+PASS B5 rotate 시작 전 궤적 막힘 → Blocked + blockrot(점·간격) [('제자리 +90° 회전 시작 전 거부', 'blockrot', '라이다(/scan) 회전 궤적 검사 — 차체 바닥 사각형·팔 점 5개가 0→+90° 도는 동안 라이다 점까지 최소 0.02 m(< 여유 0.05 m), 회전 +40° 지점에서 닿음', (0.3, 0.2), 0.02, {'cmd_deg': 90, 'at_deg': 40.0})]
+PASS B6 회전 중 막힘 → Blocked + blockrot [('제자리 회전 중 +30°에서 멈춤(남은 +60°)', 'blockrot', '라이다(/scan) 남은 회전 궤적 검사(0.3 s마다) — 남은 +20° 지점에서 차체·팔과 라이다 점 0.01 m(< 0.04 m)', (-0.1, 0.25), 0.01, {'done_deg': 30.0, 'remain_deg': 60.0})]
+PASS B7 block_report: 방향(왼앞)·감지·D435 화면 안·사진 경로·라이다 그림 파일 [막힘] 제자리 +90° 회전 시작 전 거부 → 종료 코드 5
+  감지 수단: 라이다(/scan) 회전 궤적 검사
+  장애물 방향: 차체 기준 왼앞(방위 +27°, 0°=앞 +90°=왼), 점 x +0.60 y +0.30 m, 차체 중심에서 0.67 m, 차체·팔과 간격 0.02 m
+  D435(감지에는 안 씀, 참고 사진): 카메라 방위 +0°·가로 ±35° → 장애물 화면 안(가로 방향만 판단)
+  D435 사진: /tmp/tmpp1sz_ceo/cokeblockrot_2612101700.jpg (깊이 /tmp/tmpp1sz_ceo/cokeblockrot_2612101700_depth.png)
+  라이다 위에서 본 그림: /tmp/tmpp1sz_ceo/cokeblockrot_2612101700_scan.png (점 목록 /tmp/tmpp1sz_ceo/cokeblockrot_2612101700_scan.json)
+  콘솔 로그: /x/console.log, 보고서: ~/p3_demo_search/reports/pick_r1.json
+PASS B7 뒤쪽 장애물은 D435 화면 밖으로 표시 
+PASS B8 Blocked → 종료 코드 5 
+PASS B8 전진 호출 3곳 모두 relocate 
+PASS B9 bin_tags.json = 임의 대응·확인 전 → 모든 번호 태그 대응 확인 전(임의 표) → 모든 수거함 태그 받음, 이 물품(coke250) 종류 can의 표상 번호 [30]
+PASS B9 확인 뒤 종류별 번호만 
+PASS B9 틀린 표 4가지 모두 거부 4
+PASS B9 파일 없으면 기본값(확인 전) 
+PASS B9 frame_result: 받을 번호(31)만 후보, 30은 다른 종류로 rejected [{'tag_id': 30, 'roi': (1, 1, 2, 2), 'xy': (1.0, 0.0), 'side_px': 20, 'depth': 1.0, 'why': '다른 종류 수거함 태그 30(can)'}]
+PASS B9 맞는 번호 없으면 수거함 아님(다른 종류 태그만 보임) 
+결과: ALL PASS

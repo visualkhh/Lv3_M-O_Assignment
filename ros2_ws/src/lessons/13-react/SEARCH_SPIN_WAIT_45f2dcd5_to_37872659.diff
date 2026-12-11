@@ -1,0 +1,44 @@
+--- search_spin.py.45f2dcd5
++++ search_spin.py.37872659
+@@ -436,7 +436,8 @@
+     ap.add_argument('--bin', action='store_true', help='수거함 먼저 찾기 → 물품 집기 → 지나온 길 되짚어 운반 → 수거함 앞 입구로 넣기 → 후진 → 시작 자세(실물 미시험)')
+     ap.add_argument('--bin-front-x', type=float, default=None, help='넣을 때 수거함 앞 끝이 link1 앞 이 거리(m). 없으면 운반 x − .08(하한 .20)')
+     ap.add_argument('--bin-max-carry', type=float, default=3.0, help='든 채 이동 길이 상한(m, 되짚기+정렬점). 넘으면 그 자리에 내려놓고 끝')
+-    ap.add_argument('--bin-wait', type=float, default=20.0, help='운반 중 앞이 막히면 기다리는 최대 시간(s), 지나면 든 채 정지')
++    ap.add_argument('--bin-wait', type=float, default=float('inf'),
++                    help='운반 중 앞이 막히면 기다리는 최대 시간(s), 지나면 든 채 정지. 기본 무한(사용자 12-10: 평소엔 길이 없으면 멈춰서 무한으로 기다림)')
+     ap.add_argument('--keep', action='store_true', help='들어 올린 뒤 내려놓지 않고 든 채 끝냄(팔 앞에 뻗은 상태)')
+     ap.add_argument('--hold', action='store_true', help='12-08: 들어 올린 채 멈춰 사진 → 엔터(또는 --hold-max 초 지나면) 그 자리에 내려놓기')
+     ap.add_argument('--hold-max', type=float, default=60.0, help='든 채 기다리는 최대 시간(s), 지나면 자동으로 내려놓음(10..120)')
+@@ -446,7 +447,8 @@
+     ap.add_argument('--guard', action='store_true', help='12-10 자동 교사: 바퀴가 움직이는 중 라이다 --guard-r m 안에 처음 보는 물체가 '
+                     '나타나면 바퀴 정지 → --guard-clear 초 동안 비면 계속, --guard-wait 초 안에 안 비키면 정지(종료 4)')
+     ap.add_argument('--guard-r', type=float, default=0.45, help='라이다 중심에서 이 거리(m) 안(라이다는 .25 m 안 점을 안 씀)')
+-    ap.add_argument('--guard-wait', type=float, default=5.0, help='처음 보는 물체가 비키기를 기다리는 최대 시간(s)')
++    ap.add_argument('--guard-wait', type=float, default=120.0, help='처음 보는 물체가 비키기를 기다리는 최대 시간(s). '
++                    '사용자 12-10: 자동 집기 교사는 2분 기다리고 그 안에 비면 계속, 지나면 정지')
+     ap.add_argument('--guard-clear', type=float, default=1.0, help='이만큼(s) 계속 비어야 다시 움직임')
+     ap.add_argument('--no-console-log', action='store_true', help='화면 글을 reports/console_<run>.log에 남기지 않음(기본은 남김)')
+     ap.add_argument('--item', default=None, help='물품 key(높이로 후보 거름)')
+@@ -1734,14 +1736,18 @@
+     BLOCK_N = [0]
+ 
+     def wait_clear(why, ahead=CORR_AHEAD):
+-        """앞이 막힘(사용자 결정 0-CW ③: 우회 없이 정지 대기). --bin-wait 안에 앞 .45 m가 비면 다시 감, 아니면 든 채 정지."""
++        """앞이 막힘(사용자 결정 0-CW ③: 우회 없이 정지 대기). --bin-wait 안에 앞 .45 m가 비면 다시 감, 아니면 든 채 정지.
++        기본은 무한 대기(사용자 12-10). 기다리는 동안에도 팔 전류 900 mA·센서 끊김이면 든 채 정지."""
+         stop()
+-        print(f'[운반] {why} → 정지 대기(최대 {a.bin_wait:.0f} s)', flush=True)
++        lim_txt = '무한' if math.isinf(a.bin_wait) else f'{a.bin_wait:.0f} s'
++        print(f'[운반] {why} → 정지 대기(최대 {lim_txt})', flush=True)
+         if BLOCK_N[0] < 3:   # 12-10 사용자: 막힌 장면(무엇이 막았는지) 기록, 한 번 실행에 3장까지
+             BLOCK_N[0] += 1; save_photo('blocked', 'item', dict(why=why, front=round(front(), 3)))
+-        t0 = time.monotonic()
++        t0 = time.monotonic(); t_say = t0
+         while time.monotonic() - t0 < a.bin_wait:
+             spin(0.2); check_wheels(); carry_watch()
++            if time.monotonic() - t_say >= 30.0:   # 무한 대기 중 살아 있음 알림
++                t_say = time.monotonic(); print(f'[운반] 아직 막힘 {t_say - t0:.0f} s(앞 {front():.2f} m) — 기다리는 중', flush=True)
+             if front() >= 0.45 and corridor_hits(ahead) == 0:
+                 RUNLOG.append(dict(carry_wait=why, waited_s=round(time.monotonic() - t0, 1), cleared=True))
+                 print('[운반] 앞이 비어 다시 감', flush=True)

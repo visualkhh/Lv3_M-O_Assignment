@@ -1,0 +1,134 @@
+{
+ "kind": "drive_mode_evidence",
+ "made": "2026-12-08T15:26:56",
+ "expected_tick_s_at_vel8": 125.1,
+ "rule": "n>=10, runs>=5, profile 8/3, max speed <= 2x expected, breakaway move <= 60 tick",
+ "joints": {
+  "1": {
+   "n": 120,
+   "runs": 12,
+   "speed_tick_s": {
+    "min": 34.0,
+    "median": 89.4,
+    "max": 102.1
+   },
+   "max_abs_ticks": 24,
+   "velocity_based": true
+  },
+  "2": {
+   "n": 234,
+   "runs": 13,
+   "speed_tick_s": {
+    "min": 25.6,
+    "median": 102.6,
+    "max": 115.4
+   },
+   "max_abs_ticks": 27,
+   "velocity_based": true
+  },
+  "3": {
+   "n": 93,
+   "runs": 19,
+   "speed_tick_s": {
+    "min": 34.2,
+    "median": 114.9,
+    "max": 136.8
+   },
+   "max_abs_ticks": 32,
+   "velocity_based": true
+  },
+  "4": {
+   "n": 173,
+   "runs": 15,
+   "speed_tick_s": {
+    "min": 38.5,
+    "median": 131.9,
+    "max": 141.0
+   },
+   "max_abs_ticks": 33,
+   "velocity_based": true
+  }
+ },
+ "sources": [
+  {
+   "file": "/home/pa23/p3_capture_release_v13i/reports/capture_move_20261204T154729.json",
+   "sha256": "5df1567eea680793d9b0e067d604128eadec31358b29b34ada6fad12358ad0e6"
+  },
+  {
+   "file": "/home/pa23/p3_capture_release_v13j/reports/capture_move_20261204T160617.json",
+   "sha256": "c4beb0bd195d24149b7db1457772bee46e294416d09a34271f3133df08ea098f"
+  },
+  {
+   "file": "/home/pa23/p3_capture_release_v13k/reports/capture_move_20261204T162115.json",
+   "sha256": "437ed7f3d383da072878de36650bbd175d2d646695aef1143b567f8fa0f06b7a"
+  },
+  {
+   "file": "/home/pa23/p3_capture_release_v13k/reports/capture_move_20261204T174748.json",
+   "sha256": "26d70a9f8f5120ceb245b265c1aedbd74aa6521efbd20beef4a6d49430b9ea75"
+  },
+  {
+   "file": "/home/pa23/p3_capture_release_v13m/reports/capture_move_20261204T175900.json",
+   "sha256": "3e4b62e460603be8aa2c4476acc2f6709c2ce2f237dd8728bcb4ebac4f44a42e"
+  },
+  {
+   "file": "/home/pa23/p3_capture_release_v13m/reports/capture_move_20261207T091816.json",
+   "sha256": "b74b34a400e11c1e03eabf8333a124848bf95ba14b8f328ce7a48bf51ebc9322"
+  },
+  {
+   "file": "/home/pa23/p3_capture_release_v13m/reports/capture_move_20261207T133118.json",
+   "sha256": "d9f5f725ca710092da0ac9fbc49f1f74483f789c164e1122b30d9c6943d36b9c"
+  },
+  {
+   "file": "/home/pa23/p3_capture_release_v13m/reports/capture_move_20261207T133344.json",
+   "sha256": "0f8320522aea8161327ed18ba244cb4973f78ae29ce511434b38b29118b52679"
+  },
+  {
+   "file": "/home/pa23/p3_capture_release_v13m/reports/capture_move_20261207T133839.json",
+   "sha256": "d5e691aca654f7fb1f773dd50b718de26abf32149191ff30690d994fe8b0d79b"
+  },
+  {
+   "file": "/home/pa23/p3_capture_release_v13m/reports/capture_move_20261207T134341.json",
+   "sha256": "f3fb3e41fbb4810198d2f9a9910d05d66cbe046fa287802788d9947d3d785f8d"
+  },
+  {
+   "file": "/home/pa23/p3_capture_release_v13m/reports/capture_move_20261207T135425.json",
+   "sha256": "fd0ee7ce6f86e500b15e715d5102253f862b3bf0b3328958fa1a4cd91aff2c56"
+  },
+  {
+   "file": "/home/pa23/p3_capture_release_v13m/reports/capture_move_20261207T135900.json",
+   "sha256": "919b7675cd021e4c742f1ce52c3da6807cd65e530baad1bbf5772198f999ac2e"
+  },
+  {
+   "file": "/home/pa23/p3_capture_release_v13m/reports/capture_move_20261207T154305.json",
+   "sha256": "d3f5895f65dc7647b1f488484ef48d17818f6ecac82010ed868c2ca3c78f6799"
+  },
+  {
+   "file": "/home/pa23/p3_capture_release_v13m/reports/capture_move_20261207T162841.json",
+   "sha256": "9b3fc785088a7c26b3fe003dc02c4676dda192c1963b77965e4ef271f65ab1c2"
+  },
+  {
+   "file": "/home/pa23/p3_capture_release_v13m/reports/capture_move_20261207T171738.json",
+   "sha256": "4c744210e6db24d46876e4eb2a83587600649e73c6dd048dc2ca9e346810478b"
+  },
+  {
+   "file": "/home/pa23/p3_capture_release_v13m/reports/capture_move_20261207T171921.json",
+   "sha256": "ec29f2066d24a5d87deff27d77598306cd64cbb0cad33d73edf58951eaca9ee8"
+  },
+  {
+   "file": "/home/pa23/p3_capture_release_v13m/reports/capture_move_20261207T172602.json",
+   "sha256": "5574a3e8441a33adc625bcb389902f9d12cc11973791b8d97a26152cd7e16686"
+  },
+  {
+   "file": "/home/pa23/p3_capture_release_v13m/reports/capture_move_20261207T195627.json",
+   "sha256": "24f449cb58ebd700aa7a04de9737862cb6c4aea30a7f6c72a00bdb91e5b85cba"
+  },
+  {
+   "file": "/home/pa23/p3_capture_release_v13m/reports/capture_move_20261208T092453.json",
+   "sha256": "bdabc3cfe5c5e6d49b8f234100f9f7b639a029fb5d367de0347055d86d4d57df"
+  },
+  {
+   "file": "/home/pa23/p3_capture_release_v13m/reports/capture_move_20261208T092623.json",
+   "sha256": "04d04b546ac3ce567c7c7d0663d3d77bda10ed24072cbf709d7e3df9fc246819"
+  }
+ ]
+}

@@ -1,0 +1,146 @@
+# 자동 집기 교사 — 팀원용 명령서 (12-11)
+
+자동 교사는 로봇이 물품 하나를 찾아 집고, 그 자리에 내려놓은 뒤 물러나 돌기를 반복합니다. 그 과정을 VLA 학습 자료(교사 자료)로 모읍니다.
+- 담당: 캔(`coke250`)은 팀 정책 담당이 맡고, 나머지 두 종류는 팀원이 하나씩 맡습니다(아래 §4 표의 `--item`).
+- 원본 명령서: `AUTO_TEACH_COMMANDS_20261210.md`(같은 폴더). 둘이 다르면 원본이 맞습니다. 이 문서는 경로와 팀원 로봇 설정만 바꿔 적었습니다.
+- **다른 로봇에서 처음부터 깔아 본 적은 없습니다.** 모든 값은 로봇 23(pa23)에서 확인했습니다. 처음 한 번은 사람이 붙어서 봅니다.
+
+## 0. 변수 (PC 터미널마다 먼저)
+```bash
+export R=<clone한 디렉토리>/Lv3_M-O_Assignment/ros2_ws/src   # 예: ~/git/Lv3_M-O_Assignment/ros2_ws/src
+export P3_PI=<pi 사용자>@<pi 호스트>.local                     # 예: pa23@pa23.local
+export ROBOT_DOMAIN=<내 로봇 ROS_DOMAIN_ID>                    # 로봇마다 다르게(같은 방 로봇끼리 겹치면 서로 명령이 섞임)
+```
+- 저장소 받기: `git clone https://github.com/visualkhh/Lv3_M-O_Assignment.git` 뒤 `git checkout main && git pull`. 이후에는 `git pull`만.
+- 아래 PC 명령은 모두 `$R` 기준입니다. Pi 쪽 폴더(`~/p3_...`)는 Pi 홈 기준입니다.
+
+## 1. 처음 한 번: PC 준비
+- Ubuntu, ROS 2 Lyrical, CycloneDDS.
+- ROS 환경 `$R/tools/lyrical_env.bash`(수업 기본 저장소 것과 같음)와 CycloneDDS 받기 버퍼 설정 `$R/tools/cyclonedds_rx.xml`(16 MB)은 저장소에 들어 있습니다. 아래 명령이 상대 경로로 부릅니다.
+- YOLO용 파이썬 `~/yolo-venv`(ultralytics 8.4.189·torch, CPU로 충분). 저장소에 없으니 각자 만듭니다.
+  - 가중치는 저장소의 `$R/artifacts/yolo_item_v1/train/weights/best.pt`(SHA 826d588a)를 씁니다.
+- PC→Pi ssh 키 로그인(비밀번호 없이)이 되어야 합니다(설치·자료 받기가 ssh·rsync).
+
+## 2. 처음 한 번: Pi에 복사할 것 (PC에서 실행)
+전제: 수업 기본 Pi 이미지, 하드웨어 패치 `$R/patches/turtlebot3_manipulation_hardware.diff` 적용, OpenCR 펌웨어 그대로. 자세한 이유는 `$R/lessons/13-react/team_repo_20261210b/CLONE_SETUP.md`.
+
+| Pi 위치 | 저장소 원본 | 방법 |
+|---|---|---|
+| `~/p3_r6_frames_v3_20261203` | `$R/artifacts/pi_runtime_snapshot_20261210/p3_r6_frames_v3_20261203/` | 복사 → Pi에서 `build_r6_overlay_inactive.py`. 메시 stl은 기본 저장소 것(같은 SHA) |
+| `~/p3_capture_overlay_v2t` | `$R/artifacts/r6_capture_overlay_v2t/src` → `~/p3_capture_overlay_v2t/src` | Pi에서 `bash pi/p0p4_overlay_build_v2t.sh`(STOP·FAILED·not found 0이어야 함) |
+| `~/p3_capture_runtime_v13l` | `$R/artifacts/pi_runtime_snapshot_20261210/p3_capture_runtime_v13l/` | 그대로 복사 + 아래 새 판 2개 덮어쓰기 |
+| `~/p3_demo_search` | `$R/artifacts/pi_runtime_snapshot_20261210/p3_demo_search/` | **생성된 launch 4개 빼고** 복사 → 설치 스크립트 |
+
+```bash
+cd $R/artifacts/pi_runtime_snapshot_20261210
+rsync -a p3_r6_frames_v3_20261203/ $P3_PI:p3_r6_frames_v3_20261203/
+rsync -a $R/artifacts/r6_capture_overlay_v2t/src/ $P3_PI:p3_capture_overlay_v2t/src/
+rsync -a p3_capture_runtime_v13l/ $P3_PI:p3_capture_runtime_v13l/
+rsync -a --exclude pi_pick_demo.launch.py --exclude start_pick_demo.sh --exclude pi_pick_demo_360.launch.py --exclude start_pick_demo_360.sh p3_demo_search/ $P3_PI:p3_demo_search/
+```
+- launch 4개는 각 Pi에서 설치 스크립트가 그 Pi 홈 경로로 새로 만드는 파일입니다(사본에는 로봇 23 경로 `/home/pa23`이 박혀 있음). 사본을 같이 넣으면 설치 스크립트가 "relay 말고 다른 줄도 바뀜"으로 멈추므로 뺍니다.
+- 사본(12-10 19:30) 뒤에 바뀐 파일을 덮어씁니다.
+  ```bash
+  P=$R/lessons/13-react/demo_nav_pick_test_20261207/pi
+  scp $P/unfold_only.sh $P/pi_exec_cont.py $P3_PI:p3_capture_runtime_v13l/
+  scp $P/smooth_arm_move.py $P3_PI:p3_demo_search/
+  bash $P/install_grip_table_to_pi.sh
+  ```
+  - 설치 스크립트는 `P3_PI`를 씁니다. search_spin·auto_teach·nav_seen·YOLO 확인·누운 집기·그리퍼 표 등을 복사하고, import·표 SHA를 확인하고, launch를 그 Pi 경로로 다시 만듭니다.
+  - 끝에 `Pi SHA:` 목록이 나옵니다. `search_spin.py`가 PC `$P/search_spin.py`와 같아야 합니다.
+- **로봇마다 꼭 바꿀 것(Pi):**
+  - ROS 도메인: `capture_env.bash`·`capture_env_v2t.bash`가 23으로 고정입니다. 내 로봇 번호로 바꿉니다.
+    ```bash
+    ssh $P3_PI "sed -i 's/ROS_DOMAIN_ID=23/ROS_DOMAIN_ID=$ROBOT_DOMAIN/' ~/p3_capture_runtime_v13l/capture_env.bash ~/p3_capture_runtime_v13l/capture_env_v2t.bash && grep -n ROS_DOMAIN_ID ~/p3_capture_runtime_v13l/capture_env*.bash"
+    ```
+  - **팔 영점(offsets)**: `~/p3_capture_runtime_v13l/capture_profile.json`의 offsets `[.7563, .0245, .6243, .0276]`(joint1~4)는 **로봇 23의 값**입니다. 로봇마다 모터 영점이 다르면 팔 자세가 틀어집니다(펴기·집기 각도가 어긋나 충돌 위험).
+    - 내 로봇 값을 모르면 실행하지 말고 캔 담당에게 먼저 묻습니다.
+    - 첫 펴기는 팔 아래를 손으로 받친 채 합니다.
+  - 그리퍼 표(`gripper_tip_table_v1.json`, A표)와 카메라 처짐 보정(4.35°, search_spin 안)도 로봇 23에서 잰 값입니다. 다른 로봇에서는 잡음 판정·바닥 거리 계산이 틀릴 수 있습니다.
+- **바퀴 규칙:** PC에서 `/cmd_vel`을 직접 내지 않습니다. 바퀴는 Pi의 `pi_exec_cont`(search_spin·auto_teach가 `/robot_task`로 맡김)로만 움직입니다. 키보드 조종(teleop) 같은 PC 도구를 같이 켜지 않습니다.
+
+## 3. 매번: 실행 순서 (터미널 5개)
+### 3-0. 다른 로봇과 섞이지 않는지 (PC, 매번 처음)
+```bash
+source $R/tools/lyrical_env.bash 2>/dev/null; ROS_DOMAIN_ID=$ROBOT_DOMAIN ros2 node list
+```
+- 내 로봇 노드만 보여야 합니다(launch 전이면 비어 있어도 됨). **다른 로봇의 노드가 보이면 멈추고** 도메인 번호를 다시 정합니다.
+
+### 3-1. 펴기 (Pi 터미널 1, launch 꺼진 상태, 팔 접힘)
+```bash
+df -m / | tail -1
+bash ~/p3_capture_runtime_v13l/unfold_only.sh
+```
+- 넷째 칸(남은 MB)이 1000 이상이어야 합니다. stopped·hold가 나면 팔을 받치고 캔 담당에게 보고합니다.
+
+### 3-2. 집기 launch (Pi 터미널 1, 켜 둠, D435 640×360)
+```bash
+bash ~/p3_demo_search/start_pick_demo_360.sh
+```
+- `[카메라] 640x360 fx 454.4 배율 0.750`이 보여야 합니다(fx는 카메라마다 조금 다를 수 있음). 480 launch(`start_pick_demo.sh`)는 쓰지 않습니다.
+
+### 3-3. 팔 감시 (PC 터미널 3)
+```bash
+cd $R/lessons/13-react && source ../../tools/lyrical_env.bash 2>/dev/null; ROS_DOMAIN_ID=$ROBOT_DOMAIN RMW_IMPLEMENTATION=rmw_cyclonedds_cpp CYCLONEDDS_URI=file://$R/tools/cyclonedds_rx.xml python3 arm_watch.py
+```
+
+### 3-4. 회차 자료 받기 (PC 터미널 4, 켜 둠 — 없으면 로봇이 회차마다 멈춰 기다림)
+```bash
+python3 $R/lessons/13-react/demo_nav_pick_test_20261207/pi/auto_teach_pull.py
+```
+- `P3_PI`를 씁니다. 받는 곳은 `$R/artifacts/auto_teach_data/<세션>/ep_NNN/`입니다. 받아서 sha256이 맞으면 Pi RAM(`/dev/shm`)에서 지웁니다.
+
+### 3-5. YOLO 물품 확인 노드 (PC 터미널 5, 켜 둠 — 항상 씀)
+```bash
+YOLO_DOMAIN=$ROBOT_DOMAIN CYCLONEDDS_URI=file://$R/tools/cyclonedds_rx.xml bash $R/lessons/13-react/yolo_item/run_node.sh
+```
+- `yolo_item_node 준비: best 826d588a τ 0.62 … ROS_DOMAIN_ID=<내 번호>`가 나오면 됩니다.
+- **`YOLO_DOMAIN`을 꼭 줍니다.** 안 주면 23으로 떠서 로봇 23과 섞입니다.
+
+### 3-6. 자동 교사 (Pi 터미널 2)
+준비: 로봇 둘레 .6 m 안에 벽·물건이 없게 합니다(뒤 포함). 물품 **1개**를 정면 .45~.70 m에 세워 둡니다. 다른 물품은 바닥에 두지 않습니다. **어댑터 선이 차체를 당기지 않게** 사람이 관리합니다(당기면 바퀴가 미끄러져 누운 집기가 실패함).
+```bash
+source ~/p3_capture_runtime_v13l/capture_env_v2t.bash && cd ~/p3_demo_search && ROS_LOG_DIR=/dev/shm/ros_log python3 auto_teach.py --episodes 30 --item <물품> --yolo; echo "종료 코드 $?"
+```
+| 담당 | `--item` | 세운 것 | 누운 것(세운 걸 못 찾으면 자동) |
+|---|---|---|---|
+| 캔 | `coke250` | 됨 | 됨(바퀴 미끄러지면 14) |
+| 페트 | `pokeball_soda220_label`(라벨 있는 것) | 됨 | 사실상 안 됨 → **눕혀 두지 않음** |
+| 종이팩 | `chocoemong190_choco` 또는 `chocoemong190_matcha` | 코드상 됨, 실물 근거 적음 → **얇은 면이 로봇 쪽** | 옆으로 선 채 누운 것(높이 5 cm)만. 넓은 면을 깔고 누운 것은 안 됨 |
+- 투명 페트(`pokeball_soda220_nolabel`)는 거리를 멀게 재는 문제가 있어 쓰지 않습니다.
+- 회차마다: 찾기(제자리 한 바퀴, 방향 무작위) → 다가가 집기 → 들어 사진 → 내려놓기 → 뒤로 .25~.50 m → 제자리 ±30~180° 회전.
+- 멈추는 경우: 잡기 실패 연속 2번, 근접 물체가 2분 안에 안 비킴, 막힘(5)·센서(4) 등. 자세한 표는 원본 명령서 "멈추는 경우".
+- 중간에 멈추려면 Ctrl+C 또는 `touch ~/p3_demo_search/auto_teach/STOP`(다음엔 `rm`).
+
+### 3-7. 끝내기
+1. 팔 아래를 손으로 받칩니다.
+2. 터미널 1 launch를 Ctrl+C로 끕니다(팔 토크가 꺼짐).
+3. 받친 채 팔을 접힘 자리로 내립니다.
+4. 전원을 끕니다. 자동 접기는 없습니다.
+
+## 4. 끝난 뒤: 기록 가져오기 (PC)
+```bash
+mkdir -p $R/artifacts/auto_teach && rsync -a $P3_PI:p3_demo_search/auto_teach/ $R/artifacts/auto_teach/sessions/ && rsync -a $P3_PI:p3_demo_search/reports/ $R/artifacts/auto_teach/reports/ && bash $R/lessons/13-react/demo_nav_pick_test_20261207/pi/pull_photos.sh
+```
+
+## 5. 무엇이 어디에 생기나
+**학습 자료 본체는 위 §4가 아니라 실행 중에 3-4(`auto_teach_pull.py`)가 받습니다.** §4는 실행 기록과 남은 사진입니다.
+
+| 위치(PC) | 만드는 것 | 내용 |
+|---|---|---|
+| `$R/artifacts/auto_teach_data/<세션>/ep_NNN/approach/` | 3-4 | **VLA 학습 자료.** 물품 찾기 회전부터 들기까지 2 Hz. `frames/NNNNNN.jpg`(컬러 640×360), `NNNNNN_depth.png`(깊이, 16비트 mm — 그냥 보면 검게 보임), `frames.jsonl`(한 줄에 한 장: 단계 search/approach/precise, 바퀴 명령 vx·wz, odom 위치, 관절 전부(팔 4·그리퍼·바퀴), 팔 목표, 라이다 72칸, 교사 값(목표 거리·방위), 센서 나이), `episode.json`(성공 여부·종료 코드·단계 표·최대 끊김 간격) |
+| `…/ep_NNN/approach_lying/` | 3-4 | 누운 물품 회차의 같은 자료(지금 VLA 학습은 안 씀) |
+| `…/ep_NNN/photos/` | 3-4 | 단계마다 사진(시작·의심·찾음·잡기·들기·끝 등): `.jpg`, `_depth.png`, `.json`(그때 관절·odom·카메라 K·후보 정보) |
+| `…/ep_NNN/reports/` | 3-4 | 그 회차 search_spin 실행 기록 `pick_<run>.json`(단계별 결과·팔 전류·막힘 정보), 화면 글 `console_<run>.log` |
+| `…/ep_NNN/row.json`·`manifest.json`·`PULLED.json` | 3-4 | 회차 결과 한 줄·파일 목록(sha256)·받은 기록 |
+| `$R/artifacts/auto_teach/sessions/<세션>/` | §4 첫 rsync | `session.json`(인자·seed), `auto_teach.log`(자동 교사 화면 글), `episodes.jsonl`(회차별 결과·찾기 방향·뒤로/회전 값·종료 코드), `guard_map.json`(배운 주변 지형 칸), `summary.json`(끝 사유·잡음/실패 수) |
+| `$R/artifacts/auto_teach/reports/` | §4 둘째 rsync | Pi `reports/`에 남은 모든 실행 기록: 펴기(`smooth_front_*.json`), 자동 교사 밖에서 돌린 search_spin 등. 자동 교사 회차 기록은 이미 회차 폴더로 옮겨져 여기엔 없음 |
+| `$R/artifacts/demo_photos/launch_<시각>/` | `pull_photos.sh` | launch마다 생기는 사진 폴더(자동 교사 밖 실행의 사진). 자동 교사 사진은 회차 폴더로 가서 여기는 거의 비어 있음. PC에서 깊이를 보기 좋게 칠한 `_depth_color.jpg`도 만듦. 같은지 확인된 폴더는 Pi에서 지움 |
+
+- 캔 담당에게 넘길 것: `$R/artifacts/auto_teach_data/<세션>/` 전체와 `$R/artifacts/auto_teach/sessions/<세션>/`. 넘기는 방법은 팀이 정합니다.
+
+## 6. 막히면
+- `PC yolo_item_node 응답 없음 … 시작 안 함`(종료 2): 3-5가 안 떴거나 `YOLO_DOMAIN`과 Pi 도메인이 다릅니다.
+- `중단: p3_capture_hardware 가 새 드라이버(v2t)가 아님`: 2절 overlay 빌드가 안 됐습니다.
+- `표 SHA 불일치`: 그리퍼 표와 search_spin 판이 다릅니다. `git pull` 뒤 설치 스크립트를 다시 돌립니다.
+- 회차가 안 넘어감(`PC로 옮기기 기다림`): 3-4를 켭니다.

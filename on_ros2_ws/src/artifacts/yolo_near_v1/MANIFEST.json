@@ -1,0 +1,126 @@
+{
+ "tool": "yolo_near_extract.py",
+ "tool_sha256": "9e3c6adde7c3a0a99e11dedce38e58c92d8a87ac49ada68e054f16a6b4ad901e",
+ "eb_list_sha256": "b25417f8b058f5bbeb2d37d6a158a45ccdd62540dbbda8c32bc7754bcd590766",
+ "urdf_sha256": "7185a9f46218d196e962219c27dfef5ff4671dd9d80cffac8d595de1bf0a636c",
+ "sessions": [
+  "auto_teach_data/20261210T191729",
+  "auto_teach_data/20261210T205842",
+  "auto_teach_data/20261210T205910",
+  "auto_teach_data/run_1210"
+ ],
+ "skipped": [
+  {
+   "ep": "auto_teach_data/20261210T191729/ep_001",
+   "why": "EB 출처 회차(YOLO-ITEM-01 평가 전용)"
+  },
+  {
+   "ep": "auto_teach_data/20261210T191729/ep_002",
+   "why": "EB 출처 회차(YOLO-ITEM-01 평가 전용)"
+  },
+  {
+   "ep": "auto_teach_data/20261210T205842/ep_001",
+   "why": "가까운 단계 장 없음"
+  },
+  {
+   "ep": "auto_teach_data/20261210T205910/ep_002",
+   "why": "가까운 단계 장 없음"
+  },
+  {
+   "ep": "auto_teach_data/20261210T205910/ep_003",
+   "why": "가까운 단계 장 없음"
+  },
+  {
+   "ep": "auto_teach_data/20261210T205910/ep_004",
+   "why": "가까운 단계 장 없음"
+  },
+  {
+   "ep": "auto_teach_data/run_1210/ep_190911",
+   "why": "EB 출처 회차(YOLO-ITEM-01 평가 전용)"
+  },
+  {
+   "ep": "auto_teach_data/run_1210/ep_194610",
+   "why": "EB 출처 회차(YOLO-ITEM-01 평가 전용)"
+  },
+  {
+   "ep": "auto_teach_data/run_1210/ep_202150",
+   "why": "가까운 단계 장 없음"
+  },
+  {
+   "ep": "auto_teach_data/run_1210/ep_211004",
+   "why": "가까운 단계 장 없음"
+  }
+ ],
+ "n": 468,
+ "counts": {
+  "coke250|standing|360|approach": 23,
+  "coke250|standing|360|precise": 39,
+  "coke250|standing|480|approach": 81,
+  "coke250|standing|480|precise": 141,
+  "coke250|standing|480|carry": 184
+ },
+ "repeats": 7,
+ "repeat_list": [
+  {
+   "rgb": "auto_teach_data/20261210T205910/ep_001/approach/frames/000033.jpg",
+   "same_as": "auto_teach_data/20261210T205910/ep_001/approach/frames/000032.jpg"
+  },
+  {
+   "rgb": "auto_teach_data/run_1210/ep_202247/approach/frames/000064.jpg",
+   "same_as": "auto_teach_data/run_1210/ep_202247/approach/frames/000063.jpg"
+  },
+  {
+   "rgb": "auto_teach_data/run_1210/ep_202247/approach/frames/000121.jpg",
+   "same_as": "auto_teach_data/run_1210/ep_202247/approach/frames/000120.jpg"
+  },
+  {
+   "rgb": "auto_teach_data/run_1210/ep_211023/approach/frames/000047.jpg",
+   "same_as": "auto_teach_data/run_1210/ep_211023/approach/frames/000046.jpg"
+  },
+  {
+   "rgb": "auto_teach_data/run_1210/ep_211023/approach/frames/000095.jpg",
+   "same_as": "auto_teach_data/run_1210/ep_211023/approach/frames/000094.jpg"
+  },
+  {
+   "rgb": "auto_teach_data/run_1210/ep_222416/approach/frames/000039.jpg",
+   "same_as": "auto_teach_data/run_1210/ep_222416/approach/frames/000038.jpg"
+  },
+  {
+   "rgb": "auto_teach_data/run_1210/ep_222416/approach/frames/000078.jpg",
+   "same_as": "auto_teach_data/run_1210/ep_222416/approach/frames/000077.jpg"
+  }
+ ],
+ "ep_item": {
+  "auto_teach_data/20261210T205910/ep_001": {
+   "item_xy": [
+    -0.7090544443489937,
+    0.40199420881564696
+   ],
+   "n_depth": 26
+  },
+  "auto_teach_data/run_1210/ep_202247": {
+   "item_xy": [
+    0.8425445755146581,
+    0.2942430625837353
+   ],
+   "n_depth": 41
+  },
+  "auto_teach_data/run_1210/ep_211023": {
+   "item_xy": [
+    0.7755534289500401,
+    0.4793270124542553
+   ],
+   "n_depth": 29
+  },
+  "auto_teach_data/run_1210/ep_222416": {
+   "item_xy": [
+    0.018444303380887466,
+    0.7906716403875776
+   ],
+   "n_depth": 21
+  }
+ },
+ "no_box": 5,
+ "cut": 333,
+ "note": "자동 상자는 초안 — 사용자 검토(yolo_near_review.py) 전 학습 금지. 검증 회차 20 %는 N2 prereg에서."
+}

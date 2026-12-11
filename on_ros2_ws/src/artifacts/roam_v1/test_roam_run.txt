@@ -1,0 +1,93 @@
+PASS M1 같은 자리(±.08) 3장은 한 덩어리, 떨어진 1장은 따로
+PASS M2 힌트는 NEED_N(2)장 넘게 본 것만(한 장 잡음은 힌트 아님)
+PASS M3 힌트는 가까운 순
+PASS M4 수거함 원(avoid) 안 힌트는 뺌
+PASS M5 이미 아니라고 본 자리(dismissed ±.08)는 뺌
+PASS M6 LO 보정 G로 덩어리·태그 위치를 옮김(Lv3 Q4)
+PASS M7 도착해서 없으면 ±.10 안 덩어리를 지움(Lv3 Q4)
+PASS M8 같은 번호 태그가 .30 m 넘게 다르면 새 값으로 바꿈
+PASS M9 같은 launch면 파일에서 그대로 읽음
+PASS M10 다른 launch(odom 원점 다름)면 빈 표
+PASS M11 깨진 파일은 빈 표(실행은 그대로)
+PASS M12 파일 없으면 빈 표
+PASS M13 view_spots: 첫 자리는 직선 쪽 힌트 앞 .60, 다음 .80, 그다음 힌트 둘레 옆 자리(30° 간격)
+PASS M14 이미 .90(정면 자세 R_MAX) 안이면 가지 않고 서서 돌기만
+PASS M15 item_like: 후보·거리만·위 가장자리 잘림(높이 봐줌)은 받고, 옆 가장자리·다 보이는데 높이·폭·색은 뺌
+PASS M16 빠진 덩어리 요약: 이유별 수·가까운 5개(3 제안, 기록만)
+PASS S1 가까운 힌트(가짜)부터 가서 없으면 지우고(dismissed), 다음 힌트(진짜)에서 찾음
+PASS S2 힌트 위가 아니라 앞 자리(STANDOFF)까지만 감
+PASS S3 본 바닥 길이 없으면 그 힌트는 건너뜀(기억은 둠, 안 움직임)
+PASS S4 far_only: 1.40 m 안 힌트(회전 찾기가 봄)는 안 가고 1.40 밖만
+PASS S5 힌트 쪽 회전 전 검사 거부 → 그 힌트 건너뜀(기억은 둠, 실행은 계속)
+PASS S6 --mem 없음이면 roam_visit은 아무것도 안 함
+PASS S6 본 바닥 지도 없음이면 roam_visit은 아무것도 안 함
+PASS S6 수거함 찾기이면 roam_visit은 아무것도 안 함
+PASS S7 수거함 원(avoid) 안 힌트는 안 감
+PASS P1 lo_apply가 기억에도 같은 G(Lv3 Q4)
+PASS P2 --mem 기본 None(안 주면 지금과 같음)
+PASS P3 힌트 보러는 한 바퀴 뒤에만(그 자리 둘레를 정면 자세로 본 뒤), 안 움직였으면 relocate 그대로
+PASS P4 종료(done)마다 기억 저장
+PASS P5 기억한 태그 쪽 회전은 수거함 찾기 바로 앞
+PASS P6 빈손 이동도 본 바닥 길(SEEN.plan + follow_route, Lv3 Q4)
+PASS P7 집기 판단은 도착 뒤 다시 본 값(confirm, Lv3 Q1)
+A 첫보기(1.05,.85) {"view_map": [0.645, 0.486], "seen_F": 4864, "seen_O": 332, "items": {"T1": {"dist": 0.269, "los": true, "in_range": false}, "T2": {"dist": 0.589, "los": true, "in_range": true}, "T3": {"dist": 0.306, "los": true, "in_range": false}}, "hints": 1, "false_hints": 0, "reach": {"T1": {"hint": false}, "T2": {"hint": true, "spot": null, "note": "이미 .90 안 → 서서 돌아 봄"}, "T3": {"hint": false}}}
+PASS F1 A 첫보기(1.05,.85): 한 장 깊이 잡음 20개는 힌트가 안 됨(거짓 힌트 0)
+PASS F2 A 첫보기(1.05,.85): 보이는 물품(['T2'])은 모두 힌트
+A 출발(.55,.55) {"view_map": [0.126, 0.222], "seen_F": 4687, "seen_O": 288, "items": {"T1": {"dist": 0.472, "los": true, "in_range": false}, "T2": {"dist": 1.065, "los": true, "in_range": true}, "T3": {"dist": 0.835, "los": true, "in_range": true}}, "hints": 2, "false_hints": 0, "reach": {"T1": {"hint": false}, "T2": {"hint": true, "spot": [0.408, 0.577, 0.9], "tried": 14, "route": null, "len": null, "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님", "hint_err": 0.012, "min_dist_other_items": null}, "T3": {"hint": true, "spot": null, "note": "이미 .90 안 → 서서 돌아 봄"}}}
+PASS F1 A 출발(.55,.55): 한 장 깊이 잡음 20개는 힌트가 안 됨(거짓 힌트 0)
+PASS F2 A 출발(.55,.55): 보이는 물품(['T2', 'T3'])은 모두 힌트
+PASS F3 A 출발(.55,.55) T2: 앞 자리 길 계산 결과가 있음(도착(정렬점) 둘레가 본 빈 바닥이 아님)
+A 캔통앞(1.75,.5) {"view_map": [1.319, 0.088], "seen_F": 4779, "seen_O": 291, "items": {"T1": {"dist": 1.051, "los": true, "in_range": true}, "T2": {"dist": 1.107, "los": true, "in_range": true}, "T3": {"dist": 0.494, "los": true, "in_range": false}}, "hints": 2, "false_hints": 0, "reach": {"T1": {"hint": true, "spot": [1.198, 0.611, 3.164], "tried": 4, "route": 1, "len": 0.536, "why": null, "hint_err": 0.012, "min_dist_other_items": 0.329}, "T2": {"hint": true, "spot": [1.298, 0.753, 2.594], "tried": 3, "route": 1, "len": 0.665, "why": null, "hint_err": 0.007, "min_dist_other_items": 0.494}, "T3": {"hint": false}}}
+PASS F1 A 캔통앞(1.75,.5): 한 장 깊이 잡음 20개는 힌트가 안 됨(거짓 힌트 0)
+PASS F2 A 캔통앞(1.75,.5): 보이는 물품(['T1', 'T2'])은 모두 힌트
+PASS F3 A 캔통앞(1.75,.5) T1: 앞 자리 길 계산 결과가 있음(0.536)
+PASS F3 A 캔통앞(1.75,.5) T2: 앞 자리 길 계산 결과가 있음(0.665)
+A 페트통앞(1.75,1.0) {"view_map": [1.354, 0.587], "seen_F": 4720, "seen_O": 333, "items": {"T1": {"dist": 0.951, "los": true, "in_range": true}, "T2": {"dist": 0.738, "los": true, "in_range": true}, "T3": {"dist": 0.452, "los": true, "in_range": false}}, "hints": 2, "false_hints": 0, "reach": {"T1": {"hint": true, "spot": [1.198, 0.588, 3.135], "tried": 2, "route": 1, "len": 0.156, "why": null, "hint_err": 0.012, "min_dist_other_items": 0.316}, "T2": {"hint": true, "spot": null, "note": "이미 .90 안 → 서서 돌아 봄"}, "T3": {"hint": false}}}
+PASS F1 A 페트통앞(1.75,1.0): 한 장 깊이 잡음 20개는 힌트가 안 됨(거짓 힌트 0)
+PASS F2 A 페트통앞(1.75,1.0): 보이는 물품(['T1', 'T2'])은 모두 힌트
+PASS F3 A 페트통앞(1.75,1.0) T1: 앞 자리 길 계산 결과가 있음(0.156)
+A 팩통앞(1.75,1.5) {"view_map": [1.389, 1.086], "seen_F": 4586, "seen_O": 300, "items": {"T1": {"dist": 1.098, "los": true, "in_range": true}, "T2": {"dist": 0.604, "los": true, "in_range": true}, "T3": {"dist": 0.815, "los": true, "in_range": true}}, "hints": 3, "false_hints": 0, "reach": {"T1": {"hint": true, "spot": [1.114, 0.949, -2.68], "tried": 2, "route": 1, "len": 0.307, "why": null, "hint_err": 0.012, "min_dist_other_items": 0.346}, "T2": {"hint": true, "spot": null, "note": "이미 .90 안 → 서서 돌아 봄"}, "T3": {"hint": true, "spot": null, "note": "이미 .90 안 → 서서 돌아 봄"}}}
+PASS F1 A 팩통앞(1.75,1.5): 한 장 깊이 잡음 20개는 힌트가 안 됨(거짓 힌트 0)
+PASS F2 A 팩통앞(1.75,1.5): 보이는 물품(['T1', 'T2', 'T3'])은 모두 힌트
+PASS F3 A 팩통앞(1.75,1.5) T1: 앞 자리 길 계산 결과가 있음(0.307)
+B 첫보기(1.05,.85) {"view_map": [0.646, 0.476], "seen_F": 4898, "seen_O": 351, "items": {"T1": {"dist": 0.269, "los": true, "in_range": false}, "T2": {"dist": 0.589, "los": true, "in_range": true}, "T3": {"dist": 0.306, "los": true, "in_range": false}}, "hints": 1, "false_hints": 0, "reach": {"T1": {"hint": false}, "T2": {"hint": true, "spot": null, "note": "이미 .90 안 → 서서 돌아 봄"}, "T3": {"hint": false}}}
+PASS F1 B 첫보기(1.05,.85): 한 장 깊이 잡음 20개는 힌트가 안 됨(거짓 힌트 0)
+PASS F2 B 첫보기(1.05,.85): 보이는 물품(['T2'])은 모두 힌트
+B 출발(.55,.55) {"view_map": [0.149, 0.171], "seen_F": 4739, "seen_O": 317, "items": {"T1": {"dist": 0.472, "los": true, "in_range": false}, "T2": {"dist": 1.065, "los": true, "in_range": true}, "T3": {"dist": 0.835, "los": true, "in_range": true}}, "hints": 2, "false_hints": 0, "reach": {"T1": {"hint": false}, "T2": {"hint": true, "spot": [0.137, 1.087, -0.068], "tried": 9, "route": 2, "len": 0.917, "why": null, "hint_err": 0.012, "min_dist_other_items": 0.327}, "T3": {"hint": true, "spot": null, "note": "이미 .90 안 → 서서 돌아 봄"}}}
+PASS F1 B 출발(.55,.55): 한 장 깊이 잡음 20개는 힌트가 안 됨(거짓 힌트 0)
+PASS F2 B 출발(.55,.55): 보이는 물품(['T2', 'T3'])은 모두 힌트
+PASS F3 B 출발(.55,.55) T2: 앞 자리 길 계산 결과가 있음(0.917)
+B 캔통앞(1.75,.5) {"view_map": [1.349, 0.132], "seen_F": 4887, "seen_O": 293, "items": {"T1": {"dist": 1.051, "los": true, "in_range": true}, "T2": {"dist": 1.107, "los": true, "in_range": true}, "T3": {"dist": 0.494, "los": true, "in_range": false}}, "hints": 2, "false_hints": 0, "reach": {"T1": {"hint": true, "spot": [1.186, 0.644, 3.243], "tried": 4, "route": 2, "len": 0.538, "why": null, "hint_err": 0.012, "min_dist_other_items": 0.315}, "T2": {"hint": true, "spot": [1.276, 0.792, 2.672], "tried": 3, "route": 1, "len": 0.665, "why": null, "hint_err": 0.007, "min_dist_other_items": 0.494}, "T3": {"hint": false}}}
+PASS F1 B 캔통앞(1.75,.5): 한 장 깊이 잡음 20개는 힌트가 안 됨(거짓 힌트 0)
+PASS F2 B 캔통앞(1.75,.5): 보이는 물품(['T1', 'T2'])은 모두 힌트
+PASS F3 B 캔통앞(1.75,.5) T1: 앞 자리 길 계산 결과가 있음(0.538)
+PASS F3 B 캔통앞(1.75,.5) T2: 앞 자리 길 계산 결과가 있음(0.665)
+B 페트통앞(1.75,1.0) {"view_map": [1.345, 0.632], "seen_F": 4854, "seen_O": 304, "items": {"T1": {"dist": 0.951, "los": true, "in_range": true}, "T2": {"dist": 0.738, "los": true, "in_range": true}, "T3": {"dist": 0.452, "los": true, "in_range": false}}, "hints": 2, "false_hints": 0, "reach": {"T1": {"hint": true, "spot": [1.188, 0.62, -3.07], "tried": 2, "route": 1, "len": 0.157, "why": null, "hint_err": 0.012, "min_dist_other_items": 0.315}, "T2": {"hint": true, "spot": null, "note": "이미 .90 안 → 서서 돌아 봄"}, "T3": {"hint": false}}}
+PASS F1 B 페트통앞(1.75,1.0): 한 장 깊이 잡음 20개는 힌트가 안 됨(거짓 힌트 0)
+PASS F2 B 페트통앞(1.75,1.0): 보이는 물품(['T1', 'T2'])은 모두 힌트
+PASS F3 B 페트통앞(1.75,1.0) T1: 앞 자리 길 계산 결과가 있음(0.157)
+B 팩통앞(1.75,1.5) {"view_map": [1.34, 1.132], "seen_F": 4651, "seen_O": 262, "items": {"T1": {"dist": 1.098, "los": true, "in_range": true}, "T2": {"dist": 0.604, "los": true, "in_range": true}, "T3": {"dist": 0.815, "los": true, "in_range": true}}, "hints": 3, "false_hints": 0, "reach": {"T1": {"hint": true, "spot": [1.077, 0.974, -2.602], "tried": 2, "route": 1, "len": 0.307, "why": null, "hint_err": 0.012, "min_dist_other_items": 0.346}, "T2": {"hint": true, "spot": null, "note": "이미 .90 안 → 서서 돌아 봄"}, "T3": {"hint": true, "spot": null, "note": "이미 .90 안 → 서서 돌아 봄"}}}
+PASS F1 B 팩통앞(1.75,1.5): 한 장 깊이 잡음 20개는 힌트가 안 됨(거짓 힌트 0)
+PASS F2 B 팩통앞(1.75,1.5): 보이는 물품(['T1', 'T2', 'T3'])은 모두 힌트
+PASS F3 B 팩통앞(1.75,1.5) T1: 앞 자리 길 계산 결과가 있음(0.307)
+C 첫보기(1.05,.85) {"view_map": [0.674, 0.484], "seen_F": 4816, "seen_O": 313, "items": {"T1": {"dist": 0.269, "los": true, "in_range": false}, "T2": {"dist": 0.589, "los": true, "in_range": true}, "T3": {"dist": 0.306, "los": true, "in_range": false}}, "hints": 1, "false_hints": 0, "reach": {"T1": {"hint": false}, "T2": {"hint": true, "spot": null, "note": "이미 .90 안 → 서서 돌아 봄"}, "T3": {"hint": false}}}
+PASS F1 C 첫보기(1.05,.85): 한 장 깊이 잡음 20개는 힌트가 안 됨(거짓 힌트 0)
+PASS F2 C 첫보기(1.05,.85): 보이는 물품(['T2'])은 모두 힌트
+C 출발(.55,.55) {"view_map": [0.172, 0.189], "seen_F": 4687, "seen_O": 273, "items": {"T1": {"dist": 0.472, "los": true, "in_range": false}, "T2": {"dist": 1.065, "los": true, "in_range": true}, "T3": {"dist": 0.835, "los": true, "in_range": true}}, "hints": 2, "false_hints": 0, "reach": {"T1": {"hint": false}, "T2": {"hint": true, "spot": [0.05, 0.713, 0.438], "tried": 6, "route": 1, "len": 0.539, "why": null, "hint_err": 0.012, "min_dist_other_items": 0.396}, "T3": {"hint": true, "spot": null, "note": "이미 .90 안 → 서서 돌아 봄"}}}
+PASS F1 C 출발(.55,.55): 한 장 깊이 잡음 20개는 힌트가 안 됨(거짓 힌트 0)
+PASS F2 C 출발(.55,.55): 보이는 물품(['T2', 'T3'])은 모두 힌트
+PASS F3 C 출발(.55,.55) T2: 앞 자리 길 계산 결과가 있음(0.539)
+C 캔통앞(1.75,.5) {"view_map": [1.371, 0.128], "seen_F": 4751, "seen_O": 277, "items": {"T1": {"dist": 1.051, "los": true, "in_range": true}, "T2": {"dist": 1.107, "los": true, "in_range": true}, "T3": {"dist": 0.494, "los": true, "in_range": false}}, "hints": 2, "false_hints": 0, "reach": {"T1": {"hint": true, "spot": [1.217, 0.643, 3.225], "tried": 4, "route": 2, "len": 0.537, "why": null, "hint_err": 0.012, "min_dist_other_items": 0.312}, "T2": {"hint": true, "spot": [1.31, 0.79, 2.655], "tried": 3, "route": 1, "len": 0.665, "why": null, "hint_err": 0.007, "min_dist_other_items": 0.494}, "T3": {"hint": false}}}
+PASS F1 C 캔통앞(1.75,.5): 한 장 깊이 잡음 20개는 힌트가 안 됨(거짓 힌트 0)
+PASS F2 C 캔통앞(1.75,.5): 보이는 물품(['T1', 'T2'])은 모두 힌트
+PASS F3 C 캔통앞(1.75,.5) T1: 앞 자리 길 계산 결과가 있음(0.537)
+PASS F3 C 캔통앞(1.75,.5) T2: 앞 자리 길 계산 결과가 있음(0.665)
+C 페트통앞(1.75,1.0) {"view_map": [1.376, 0.628], "seen_F": 4720, "seen_O": 304, "items": {"T1": {"dist": 0.951, "los": true, "in_range": true}, "T2": {"dist": 0.738, "los": true, "in_range": true}, "T3": {"dist": 0.452, "los": true, "in_range": false}}, "hints": 2, "false_hints": 0, "reach": {"T1": {"hint": true, "spot": [1.219, 0.619, -3.087], "tried": 2, "route": 1, "len": 0.157, "why": null, "hint_err": 0.012, "min_dist_other_items": 0.315}, "T2": {"hint": true, "spot": null, "note": "이미 .90 안 → 서서 돌아 봄"}, "T3": {"hint": false}}}
+PASS F1 C 페트통앞(1.75,1.0): 한 장 깊이 잡음 20개는 힌트가 안 됨(거짓 힌트 0)
+PASS F2 C 페트통앞(1.75,1.0): 보이는 물품(['T1', 'T2'])은 모두 힌트
+PASS F3 C 페트통앞(1.75,1.0) T1: 앞 자리 길 계산 결과가 있음(0.157)
+C 팩통앞(1.75,1.5) {"view_map": [1.38, 1.128], "seen_F": 4584, "seen_O": 265, "items": {"T1": {"dist": 1.098, "los": true, "in_range": true}, "T2": {"dist": 0.604, "los": true, "in_range": true}, "T3": {"dist": 0.815, "los": true, "in_range": true}}, "hints": 3, "false_hints": 0, "reach": {"T1": {"hint": true, "spot": [1.114, 0.975, -2.619], "tried": 2, "route": 1, "len": 0.307, "why": null, "hint_err": 0.012, "min_dist_other_items": 0.346}, "T2": {"hint": true, "spot": null, "note": "이미 .90 안 → 서서 돌아 봄"}, "T3": {"hint": true, "spot": null, "note": "이미 .90 안 → 서서 돌아 봄"}}}
+PASS F1 C 팩통앞(1.75,1.5): 한 장 깊이 잡음 20개는 힌트가 안 됨(거짓 힌트 0)
+PASS F2 C 팩통앞(1.75,1.5): 보이는 물품(['T1', 'T2', 'T3'])은 모두 힌트
+PASS F3 C 팩통앞(1.75,1.5) T1: 앞 자리 길 계산 결과가 있음(0.307)
+FAILS 0

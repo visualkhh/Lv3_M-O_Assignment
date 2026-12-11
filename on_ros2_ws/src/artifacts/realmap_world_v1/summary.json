@@ -1,0 +1,218 @@
+{
+  "A": {
+    "all_checks_pass": true,
+    "checks": {
+      "source_blocked_covered": true,
+      "fine_blocked_within_1_cell": true,
+      "fine_free_is_source_free": true,
+      "grid_superset_of_map": true,
+      "bins_inside_and_blocked": true,
+      "zones_round_trip": true,
+      "start_clearance_positive": true,
+      "pgm_round_trip": true
+    },
+    "start_clearance_m": 0.1901,
+    "bins": {
+      "can": {
+        "centre_map": [
+          1.768269,
+          0.05679
+        ],
+        "under": {
+          "free": 24,
+          "unknown": 0,
+          "occupied": 6,
+          "outside": 0
+        }
+      },
+      "pet": {
+        "centre_map": [
+          1.803147,
+          0.555572
+        ],
+        "under": {
+          "free": 26,
+          "unknown": 0,
+          "occupied": 4,
+          "outside": 0
+        }
+      },
+      "pack": {
+        "centre_map": [
+          1.838025,
+          1.054354
+        ],
+        "under": {
+          "free": 27,
+          "unknown": 0,
+          "occupied": 3,
+          "outside": 0
+        }
+      }
+    },
+    "zones": {
+      "T1": {
+        "free": 27,
+        "unknown": 0,
+        "occupied": 0,
+        "outside": 0
+      },
+      "T2": {
+        "free": 27,
+        "unknown": 0,
+        "occupied": 0,
+        "outside": 0
+      },
+      "T3": {
+        "free": 25,
+        "unknown": 0,
+        "occupied": 0,
+        "outside": 0
+      }
+    }
+  },
+  "B": {
+    "all_checks_pass": true,
+    "checks": {
+      "source_blocked_covered": true,
+      "fine_blocked_within_1_cell": true,
+      "fine_free_is_source_free": true,
+      "grid_superset_of_map": true,
+      "bins_inside_and_blocked": true,
+      "zones_round_trip": true,
+      "start_clearance_positive": true,
+      "pgm_round_trip": true
+    },
+    "start_clearance_m": 0.2395,
+    "bins": {
+      "can": {
+        "centre_map": [
+          1.798884,
+          0.135703
+        ],
+        "under": {
+          "free": 24,
+          "unknown": 0,
+          "occupied": 6,
+          "outside": 0
+        }
+      },
+      "pet": {
+        "centre_map": [
+          1.794521,
+          0.635684
+        ],
+        "under": {
+          "free": 24,
+          "unknown": 0,
+          "occupied": 3,
+          "outside": 0
+        }
+      },
+      "pack": {
+        "centre_map": [
+          1.790158,
+          1.135665
+        ],
+        "under": {
+          "free": 29,
+          "unknown": 0,
+          "occupied": 0,
+          "outside": 0
+        }
+      }
+    },
+    "zones": {
+      "T1": {
+        "free": 28,
+        "unknown": 0,
+        "occupied": 0,
+        "outside": 0
+      },
+      "T2": {
+        "free": 33,
+        "unknown": 0,
+        "occupied": 0,
+        "outside": 0
+      },
+      "T3": {
+        "free": 25,
+        "unknown": 0,
+        "occupied": 0,
+        "outside": 0
+      }
+    }
+  },
+  "C": {
+    "all_checks_pass": true,
+    "checks": {
+      "source_blocked_covered": true,
+      "fine_blocked_within_1_cell": true,
+      "fine_free_is_source_free": true,
+      "grid_superset_of_map": true,
+      "bins_inside_and_blocked": true,
+      "zones_round_trip": true,
+      "start_clearance_positive": true,
+      "pgm_round_trip": true
+    },
+    "start_clearance_m": 0.2153,
+    "bins": {
+      "can": {
+        "centre_map": [
+          1.821152,
+          0.124112
+        ],
+        "under": {
+          "free": 24,
+          "unknown": 0,
+          "occupied": 6,
+          "outside": 0
+        }
+      },
+      "pet": {
+        "centre_map": [
+          1.825516,
+          0.624093
+        ],
+        "under": {
+          "free": 24,
+          "unknown": 2,
+          "occupied": 4,
+          "outside": 0
+        }
+      },
+      "pack": {
+        "centre_map": [
+          1.829879,
+          1.124074
+        ],
+        "under": {
+          "free": 21,
+          "unknown": 1,
+          "occupied": 2,
+          "outside": 0
+        }
+      }
+    },
+    "zones": {
+      "T1": {
+        "free": 25,
+        "unknown": 0,
+        "occupied": 0,
+        "outside": 0
+      },
+      "T2": {
+        "free": 30,
+        "unknown": 0,
+        "occupied": 0,
+        "outside": 0
+      },
+      "T3": {
+        "free": 25,
+        "unknown": 0,
+        "occupied": 0,
+        "outside": 0
+      }
+    }
+  }
+}

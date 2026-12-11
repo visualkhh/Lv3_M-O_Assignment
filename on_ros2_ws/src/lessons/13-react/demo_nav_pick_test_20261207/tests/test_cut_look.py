@@ -18,14 +18,18 @@ cl = t[t.index('    def cut_look('):t.index('    def search_cont(')]
 sc = t[t.index('    def search_cont('):]
 sc = sc[:sc.index('        return None\n')]
 check('C1 위 가장자리만(왼·오른·아래 닿으면 아님)', "y == 0 and x > 0 and x + cw < W and y + ch < H" in cs)
-check('C2 사유는 가장자리(+높이)만, 너비·거리·꼭대기 상한은 그대로', "w <= {'화면 가장자리에 걸림', '높이'}" in cs and 'OAR.WIDTH_MIN <= c[\'width\'] <= OAR.WIDTH_MAX' in cs
-      and "OAR.R_MIN <= c['dist'] <= OAR.R_MAX" in cs and "c['top'] <= OAR.TOP_MAX" in cs)
+check('C2 사유는 가장자리(+높이)만(FAR-LOOK-01: 먼 것은 +거리), 너비·거리·꼭대기 상한은 그대로',
+      ("w <= {'화면 가장자리에 걸림', '높이'}" in cs or "w <= ({'화면 가장자리에 걸림', '높이'} | ({'거리'} if far else set()))" in cs)
+      and 'OAR.WIDTH_MIN <= c[\'width\'] <= OAR.WIDTH_MAX' in cs
+      and ("OAR.R_MIN <= c['dist'] <= OAR.R_MAX" in cs or ("r_hi = ITEM_R_FAR if far else OAR.R_MAX" in cs and "OAR.R_MIN <= c['dist'] <= r_hi" in cs))
+      and "c['top'] <= OAR.TOP_MAX" in cs)
 check('C3 확인은 바퀴 멈춘 뒤 보기 자세(j4 −.20)에서 같은 자리 10장 confirm', 'BIN_LOOK_DJ4' in cl and "confirm(kind, near=c0['xy'], near_r=0.10" in cl
       and sc.index('stop(); spin(0.4)\n                        res, why = cut_look') > 0)
-check('C4 확인 뒤 항상(실패·예외 포함) 정면 복귀', "finally:\n            arm_to(list(FRONT_Q)" in cl)
+check('C4 확인 뒤 항상(실패·예외 포함) 정면 복귀', "finally:\n            arm_to(list(FRONT_Q)" in cl
+      or "finally:\n            OAR.R_MAX = r_saved\n            arm_to(list(FRONT_Q)" in cl)   # FAR-LOOK-01: R_MAX 되돌린 뒤 바로 정면
 check('C5 물품 찾기에만(수거함 찾기는 그대로), 기존 후보가 없을 때만', "if not sus and kind == 'item':" in sc)
 check('C6 확인 안 되면 그 자리 건너뜀(같은 자리 반복 없음)', "dismissed.append(cut['xy'])" in sc)
-check('C7 사진·실행 기록 남김', "save_photo('suspectcut'" in cl and 'RUNLOG.append(dict(cut_look=' in cl)
+check('C7 사진·실행 기록 남김', ("save_photo('suspectcut'" in cl or "save_photo('suspectfar' if far else 'suspectcut'" in cl) and 'RUNLOG.append(dict(cut_look=' in cl)
 
 # 실제 자료 재현: 191729 접근 장면에서 cut_suspect 조건(위 가장자리만·사유·너비·거리·꼭대기)을 그대로 적용
 try:

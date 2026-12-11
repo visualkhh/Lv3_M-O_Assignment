@@ -1,5 +1,7 @@
 """BINTAGS-PROV-01 시험: load_bin_tags·bin_tag_accept를 떼어 실제 표 두 개(공유 bin_tags.json, 미션 bin_tags_mission.json)와 가짜 표로 확인.
-P1 미션 표(confirmed·provisional true) → 문구 '임시 대응표(실제 대응 아님)', '확인됨' 없음, 받는 번호는 provisional 없을 때와 같음
+P0 실제 미션 표(12-11 사용자 확인 74886403: confirmed true·provisional false) → '태그 대응 확인됨' 문구·임시 문구 없음
+P1 미션 표에 provisional true만 켠 사본 → 문구 '임시 대응표(실제 대응 아님)', '확인됨' 없음, 받는 번호는 provisional 없을 때와 같음
+   (12-11: 미션 표가 실제 표로 바뀌어 'provisional true' 전제가 낡음 → 사본으로 확인. 4가 알려 줌)
 P2 provisional 없음·confirmed true → 지금 문구 '태그 대응 확인됨' 그대로
 P3 공유 표(confirmed false) → 지금처럼 모든 번호·'확인 전'
 P4 provisional이 true가 아닌 값("yes") → 지금과 같음(시작 거부 안 함)
@@ -34,12 +36,18 @@ def tmp(d):
 
 
 m = json.loads(MISSION.read_text())
-cfg = G['load_bin_tags'](str(MISSION))
+c0 = G['load_bin_tags'](str(MISSION))
+acc0, why0 = G['bin_tag_accept'](c0, 'coke250')
+ok(m.get('confirmed') is True and m.get('provisional') is not True and c0['provisional'] is False
+   and why0.startswith('태그 대응 확인됨') and '임시' not in why0 and acc0 == {30},
+   f"P0 실제 미션 표(confirmed {m.get('confirmed')}·provisional {m.get('provisional')}) → 확인됨 문구 | {why0}")
+mp = dict(m, provisional=True, confirmed=True)
+pp = tmp(mp)
+cfg = G['load_bin_tags'](pp)
 acc, why = G['bin_tag_accept'](cfg, 'coke250')
-m2 = dict(m); m2.pop('provisional', None)
+m2 = dict(mp); m2.pop('provisional', None)
 p2 = tmp(m2)
 acc2, why2 = G['bin_tag_accept'](G['load_bin_tags'](p2), 'coke250')
-ok(m.get('provisional') is True and m.get('confirmed') is True, f"P0 미션 표가 confirmed·provisional true {m.get('confirmed')}, {m.get('provisional')}")
 ok('임시 대응표(실제 대응 아님)' in why and '확인됨' not in why and acc == acc2 == {30}, f'P1 미션 표 → 임시 문구·받는 번호 같음 {sorted(acc)} | {why}')
 ok(why2.startswith('태그 대응 확인됨') and cfg['provisional'] is True, f'P2 provisional 없으면 지금 문구 | {why2}')
 s = G['load_bin_tags'](str(SHARED))
@@ -51,7 +59,7 @@ c4 = G['load_bin_tags'](p4)
 acc4, why4 = G['bin_tag_accept'](c4, 'coke250')
 ok(c4['provisional'] is False and why4.startswith('태그 대응 확인됨') and acc4 == {30}, f'P4 provisional "yes" → 지금과 같음(거부 안 함) | {why4}')
 ok("provisional=BIN_TAGS[0].get('provisional', False)" in SRC, 'P5 RUNLOG bin_tags에 provisional')
-for f in (p2, p4):
+for f in (pp, p2, p4):
     os.unlink(f)
 print('FAILS', len(FAIL))
 sys.exit(1 if FAIL else 0)

@@ -209,6 +209,8 @@ def main(argv=None):
                     help='뒤로 가는 최소(m). 내려놓은 캔은 차체 중심 앞 약 .21 m → .25면 .46 m(찾기 거리 .35~.90 안)')
     ap.add_argument('--back-max', type=float, default=0.50, help='뒤로 가는 최대(m). .50이면 캔이 약 .71 m')
     ap.add_argument('--turn-min', type=float, default=30.0, help='회전 최소(도)')
+    ap.add_argument('--search-dir', default='random', choices=['random', 'left', 'right'],
+                    help='SEARCH-DIR-01(사용자 12-11 "둘다 랜덤으로"): 찾기 회전 방향. random이면 회차마다 무작위(출발 회전 부호와 따로)')
     ap.add_argument('--turn-max', type=float, default=180.0, help='회전 최대(도), 부호는 무작위')
     ap.add_argument('--guard-wait', type=float, default=120.0,
                     help='근접 물체가 비키기를 기다리는 최대 시간(s). 사용자 12-10: 2분 안에 비면 계속, 지나면 정지')
@@ -242,6 +244,7 @@ def main(argv=None):
         signal.signal(sig, on_signal)
     seed = a.seed if a.seed is not None else int(time.time())
     rng = random.Random(seed)
+    SDIR_RNG = random.Random(seed ^ 0x5D1)   # SEARCH-DIR-01: 찾기 방향 전용(기존 rng 순서 그대로)
     sess = a.out_root / time.strftime('%Y%m%dT%H%M%S')
     sess.mkdir(parents=True, exist_ok=True)
     STATE['log'] = open(sess / 'auto_teach.log', 'a')
@@ -279,13 +282,15 @@ def main(argv=None):
         common = ['--guard', '--guard-wait', f'{a.guard_wait:g}', '--guard-map', str(gmap),
                   '--guard-learn-near' if learn else '--guard-freeze', '--photo-dir', str(ep_dir / 'photos')]
         yolo_args = ['--yolo'] if a.yolo else []   # YOLO-LINK-01(Lv3 승인 73193a44): 물품 찾기(집기·누운 캔 찾기)에만, 뒤로·회전에는 안 붙임
-        pick_args = ['--pick', '--item', a.item, '--orientation', 'standing', '--rounds', '1'] + common + yolo_args
-        lpick_args = ['--pick', '--item', a.item, '--orientation', 'lying', '--shape', 'measured', '--rounds', '1'] + common + yolo_args   # LYING-TEACH-01
+        sdir = a.search_dir if a.search_dir != 'random' else SDIR_RNG.choice(('left', 'right'))   # SEARCH-DIR-01: 따로 난수(기존 뒤로·회전 순서 그대로)
+        dir_args = ['--search-dir', sdir]
+        pick_args = ['--pick', '--item', a.item, '--orientation', 'standing', '--rounds', '1'] + common + yolo_args + dir_args
+        lpick_args = ['--pick', '--item', a.item, '--orientation', 'lying', '--shape', 'measured', '--rounds', '1'] + common + yolo_args + dir_args   # LYING-TEACH-01
         if a.frames_hz > 0:
             pick_args += ['--approach-frames', str(ep_dir / 'approach'), '--approach-hz', f'{a.frames_hz:g}']
             lpick_args += ['--approach-frames', str(ep_dir / 'approach_lying'), '--approach-hz', f'{a.frames_hz:g}']
         row = dict(ep=ep, t0=time.strftime('%Y-%m-%dT%H:%M:%S'), seed=seed, free_mb=round(free), data_free_mb=round(dfree),
-                   guard='learn' if learn else 'freeze', ep_dir=str(ep_dir))
+                   guard='learn' if learn else 'freeze', ep_dir=str(ep_dir), search_dir=sdir)
         say(f'===== 회차 {ep}/{a.episodes} (연속 실패 {consec}, 지형 {"배우기" if learn else "고정"}) =====')
         reps = []
 
@@ -326,7 +331,7 @@ def main(argv=None):
             rc, rep = run_ss(a, pick_args, f'{ep} 집기'); reps.append(rep)
             row.update(pick_rc=rc, pick_report=rep)
             if rc == 3 and a.lying == 'ask' and not STATE['stop']:
-                lrc, lrep = run_ss(a, ['--item', a.item, '--orientation', 'lying', '--rounds', '1'] + common + yolo_args, f'{ep} 누운 캔 찾기'); reps.append(lrep)
+                lrc, lrep = run_ss(a, ['--item', a.item, '--orientation', 'lying', '--rounds', '1'] + common + yolo_args + dir_args, f'{ep} 누운 캔 찾기'); reps.append(lrep)
                 row.update(lying_rc=lrc, lying_report=lrep)
                 if lrc == 0:
                     row['outcome'] = 'lying'

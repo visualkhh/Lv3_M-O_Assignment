@@ -1,0 +1,236 @@
+    def roam_visit(kind, dismissed, avoid, far_only=False):
+        """ROAM-SEARCH-01 (a)·02: 기억 힌트(이 실행 물품 기준 RUN_CRIT에 맞고 '대상 아님' 표시 없는 것, 가까운 순)마다 roam_approach로
+        본 바닥 길을 STEP씩 다가가며 확인. 찾으면 res. '확인 결과 대상 아님'이면 그 덩어리에 이 물품 종류만 빼는 표시(다른 종류일 수
+        있어 지우지 않음, Q3)·dismissed. '판정 못 함'(화면 밖·투명·길 끊김)은 기억을 두고 이번 실행에서만 건너뜀.
+        물품 찾기 한 바퀴 뒤에만 부름(그 자리 둘레 바닥을 정면 자세로 .27 m부터 봐야 나가는 길이 생김). → (res 또는 None, 움직였나)."""
+        if MEM[0] is None or SEEN[0] is None or kind != 'item':
+            return None, False
+        moved = False
+        tried = set()
+        while True:
+            here = pose()[:2]
+            hs = [h for h in MEM[0].hints(here, avoid, dismissed, min_dist=ITEM_R_FAR if far_only else None, crit=RUN_CRIT[0], kind=a.item)
+                  if (round(h['xy'][0], 2), round(h['xy'][1], 2)) not in tried]
+            if not hs:
+                return None, moved
+            h = hs[0]
+            hk = (round(h['xy'][0], 2), round(h['xy'][1], 2)); tried.add(hk)
+            hxy = tuple(h['xy'])
+            rec = dict(hint=[round(v, 3) for v in hxy], n=h['n'], src=list(h['src']), from_xy=[round(v, 3) for v in here],
+                       dist=round(math.dist(here, hxy), 3), far_only=far_only, top=[h.get('top_lo', h['top']), h.get('top_hi', h['top'])],
+                       red=h.get('red'), cut=h.get('cut'))
+            res, mv, st = roam_approach(kind, h, hxy, avoid, rec)
+            moved = moved or mv
+            rec['status'] = st
+            ROAM['visits'].append(rec)
+            if res:
+                print(f'[기억] 힌트 자리에서 찾음: {rec.get("why")}', flush=True)
+                save_photo('found', kind, dict(why=rec.get('why'), target=target_of(res), via='roam_hint'))
+                return res, moved
+            if st == 'not':
+                rec['marked'] = MEM[0].mark_not(hxy, a.item)
+                rec['pruned'] = MEM[0].prune_not({q.split(':')[0] for q in ROAM2.get('kinds') or ()})   # Lv3 판정 1: 모든 미션 종류가 아님이면 지움
+                dismissed.append(hxy)
+                ROAM2['not_target'].append(dict(hint=rec['hint'], at=rec.get('arrived'), d=rec.get('last_d')))
+                RUNLOG.append(dict(roam_not_target=dict(hint=rec['hint'], item=a.item, at=rec.get('arrived'), d=rec.get('last_d'),
+                                                        why=rec.get('why'), steps=len(rec.get('steps') or []))))
+                print(f'[기억] 확인 결과 대상 아님: 힌트 ({hxy[0]:.2f},{hxy[1]:.2f})를 {rec.get("last_d")} m에서 화면 안에 두고 봤는데 '
+                      f'{a.item}이 없음({rec.get("why")}) → 이 물품 종류만 빼고 기억은 둠', flush=True)
+                save_photo('roamnot', kind, dict(hint=rec['hint'], why=rec.get('why'), d=rec.get('last_d')))
+            else:
+                ROAM2['undecided'].append(dict(hint=rec['hint'], status=st, why=rec.get('why')))
+                print(f'[기억] 힌트 ({hxy[0]:.2f},{hxy[1]:.2f}) 판정 못 함({st}: {rec.get("why")}) → 기억은 두고 이번 실행에서만 건너뜀', flush=True)
+                if st in ('undecided', 'route_cut'):
+                    save_photo('roamnone', kind, dict(hint=rec['hint'], why=rec.get('why'), status=st))
+
+    def roam_approach(kind, h, hxy, avoid, rec):
+        """ROAM-SEARCH-02 Q1·Q2: 힌트 앞 설 자리(view_spots)까지 본 바닥 길을 RM.STEP씩 가며 멈출 때마다 힌트 쪽으로 서서
+        새 깊이를 본 바닥 지도·물품 없음 칸에 넣고 확인. 거리 ≤ ITEM_R_FAR면 확인(정면 R_MAX 밖은 보기 자세 cut_look, 안은 정면 confirm).
+        거리 ≤ D_NOT인데 확인 안 되고, 그 장 카메라로 이 실행 물품 원기둥(반지름 + 힌트 오차 ARRIVE_R)이 기울기 ±.8° 모두 화면 안이면
+        '대상 아님'. 투명 물품(nolabel)은 깊이가 비어 '대상 아님'을 안 씀. 집기 판단은 늘 그 자리에서 다시 본 값(confirm·YOLO, Lv3 Q1).
+        → (res, 움직였나, 상태: found·not·undecided·noroute·rotblock·route_cut·steps)."""
+        here = pose()[:2]
+        moved = False
+        sp = None
+        sps = RM.view_spots(here, hxy)
+        if sps:
+            route, ln, whys = None, None, []
+            for cand in sps:   # 직선 쪽 자리부터, 막히면 힌트 둘레 옆 자리(30° 간격)
+                route, ln = SEEN[0].plan(here, cand[:2], r=NS.ROBOT_R, start_free_r=NS.START_FREE_R, goal_heading=cand[2])
+                if route is not None:
+                    sp = cand; break
+                whys.append(str(ln))
+            rec.update(spot=None if sp is None else [round(v, 3) for v in sp], route=None if route is None else len(route),
+                       route_len=None if route is None else round(float(ln), 3), tried_spots=len(whys) + (sp is not None),
+                       why=None if route is not None else '; '.join(sorted(set(whys))))
+            if route is None:
+                print(f'[기억] 힌트 ({hxy[0]:.2f},{hxy[1]:.2f}) 둘레 설 자리 {len(sps)}곳 모두 본 바닥 길 없음({rec["why"]}) → 이 힌트는 건너뜀', flush=True)
+                return None, False, 'noroute'
+            print(f'[기억] 힌트 ({hxy[0]:.2f},{hxy[1]:.2f})(본 장 {h["n"]}, {"/".join(h["src"])}) → 본 바닥 길 {float(ln):.2f} m를 '
+                  f'{RM.STEP:.2f} m씩 다가가며 확인', flush=True)
+            save_photo('roamgo', kind, dict(hint=rec['hint'], spot=rec['spot']))
+        nolabel = 'nolabel' in (a.item or '')
+        steps = rec.setdefault('steps', [])
+        for _ in range(12):
+            x, y, yaw = pose()
+            d = math.dist((x, y), hxy)
+            turn = math.degrees(math.remainder(math.atan2(hxy[1] - y, hxy[0] - x) - yaw, 2 * math.pi))
+            if abs(turn) > 5:
+                try:
+                    rotate(turn); moved = True
+                except Blocked as e:   # 회전 전 검사 거부 → 이 힌트는 건너뜀(기억은 둠)
+                    rec.update(why=f'회전 거부: {e}')
+                    print(f'[기억] 힌트 쪽 회전 거부({e}) → 이 힌트는 건너뜀', flush=True)
+                    return None, moved, 'rotblock'
+            T = roam_seen_now()
+            res, why = None, f'아직 멂({d:.2f} m > {ITEM_R_FAR:.2f}, 확인 안 함)'
+            look = False
+            if d <= ITEM_R_FAR + 0.05:
+                if d > OAR.R_MAX - 0.05:   # 정면 자세 R_MAX 밖: 보기 자세로 카메라만 들어 확인(FAR-LOOK과 같은 자세·R_MAX 1.40)
+                    look = True
+                    res, why = cut_look(kind, dict(xy=hxy, far=True, dist=round(d, 3), width=h.get('width'), top=h.get('top')), avoid, 0.0)
+                else:
+                    res, why, _ = confirm(kind, near=hxy, near_r=RM.ARRIVE_R, avoid=avoid)
+            final = sp is None or math.dist(pose()[:2], sp[:2]) <= 0.06
+            st = dict(at=[round(x, 3), round(y, 3)], d=round(d, 3), look=look, found=bool(res), why=why)
+            iv = None
+            if not res and d <= RM.D_NOT:
+                iv = bool(T is not None and RUN_CYL[0] is not None and S['info'] is not None and
+                          RM.in_view(T, S['info'].k, S['info'].width, S['info'].height, hxy, RUN_CYL[0][0] + RM.ARRIVE_R, RUN_CYL[0][1]))
+                st['in_view'] = iv
+            steps.append(st)
+            rec.update(arrived=st['at'], last_d=st['d'], why=why)
+            if res:
+                return res, moved, 'found'
+            if iv and not nolabel:
+                return None, moved, 'not'
+            if final:
+                rec['why'] = f'{why}; ' + ('투명 물품이라 대상 아님 판정 안 함' if nolabel else
+                                           '물품 전체가 화면 안이 아님' if iv is False else '설 자리에서도 D_NOT 밖')
+                return None, moved, 'undecided'
+            route, ln = SEEN[0].plan(pose()[:2], sp[:2], r=NS.ROBOT_R, start_free_r=NS.START_FREE_R, goal_heading=sp[2])
+            if route is None:
+                rec['why'] = f'{why}; 다가가는 길 끊김({ln})'
+                return None, moved, 'route_cut'
+            seg, last = RM.route_prefix(pose()[:2], route, RM.STEP)
+            head = sp[2] if last else math.atan2(hxy[1] - seg[-1][1], hxy[0] - seg[-1][0])
+            follow_route(seg, '힌트 보러', (lambda: ROUTE[-1], head, ROAM_FAR))
+            moved = True
+            stop(); spin(0.3)
+        rec['why'] = '멈춤 12번 넘음'
+        return None, moved, 'steps'
+
+    def roam_mark(dep, T):
+        """ROAM-SEARCH-02 Q4: 이 장 깊이로 물품 없음 칸(E)·무언가 있는 칸(J) 표시 — 물품 판정 고리 .35~.90 안이고 가장 큰 미션 물품을
+        그 칸에 세웠을 때 기울기 ±.8° 모두 화면 안인 칸만. 운반 중은 안 함(든 물품·손가락). Pi CPU: .5 s·5 cm·8° 넘을 때만."""
+        chk = MEM[0].chk
+        if chk is None or CHK_CYL[0] is None or CARRY[0] or S['info'] is None:
+            return
+        x, y, th = pose()
+        t = time.monotonic(); lp = CHK_T[1]
+        if t - CHK_T[0] < 0.5 or (lp is not None and math.hypot(x - lp[0], y - lp[1]) < 0.05
+                                  and abs(math.remainder(th - lp[2], 2 * math.pi)) < math.radians(8)):
+            return
+        CHK_T[0] = t; CHK_T[1] = (x, y, th)
+        try:
+            drop = NS.finger_mask(dep, 4)
+            P = NS.depth_to_odom(dep, S['info'].k, T, 4, drop=drop)
+            if len(P) < 200:
+                return
+            chk.mark(P, NS.floor_heights(P), (x, y), T, S['info'].k, S['info'].width, S['info'].height, CHK_CYL[0])
+            ROAM2['chk_calls'] += 1; ROAM2['chk_ms'] = round(ROAM2['chk_ms'] + (time.monotonic() - t) * 1000, 1)
+        except Exception as e:   # noqa: BLE001  기록용 칸 — 실패하면 그 장만 빠짐(물품 없음 칸이 줄 뿐)
+            print(f'[물품 없음 칸] 표시 실패 {e!r}', flush=True)
+
+    def roam_seen_now(wait=1.0):
+        """ROAM-SEARCH-02: 멈춘 자리 새 깊이 한 장을 본 바닥 지도·물품 없음 칸에 넣음(confirm 동안은 seen_add가 쉼) → 그 장 T 또는 None."""
+        t0 = time.monotonic()
+        last = stamp_s(S['depth'][-1]) if S['depth'] else None
+        while time.monotonic() - t0 < wait:
+            spin(0.05)
+            if S['depth'] and S['info'] is not None and stamp_s(S['depth'][-1]) != last:
+                d = S['depth'][-1]
+                try:
+                    T = cam_fix(tf_to_mat(buf.lookup_transform('odom', d.header.frame_id, Time(), timeout=Duration(seconds=0.2))))
+                except Exception:   # noqa: BLE001
+                    return None
+                dep = img_array(d)
+                SEEN_T[0] = 0.0
+                seen_add(dep, T)
+                CHK_T[0] = 0.0; CHK_T[1] = None
+                roam_mark(dep, T)
+                return T
+        return None
+
+    def roam_free(p):
+        """ROAM-SEARCH-02: 본 바닥 지도에서 p 둘레 제자리 회전 원(ROT_R)이 모두 빈 칸인가."""
+        kk = next(iter(SEEN[0]._cells(SEEN[0]._to_map([p]))))
+        return SEEN[0].disc_free(kk, NS.ROT_R)
+
+    def roam_explore(kind, dismissed, avoid):
+        """ROAM-SEARCH-02 Q5·Q6: 힌트가 없을 때 경기장(설치도 외곽 −.10, 라이다와 .10 넘게 다른 쪽 띠 뺌) 안 아직 물품 없음 칸(E)·
+        판정 칸(J)이 아닌 칸을 가장 많이 볼 본 바닥 자리(.25 격자, 회전 원 ROT_R)로 본 바닥 A*(Nav2 안 씀) STEP씩 감. 새 칸 GAIN_MIN 미만이면
+        안 감. 실행마다 --roam-views 번까지. → 움직였나."""
+        if MEM[0] is None or SEEN[0] is None or kind != 'item' or MEM[0].chk is None or MEM[0].arena is None or CHK_CYL[0] is None:
+            return False
+        if ROAM2['views'] >= a.roam_views:
+            return False
+        x, y, th = pose()
+        rec = dict(n=ROAM2['views'] + 1, from_xy=[round(x, 3), round(y, 3)])
+        try:
+            X, Y = scan_xy(raw=True)
+            c_, s_ = math.cos(th), math.sin(th)
+            wall = np.stack([x + c_ * np.asarray(X) - s_ * np.asarray(Y), y + s_ * np.asarray(X) + c_ * np.asarray(Y)], 1)
+        except Exception as e:   # noqa: BLE001  라이다 없으면 벽 가림·옆벽 확인 없이(설치도 그대로)
+            wall = np.zeros((0, 2)); rec['scan'] = f'라이다 못 읽음 {e.__class__.__name__}'
+        rec['sides'] = MEM[0].arena.side_check(wall)
+        if VIEW_RING[0] is None:
+            try:
+                Tb = cam_fix(tf_to_mat(buf.lookup_transform('base_footprint', S['info'].header.frame_id, Time(), timeout=Duration(seconds=0.3))))
+                VIEW_RING[0] = RM.view_ring(Tb, S['info'].k, S['info'].width, S['info'].height, *CHK_CYL[0]) or RM.RING
+            except Exception:   # noqa: BLE001
+                VIEW_RING[0] = RM.RING
+        rec['ring'] = [round(v, 3) for v in VIEW_RING[0]]
+        _, todo = RM.todo_cells(MEM[0].chk, MEM[0].arena)
+        rec['todo'] = int(len(todo))
+        sc = [q for q in RM.score_spots(RM.spot_candidates(MEM[0].arena, roam_free, (x, y)), todo, VIEW_RING[0], wall, (x, y))
+              if q['gain'] >= RM.GAIN_MIN]
+        best = None
+        for q in sc[:RM.SPOT_PLAN_K]:
+            route, ln = SEEN[0].plan((x, y), q['spot'], r=NS.ROBOT_R, start_free_r=NS.START_FREE_R)
+            if route is None:
+                q['why'] = str(ln); continue
+            q['len'] = round(float(ln), 3); q['score'] = round(q['gain'] / (float(ln) + 0.30), 1)
+            if best is None or q['score'] > best['score']:
+                best = q
+        rec['cands'] = [dict(spot=[round(v, 3) for v in q['spot']], gain=q['gain'], len=q.get('len'), why=q.get('why')) for q in sc[:RM.SPOT_PLAN_K]]
+        if best is None:
+            rec['why'] = (f'새로 볼 칸 {RM.GAIN_MIN}개 넘는 본 바닥 자리 없음(안 본 칸 {len(todo)})' if not sc else '점수 높은 자리 모두 본 바닥 길 없음')
+            ROAM2['explore'].append(rec)
+            print(f'[보기 자리] {rec["why"]} → 옮기지 않음', flush=True)
+            return False
+        ROAM2['views'] += 1
+        rec.update(spot=[round(v, 3) for v in best['spot']], gain=best['gain'], len=best['len'])
+        print(f'[보기 자리] {ROAM2["views"]}/{a.roam_views}: ({best["spot"][0]:.2f},{best["spot"][1]:.2f})에서 안 본 칸 {best["gain"]}개 '
+              f'(남은 {len(todo)}) → 본 바닥 길 {best["len"]:.2f} m를 {RM.STEP:.2f} m씩', flush=True)
+        save_photo('roamview', kind, dict(spot=rec['spot'], gain=best['gain'], todo=len(todo)))
+        moved = False
+        for _ in range(20):
+            here = pose()[:2]
+            if math.dist(here, best['spot']) <= 0.06:
+                break
+            route, ln = SEEN[0].plan(here, best['spot'], r=NS.ROBOT_R, start_free_r=NS.START_FREE_R)
+            if route is None:
+                rec['why_mid'] = str(ln)
+                print(f'[보기 자리] 가는 길 끊김({ln}) → 지금 자리에서 돎', flush=True)
+                break
+            seg, _last = RM.route_prefix(here, route, RM.STEP)
+            p0 = seg[-2] if len(seg) > 1 else here
+            follow_route(seg, '보기 자리로', (lambda: ROUTE[-1], math.atan2(seg[-1][1] - p0[1], seg[-1][0] - p0[0]), ROAM_FAR))
+            moved = True
+            stop(); spin(0.3)
+            roam_seen_now()
+        rec['arrived'] = [round(v, 3) for v in pose()[:2]]
+        ROAM2['explore'].append(rec)
+        return moved
+

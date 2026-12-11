@@ -189,12 +189,14 @@ check('L9 모든 return이 done()을 거침(디스패처)', all(f'return {x}' no
 check('L9 --bin 시작 때 effort 없으면 거부', "if effort_ma() is None and a.bin:" in body and 'return done(2)' in body)
 check('L9 Abort·Ctrl+C도 RUNLOG에 남김', "RUNLOG.append(dict(abort=str(e)))" in body and 'RUNLOG.append(dict(interrupted=True))' in body)
 
-# L10 시야 교차 확인(bin_look_v1_calc 함수, 360·480 공칭·위로 3°, yaw 0)
+# L10 시야 교차 확인(bin_look_v1_calc 함수, 360·480 공칭·위로 3°·실물 보정 위로 4.35°, yaw 0)
+# 12-11 정정: bin_look_v1_calc.cam_pose(q, a)는 a>0이면 실제로 아래로 돈다(이름과 반대, 3이 찾음) → '위로 u°' = cam_pose(q, −u).
+#   전에는 td=+3(실제 아래 3°)을 '위로 3°'로 검사했다. 정정 결과는 artifacts/bin_look_tiltfix_v1/NOTE.md.
 import bin_look_v1_calc as C  # noqa: E402
 lk = FRONT[:3] + [FRONT[3] + CONST['BIN_LOOK_DJ4']]
 for K, kn in ((C.K360, '360'), (C.K480, '480')):
-    for td in (0.0, 3.0):
-        T = C.cam_pose(lk, td)
+    for td in (0.0, 3.0, 4.35):
+        T = C.cam_pose(lk, -td)
         ok = [C.view(T, K, D, 0.0)['full'] for D in (CONST['BIN_LIM']['R_MIN'], 1.0, CONST['BIN_LIM']['R_MAX'])]
         check(f'L10 보기 자세 {kn} 위로 {td}°: R_MIN·1.0·R_MAX 전체 보임', all(ok), ok)
     check(f'L10 정면 자세 {kn} 1.0 m는 안 보임(12-10 결함 재현)', not C.view(C.cam_pose(FRONT, 0.0), K, 1.0, 0.0)['full'])

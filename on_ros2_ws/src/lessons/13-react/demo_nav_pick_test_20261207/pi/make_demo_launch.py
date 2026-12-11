@@ -66,7 +66,10 @@ set -e
 CAPTURE_RUNTIME_DIR={R}
 source "$CAPTURE_RUNTIME_DIR/capture_env_v2t.bash"
 for pkg in p3_capture_hardware p3_capture_bringup; do
-  [[ "$(ros2 pkg prefix "$pkg")" == "$HOME/p3_capture_overlay_v2t/install/$pkg" ]] || {{ echo "중단: $pkg 가 새 드라이버(v2t)가 아님"; exit 1; }}
+  # 12-11 V2U-LAUNCH-FIX: capture_env_v2t.bash가 source하는 overlay(v2t 또는 11:40부터 v2u, 되돌리면 v2t)를 둘 다 받는다. 원본 install이면 중단.
+  pfx="$(ros2 pkg prefix "$pkg" 2>/dev/null || true)"
+  [[ "$pfx" == "$HOME/p3_capture_overlay_v2t/install/$pkg" || "$pfx" == "$HOME/p3_capture_overlay_v2u/install/$pkg" ]] || {{ echo "중단: $pkg 가 새 드라이버(v2t·v2u)가 아님: $pfx"; exit 1; }}
+  echo "드라이버 overlay: $pfx"
 done
 export ROS_LOG_DIR=/dev/shm/ros_log
 PROFILE_SHA="$(sha256sum "$CAPTURE_RUNTIME_DIR/capture_profile.json" | cut -d " " -f 1)"

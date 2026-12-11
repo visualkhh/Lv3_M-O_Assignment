@@ -1,0 +1,51 @@
+--- search_spin_2b1ffe27.py	2026-12-11 12:29:02.006654424 +0900
++++ search_spin_seenmove.py	2026-12-11 12:29:02.021654501 +0900
+@@ -4668,11 +4668,39 @@
+             if a.move < 0 and rear_gap(-a.move) < float('inf'):   # 12-10 16시: 후진도 뒤 띠 검사(forward_back과 같은 방식)
+                 print(f'뒤 {rear_gap(-a.move):.2f} m에 물체 → {-a.move} m 후진 안 함'); return done(5)
+             x0, y0, _ = pose(); t0 = mono(); mv_to = False
++            mv_cam = a.move > 0 and LOWOBS['on']   # SEEN-MOVE-01(12-11 사용자 "처음에 확인하고 맵 먼저 만들면되지"): 전진 길을 손목 D435 깊이로 먼저 봄
++            if mv_cam:
++                yaw0 = pose()[2]
++                mv_tgt = (x0 + a.move * math.cos(yaw0), y0 + a.move * math.sin(yaw0))
++                mv_l1x = float(tf_pt('base_footprint', 'link1', (0.0, 0.0, 0.0))[0])
++                mv_n0, mv_b0 = LOWOBS['n'], LOWOBS['blocks']
++                t_w = mono()
++                while mono() - t_w < 3.0 and (mono() - t_w < 1.0 or LOWOBS['n'] - mv_n0 < LOWOBS_NEED):   # 가기 전 띠 깊이 쌓기(1 s, 모자라면 3 s까지)
++                    spin(0.1); lowobs_tick()
++                mv_pre = LOWOBS['n'] - mv_n0
++                x, y, _ = pose()
++                mv_hits0 = lowobs_band(LOWOBS['cnt'], x, y, mv_tgt, a.move, 0.0)
++                RUNLOG.append(dict(move_cam=dict(frames_before=mv_pre, hits_before=len(mv_hits0), move_m=a.move,
++                                                 band_half_w=round(FOOT[3] + LOWOBS_MARGIN, 3), wait_s=round(mono() - t_w, 1))))
++                print(f'[이동 길] 손목 카메라 깊이 {mv_pre}장으로 앞 {a.move:.2f} m 띠(폭 ±{FOOT[3] + LOWOBS_MARGIN:.3f} m)를 봄 — 낮은 장애물 칸 {len(mv_hits0)}개'
++                      f'(범퍼 앞 ~.10 m 안·왼쪽 앞 ~.20 m 안은 카메라 사각)', flush=True)
++                if mv_pre < LOWOBS_NEED:
++                    print(f'[이동 길] 깊이 {mv_pre}장(< {LOWOBS_NEED})이라 길을 못 봄 → {a.move} m 전진 안 함(바퀴 0)'); return done(2)
++                t0 = mono()
+             while True:
+                 spin(0.05); check()
+                 x, y, _ = pose(); d = math.hypot(x - x0, y - y0)
+                 if d >= abs(a.move) - 0.005:
+                     break
++                if mv_cam:   # SEEN-MOVE-01: 남은 길 띠에 확인된 낮은 장애물 → 정지·대기(WAIT-POLICY, 지도 없음 → 우회 없음)
++                    lowobs_tick()
++                    x, y, _ = pose()
++                    hits = lowobs_band(LOWOBS['cnt'], x, y, mv_tgt, abs(a.move) - d, 0.0)
++                    if hits:
++                        t_b = mono()
++                        lowobs_blocked(hits, lambda: mv_tgt, -mv_l1x, '처음 보기 이동')
++                        t0 += mono() - t_b   # 기다린 시간은 시간 초과에서 뺌
++                        continue
+                 if mono() - t0 > abs(a.move) / 0.04 + 3:   # TIMEOUT-RC-01: 시간 초과는 따로 표시
+                     mv_to = True
+                     RUNLOG.append(dict(move_timeout=dict(cmd_m=a.move, done_m=round(d, 3), s=round(mono() - t0, 1))))
+@@ -4684,6 +4712,8 @@
+             x, y, _ = pose(); got_m = math.hypot(x - x0, y - y0)
+             if mv_to:   # TIMEOUT-RC-01(Lv3 MISSION-RUN-V2 Q4b (c))
+                 print(f'이동 시간 초과: {got_m:.3f} m (명령 {a.move} m) → 종료 코드 10'); return done(10)
++            if mv_cam:
++                RUNLOG.append(dict(move_cam_end=dict(frames=LOWOBS['n'] - mv_n0, blocks=LOWOBS['blocks'] - mv_b0, got_m=round(got_m, 3))))
+             print(f'이동 끝: {got_m:.3f} m'); return done(0)
+         if a.bin:
+             af_begin('bin_search')   # V2: 수거함 보기 자세·회전~태그 찾음

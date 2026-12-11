@@ -1,0 +1,38 @@
+PASS K1 큰 보정 상한 .50 m·25°
+PASS K2 시작점 8개·3 cm·1°
+PASS K3 se2_gap(numpy만) = NS 계산과 같음
+PASS K4 ms_inits: odom 시작값 + (±10°·±20°·±.15 m)
+PASS M1 같은 답(1 cm·.3°)과 품질 미달 다른 답 → 모호 아님
+PASS M2 품질 통과인데 10 cm 다른 답 → 모호(번호 1)
+PASS M3 품질 통과인데 1.5° 다른 답 → 모호
+   105913: rms 0.0101 정면 짝 0.954 상자 안 짝 16/19 보정 0.354 m·15.0°
+PASS R1 105913: 품질 통과·Q4 초과·큰 보정 상한 안
+PASS R2 105913: 여러 시작점 8개 중 품질 통과 다른 답 0(통과 6개)
+PASS R3 112820: 품질 통과·Q4 안(보정 0.014 m) → 큰 보정 경로 안 탐
+PASS A1 수거함 점 30개 사라짐 → 상자 안 짝 0 < 8 → 거부(bin_reloc·reloc_big 같은 판정)
+PASS A2 bin_reloc: 상자 짝 막이 그대로, 큰 보정 후보는 품질 통과 뒤 Q4 초과일 때만 남기고 부를 때마다 지움
+PASS A3 reloc_big 시작점 판정도 정면 짝·상자 짝 ≥ 8(bin_reloc와 같음)
+PASS A4 다시 간 정렬점은 bin_reloc() 1번(Q4·품질·상자 안 점 그대로), 또 크면 큰 보정 다시 안 함 → 실패
+PASS B1 105913 큰 보정 받음 → lo_apply 1번·LT.reset·LO 쉼 풀림·후보 지움
+PASS B2 RUNLOG bin_reloc_big에 8회 ICP 시간 ms_dt 0.075 s(Lv3 (b))
+PASS B3 상한(.50 m) 넘음 → 거부, lo_apply 0, ICP 안 돌림
+PASS B4 회전 26° > 25° → 거부
+PASS B5 품질 통과 다른 답 1개(5 cm) → 모호 → 거부, lo_apply 0, LO 쉼 풀림
+PASS B6 후보 없으면 아무것도 안 함
+PASS C1 고친 정렬점까지 본 바닥 길 없음(.40→.30, 5번 당겨 봄) → 거부, 이동·재고정 0
+[수거함] 큰 보정(중심 35.4 cm·+15.0°)을 받아 고친 정렬점(앞 끝 바깥 0.40 m)으로 본 바닥 길 2점 0.45 m 다시 감
+PASS C2 다시 가서 두 번째 재고정 실패(두 번째도 큼) → 거부
+[수거함] 큰 보정(중심 35.4 cm·+15.0°)을 받아 고친 정렬점(앞 끝 바깥 0.40 m)으로 본 바닥 길 2점 0.45 m 다시 감
+PASS C3 다시 가서(본 바닥 길·정면 방향 = −n 쪽 0 rad) 두 번째 재고정 통과 → 넣기로·사진 binrealign
+PASS S1 follow_route: carry_goto + Detour(본 바닥 칸 안 우회)
+PASS S2 carry_goto: 센서 끊김·물품 감시·막힘/Pi 정지·회전 처리
+PASS S3 운반·다시 가기 둘 다 follow_route(다시 가기에 따로 만든 이동 없음)
+PASS S4 reloc_big·realign_big 호출 각 1곳·반복문 밖(Lv3 Q3 한 실행 1번)
+PASS S5 비근접 분기: rotate+bin_reloc 그대로, 그 뒤에만 큰 보정(근접 bin_near·near_closer는 안 바뀜)
+PASS S6 기준 75cd37fe 대비 main 안 바뀐 함수 = bin_reloc·deliver뿐(새 함수는 deliver 안)
+PASS S7 모듈 함수: main(위 S6) + 새 3개 + thin_near_groups만
+PASS D2 scan_xy는 기준과 같음(판단 입력·돌려주는 점 그대로)
+PASS D1 차체 FOOT 안 점(112820 r .116~.126 꼴) 묶음에서 빠짐(3→1)
+PASS D3 thin_near_groups 기본 foot (-0.205, 0.077, -0.155, 0.155) = FOOT (-0.205, 0.077, -0.155, 0.155)
+PASS D4 lidar_cluster_keep(판단)은 FOOT와 무관
+FAILS 0

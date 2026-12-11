@@ -1,0 +1,273 @@
+--- ../../lessons/13-react/demo_nav_pick_test_20261207/pi/search_spin.py	2026-12-11 12:44:19.913606592 +0900
++++ merged/search_spin.py	2026-12-11 14:44:04.668169340 +0900
+@@ -876,6 +876,7 @@
+ from orbit_simple_v2 import img_array, stamp_s, tf_to_mat, yaw_of  # noqa: E402
+ import yolo_check as YC  # noqa: E402  YOLO-LINK-01(--yolo일 때만 씀)
+ import nav_seen as NS  # noqa: E402  12-10 SEEN-FLOOR-V1(라이다 위치 보정·본 바닥 격자)
++import roam_mem as RM  # noqa: E402  ROAM-SEARCH-01 (a)(12-11 Lv3 조건부 승인): 기억 표·먼 의심 다가가기(--mem일 때만)
+ 
+ BIN_REF_MIN = 8               # Lv3 Q4: 수거함 본 자리 기준 scan에 수거함 외곽(+.03) 안 점이 이만큼 없으면 정렬점 재고정 불가 → 운반 안 함
+ RELOC_MAX_D = 0.20            # Lv3 Q4: 정렬점 라이다 재고정 보정이 수거함 중심을 이보다 많이 옮기거나
+@@ -1013,6 +1014,11 @@
+     ap.add_argument('--approach-frames', default=None,
+                     help='12-10 사용자(모방 학습 자료): 집기 시작(찾은 뒤)부터 들기 판정까지 컬러·깊이·명령·관절을 --approach-hz로 이 폴더에')
+     ap.add_argument('--approach-hz', type=float, default=2.0, help='접근 장면 저장 빈도(Hz, 0 초과 5 이하)')
++    ap.add_argument('--mem', default=None,
++                    help='ROAM-SEARCH-01 (a)(12-11): 기억 표 파일(같은 launch의 다음 물품 실행으로 넘김). 주면 ① 수거함 찾기(보기 자세) 회전 중 '
++                         '물품 기준 덩어리(.50~2.0 m)·본 태그를 기억 ② 물품 찾기 회전 중 1.40 m 밖 먼 의심을 기억 ③ 물품 찾기 바퀴 앞·뒤에 '
++                         '힌트로 본 바닥 길을 따라 다가가 다시 찾기(집기는 도착 뒤 다시 본 값·YOLO로만) ④ 기억한 수거함 태그 쪽으로 먼저 돌기. '
++                         '안 주면 지금과 같음')
+     ap.add_argument('--frames-ready', action='store_true',
+                     help='12-10 V2: 혼자 실행(--bin 등)에서 끝난 뒤 --approach-frames 윗폴더(회차)에 report.json·manifest.json·READY를 써서 '
+                          'PC auto_teach_pull.py가 가져가게 함. 자동 교사(auto_teach)는 스스로 쓰므로 주지 않음. '
+@@ -1173,6 +1179,12 @@
+     def mono():
+         return time.monotonic() - GUARD['paused_s']
+     SEEN = [None]       # --bin: NS.SeenFloor
++    MEM = [None]        # ROAM-SEARCH-01 (a): RM.Mem(--mem일 때만)
++    ITEM_DEF = {}       # 물품 찾기 OAR 한계(BIN_LIM 키) — --mem 읽을 때 저장, 수거함 찾기 장에서 물품 덩어리를 볼 때 씀
++    MEM_KEY = [None]    # 기억 파일의 launch 표시(사진 폴더 CURRENT) — 다른 launch면 odom 원점이 달라 안 씀
++    ROAM = dict(bin_frames=0, bin_item_frames=0, visits=[], tag_turn=None)   # 기록
++    ROAM_BIN_EVERY = 3  # 수거함 찾기 장 중 물품 덩어리를 더 보는 간격(Pi CPU — 태그 찾기 장 수를 크게 줄이지 않게, CPU-GUARD-01)
++    ROAM_FAR = (1e9, 1e9)   # 빈손 이동 막힘 재계획에서 수거함 둘레 점을 빼지 않음(BIN-RESET-01 FAR와 같은 뜻)
+     LOWOBS = dict(on=False, cnt={}, t=0.0, stamp=None, n=0, photos=0, tried=set(), item_r=0.10, blocks=0)   # APPROACH-LOWOBS-01
+     REF = [None]        # --bin: 수거함 본 자리 기준 scan dict(pts, P, n_bin, ok)
+     BREF = [None]       # --bin: 수거함 기억값 dict(front, n, center, sight) — LO가 제자리에서 고침
+@@ -1252,6 +1264,8 @@
+             GUARD['map'].drift(G)
+         if SEEN[0] is not None:
+             SEEN[0].drift(G)
++        if getattr(a, 'mem', None) and MEM[0] is not None:   # ROAM-SEARCH-01 (a) Lv3 Q4: 기억 위치도 같은 G로(--mem 없으면 새 이름을 안 거침)
++            MEM[0].drift(lambda p: NS.apply_pt(G, p))
+ 
+     def lo_result(tag, res, err):
+         """Solver 읽기 스레드에서 불림: 값만 넘기고 처리는 주 루프(lo_take·icp_remote)가 함."""
+@@ -1916,10 +1930,119 @@
+             if a.item in ITEM_COLOR:   # ITEM-COLOR-01: 정체(색) 확인 — 전선·어댑터 같은 바닥 물체를 물품으로 잡지 않음
+                 col = img_array(c) if c is not None and getattr(c, 'encoding', '') in ('rgb8', 'bgr8') else None   # img_array는 rgb8·bgr8 모두 RGB로 돌려줌
+                 f = drop_wrong_color(f, col, a.item)
++        if BIN_CUT[0] and getattr(a, 'mem', None) and MEM[0] is not None:   # ROAM-SEARCH-01 (a): 보기 자세 회전 중 물품 기준 덩어리(.50~2.0 m)를 기억
++            ROAM['bin_frames'] += 1
++            if ROAM['bin_frames'] % ROAM_BIN_EVERY == 1:
++                ROAM['bin_item_frames'] += 1
++                f['item_like'] = roam_bin_items(c, dep, T, base, tags)
+         f['tags'] = [dict(id=t['tag_id'], side_px=t['side_px'], depth=t['depth'], xy=[round(v, 3) for v in t['xy']]) for t in tags]
+         f['cam_xy'] = (T[0][3], T[1][3])
+         return f
+ 
++    def roam_bin_items(c, dep, T, base, tags):
++        """ROAM-SEARCH-01 (a): 수거함 찾기 한 장(보기 자세)에서 이 실행 물품 기준(꼭대기 범위·폭·색, 거리 BIN_LIM R_MIN~RM.HINT_MAX) 덩어리.
++        OAR 한계를 물품 값(시작 때 저장한 ITEM_DEF + item_top_lim)으로 잠시 바꿈. 실패하면 빈 목록(기록용 힌트라 판단은 그대로)."""
++        saved = {k: getattr(OAR, k) for k in ITEM_DEF}
++        try:
++            for k, v in ITEM_DEF.items():
++                setattr(OAR, k, v)
++            lim = item_top_lim(a.item, a.orientation, a.top_tol, a.standing_top_min)
++            if lim is not None:
++                OAR.TOP_MIN, OAR.TOP_MAX = lim
++            OAR.R_MAX = RM.HINT_MAX
++            fi = drop_near_bins(find_roi_split(cut_range_edges(dep, S['info'].k, T) if ITEM_CUT else dep, S['info'].k, T, base), tags)
++            if a.item in ITEM_COLOR:
++                col = img_array(c) if c is not None and getattr(c, 'encoding', '') in ('rgb8', 'bgr8') else None
++                fi = drop_wrong_color(fi, col, a.item)
++            return [dict(xy=cc['xy'], dist=cc['dist'], width=cc['width'], top=cc['top'])
++                    for cc in RM.item_like(fi, BIN_LIM['R_MIN'], RM.HINT_MAX, S['info'].width, S['info'].height, OAR.TOP_MAX,
++                                           (OAR.WIDTH_MIN, OAR.WIDTH_MAX))]
++        except Exception as e:   # noqa: BLE001
++            print(f'[기억] 수거함 찾기 장 물품 덩어리 계산 실패 {e.__class__.__name__} → 이 장은 건너뜀', flush=True)
++            return []
++        finally:
++            for k, v in saved.items():
++                setattr(OAR, k, v)
++
++    def roam_collect(kind, f, turned_deg):
++        """ROAM-SEARCH-01 (a): 한 장에서 본 태그·물품 기준 덩어리를 기억 표에. kind='item'은 정면 자세라 1.40 m 밖(먼 의심)만
++        (그 안은 회전 찾기·FAR-LOOK이 바로 확인). with_limits(kind) 안에서 부름."""
++        m = MEM[0]
++        t = round(mono(), 1)
++        for tg in f.get('tags') or []:
++            m.add_tag(tg['id'], tg['xy'], t)
++        if kind == 'bin':
++            for cc in f.get('item_like') or []:
++                m.add_blob(cc['xy'], cc['dist'], cc['width'], cc['top'], 'bin_look', t)
++        else:
++            for cc in RM.item_like(f, ITEM_R_FAR, RM.HINT_MAX, S['info'].width, S['info'].height, OAR.TOP_MAX,
++                                   (OAR.WIDTH_MIN, OAR.WIDTH_MAX)):
++                if cc['dist'] > ITEM_R_FAR:
++                    m.add_blob(cc['xy'], cc['dist'], cc['width'], cc['top'], 'item_far', t)
++
++    def roam_visit(kind, dismissed, avoid, far_only=False):
++        """ROAM-SEARCH-01 (a): 기억 힌트(가까운 순)마다 본 바닥 길(SEEN.plan, 운반·원위치와 같은 follow_route)로 힌트 앞 STANDOFF까지 가서
++        힌트를 보고 confirm(near=힌트, ±ARRIVE_R). 찾으면 res. 없으면 그 힌트를 지움(Lv3 Q4)·dismissed에 넣음.
++        물품 찾기 한 바퀴 뒤에만 부름(그 자리 둘레 바닥을 정면 자세로 .27 m부터 봐야 나가는 길이 생김 — 보기 자세만으론 .26~.37 띠가 안 보임).
++        far_only면 지금 자리에서 1.40 m 밖 힌트만(시험용). 길이 없으면 그 힌트는 이번 실행에서 건너뜀(기억은 둠). .90 안 힌트는 서서 돌아 봄.
++        → (res 또는 None, 움직였나)."""
++        if MEM[0] is None or SEEN[0] is None or kind != 'item':
++            return None, False
++        moved = False
++        tried = set()
++        while True:
++            here = pose()[:2]
++            hs = [h for h in MEM[0].hints(here, avoid, dismissed, min_dist=ITEM_R_FAR if far_only else None)
++                  if (round(h['xy'][0], 2), round(h['xy'][1], 2)) not in tried]
++            if not hs:
++                return None, moved
++            h = hs[0]
++            hk = (round(h['xy'][0], 2), round(h['xy'][1], 2)); tried.add(hk)
++            hxy = tuple(h['xy'])
++            rec = dict(hint=[round(v, 3) for v in hxy], n=h['n'], src=list(h['src']), from_xy=[round(v, 3) for v in here],
++                       dist=round(math.dist(here, hxy), 3), far_only=far_only)
++            sps = RM.view_spots(here, hxy)
++            if sps:
++                route, ln, sp, whys = None, None, None, []
++                for cand in sps:   # 직선 쪽 자리부터, 막히면 힌트 둘레 옆 자리(30° 간격)
++                    route, ln = SEEN[0].plan(here, cand[:2], r=NS.ROBOT_R, start_free_r=NS.START_FREE_R, goal_heading=cand[2])
++                    if route is not None:
++                        sp = cand; break
++                    whys.append(str(ln))
++                rec.update(spot=None if sp is None else [round(v, 3) for v in sp], route=None if route is None else len(route),
++                           route_len=None if route is None else round(float(ln), 3), tried_spots=len(whys) + (sp is not None),
++                           why=None if route is not None else '; '.join(sorted(set(whys))))
++                if route is None:
++                    print(f'[기억] 힌트 ({hxy[0]:.2f},{hxy[1]:.2f}) 둘레 설 자리 {len(sps)}곳 모두 본 바닥 길 없음({rec["why"]}) → 이 힌트는 건너뜀', flush=True)
++                    ROAM['visits'].append(rec); continue
++                print(f'[기억] 힌트 ({hxy[0]:.2f},{hxy[1]:.2f})(본 장 {h["n"]}, {"/".join(h["src"])}) → 본 바닥 길 {len(route)}점 '
++                      f'{float(ln):.2f} m로 앞 {RM.STANDOFF:.2f} m 자리까지 감', flush=True)
++                save_photo('roamgo', kind, dict(hint=rec['hint'], spot=rec['spot']))
++                if route:
++                    follow_route(route, '힌트 보러', (lambda: ROUTE[-1], sp[2], ROAM_FAR))
++                moved = True
++            x, y, yaw = pose()
++            turn = math.degrees(math.remainder(math.atan2(hxy[1] - y, hxy[0] - x) - yaw, 2 * math.pi))
++            if abs(turn) > 5:
++                try:
++                    rotate(turn); moved = True
++                except Blocked as e:   # 회전 전 검사 거부 → 이 힌트는 건너뜀(기억은 둠)
++                    rec.update(why=f'회전 거부: {e}')
++                    print(f'[기억] 힌트 쪽 회전 거부({e}) → 이 힌트는 건너뜀', flush=True)
++                    ROAM['visits'].append(rec); continue
++            res, why, _ = confirm(kind, near=hxy, near_r=RM.ARRIVE_R, avoid=avoid)
++            rec.update(arrived=[round(v, 3) for v in pose()[:2]], confirmed=bool(res), why=why)
++            if res:
++                print(f'[기억] 힌트 자리에서 찾음: {why}', flush=True)
++                save_photo('found', kind, dict(why=why, target=target_of(res), via='roam_hint'))
++                ROAM['visits'].append(rec)
++                return res, moved
++            rec['dropped'] = MEM[0].drop_near(hxy)
++            dismissed.append(hxy)
++            print(f'[기억] 힌트 자리에서 다시 봤는데 없음({why}) → 기억에서 지움({rec["dropped"]}개)', flush=True)
++            save_photo('roamnone', kind, dict(hint=rec['hint'], why=why))
++            ROAM['visits'].append(rec)
++
+     def gather(kind, n=10, timeout=8.0, done=None):
+         """정지 상태 n장. 그동안 새 정합(LO)·본 바닥 깊이 넣기는 쉼(12-10 사용자: Pi가 바빠 8 s에 5장만 처리) — 멈춰 있어 놓치는 것 없음."""
+         out, last, t0 = [], None, time.monotonic()
+@@ -2007,6 +2130,28 @@
+             return res, f'{best[0][0]}/{len(fr)}장, {why_y}', fr
+         return res, f'{best[0][0]}/{len(fr)}장', fr
+ 
++    def roam_tag_turn():
++        """ROAM-SEARCH-01 (a): 이 물품 수거함 태그(BIN_ACCEPT)를 기억하면 그쪽으로 먼저 서서 돎. 회전 전 검사로 거부되면 돌지 않고
++        평소처럼 찾음(힌트라 실패해도 실행은 그대로). 찾기 결과는 기억과 비교하지 않고 새로 본 값만 씀(Q1)."""
++        if MEM[0] is None:
++            return
++        want = [k for k in MEM[0].tags if k in BIN_ACCEPT[0]]
++        if not want:
++            return
++        k = want[0]; txy = MEM[0].tags[k]['xy']
++        x, y, yaw = pose()
++        turn = math.degrees(math.remainder(math.atan2(txy[1] - y, txy[0] - x) - yaw, 2 * math.pi))
++        ROAM['tag_turn'] = dict(tag=k, xy=[round(v, 3) for v in txy], turn_deg=round(turn, 1))
++        if abs(turn) <= 10:
++            return
++        print(f'[기억] 수거함 태그 {k}를 ({txy[0]:.2f},{txy[1]:.2f})에서 본 기억 → 그쪽으로 {turn:+.0f}° 먼저 돎', flush=True)
++        try:
++            rotate(turn)
++            ROAM['tag_turn']['done'] = True
++        except Blocked as e:
++            ROAM['tag_turn']['done'] = False; ROAM['tag_turn']['why'] = str(e)
++            print(f'[기억] 태그 쪽 회전 전 거부({e}) → 평소처럼 찾음', flush=True)
++
+     def find_bin_with_look():
+         """12-10 BIN-LOOK-V1(Lv3 V2): 정면 자세에서만 j4를 −.20 들어(수거함 보기 자세) 수거함을 찾고, 찾았든 못 찾았든 정면으로 돌아옴.
+         -> (bres 또는 None, 거부 코드 또는 None). 정면이 아니면 팔을 안 움직이고 (None, 2). 찾는 중 Abort면 팔은 보기 자세 그대로(정지)."""
+@@ -2152,6 +2297,7 @@
+         for rnd in range(a.rounds):
+             print(f'[{kind}] {rnd + 1}바퀴째: 계속 돌며 찾기({a.search_wz} rad/s)', flush=True)
+             tr = Turn(); last = None; t0 = mono(); frames = 0
++            rs = RM.RejStats() if getattr(a, 'mem', None) else None   # 3 제안(12-11): 이 바퀴에서 빠진 덩어리 이유별 수·가까운 5개(기록만, --mem일 때)
+             turn = math.radians(a.search_turn_deg)
+             while abs(tr.done()) < turn and mono() - t0 < turn / a.search_wz * 2.5 + 30:
+                 spin(0.05); check()
+@@ -2161,6 +2307,10 @@
+                 if not r:
+                     continue
+                 f, last = r; frames += 1
++                if rs is not None:
++                    rs.add(f)
++                if rs is not None and MEM[0] is not None:
++                    with_limits(kind, lambda: roam_collect(kind, f, math.degrees(tr.done())))
+                 sus = [c for c in f.get('candidates') or [] if all(math.dist(c['xy'], q) > 0.08 for q in dismissed)
+                        and (avoid is None or math.dist(c['xy'], avoid[0]) >= avoid[1])]
+                 if not sus and kind == 'item':
+@@ -2192,10 +2342,14 @@
+                 dismissed += [c['xy'] for c in sus]
+             stop(); spin(0.4)
+             RUNLOG.append(dict(search_round=kind, round=rnd + 1, odom_turn_deg=round(math.degrees(tr.done()), 1), target_deg=a.search_turn_deg,
+-                               frames=frames, dismissed=len(dismissed), imu='없음(12-10 launch에 /imu 토픽 없음 → odom만, Lv3 V3 대체안)'))
++                               frames=frames, dismissed=len(dismissed), imu='없음(12-10 launch에 /imu 토픽 없음 → odom만, Lv3 V3 대체안)',
++                               **({} if rs is None else dict(rejected=rs.summary(), mem=None if MEM[0] is None else MEM[0].summary()))))
+             print(f'[{kind}] {rnd + 1}바퀴(odom {math.degrees(tr.done()):.0f}°) 동안 못 찾음(본 장 {frames})', flush=True)
+             save_photo('notfound', kind, dict(round=rnd + 1, odom_turn_deg=round(math.degrees(tr.done()), 1), frames=frames, dismissed=len(dismissed)))
+-            if rnd + 1 < a.rounds:
++            res, moved = roam_visit(kind, dismissed, avoid, far_only=False) if getattr(a, 'mem', None) else (None, False)   # ROAM-SEARCH-01 (a): 한 바퀴 없으면 남은 힌트(가까운 순)
++            if res:
++                return res
++            if rnd + 1 < a.rounds and not moved:   # 힌트 보러 움직였으면 그 자리에서 다음 바퀴(앞으로 더 안 감)
+                 relocate(a.fwd)   # 12-10 사용자: 막히면 후진·회전 확인, 안 되면 종료 코드 5
+         return None
+ 
+@@ -4584,6 +4738,15 @@
+         if AF['dir']:
+             af_exit(code)
+         guard_map_save()
++        if getattr(a, 'mem', None) and MEM[0] is not None:   # ROAM-SEARCH-01 (a): 다음 물품 실행으로 넘김(같은 launch에서만 읽힘)
++            try:
++                if MEM_KEY[0] is not None:
++                    MEM[0].save(os.path.expanduser(a.mem), MEM_KEY[0])
++                RUNLOG.append(dict(roam=dict(ROAM, saved=MEM_KEY[0] is not None, **MEM[0].summary())))
++                print(f'[기억] 덩어리 {len(MEM[0].items)}개(힌트 {len(MEM[0].hints())})·태그 {sorted(MEM[0].tags)} '
++                      f'{"저장" if MEM_KEY[0] else "저장 안 함(launch 표시 없음)"}, 힌트 보러 {len(ROAM["visits"])}번', flush=True)
++            except Exception as e:   # noqa: BLE001
++                print(f'[기억] 저장 실패 {e!r}', flush=True)
+         RUNLOG.append(dict(thin_lidar=dict(THIN, min_pts=LIDAR_MIN_PTS, link_d=LIDAR_LINK_D,   # LIDAR-CLUSTER-01: 가늘어 뺀 점 수
+                                            near_r=THIN_NEAR_R, close_r=THIN_CLOSE_R,   # THIN-NEAR-01: 가까이서 뺀 점 묶음(가까운 순)
+                                            near_closest=list(THIN_NEAR))))
+@@ -4626,6 +4789,18 @@
+             print(f'[YOLO] 시작 확인: {why_p}', flush=True)
+             if not ok_p:
+                 print('PC yolo_item_node 응답 없음 — PC에서 lessons/13-react/yolo_item/run_node.sh 켜기 → 시작 안 함(바퀴·팔 0)'); return done(2)
++        if a.mem:   # ROAM-SEARCH-01 (a)(ARM0 앞: YOLO-LINK S4가 'ARM0[0] = arm()' 바로 뒤 LO 시작을 확인)
++            ITEM_DEF.update({k: getattr(OAR, k) for k in BIN_LIM})
++            try:
++                MEM_KEY[0] = open(os.path.join(PHOTO_ROOT, 'CURRENT')).read().strip() or None
++            except OSError:
++                MEM_KEY[0] = None
++            if MEM_KEY[0] is None:
++                MEM[0], why_m = RM.Mem(), 'launch 표시(사진 폴더 CURRENT) 없음 → 빈 표, 저장 안 함'
++            else:
++                MEM[0], why_m = RM.Mem.load(os.path.expanduser(a.mem), MEM_KEY[0])
++            print(f'[기억] {why_m}', flush=True)
++            RUNLOG.append(dict(roam_load=dict(path=a.mem, launch=MEM_KEY[0], why=why_m, **MEM[0].summary())))
+         ARM0[0] = arm()
+         if not a.no_lo and (a.bin or a.turn is not None or a.move is not None or (a.guard and a.guard_map)):
+             lo_start()   # 12-10: 자동 교사(--guard-map)는 집기 실행도 LO — 지형 칸이 odom 어긋남을 따라가게
+@@ -4717,6 +4892,8 @@
+             print(f'이동 끝: {got_m:.3f} m'); return done(0)
+         if a.bin:
+             af_begin('bin_search')   # V2: 수거함 보기 자세·회전~태그 찾음
++            if getattr(a, 'mem', None):
++                roam_tag_turn()   # ROAM-SEARCH-01 (a): 기억한 수거함 태그 쪽으로 먼저(힌트만, 찾기는 그대로)
+             bres, code = find_bin_with_look()
+             if code is not None:
+                 return done(code)

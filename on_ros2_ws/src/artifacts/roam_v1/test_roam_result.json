@@ -1,0 +1,770 @@
+{
+ "F": {
+  "A 첫보기(1.05,.85)": {
+   "view_map": [
+    0.645,
+    0.486
+   ],
+   "seen_F": 4864,
+   "seen_O": 332,
+   "items": {
+    "T1": {
+     "dist": 0.269,
+     "los": true,
+     "in_range": false
+    },
+    "T2": {
+     "dist": 0.589,
+     "los": true,
+     "in_range": true
+    },
+    "T3": {
+     "dist": 0.306,
+     "los": true,
+     "in_range": false
+    }
+   },
+   "hints": 1,
+   "false_hints": 0,
+   "reach": {
+    "T1": {
+     "hint": false
+    },
+    "T2": {
+     "hint": true,
+     "spot": null,
+     "note": "이미 .90 안 → 서서 돌아 봄"
+    },
+    "T3": {
+     "hint": false
+    }
+   }
+  },
+  "A 출발(.55,.55)": {
+   "view_map": [
+    0.126,
+    0.222
+   ],
+   "seen_F": 4687,
+   "seen_O": 288,
+   "items": {
+    "T1": {
+     "dist": 0.472,
+     "los": true,
+     "in_range": false
+    },
+    "T2": {
+     "dist": 1.065,
+     "los": true,
+     "in_range": true
+    },
+    "T3": {
+     "dist": 0.835,
+     "los": true,
+     "in_range": true
+    }
+   },
+   "hints": 2,
+   "false_hints": 0,
+   "reach": {
+    "T1": {
+     "hint": false
+    },
+    "T2": {
+     "hint": true,
+     "spot": [
+      0.408,
+      0.577,
+      0.9
+     ],
+     "tried": 14,
+     "route": null,
+     "len": null,
+     "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님",
+     "hint_err": 0.012,
+     "min_dist_other_items": null
+    },
+    "T3": {
+     "hint": true,
+     "spot": null,
+     "note": "이미 .90 안 → 서서 돌아 봄"
+    }
+   }
+  },
+  "A 캔통앞(1.75,.5)": {
+   "view_map": [
+    1.319,
+    0.088
+   ],
+   "seen_F": 4779,
+   "seen_O": 291,
+   "items": {
+    "T1": {
+     "dist": 1.051,
+     "los": true,
+     "in_range": true
+    },
+    "T2": {
+     "dist": 1.107,
+     "los": true,
+     "in_range": true
+    },
+    "T3": {
+     "dist": 0.494,
+     "los": true,
+     "in_range": false
+    }
+   },
+   "hints": 2,
+   "false_hints": 0,
+   "reach": {
+    "T1": {
+     "hint": true,
+     "spot": [
+      1.198,
+      0.611,
+      3.164
+     ],
+     "tried": 4,
+     "route": 1,
+     "len": 0.536,
+     "why": null,
+     "hint_err": 0.012,
+     "min_dist_other_items": 0.329
+    },
+    "T2": {
+     "hint": true,
+     "spot": [
+      1.298,
+      0.753,
+      2.594
+     ],
+     "tried": 3,
+     "route": 1,
+     "len": 0.665,
+     "why": null,
+     "hint_err": 0.007,
+     "min_dist_other_items": 0.494
+    },
+    "T3": {
+     "hint": false
+    }
+   }
+  },
+  "A 페트통앞(1.75,1.0)": {
+   "view_map": [
+    1.354,
+    0.587
+   ],
+   "seen_F": 4720,
+   "seen_O": 333,
+   "items": {
+    "T1": {
+     "dist": 0.951,
+     "los": true,
+     "in_range": true
+    },
+    "T2": {
+     "dist": 0.738,
+     "los": true,
+     "in_range": true
+    },
+    "T3": {
+     "dist": 0.452,
+     "los": true,
+     "in_range": false
+    }
+   },
+   "hints": 2,
+   "false_hints": 0,
+   "reach": {
+    "T1": {
+     "hint": true,
+     "spot": [
+      1.198,
+      0.588,
+      3.135
+     ],
+     "tried": 2,
+     "route": 1,
+     "len": 0.156,
+     "why": null,
+     "hint_err": 0.012,
+     "min_dist_other_items": 0.316
+    },
+    "T2": {
+     "hint": true,
+     "spot": null,
+     "note": "이미 .90 안 → 서서 돌아 봄"
+    },
+    "T3": {
+     "hint": false
+    }
+   }
+  },
+  "A 팩통앞(1.75,1.5)": {
+   "view_map": [
+    1.389,
+    1.086
+   ],
+   "seen_F": 4586,
+   "seen_O": 300,
+   "items": {
+    "T1": {
+     "dist": 1.098,
+     "los": true,
+     "in_range": true
+    },
+    "T2": {
+     "dist": 0.604,
+     "los": true,
+     "in_range": true
+    },
+    "T3": {
+     "dist": 0.815,
+     "los": true,
+     "in_range": true
+    }
+   },
+   "hints": 3,
+   "false_hints": 0,
+   "reach": {
+    "T1": {
+     "hint": true,
+     "spot": [
+      1.114,
+      0.949,
+      -2.68
+     ],
+     "tried": 2,
+     "route": 1,
+     "len": 0.307,
+     "why": null,
+     "hint_err": 0.012,
+     "min_dist_other_items": 0.346
+    },
+    "T2": {
+     "hint": true,
+     "spot": null,
+     "note": "이미 .90 안 → 서서 돌아 봄"
+    },
+    "T3": {
+     "hint": true,
+     "spot": null,
+     "note": "이미 .90 안 → 서서 돌아 봄"
+    }
+   }
+  },
+  "B 첫보기(1.05,.85)": {
+   "view_map": [
+    0.646,
+    0.476
+   ],
+   "seen_F": 4898,
+   "seen_O": 351,
+   "items": {
+    "T1": {
+     "dist": 0.269,
+     "los": true,
+     "in_range": false
+    },
+    "T2": {
+     "dist": 0.589,
+     "los": true,
+     "in_range": true
+    },
+    "T3": {
+     "dist": 0.306,
+     "los": true,
+     "in_range": false
+    }
+   },
+   "hints": 1,
+   "false_hints": 0,
+   "reach": {
+    "T1": {
+     "hint": false
+    },
+    "T2": {
+     "hint": true,
+     "spot": null,
+     "note": "이미 .90 안 → 서서 돌아 봄"
+    },
+    "T3": {
+     "hint": false
+    }
+   }
+  },
+  "B 출발(.55,.55)": {
+   "view_map": [
+    0.149,
+    0.171
+   ],
+   "seen_F": 4739,
+   "seen_O": 317,
+   "items": {
+    "T1": {
+     "dist": 0.472,
+     "los": true,
+     "in_range": false
+    },
+    "T2": {
+     "dist": 1.065,
+     "los": true,
+     "in_range": true
+    },
+    "T3": {
+     "dist": 0.835,
+     "los": true,
+     "in_range": true
+    }
+   },
+   "hints": 2,
+   "false_hints": 0,
+   "reach": {
+    "T1": {
+     "hint": false
+    },
+    "T2": {
+     "hint": true,
+     "spot": [
+      0.137,
+      1.087,
+      -0.068
+     ],
+     "tried": 9,
+     "route": 2,
+     "len": 0.917,
+     "why": null,
+     "hint_err": 0.012,
+     "min_dist_other_items": 0.327
+    },
+    "T3": {
+     "hint": true,
+     "spot": null,
+     "note": "이미 .90 안 → 서서 돌아 봄"
+    }
+   }
+  },
+  "B 캔통앞(1.75,.5)": {
+   "view_map": [
+    1.349,
+    0.132
+   ],
+   "seen_F": 4887,
+   "seen_O": 293,
+   "items": {
+    "T1": {
+     "dist": 1.051,
+     "los": true,
+     "in_range": true
+    },
+    "T2": {
+     "dist": 1.107,
+     "los": true,
+     "in_range": true
+    },
+    "T3": {
+     "dist": 0.494,
+     "los": true,
+     "in_range": false
+    }
+   },
+   "hints": 2,
+   "false_hints": 0,
+   "reach": {
+    "T1": {
+     "hint": true,
+     "spot": [
+      1.186,
+      0.644,
+      3.243
+     ],
+     "tried": 4,
+     "route": 2,
+     "len": 0.538,
+     "why": null,
+     "hint_err": 0.012,
+     "min_dist_other_items": 0.315
+    },
+    "T2": {
+     "hint": true,
+     "spot": [
+      1.276,
+      0.792,
+      2.672
+     ],
+     "tried": 3,
+     "route": 1,
+     "len": 0.665,
+     "why": null,
+     "hint_err": 0.007,
+     "min_dist_other_items": 0.494
+    },
+    "T3": {
+     "hint": false
+    }
+   }
+  },
+  "B 페트통앞(1.75,1.0)": {
+   "view_map": [
+    1.345,
+    0.632
+   ],
+   "seen_F": 4854,
+   "seen_O": 304,
+   "items": {
+    "T1": {
+     "dist": 0.951,
+     "los": true,
+     "in_range": true
+    },
+    "T2": {
+     "dist": 0.738,
+     "los": true,
+     "in_range": true
+    },
+    "T3": {
+     "dist": 0.452,
+     "los": true,
+     "in_range": false
+    }
+   },
+   "hints": 2,
+   "false_hints": 0,
+   "reach": {
+    "T1": {
+     "hint": true,
+     "spot": [
+      1.188,
+      0.62,
+      -3.07
+     ],
+     "tried": 2,
+     "route": 1,
+     "len": 0.157,
+     "why": null,
+     "hint_err": 0.012,
+     "min_dist_other_items": 0.315
+    },
+    "T2": {
+     "hint": true,
+     "spot": null,
+     "note": "이미 .90 안 → 서서 돌아 봄"
+    },
+    "T3": {
+     "hint": false
+    }
+   }
+  },
+  "B 팩통앞(1.75,1.5)": {
+   "view_map": [
+    1.34,
+    1.132
+   ],
+   "seen_F": 4651,
+   "seen_O": 262,
+   "items": {
+    "T1": {
+     "dist": 1.098,
+     "los": true,
+     "in_range": true
+    },
+    "T2": {
+     "dist": 0.604,
+     "los": true,
+     "in_range": true
+    },
+    "T3": {
+     "dist": 0.815,
+     "los": true,
+     "in_range": true
+    }
+   },
+   "hints": 3,
+   "false_hints": 0,
+   "reach": {
+    "T1": {
+     "hint": true,
+     "spot": [
+      1.077,
+      0.974,
+      -2.602
+     ],
+     "tried": 2,
+     "route": 1,
+     "len": 0.307,
+     "why": null,
+     "hint_err": 0.012,
+     "min_dist_other_items": 0.346
+    },
+    "T2": {
+     "hint": true,
+     "spot": null,
+     "note": "이미 .90 안 → 서서 돌아 봄"
+    },
+    "T3": {
+     "hint": true,
+     "spot": null,
+     "note": "이미 .90 안 → 서서 돌아 봄"
+    }
+   }
+  },
+  "C 첫보기(1.05,.85)": {
+   "view_map": [
+    0.674,
+    0.484
+   ],
+   "seen_F": 4816,
+   "seen_O": 313,
+   "items": {
+    "T1": {
+     "dist": 0.269,
+     "los": true,
+     "in_range": false
+    },
+    "T2": {
+     "dist": 0.589,
+     "los": true,
+     "in_range": true
+    },
+    "T3": {
+     "dist": 0.306,
+     "los": true,
+     "in_range": false
+    }
+   },
+   "hints": 1,
+   "false_hints": 0,
+   "reach": {
+    "T1": {
+     "hint": false
+    },
+    "T2": {
+     "hint": true,
+     "spot": null,
+     "note": "이미 .90 안 → 서서 돌아 봄"
+    },
+    "T3": {
+     "hint": false
+    }
+   }
+  },
+  "C 출발(.55,.55)": {
+   "view_map": [
+    0.172,
+    0.189
+   ],
+   "seen_F": 4687,
+   "seen_O": 273,
+   "items": {
+    "T1": {
+     "dist": 0.472,
+     "los": true,
+     "in_range": false
+    },
+    "T2": {
+     "dist": 1.065,
+     "los": true,
+     "in_range": true
+    },
+    "T3": {
+     "dist": 0.835,
+     "los": true,
+     "in_range": true
+    }
+   },
+   "hints": 2,
+   "false_hints": 0,
+   "reach": {
+    "T1": {
+     "hint": false
+    },
+    "T2": {
+     "hint": true,
+     "spot": [
+      0.05,
+      0.713,
+      0.438
+     ],
+     "tried": 6,
+     "route": 1,
+     "len": 0.539,
+     "why": null,
+     "hint_err": 0.012,
+     "min_dist_other_items": 0.396
+    },
+    "T3": {
+     "hint": true,
+     "spot": null,
+     "note": "이미 .90 안 → 서서 돌아 봄"
+    }
+   }
+  },
+  "C 캔통앞(1.75,.5)": {
+   "view_map": [
+    1.371,
+    0.128
+   ],
+   "seen_F": 4751,
+   "seen_O": 277,
+   "items": {
+    "T1": {
+     "dist": 1.051,
+     "los": true,
+     "in_range": true
+    },
+    "T2": {
+     "dist": 1.107,
+     "los": true,
+     "in_range": true
+    },
+    "T3": {
+     "dist": 0.494,
+     "los": true,
+     "in_range": false
+    }
+   },
+   "hints": 2,
+   "false_hints": 0,
+   "reach": {
+    "T1": {
+     "hint": true,
+     "spot": [
+      1.217,
+      0.643,
+      3.225
+     ],
+     "tried": 4,
+     "route": 2,
+     "len": 0.537,
+     "why": null,
+     "hint_err": 0.012,
+     "min_dist_other_items": 0.312
+    },
+    "T2": {
+     "hint": true,
+     "spot": [
+      1.31,
+      0.79,
+      2.655
+     ],
+     "tried": 3,
+     "route": 1,
+     "len": 0.665,
+     "why": null,
+     "hint_err": 0.007,
+     "min_dist_other_items": 0.494
+    },
+    "T3": {
+     "hint": false
+    }
+   }
+  },
+  "C 페트통앞(1.75,1.0)": {
+   "view_map": [
+    1.376,
+    0.628
+   ],
+   "seen_F": 4720,
+   "seen_O": 304,
+   "items": {
+    "T1": {
+     "dist": 0.951,
+     "los": true,
+     "in_range": true
+    },
+    "T2": {
+     "dist": 0.738,
+     "los": true,
+     "in_range": true
+    },
+    "T3": {
+     "dist": 0.452,
+     "los": true,
+     "in_range": false
+    }
+   },
+   "hints": 2,
+   "false_hints": 0,
+   "reach": {
+    "T1": {
+     "hint": true,
+     "spot": [
+      1.219,
+      0.619,
+      -3.087
+     ],
+     "tried": 2,
+     "route": 1,
+     "len": 0.157,
+     "why": null,
+     "hint_err": 0.012,
+     "min_dist_other_items": 0.315
+    },
+    "T2": {
+     "hint": true,
+     "spot": null,
+     "note": "이미 .90 안 → 서서 돌아 봄"
+    },
+    "T3": {
+     "hint": false
+    }
+   }
+  },
+  "C 팩통앞(1.75,1.5)": {
+   "view_map": [
+    1.38,
+    1.128
+   ],
+   "seen_F": 4584,
+   "seen_O": 265,
+   "items": {
+    "T1": {
+     "dist": 1.098,
+     "los": true,
+     "in_range": true
+    },
+    "T2": {
+     "dist": 0.604,
+     "los": true,
+     "in_range": true
+    },
+    "T3": {
+     "dist": 0.815,
+     "los": true,
+     "in_range": true
+    }
+   },
+   "hints": 3,
+   "false_hints": 0,
+   "reach": {
+    "T1": {
+     "hint": true,
+     "spot": [
+      1.114,
+      0.975,
+      -2.619
+     ],
+     "tried": 2,
+     "route": 1,
+     "len": 0.307,
+     "why": null,
+     "hint_err": 0.012,
+     "min_dist_other_items": 0.346
+    },
+    "T2": {
+     "hint": true,
+     "spot": null,
+     "note": "이미 .90 안 → 서서 돌아 봄"
+    },
+    "T3": {
+     "hint": true,
+     "spot": null,
+     "note": "이미 .90 안 → 서서 돌아 봄"
+    }
+   }
+  }
+ },
+ "fail": []
+}

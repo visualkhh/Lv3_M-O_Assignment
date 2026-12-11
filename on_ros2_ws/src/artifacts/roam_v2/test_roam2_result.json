@@ -1,0 +1,465 @@
+{
+ "in_view_coke_front": [
+  0.3,
+  0.92
+ ],
+ "view_ring": [
+  0.3600000000000001,
+  0.8700000000000006
+ ],
+ "W": {
+  "A zones": [
+   {
+    "item": "coke250:standing",
+    "zone": "T1",
+    "found": true,
+    "how": "spin",
+    "rounds": 1,
+    "views": 0,
+    "hint_visits": [],
+    "not_target": 0,
+    "false_not": 0,
+    "low_lying_in_E": [],
+    "path_m": 0.0,
+    "hits": 0,
+    "todo_cells": 4189,
+    "E": 1437,
+    "J": 113,
+    "sides": {},
+    "excl": {}
+   },
+   {
+    "item": "pokeball_soda220_label:lying",
+    "zone": "T2",
+    "found": true,
+    "how": "hint",
+    "rounds": 1,
+    "views": 0,
+    "hint_visits": [
+     [
+      "undecided",
+      0.835
+     ],
+     [
+      "found",
+      1.062
+     ]
+    ],
+    "not_target": 0,
+    "false_not": 0,
+    "low_lying_in_E": [],
+    "path_m": 0.0,
+    "hits": 0,
+    "todo_cells": 3874,
+    "E": 1785,
+    "J": 162,
+    "sides": {},
+    "excl": {}
+   },
+   {
+    "item": "chocoemong190_choco:lying",
+    "zone": "T3",
+    "found": true,
+    "how": "spin",
+    "rounds": 1,
+    "views": 0,
+    "hint_visits": [],
+    "not_target": 0,
+    "false_not": 0,
+    "low_lying_in_E": [],
+    "path_m": 0.0,
+    "hits": 0,
+    "todo_cells": 3867,
+    "E": 1793,
+    "J": 164,
+    "sides": {},
+    "excl": {}
+   }
+  ],
+  "A far": [
+   {
+    "item": "coke250:standing",
+    "zone": "T1",
+    "found": true,
+    "how": "hint",
+    "rounds": 1,
+    "views": 0,
+    "hint_visits": [
+     [
+      "not",
+      0.697
+     ],
+     [
+      "found",
+      1.102
+     ]
+    ],
+    "not_target": 1,
+    "false_not": 0,
+    "low_lying_in_E": [],
+    "path_m": 0.6,
+    "hits": 0,
+    "todo_cells": 3179,
+    "E": 2481,
+    "J": 151,
+    "sides": {},
+    "excl": {}
+   },
+   {
+    "item": "pokeball_soda220_label:lying",
+    "zone": "T2",
+    "found": true,
+    "how": "spin",
+    "rounds": 1,
+    "views": 0,
+    "hint_visits": [],
+    "not_target": 0,
+    "false_not": 0,
+    "low_lying_in_E": [],
+    "path_m": 0.0,
+    "hits": 0,
+    "todo_cells": 1829,
+    "E": 3806,
+    "J": 210,
+    "sides": {},
+    "excl": {}
+   },
+   {
+    "item": "chocoemong190_choco:lying",
+    "zone": "T3",
+    "found": true,
+    "how": "hint",
+    "rounds": 1,
+    "views": 0,
+    "hint_visits": [
+     [
+      "undecided",
+      0.86
+     ],
+     [
+      "not",
+      0.6
+     ],
+     [
+      "found",
+      1.151
+     ]
+    ],
+    "not_target": 1,
+    "false_not": 0,
+    "low_lying_in_E": [],
+    "path_m": 0.51,
+    "hits": 0,
+    "todo_cells": 1177,
+    "E": 4476,
+    "J": 254,
+    "sides": {},
+    "excl": {}
+   }
+  ],
+  "B zones": [
+   {
+    "item": "coke250:standing",
+    "zone": "T1",
+    "found": true,
+    "how": "spin",
+    "rounds": 1,
+    "views": 0,
+    "hint_visits": [],
+    "not_target": 0,
+    "false_not": 0,
+    "low_lying_in_E": [],
+    "path_m": 0.0,
+    "hits": 0,
+    "todo_cells": 4189,
+    "E": 1430,
+    "J": 114,
+    "sides": {},
+    "excl": {}
+   },
+   {
+    "item": "pokeball_soda220_label:lying",
+    "zone": "T2",
+    "found": true,
+    "how": "hint",
+    "rounds": 1,
+    "views": 0,
+    "hint_visits": [
+     [
+      "undecided",
+      0.835
+     ],
+     [
+      "found",
+      1.062
+     ]
+    ],
+    "not_target": 0,
+    "false_not": 0,
+    "low_lying_in_E": [],
+    "path_m": 0.0,
+    "hits": 0,
+    "todo_cells": 3874,
+    "E": 1798,
+    "J": 148,
+    "sides": {},
+    "excl": {}
+   },
+   {
+    "item": "chocoemong190_choco:lying",
+    "zone": "T3",
+    "found": true,
+    "how": "spin",
+    "rounds": 1,
+    "views": 0,
+    "hint_visits": [],
+    "not_target": 0,
+    "false_not": 0,
+    "low_lying_in_E": [],
+    "path_m": 0.0,
+    "hits": 0,
+    "todo_cells": 3867,
+    "E": 1808,
+    "J": 150,
+    "sides": {},
+    "excl": {}
+   }
+  ],
+  "B far": [
+   {
+    "item": "coke250:standing",
+    "zone": "T1",
+    "found": true,
+    "how": "hint",
+    "rounds": 1,
+    "views": 0,
+    "hint_visits": [
+     [
+      "not",
+      0.697
+     ],
+     [
+      "found",
+      1.102
+     ]
+    ],
+    "not_target": 1,
+    "false_not": 0,
+    "low_lying_in_E": [],
+    "path_m": 0.6,
+    "hits": 0,
+    "todo_cells": 3179,
+    "E": 2494,
+    "J": 137,
+    "sides": {},
+    "excl": {}
+   },
+   {
+    "item": "pokeball_soda220_label:lying",
+    "zone": "T2",
+    "found": true,
+    "how": "spin",
+    "rounds": 1,
+    "views": 0,
+    "hint_visits": [],
+    "not_target": 0,
+    "false_not": 0,
+    "low_lying_in_E": [],
+    "path_m": 0.0,
+    "hits": 0,
+    "todo_cells": 1816,
+    "E": 3816,
+    "J": 202,
+    "sides": {},
+    "excl": {}
+   },
+   {
+    "item": "chocoemong190_choco:lying",
+    "zone": "T3",
+    "found": true,
+    "how": "hint",
+    "rounds": 1,
+    "views": 0,
+    "hint_visits": [
+     [
+      "undecided",
+      0.86
+     ],
+     [
+      "not",
+      0.6
+     ],
+     [
+      "found",
+      1.151
+     ]
+    ],
+    "not_target": 1,
+    "false_not": 0,
+    "low_lying_in_E": [],
+    "path_m": 0.51,
+    "hits": 0,
+    "todo_cells": 1162,
+    "E": 4469,
+    "J": 259,
+    "sides": {},
+    "excl": {}
+   }
+  ],
+  "C zones": [
+   {
+    "item": "coke250:standing",
+    "zone": "T1",
+    "found": true,
+    "how": "spin",
+    "rounds": 1,
+    "views": 0,
+    "hint_visits": [],
+    "not_target": 0,
+    "false_not": 0,
+    "low_lying_in_E": [],
+    "path_m": 0.0,
+    "hits": 0,
+    "todo_cells": 4189,
+    "E": 1417,
+    "J": 131,
+    "sides": {},
+    "excl": {}
+   },
+   {
+    "item": "pokeball_soda220_label:lying",
+    "zone": "T2",
+    "found": true,
+    "how": "hint",
+    "rounds": 1,
+    "views": 0,
+    "hint_visits": [
+     [
+      "undecided",
+      0.835
+     ],
+     [
+      "found",
+      1.062
+     ]
+    ],
+    "not_target": 0,
+    "false_not": 0,
+    "low_lying_in_E": [],
+    "path_m": 0.0,
+    "hits": 0,
+    "todo_cells": 3874,
+    "E": 1786,
+    "J": 187,
+    "sides": {},
+    "excl": {}
+   },
+   {
+    "item": "chocoemong190_choco:lying",
+    "zone": "T3",
+    "found": true,
+    "how": "spin",
+    "rounds": 1,
+    "views": 0,
+    "hint_visits": [],
+    "not_target": 0,
+    "false_not": 0,
+    "low_lying_in_E": [],
+    "path_m": 0.0,
+    "hits": 0,
+    "todo_cells": 3867,
+    "E": 1797,
+    "J": 188,
+    "sides": {},
+    "excl": {}
+   }
+  ],
+  "C far": [
+   {
+    "item": "coke250:standing",
+    "zone": "T1",
+    "found": true,
+    "how": "hint",
+    "rounds": 1,
+    "views": 0,
+    "hint_visits": [
+     [
+      "not",
+      0.697
+     ],
+     [
+      "found",
+      1.102
+     ]
+    ],
+    "not_target": 1,
+    "false_not": 0,
+    "low_lying_in_E": [],
+    "path_m": 0.6,
+    "hits": 0,
+    "todo_cells": 3179,
+    "E": 2482,
+    "J": 176,
+    "sides": {},
+    "excl": {}
+   },
+   {
+    "item": "pokeball_soda220_label:lying",
+    "zone": "T2",
+    "found": true,
+    "how": "spin",
+    "rounds": 1,
+    "views": 0,
+    "hint_visits": [],
+    "not_target": 0,
+    "false_not": 0,
+    "low_lying_in_E": [],
+    "path_m": 0.0,
+    "hits": 0,
+    "todo_cells": 1837,
+    "E": 3802,
+    "J": 234,
+    "sides": {},
+    "excl": {}
+   },
+   {
+    "item": "chocoemong190_choco:lying",
+    "zone": "T3",
+    "found": true,
+    "how": "spin",
+    "rounds": 4,
+    "views": 1,
+    "hint_visits": [
+     [
+      "undecided",
+      0.859
+     ],
+     [
+      "not",
+      0.6
+     ],
+     [
+      "not",
+      0.495
+     ]
+    ],
+    "not_target": 2,
+    "false_not": 0,
+    "low_lying_in_E": [],
+    "path_m": 0.97,
+    "hits": 0,
+    "todo_cells": 588,
+    "E": 5087,
+    "J": 452,
+    "sides": {
+     "W": "ok",
+     "E": "ok",
+     "S": "ok",
+     "N": "ok"
+    },
+    "excl": {}
+   }
+  ]
+ },
+ "fail": []
+}

@@ -1,0 +1,42 @@
+PASS J0 --lying-j1 켜도 지금 흐름 성공이면 J1 분기 0(grasp_tail, J1 기록·J1 팔 없음)
+PASS J0 계약 j1 +26.0°·x_eq 0.2975 → 거부
+PASS J0 계약 j1 -26.0°·x_eq 0.2975 → 거부
+PASS J0 계약 j1 +25.0°·x_eq 0.2975 → 통과
+PASS J0 계약 j1 -24.9°·x_eq 0.2975 → 통과
+PASS J0 계약 j1 +10.0°·x_eq 0.3100 → 거부
+PASS J0 계약 j1 +10.0°·x_eq 0.2775 → 거부
+PASS J0 계약 j1 +10.0°·x_eq 0.2905 → 통과
+PASS J1 끝 쪽 자리 길 없음 → J1 θ 0 → grasp_tail
+PASS J1 계약: x_eq 창 [.29,.305] 안·|j1| ≤ 25
+PASS J1 φ .9·IK 세 자세 j1 = 계약 j1(±.01°)
+PASS J1 θ 0: j1은 다시 잰 중심을 향함(|j1| < 5°)·다시 잰 중심은 참값 (1, 0)에서 ≤ 1 cm
+    J1 θ 0: 처음 잰 축과 다시 잰 중심 차로 j1 +2.92°, γ 2.92°, 폭 0.06
+PASS J1 jg = φ .9 IK(진짜 gx, gy)
+PASS J1 q0 = 정면(j1 0)·lower 두 단계 넘김
+PASS J1 보기 자세(j1 ≈ 0)에서 잼·사진
+PASS J1 RUNLOG 기록: axis_ref joint1·v2-entry·meas_source fresh·entered
+PASS J1 진입 기록: 도착·옆 ≤ .01
+PASS J1 지금 흐름 끝 쪽 자리 직선 2번 거부(> .60) 뒤 J1
+PASS J1 팔 순서: 정면(j1) → 보기(j1)
+PASS J2 --lying-j1 꺼짐 → 14, J1 기록 없음·팔 0·직진 0
+PASS J3 θ 0 막힘 → θ ≠ 0에서 grasp_tail
+PASS J3 IK j1 = 계약 j1(±.01°), ≈ −θ(±3°)
+PASS J3 x_eq 창 안
+PASS J3 dy를 j1만큼 돌림
+    J3 θ -10°: j1 +9.45°, x_eq 0.3000, gy +0.0473
+PASS J4 계약 밖 → 14, grasp_tail 없음, pick_stop lying_j1_window
+PASS J4 팔 역순(정면(j1) → 정면 j1 0) 뒤 빠져나옴(후진)
+PASS J5 J1 진입 출발점 못 감 → 14, 팔 명령 0
+PASS J5 시도한 E끼리 ≥ .10(가까운 E 건너뜀)
+    J5 자리 14곳, 진입 방법 178가지 중 go_spot 시도 22번(본 바닥 plan 24번)
+PASS J6 시작 자세 B → J1 안 함(14, 이유)
+PASS J7 진입 띠 낮은 장애물 → 정지·기록(우회 없음) → 비면 계속 → grasp_tail
+PASS J8 --guard 한도 넘음 → Blocked·block_report
+PASS J11 띠 검사 꺼짐 → J1 진입 안 함(14, 이유, 팔·바퀴 0)
+PASS J12 J1 E 길찾기마다 lying_j1_plan(ms·ok·E) 기록, 지금 흐름 끝 쪽 자리 길찾기엔 안 붙음
+PASS J13 J1 E 길찾기마다 바로 앞이 stop(속도 0), 지금 흐름 길찾기 2번은 안 바뀜
+PASS J9 바퀴가 움직일 때 팔 j1 늘 0(J1~J8)
+PASS J10 --lying-j1 기본 꺼짐(store_true)
+PASS J10 --bin과 같이 못 씀·measured·lying 필요
+PASS J10 J1은 spot_fail일 때만
+ALL PASS

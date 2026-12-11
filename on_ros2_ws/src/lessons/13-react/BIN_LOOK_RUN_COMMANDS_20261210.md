@@ -1,5 +1,7 @@
 # 수거함 보기 자세 실물 1회 명령서 (12-10 낮, BIN-LOOK-V1)
 
+> **【12-11 지금은 임시로 v2t 드라이버】** 사용자 결정("v2t로 임시 되돌려서 자료만들어도 학습에문제없으면 임시 롤백해서 쓰고 있자")으로 2가 `capture_env_v2t.bash`를 v2t 판(390b5c43)으로 되돌렸다. v2u 판은 `capture_env_v2t.bash.v2u_143f0d80`에 있다. 되돌린 이유: v2u 설치 때 집기 시작 스크립트(start_pick_demo(_360).sh)의 확인 줄이 v2t만 받아 "중단: p3_capture_hardware 가 새 드라이버(v2t)가 아님"으로 launch가 안 됐다(1의 설치 범위 결함). 고친 생성기 make_demo_launch.py 59640778(v2t·v2u 둘 다 받음)은 Lv3 회신 대기다. 지금 v2t에서는 시작 검사가 통과하지만 `WHEEL-WRITE-DIAG` 줄은 나오지 않는다(아래 grep 결과 0줄이 정상). v2u로 다시 돌리는 것은 고친 판 설치 뒤 사용자가 정할 때만 한다. 원주 촬영 시작 스크립트(start_capture_v2t.sh·start_capture_360.sh)도 v2t만 받으므로 v2t 상태에서만 시작된다.
+>
 > **【12-11 드라이버 overlay v2u 설치 — WHEEL-WRITE-DIAG-01, Lv3 조건부 승인·사용자 "괜찮으면 바로 올려 launch껐어"】** **설치 완료 12-11 11:40**(Pi 빌드 1회, 스크립트 `p0p4_overlay_build_v2u.sh` 10dc1da6, P1 검사 OK·ldd not found 0, libp3_capture_hardware.so 8b030c07). launch·search_spin 명령은 그대로다(같은 `capture_env_v2t.bash`를 source).
 > - 바뀐 것: `~/p3_capture_runtime_v13l/capture_env_v2t.bash` 5번째 줄만 `p3_capture_overlay_v2t` → `p3_capture_overlay_v2u`로 바꿨다. 수정 전 사본은 `capture_env_v2t.bash.v2t_backup`(SHA 390b5c43), 수정 뒤 SHA 143f0d80. v2t 폴더는 그대로다.
 > - 동작: 읽기·바퀴·팔·그리퍼 통신이 한 번 실패하면 같은 값을 1회 다시 보낸다. 두 번째도 실패하면 지금처럼 하드웨어가 꺼진다(팔 토크 유지, 자동 재활성화 없음). 늦게 온 응답은 길이를 확인해 건너뛴다.
@@ -9,7 +11,24 @@
 >   `grep -h "WHEEL-WRITE-DIAG" $(ls -t /dev/shm/ros_log/ros2_control_node_*.log ~/.ros/log/ros2_control_node_*.log 2>/dev/null | head -1) | tail -20`
 >   - 보는 것: `retries ok`, `late replies skipped`, 전압 min/max. 재시도가 한 번이라도 났으면 그 줄(시각·전압)도 함께 보고한다.
 >
-> **【12-11 11:50 최신 Pi 판】 search_spin 75cd37fe**(4가 설치. Lv3 FRONT-FRAC-01 승인. 87349677, Pi 백업 `backup_261211115034`(b34d9c00)). 75cd37fe = b34d9c00 + 정렬점 라이다 재고정의 짝 비율을 정면 ±90° 점으로만 세고(뒤쪽 사람·선 때문에 거부되지 않게), 기억한 수거함 자리에 짝인 점이 8개 미만이면 거부(수거함이 옮겨졌을 수 있음). 실행 기록 bin_reloc에 frac_front·n_front·n_bin_now·n_bin_ok가 더 남는다. --bin 명령은 그대로다.
+> **【12-11 16시 지금 Pi 판】 search_spin d18e124a** = 1c6bc567 + J1-ENTRY-01(3, `--lying-j1` 기본 꺼짐, 7bf135f7) + ROAM-SEARCH-02(4, `--mem`일 때만). 이 명령서의 --bin 명령은 두 옵션을 쓰지 않아 동작이 1c6bc567과 같다. Pi에 lying_j1.py 1f1b716b·roam_mem.py d8a6e0d0이 함께 있어야 시작된다(설치 스크립트 f1b7c7d0이 넣음).
+> 이전: **search_spin 1c6bc567**(「VLA 261211 2 - 교사학습」 SEARCH-DIR-01 설치 = 17a65a71 + 찾기 회전 방향 `--search-dir`, 기본 left. 이 명령서의 --bin 명령은 옵션을 안 넘기므로 아래 17a65a71 줄과 동작이 같다.)
+>
+> **【12-11 15:17 Pi 판(이전)】 search_spin 17a65a71 + roam_mem.py 26f7d5fa**(「VLA 261211 4 - 미션」 설치. ROAM-SEARCH-01 (a) Lv3 Q1~Q3 승인, 설치 스크립트 f1fd0b1a 1회). = bc5148fa + 기억 표(`--mem 파일`을 줄 때만 동작: 수거함 찾기 중 본 물품 덩어리·태그를 기억하고, 물품 찾기 한 바퀴 실패 뒤 그 자리로 본 바닥 길을 따라 다가가 다시 찾음). **이 명령서의 --bin 명령은 `--mem`을 넘기지 않으므로 bc5148fa와 동작이 같다.**
+>
+> **【12-11 13시 전 Pi 판(지금 판의 아래)】 search_spin bc5148fa·make_demo_launch 59640778**(4가 설치. Lv3 SEEN-MOVE 승인. 87349677 1회). bc5148fa = 2b1ffe27 + `--move` 전진(>0) 중 깊이 카메라 낮은 장애물 검사(LOWOBS 기본 켬, `--no-lowobs`면 전과 같음). 이 명령서의 --bin 명령은 그대로다.
+> - LLM 대화의 "전진"(--move)도 검사한다. 출발 전 깊이를 1~3 s 쌓고, 2장 미만이면 전진하지 않고 **종료 2**(바퀴 0)다. 가는 중 앞 띠에 낮은 물체(3~40 cm)가 보이면 바퀴를 세운다(우회 없음). `--guard`가 없으면(LLM 대화·미션) 비켜질 때까지 **계속 기다린다**(30 s마다 "아직 막힘", Ctrl+C면 130, 기다린 시간은 시간 초과 10에 안 셈). 사진 `lowobs` 3장까지. 후진은 전과 같다.
+> - **알려진 한계(13시 미션에서 드러남)**: 막힌 칸은 카메라가 그 칸에서 바닥만 다시 볼 때 지워진다(시간이 지나도 저절로는 안 지워짐). 그 칸이 카메라 사각(범퍼 앞 ~.10 m 안·왼쪽 앞 ~.20 m 안)이나 화면 밖이면, 사람이 치워도 계속 기다릴 수 있다. 그때는 Ctrl+C로 끝낸다.
+> - make_demo_launch 59640778: 집기 launch 시작 검사가 드라이버 overlay v2t·v2u를 둘 다 받는다(v2u 설치 뒤 "새 드라이버(v2t)가 아님"으로 멈추던 것 수정, Lv3 V2U-LAUNCH-FIX-01). 지금 드라이버는 사용자 결정으로 임시 v2t다.
+>
+> **【이전 판(12-11 12:10)】 search_spin 2b1ffe27**(1이 설치. Lv3 BIN-RELOC-02 승인. 87349677 1회, Pi 백업 `backup_261211121051`(d75a72ab)). auto_teach bf6a5a3d는 그대로다. 2b1ffe27 = d75a72ab + --bin 정렬점 큰 보정이다. 정렬점 라이다 재고정이 품질은 통과했는데 보정이 .20 m·10°를 넘으면, 전에는 바로 13이었다. 이제는 .50 m·25° 안이면 시작점 8개로 정합을 다시 돌린다. 모두 같은 답이면 받아들여 고친 정렬점으로 본 바닥 길을 따라 다시 간다(한 실행 1번). 그 자리에서 한 번 더 재고정(.20 m·10° 그대로)한 뒤 넣는다. 다시 갈 길이 없거나, 다른 답이 나오거나, 두 번째도 크면 전처럼 13(그 자리에 내려놓고 끝)이다. --bin 명령은 그대로다.
+> - 실행 뒤 보고: 실행 기록(pick_<run>.json) RUNLOG의 `bin_reloc_big`(ms_dt = Pi에서 8회 정합 시간, starts, n_other)과 `bin_realign`(다시 간 길, 두 번째 재고정)이 있으면 그 줄, 종료 코드, 넣기 결과. 사진 `binrealign`이 다시 간 정렬점 사진이다.
+> - 기록만 바뀐 것: 끝 줄 thin_lidar의 가까운 묶음에서 차체 바닥 안 점(자기 몸)은 뺀다(판단에는 안 씀).
+>
+> **【이전 판(12-11 12:06)】 search_spin d75a72ab·auto_teach bf6a5a3d**(1이 설치. Lv3 FAR-LOOK-01 최종 판 승인. 87349677 1회, Pi 백업 `backup_261211120607`(75cd37fe)). d75a72ab = 75cd37fe + 2의 먼 물품 확인(물품 후보가 .90~1.40 m면 멈춰 보기 자세로 카메라를 들어 확인). auto_teach는 2의 LYING-TEACH-01(세운 캔 못 찾으면 누운 캔 집기). --bin 명령은 그대로다.
+> - **알려진 한계(FAR-LOOK)**: 먼 물품(.90~1.40 m)을 찾으면 접근이 최대 약 1 m다. --speed .5면 40 s 상한까지 여유가 약 4 s다(넘으면 그 자리에서 다시 재기로 이어감). 먼 의심마다 팔을 들어 확인하는 데 약 8 s가 든다.
+>
+> **【이전 판(12-11 11:50)】 search_spin 75cd37fe**(4가 설치. Lv3 FRONT-FRAC-01 승인. 87349677, Pi 백업 `backup_261211115034`(b34d9c00)). 75cd37fe = b34d9c00 + 정렬점 라이다 재고정의 짝 비율을 정면 ±90° 점으로만 세고(뒤쪽 사람·선 때문에 거부되지 않게), 기억한 수거함 자리에 짝인 점이 8개 미만이면 거부(수거함이 옮겨졌을 수 있음). 실행 기록 bin_reloc에 frac_front·n_front·n_bin_now·n_bin_ok가 더 남는다. --bin 명령은 그대로다.
 >
 > **【이전 판(12-11 11:20)】 search_spin b34d9c00**(3이 설치. Lv3 O4-NEAR-01 승인. 87349677, Pi 백업 `backup_261211112037`(d5056462)). b34d9c00 = d5056462 + 누운 물품을 .50 m보다 멀리서 찾으면 .45 m까지 다가가 다시 찾기(pick_lying 안만). --bin 경로와 명령은 그대로다.
 >
@@ -65,10 +84,11 @@
 >   - **넣기는 하지 않는다.** 정렬점에서 수거함을 다시 보는 단계(C1)는 든 자세 카메라로는 수거함이 안 보여 **종료 13(그 자리에 내려놓음)으로 끝나는 것이 예상된 결과다.** C1은 이 결과를 본 뒤 라이다 방식으로 설계한다.
 > - Lv3 조건:
 >   - **1회, 재시도 없음.** 2회째는 이 결과를 Lv3가 확인한 뒤에만 한다(I3).
->   - 콜라 세움, `--bin-max-carry 1.5`, PC arm_watch **aa2b2f18**(시간 알림 꺼짐).
+>   - 콜라 세움, `--bin-max-carry 1.5`, PC arm_watch **f9e77a42**(12-11 Lv3 CODEX-AUDIT-EH-01: 처짐은 컨트롤러 명령 대비 — 명령이 1 s 멈춘 뒤 .10 rad 넘게 다를 때만, 두 값은 Claude 제안값. 시간 알림 꺼짐. 이전 aa2b2f18).
 >   - **보기 자세 전이(손목 들기·내리기)를 눈으로 감시하고 Ctrl+C를 준비한다.**
 >   - 【12-10 밤 사용자 결정 "배터리 조건 아예 없애", Lv3 UNFOLD-NOBATT-01 승인】 전압 하한 없음. 1번 `요약:` 줄의 전압과 시각은 기록만 한다. search_spin은 실행 중 전압을 못 본다. 운반 중 처짐이나 전류 경고가 보이면 바로 Ctrl+C.
 >   - 팔 받칠 사람 1명. (12-10 밤 Lv3 FOLD-UNBAN-01: 접기 금지 해제 — 접을 때는 눈 감시·Ctrl+C·arm_watch, fold_stop 뒤 사람이 받치고 정상 종료 → 전원 OFF. 자동 Pi 종료는 없음.)
+>   - 【12-11 정정】 아래 "좁은 해" 판단은 기울기 부호가 반대인 계산에서 나왔다('위로'가 실제로는 아래). 바른 부호로 보면 실제 카메라에서 −.20의 수거함 전체 보임은 .60~1.35(수거함 45° 돌림·위 5.15°까지), 태그는 .30~2.5 m다. 결과는 `artifacts/bin_look_tiltfix_v1/NOTE.md`. Lv3: −.20·R_MIN .50 유지.
 >   - 이 −.20 자세는 이웃 후보(−.15·−.25)가 모두 기준에서 떨어진 좁은 해다. 실측 기울기 오차에 민감하므로 사진으로 화면 안 범위를 확인해 보고한다(Claude가 사진을 본다).
 > - 카메라: **집기도 640×360 launch(`start_pick_demo_360.sh`)로 한다**(사용자 12-11 "realsense의 RGB카메라는 무조건 640*360"). 옛 줄 '480 launch·360은 녹화 전용(Lv3 S1)'은 쓰지 않는다. 녹화 때만 `--fps 15`(DATASET-REC R1). --bin 360 실물은 아직 0회라 태그 인식 거리(화면 글 `[태그] … 깊이 … m`)를 보고에 넣는다(480 최대 2.13 m, 360 추정 ≈1.6 m).
 > - 이상이 생기면: Ctrl+C → 팔을 아래에서 받친다 → 보고한다. 같은 명령을 다시 돌리지 않는다.
@@ -137,6 +157,7 @@ bash ~/p3_demo_search/start_pick_demo_360.sh
 cd ~/waffle-mpx-lyrical/lessons/13-react && source ../../tools/lyrical_env.bash && ROS_DOMAIN_ID=23 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp CYCLONEDDS_URI=file://$HOME/.config/cyclonedds/cyclonedds_rx.xml python3 arm_watch.py
 ```
 - arm_watch에 '값 안 옴'·전류·처짐 경고가 없어야 한다.
+  - (f9e77a42부터) 보기·집기·운반 이동만으로는 처짐 경고가 뜨지 않는다. '정상' 줄에 **'처짐 기준 명령'**이 보여야 한다. '시작 자세'로 나오면 팔 컨트롤러 명령이 안 오는 것이다. '전압 감시 안 됨'은 정상 표시다(launch에 전압 값이 없음, 저전압 경보 없음 = 전압 정상의 근거 아님).
 
 ## 4-L. (선택, 12-10 밤) 4번 실행을 LLM 대화로 하기 — Lv3 BIN-LOOK-LLM 승인(llm_pick_item_test 31f3b0c4)
 - 4번과 같은 search_spin 명령을 PC의 LLM 대화 도구가 만들어 Pi에서 실행한다. 안전 조건(설치본 79a45a38 묶음, 펴기 전압 조건 없음(기록만), arm_watch 경고 없음, 정면 자세에서 시작)·흐름·종료 코드는 4번과 같다. 원하면 다시 말해 반복할 수 있고, 회전·이동("왼쪽으로 90도 돌아", "30 cm 앞으로")도 말할 수 있다. 사진·로그는 실행마다 남는다.

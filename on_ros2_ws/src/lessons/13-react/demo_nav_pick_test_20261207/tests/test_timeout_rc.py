@@ -56,7 +56,8 @@ def env(turn=None, move=None, rot_eff=1.0, lin_eff=1.0, front_m=2.0):
              CARRY=[None], carry_watch=lambda: None, sweep_gap=lambda d, detail=False: (1.0, 0.0, None), guard_turn=lambda *x: None,
              fresh_wait=lambda *x, **k: None,   # O4-FRESH-01: rotate 앞 센서 새 값 확인(새 값 흉내)
              block_report=lambda *x: None, Blocked=Blocked, a=A, RUNLOG=log, print=lambda *x, **k: None, CARRY_WZ=0.15, SPD=2.0,
-             front=lambda: front_m, rear_gap=lambda d: float('inf'), done=done)
+             front=lambda: front_m, rear_gap=lambda d: float('inf'), done=done,
+             LOWOBS=dict(on=False))   # SEEN-MOVE-01(12-11): --move 전진 카메라 검사는 test_seen_move가 봄 — 여기는 꺼서 전과 같은 동작
     exec(CODE, g)
     exec(compile(BLK, 'search_spin(main --turn/--move)', 'exec'), g)
     return g, log, codes

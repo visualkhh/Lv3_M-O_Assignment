@@ -147,7 +147,9 @@ if base.exists():
                         'grip_close_g3', 'grasp_tail',   # HELD-LIFT-01(12-11): 닫기 값 남김·들기 전 깊이 비교
                         'scan_xy', 'scan_snapshot', 'corridor_hits', 'ref_capture', 'bin_reloc', 'scan_rec', 'done',   # LIDAR-CLUSTER-01(12-11): done = 끝 기록 thin_lidar
                         'pick_lying',   # O4-STRAIGHT-01(12-11, 3): 안의 go_spot 직선 이동
-                        'fresh_wait'},   # O4-FRESH-01(12-11, 3): rotate·pick_lying 앞 센서 새 값 확인(새 함수)
+                        'fresh_wait',   # O4-FRESH-01(12-11, 3): rotate·pick_lying 앞 센서 새 값 확인(새 함수)
+                        'cut_suspect', 'cut_look', 'search_cont',   # FAR-LOOK-01(12-11, 2): 먼 물품 의심·보기 자세 확인(search_cont는 문구만)
+                        'lo_apply', 'frame_result', 'roam_bin_items', 'roam_collect', 'roam_visit', 'roam_tag_turn', 'roam_approach', 'roam_mark', 'roam_seen_now', 'roam_free', 'roam_explore'},   # ROAM-SEARCH-01 (a)(12-11, 4): --mem일 때만(search_cont·done도)
        f'S7 바뀐 함수 {changed}')
     ok("'--sensor-wait', type=float, default=5.0" in SRC, 'S7 --sensor-wait 기본 5 s')
 else:

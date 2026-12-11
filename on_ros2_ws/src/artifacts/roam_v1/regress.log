@@ -1,0 +1,21 @@
+기준 bc5148fa
+ok 17a65a71
+후보 17a65a71
+시험 61개, 실패:
+test_bin_look exit 1
+FAIL L1 기준 파일이 계산 뒤 안 바뀜 90d13d36
+FAILS 0
+FAILS 0
+FAILS 0
+FAILS 0
+FAILS 0
+FAILS 0
+FAILS 0
+FAILS 0
+FAILS 0
+FAILS 0
+FAILS 0
+FAILS 0
+FAILS 0
+FAILS 0
+결과 폴더 /tmp/claude-1000/s/154642022040/scratchpad/roam_Hl4W/reg

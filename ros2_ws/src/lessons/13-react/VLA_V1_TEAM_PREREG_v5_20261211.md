@@ -27,8 +27,8 @@
 - 단계별 끝까지 간 회차: search·approach `search_spin|2` 16·`|1` 3 → 아직 최소 20 미달. 이 수 말고 결과(지표)는 본 것 없음.
 
 ## 3. 팀원 자료 받는 법
-1. 팀원 PC의 `<clone>/ros2_ws/src/artifacts/auto_teach_data/<세션>/` 전체 + 그 로봇 Pi의 `~/p3_capture_runtime_v13l/capture_profile.json` + (영점이 r23 값과 같으면) `zero_check.json`을 받는다.
-2. 이 PC `artifacts/auto_teach_data_team/<로봇 이름>/`에 `<세션>/`들과 `capture_profile.json`을 둔다. 로봇 이름은 팀원 로봇 번호(예: `r24`), `r23` 금지.
+1. 팀원 PC의 `<clone>/ros2_ws/src/artifacts/auto_teach_data/<세션>/` 전체 + 그 로봇 Pi의 `~/arm_poses.json`(실제 영점 원본) + (영점이 r23 값과 같으면) `zero_check.json`을 받는다.
+2. 이 PC `artifacts/auto_teach_data_team/<로봇 이름>/`에 `<세션>/`들과 `arm_poses.json`을 둔다(없으면 `capture_profile.json` offsets, 둘 다 있으면 같아야 함 — 다르면 그 로봇 안 씀). 로봇 이름은 팀원 로봇 번호(예: `r24`), `r23` 금지.
 3. `status`로 로봇·칸·안 쓰는 회차 사유를 확인한다.
 
 ## 4. 실행 순서
@@ -38,3 +38,7 @@
 
 ## 5. 기준 변경 규칙 (v4 §3 그대로)
 결과 뒤에 기준을 바꾸면 "결과 뒤 변경 + 이유"로 적고 원래 기준 결과도 함께 보고한다. 사실과 다른 문구는 쓰지 않는다.
+
+## §6 결과 전 변경 (12-11 저녁, 학습·labels 실행 0회)
+- 영점 원본을 `capture_profile.json` → **`arm_poses.json`**(`[_j1_front, *_offsets]`)로 바꿈. 이유: Pi의 launch·search_spin·smooth·그리퍼 표가 실제로 읽는 영점은 `~/arm_poses.json`이고, 팀 저장소 스냅숏의 `capture_profile.json`은 로봇 23 값이라 팀원이 복사하면 실제 영점과 다를 수 있음(사용자 질문 "armpose.json은?"에서 발견).
+- `arm_poses.json` 우선, 없으면 `capture_profile.json`, 둘 다 있는데 다르면 그 로봇 안 씀. Q3(r23 값과 같으면 zero_check.json 필요)은 그대로.

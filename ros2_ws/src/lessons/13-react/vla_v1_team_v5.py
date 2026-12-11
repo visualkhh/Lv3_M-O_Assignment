@@ -339,8 +339,43 @@ def zero_measured(d):
         return False
 
 
+def _offsets_ok(o):
+    return isinstance(o, list) and len(o) == 4 and all(isinstance(x, (int, float)) and not isinstance(x, bool)
+                                                       and math.isfinite(x) and abs(x) < 2 * math.pi for x in o)
+
+
+def team_offsets(d):
+    """팀원 로봇 폴더의 영점 (offsets 또는 None, 사유).
+    원본 = Pi ~/arm_poses.json({_j1_front, _offsets[3]}) — launch·search_spin·smooth가 실제로 읽는 파일.
+    capture_profile.json offsets는 그것으로 만든 사본(저장소 스냅숏은 로봇 23 값)이라 arm_poses.json이 없을 때만 씀.
+    둘 다 있는데 다르면 어느 쪽이 맞는지 모르므로 안 씀."""
+    ap, cp = None, None
+    if (d / 'arm_poses.json').exists():
+        try:
+            a = json.loads((d / 'arm_poses.json').read_text())
+            o = [a.get('_j1_front'), *(a.get('_offsets') or [])]
+        except (OSError, ValueError, AttributeError, TypeError) as e:
+            return None, f'arm_poses.json 읽기 실패: {type(e).__name__}'
+        if not _offsets_ok(o):
+            return None, f'arm_poses.json _j1_front·_offsets 형식 틀림: {o!r}'
+        ap = tuple(float(x) for x in o)
+    if (d / 'capture_profile.json').exists():
+        try:
+            o = json.loads((d / 'capture_profile.json').read_text()).get('offsets')
+        except (OSError, ValueError, AttributeError) as e:
+            return None, f'capture_profile.json 읽기 실패: {type(e).__name__}'
+        if not _offsets_ok(o):
+            return None, f'capture_profile.json offsets 형식 틀림: {o!r}'
+        cp = tuple(float(x) for x in o)
+    if ap is None and cp is None:
+        return None, 'arm_poses.json·capture_profile.json 둘 다 없음'
+    if ap is not None and cp is not None and max(abs(x - y) for x, y in zip(ap, cp)) > 1e-9:
+        return None, f'arm_poses.json {ap}와 capture_profile.json {cp} 영점이 다름 — 어느 쪽이 맞는지 모름'
+    return (ap if ap is not None else cp), None
+
+
 def robot_roots(data=None, team=None):
-    """v5 ①: [(로봇, 자료 폴더, offsets 또는 None, 사유)]. 이 PC = OWN_ROBOT·OFFSETS. 팀원 = TEAM_DATA/<로봇>/capture_profile.json offsets."""
+    """v5 ①: [(로봇, 자료 폴더, offsets 또는 None, 사유)]. 이 PC = OWN_ROBOT·OFFSETS. 팀원 = TEAM_DATA/<로봇>/arm_poses.json(없으면 capture_profile.json)."""
     out = [(OWN_ROBOT, Path(data or DATA), tuple(OFFSETS), None)]
     team = Path(team or TEAM_DATA)
     for d in sorted(p for p in team.glob('*') if p.is_dir()) if team.exists() else []:
@@ -348,16 +383,9 @@ def robot_roots(data=None, team=None):
         if d.name == OWN_ROBOT:
             why = f'로봇 이름 {OWN_ROBOT}는 이 PC 로봇 — 팀원 폴더 이름으로 못 씀'
         else:
-            try:
-                o = json.loads((d / 'capture_profile.json').read_text()).get('offsets')
-                if isinstance(o, list) and len(o) == 4 and all(isinstance(x, (int, float)) and math.isfinite(x) and abs(x) < 2 * math.pi for x in o):
-                    off = tuple(float(x) for x in o)
-                    if off == tuple(OFFSETS) and not zero_measured(d):   # Lv3 V5-01 Q3: r23 영점 복사본이면 직접 쟀다는 확인 있어야
-                        off, why = None, f'영점이 {OWN_ROBOT}와 같고 zero_check.json(직접 쟀음·날짜) 없음'
-                else:
-                    why = f'capture_profile.json offsets 형식 틀림: {o!r}'
-            except (OSError, ValueError) as e:
-                why = f'capture_profile.json 없음/읽기 실패: {type(e).__name__}'
+            off, why = team_offsets(d)
+            if off is not None and off == tuple(OFFSETS) and not zero_measured(d):   # Lv3 V5-01 Q3
+                off, why = None, f'영점이 {OWN_ROBOT}와 같고 zero_check.json(직접 쟀음·날짜) 없음'
         out.append((d.name, d, off, why))
     return out
 
@@ -453,7 +481,8 @@ def constants():
                 base_v4_code_sha256='dce93f4dd8f16a16460b37391e496c23265d33dffe7aa5a853712b2ac66b2c6b', own_robot=OWN_ROBOT,
                 team_data='artifacts/auto_teach_data_team/<로봇>/(capture_profile.json offsets)', orients=ORIENTS, subdirs=SUBDIRS,
                 hold_stratum='robot|item|orientation', hold_min_n=HOLD_MIN_N, n_input=399,
-                same_zero_rule='팀원 offsets == r23이면 zero_check.json(measured_on_this_robot true·date) 있을 때만 씀')
+                same_zero_rule='팀원 offsets == r23이면 zero_check.json(measured_on_this_robot true·date) 있을 때만 씀',
+                zero_source='arm_poses.json(_j1_front+_offsets) 우선, 없으면 capture_profile.json offsets, 둘이 다르면 안 씀')
 
 
 def check_prereg():
@@ -475,6 +504,11 @@ def status():
                           need=f'단계별 같은 묶음 끝까지 간 회차 ≥ {MIN_EP}, holdout ≥ {MIN_HOLD}', phases=C), indent=1, ensure_ascii=False))
 
 
+# 12-11 저녁 Lv3 VLA-V5-ZERO-SRC-01 Q1: 결과 전(labels 0회) 재고정. 옛 판은 OUT/prereg_8ae3e64e_superseded.json으로 보관.
+SUPERSEDES = dict(prereg_sha256='8ae3e64e', file='prereg_8ae3e64e_superseded.json',
+                  why='영점 원본 파일 정정: capture_profile.json → arm_poses.json(Pi가 실제로 읽는 영점), labels 전 변경')
+
+
 def prereg():
     OUT.mkdir(parents=True, exist_ok=True)
     for n in ('prereg.json', 'labels.jsonl', 'feats.npy', 'results.json'):
@@ -482,7 +516,8 @@ def prereg():
             sys.exit(f'stop: {n} exists')
     pr = dict(version='vla_v1_team_v5', created=time.strftime('%Y-%m-%d %H:%M:%S'), code_sha256=sha(Path(__file__)),
               sha256={k: sha(p) for k, p in inputs().items()}, constants=constants(),
-              wording="offline teacher (search_spin 계산) imitation only; not a real VLA driving result")
+              wording="offline teacher (search_spin 계산) imitation only; not a real VLA driving result",
+              supersedes=SUPERSEDES)
     (OUT / 'prereg.json').write_text(json.dumps(pr, indent=1, ensure_ascii=False))
     print('prereg', sha(OUT / 'prereg.json')[:8])
 

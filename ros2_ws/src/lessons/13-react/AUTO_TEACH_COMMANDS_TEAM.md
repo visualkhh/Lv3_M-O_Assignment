@@ -68,8 +68,9 @@ rsync -a --exclude pi_pick_demo.launch.py --exclude start_pick_demo.sh --exclude
     ```bash
     ssh $P3_PI "sed -i 's/ROS_DOMAIN_ID=23/ROS_DOMAIN_ID=$ROBOT_DOMAIN/' ~/p3_capture_runtime_v13l/capture_env.bash ~/p3_capture_runtime_v13l/capture_env_v2t.bash && grep -n ROS_DOMAIN_ID ~/p3_capture_runtime_v13l/capture_env*.bash"
     ```
-  - **팔 영점(offsets)**: `~/p3_capture_runtime_v13l/capture_profile.json`의 offsets `[.7563, .0245, .6243, .0276]`(joint1~4)는 **로봇 23의 값**입니다. 로봇마다 모터 영점이 다르면 팔 자세가 틀어집니다(펴기·집기 각도가 어긋나 충돌 위험).
-    - 내 로봇 값을 모르면 실행하지 말고 캔 담당에게 먼저 묻습니다.
+  - **팔 영점 = Pi의 `~/arm_poses.json`** (`_j1_front` + `_offsets`). launch·search_spin·펴기(smooth)·그리퍼 표가 모두 **이 파일**을 읽습니다. 수업 때 자기 로봇에서 잰 값이 들어 있어야 합니다.
+    - **⚠ 저장소의 `ros2_ws/src/arm_poses.json`, `ros2_ws/src/lessons/13-react/arm_poses.json`, 스냅숏 안 `capture_profile.json`의 영점(`.7563 / .0245, .6243, .0276`)은 로봇 23 값입니다. 내 Pi에 절대 복사하지 않습니다**(같은 폴더 `README_ARM_POSES.md`). 아래 §2 복사 명령은 이 파일을 Pi로 보내지 않습니다. 로봇마다 모터 영점이 다르면 팔 자세가 틀어집니다(펴기·집기 각도가 어긋나 충돌 위험).
+    - 먼저 확인합니다: `ssh $P3_PI cat ~/arm_poses.json` — 파일이 없거나 값이 로봇 23과 똑같으면(직접 재서 같게 나온 게 아니라면) 실행하지 말고 캔 담당에게 묻습니다.
     - 첫 펴기는 팔 아래를 손으로 받친 채 합니다.
   - 그리퍼 표(`gripper_tip_table_v1.json`, A표)와 카메라 처짐 보정(4.35°, search_spin 안)도 로봇 23에서 잰 값입니다. 다른 로봇에서는 잡음 판정·바닥 거리 계산이 틀릴 수 있습니다.
 - **바퀴 규칙:** PC에서 `/cmd_vel`을 직접 내지 않습니다. 바퀴는 Pi의 `pi_exec_cont`(search_spin·auto_teach가 `/robot_task`로 맡김)로만 움직입니다. 키보드 조종(teleop) 같은 PC 도구를 같이 켜지 않습니다.
@@ -154,8 +155,8 @@ mkdir -p $R/artifacts/auto_teach && rsync -a $P3_PI:p3_demo_search/auto_teach/ $
 
 - 캔 담당에게 넘길 것(넘기는 방법은 팀이 정합니다):
   - `$R/artifacts/auto_teach_data/<세션>/` 전체와 `$R/artifacts/auto_teach/sessions/<세션>/`
-  - **내 로봇 팔 영점 파일**: `scp $P3_PI:p3_capture_runtime_v13l/capture_profile.json .` 로 받은 `capture_profile.json`. 학습이 관절값을 이 영점으로 바꾸므로, 없으면 그 로봇 자료는 학습에 안 들어갑니다.
-  - **영점을 내 로봇에서 직접 쟀다는 확인** `zero_check.json`. 저장소 사본의 영점(로봇 23 값)과 똑같은 `capture_profile.json`은 이 파일이 없으면 학습에서 빠집니다. 직접 재서 맞춘 뒤 만듭니다.
+  - **내 로봇 팔 영점 파일 `arm_poses.json`**: `scp $P3_PI:arm_poses.json .` 학습이 관절값을 이 영점으로 바꾸므로, 없으면 그 로봇 자료는 학습에 안 들어갑니다. (스냅숏의 `capture_profile.json`은 로봇 23 값이라 보내지 않아도 됩니다. 보낸다면 `arm_poses.json`과 영점이 같아야 하고, 다르면 그 로봇 자료는 빠집니다.)
+  - **영점을 내 로봇에서 직접 쟀다는 확인** `zero_check.json`. 영점이 로봇 23 값과 똑같은 `arm_poses.json`은 이 파일이 없으면 학습에서 빠집니다. 직접 재서 맞춘 뒤 만듭니다.
     ```bash
     printf '{"robot": "r%s", "measured_on_this_robot": true, "date": "%s"}\n' "$ROBOT_DOMAIN" "$(date +%F)" > zero_check.json
     ```

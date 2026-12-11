@@ -50,7 +50,7 @@ def unit():
     ok(h5 == ['x4', 'x5'], f'6회차 칸 → 올림 2개 {h5}')
     c4, c5 = V4.constants(), V.constants()
     ok(all(c5[k] == c4[k] for k in c4) and set(c5) - set(c4) == {'base_v4_code_sha256', 'own_robot', 'team_data', 'orients', 'subdirs',
-                                                                    'hold_stratum', 'hold_min_n', 'n_input', 'same_zero_rule'},
+                                                                    'hold_stratum', 'hold_min_n', 'n_input', 'same_zero_rule', 'zero_source'},
        'v5 상수 = v4 상수 그대로 + 새 칸만')
     ok(V.constants()['base_v4_code_sha256'] == V.sha(Path(V4.__file__)), 'v4 코드 SHA 고정값 = 실제 v4 파일')
     ok(V.OUT.name == 'vla_v1_team_v5' and V4.OUT.name == 'vla_v1_team_v4', '출력 폴더 분리')
@@ -69,6 +69,13 @@ def roots_and_load():
     profile(team / 'r23', [.7563, .0245, .6243, .0276]); make(team / 'r23', '20261211T1100', 1, seed=7)   # 이 PC 로봇 이름
     d = make(team / 'rA', '20261211T1100', 2, item='unknown_can', seed=8)
     profile(team / 'rD', [.7563, .0245, .6243, .0276]); make(team / 'rD', '20261211T1100', 1, seed=9)   # r23 영점 복사·확인 없음
+    def poses(dirp, o):
+        dirp.mkdir(parents=True, exist_ok=True)
+        (dirp / 'arm_poses.json').write_text(json.dumps({'_j1_front': o[0], '_offsets': o[1:]}))
+    poses(team / 'rG', [.70, .03, .60, .02]); make(team / 'rG', '20261211T1100', 1, seed=12)           # arm_poses.json만 → 씀
+    poses(team / 'rH', [.70, .03, .60, .02]); profile(team / 'rH', [.7563, .0245, .6243, .0276])          # 둘이 다름 → 안 씀
+    make(team / 'rH', '20261211T1100', 1, seed=13)
+    poses(team / 'rI', [.7563, .0245, .6243, .0276]); make(team / 'rI', '20261211T1100', 1, seed=14)      # arm_poses가 r23 값·확인 없음 → 안 씀
     profile(team / 'rE', [.7563, .0245, .6243, .0276]); make(team / 'rE', '20261211T1100', 1, seed=10)  # 복사값이지만 직접 쟀음 확인
     (team / 'rE' / 'zero_check.json').write_text(json.dumps(dict(measured_on_this_robot=True, date='2026-12-12')))
     profile(team / 'rF', [.7563, .0245, .6243, .0276]); make(team / 'rF', '20261211T1100', 1, seed=11)  # 확인 파일 날짜 틀림
@@ -76,7 +83,11 @@ def roots_and_load():
     eps, sk = V.load_episodes(data, team)
     keys = sorted(E['key'] for E in eps)
     ok(keys == ['r23/20261211T1000/ep_001/standing', 'r23/20261211T1000/ep_002/lying', 'rA/20261211T1100/ep_001/standing',
-                'rE/20261211T1100/ep_001/standing'], f'읽은 회차 {keys}')
+                'rE/20261211T1100/ep_001/standing', 'rG/20261211T1100/ep_001/standing'], f'읽은 회차 {keys}')
+    ok('영점이 다름' in sk.get('rH/20261211T1100/ep_001/standing', ''), 'arm_poses.json과 capture_profile.json이 다르면 안 씀')
+    ok('zero_check' in sk.get('rI/20261211T1100/ep_001/standing', ''), 'arm_poses.json이 r23 값이고 확인 없으면 안 씀')
+    rG = [r for r in V.robot_roots(data, team) if r[0] == 'rG'][0]
+    ok(rG[2] == (.70, .03, .60, .02), f'arm_poses.json 순서 [_j1_front, *_offsets] = capture_profile offsets 순서 {rG[2]}')
     ok('zero_check' in sk.get('rD/20261211T1100/ep_001/standing', '') and 'zero_check' in sk.get('rF/20261211T1100/ep_001/standing', ''),
        'Lv3 Q3: r23 영점 복사본은 확인 파일(직접 쟀음·날짜) 없거나 틀리면 안 씀, 있으면 씀')
     ok('orientation standing' in sk.get('r23/20261211T1000/ep_003/lying', ''), '폴더(누움)와 orientation(세움) 다르면 안 씀')

@@ -2,11 +2,11 @@
 
 ## 보내 줄 것
 1. **로봇 번호**: 내 로봇의 `ROS_DOMAIN_ID`
-2. **팔 영점 파일**: Pi의 `~/p3_capture_runtime_v13l/capture_profile.json`
+2. **팔 영점 파일**: Pi의 `~/arm_poses.json`(launch·search_spin이 실제로 읽는 영점)
    ```bash
-   scp <pi 사용자>@<pi 호스트>.local:p3_capture_runtime_v13l/capture_profile.json .
+   scp <pi 사용자>@<pi 호스트>.local:arm_poses.json .
    ```
-   - 저장소 사본에 든 영점 `[0.7563, 0.0245, 0.6243, 0.0276]`은 로봇 23 값입니다. 각자 로봇에서 직접 재서 맞춰 주세요.
+   - 저장소의 `arm_poses.json`·`capture_profile.json` 영점 `.7563 / .0245, .6243, .0276`은 로봇 23 값입니다. 내 Pi에 복사하지 말고, 각자 로봇에서 잰 값을 쓰세요.
 3. **직접 쟀다는 확인 `zero_check.json`**: 영점을 잰 날짜를 넣습니다. 값이 로봇 23과 똑같은데 이 파일이 없으면 그 로봇 자료는 학습에서 빠집니다.
    ```bash
    printf '{"robot": "r%s", "measured_on_this_robot": true, "date": "%s"}\n' "$ROBOT_DOMAIN" "$(date +%F)" > zero_check.json

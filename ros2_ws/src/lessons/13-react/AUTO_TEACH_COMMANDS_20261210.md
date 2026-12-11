@@ -4,7 +4,9 @@
 > - 회차 수는 `--episodes`(기본값 없음, 꼭 적음). 30회차면 `--episodes 30`. 연속 2번 실패로 멈추면 남은 수만 적어 다시 실행한다(PC §3-2가 한곳에 모음).
 > - VLA 학습(prereg v4, 고정 5b83ee2a)은 **잡기 성공 회차의 `approach/`(세운 물품)만** 읽는다. 누운 물품 회차(`approach_lying/`)는 성공해도 지금 VLA 학습 수에 들어가지 않는다. 속도(`--speed`)는 바꾸지 않는다(기본 2.0).
 
-> **【12-11 저녁 지금 Pi 판】 search_spin 44b2cf60 · slip_guard e1ba3027 · auto_teach 8b1b3062**(「VLA 261211 3」 SLIP-GUARD-01 Lv3 승인·설치, 설치 스크립트 c08e9cfb: d18e124a + 선 걸림·미끄러짐 감지 — 회전에서 바퀴는 돌았는데 라이다로 본 회전이 모자라면 종료 15). auto_teach는 그대로(15에서 이미 멈춤, 시험 test_slip_stop).
+> **【12-11 17시 반 지금 Pi 판】 search_spin 48d45f2a · nav_seen 17bed70a · lying_j1 f4abbcd6 · slip_guard e1ba3027 · auto_teach 8b1b3062**(「VLA 261211 3」 ASTAR-LIMIT-01: 누운 물품 길찾기 1번 6 s 넘으면 길 없음처럼 다룸, 새 종료 코드 없음, `--lying-j1-look-only`는 자동 교사에 안 씀). 명령 그대로.
+>
+> **【12-11 저녁 지난 판】 search_spin 44b2cf60 · slip_guard e1ba3027 · auto_teach 8b1b3062**(「VLA 261211 3」 SLIP-GUARD-01 Lv3 승인·설치, 설치 스크립트 c08e9cfb: d18e124a + 선 걸림·미끄러짐 감지 — 회전에서 바퀴는 돌았는데 라이다로 본 회전이 모자라면 종료 15). auto_teach는 그대로(15에서 이미 멈춤, 시험 test_slip_stop).
 >
 > **【12-11 16시 이후 지난 판】 search_spin d18e124a · roam_mem d8a6e0d0 · lying_j1 1f1b716b · auto_teach 8b1b3062**(「VLA 261211 4 - 미션」 ROAM-SEARCH-02 Lv3 승인·설치: d18e124a = 7bf135f7 + `--mem`일 때만 — 자동 교사는 `--mem`·`--lying-j1`을 안 넘기므로 동작 1c6bc567과 같음). 팀원용은 `AUTO_TEACH_COMMANDS_TEAM.md`.
 >

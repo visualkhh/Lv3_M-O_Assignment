@@ -22,7 +22,22 @@ export ROBOT_DOMAIN=<내 로봇 ROS_DOMAIN_ID>                    # 로봇마다
 - PC→Pi ssh 키 로그인(비밀번호 없이)이 되어야 합니다(설치·자료 받기가 ssh·rsync).
 
 ## 2. 처음 한 번: Pi에 복사할 것 (PC에서 실행)
-전제: 수업 기본 Pi 이미지, 하드웨어 패치 `$R/patches/turtlebot3_manipulation_hardware.diff` 적용, OpenCR 펌웨어 그대로. 자세한 이유는 `$R/lessons/13-react/team_repo_20261210b/CLONE_SETUP.md`.
+전제: 수업 기본 Pi 이미지(Pi `~/waffle-mpx-lyrical` = 수업 저장소 커밋 `da12a58`), OpenCR 펌웨어는 공식 그대로(로봇 23도 펌웨어는 안 바꿈). 자세한 이유는 `$R/lessons/13-react/team_repo_20261210b/CLONE_SETUP.md`.
+
+**2-0. Pi 기본 드라이버 수정 5개 (먼저, 한 번)** — 로봇 23 Pi의 `~/waffle-mpx-lyrical`에 들어 있는 수정 전부입니다(오른쪽 바퀴 부호 교정 `opencr.cpp` 포함). 아래 overlay 빌드가 `opencr.cpp` SHA `850187eb…`를 요구해서, 이 수정이 없으면 빌드가 `STOP: opencr.cpp SHA differs`로 멈춥니다. (예전 `patches/turtlebot3_manipulation_hardware.diff`는 이 중 2개만 들어 있습니다.)
+```bash
+scp $R/patches/pi_base_waffle_mpx_5files.diff $P3_PI:
+ssh $P3_PI 'cd ~/waffle-mpx-lyrical && git log -1 --format=%h && git status --short && git apply --check ~/pi_base_waffle_mpx_5files.diff && git apply ~/pi_base_waffle_mpx_5files.diff && sha256sum turtlebot3_manipulation_hardware/src/opencr.cpp'
+```
+- 커밋이 `da12a58`이 아니거나 `git status`에 이미 바뀐 파일이 보이면 멈추고 캔 담당에게 묻습니다. `git apply --check`가 실패해도 멈춥니다.
+- 마지막 줄이 `850187eb73bcc061…`이면 됩니다. 그다음 Pi에서 `cd ~/waffle-mpx-lyrical && source /opt/ros/lyrical/setup.bash && colcon build --packages-select turtlebot3_manipulation_hardware turtlebot3_manipulation_bringup turtlebot3_manipulation_description`.
+- **바퀴 방향 확인(3-2 launch 뒤 처음 한 번, Lv3 순서).** 부호가 그 로봇에 안 맞으면 바닥에서 `--move`가 제자리 회전이 되고, `--move`는 앞 띠만 검사해서 옆 사람·물체에 닿을 수 있습니다. 그래서 바퀴를 띄우고 먼저 봅니다.
+  1. 차체 밑을 받쳐 **바퀴를 바닥에서 띄웁니다.** 팔은 접힘이거나 받친 상태로 둡니다.
+  2. Pi에서 `source ~/p3_capture_runtime_v13l/capture_env_v2t.bash && cd ~/p3_demo_search && python3 search_spin.py --move 0.10` → **두 바퀴가 모두 앞으로** 도는지 눈으로 봅니다. 이어서 `python3 search_spin.py --turn 30` → **왼쪽 바퀴는 뒤로, 오른쪽 바퀴는 앞으로** 도는지 봅니다. (띄운 상태라 라이다가 회전을 못 봐서 종료 15로 끝날 수 있습니다. 바퀴 방향만 보면 됩니다.)
+  3. 맞을 때만 바닥에 내려 둘레를 비우고 같은 두 명령으로 한 번 더 봅니다: 앞으로 10 cm 곧게, 왼쪽(위에서 봐서 반시계)으로 30°.
+  - 틀리면 바로 Ctrl+C 하고 캔 담당에게 묻습니다. `opencr.cpp`의 부호 줄은 고치지 않습니다.
+- diff에 들어 있는 yaml(`enforce_command_limits` 등)과 관절 한계 설정은 **로봇 23 기준**입니다.
+
 
 | Pi 위치 | 저장소 원본 | 방법 |
 |---|---|---|
@@ -109,7 +124,7 @@ source ~/p3_capture_runtime_v13l/capture_env_v2t.bash && cd ~/p3_demo_search && 
 | 종이팩 | `chocoemong190_choco` 또는 `chocoemong190_matcha` | 코드상 됨, 실물 근거 적음 → **얇은 면이 로봇 쪽** | 옆으로 선 채 누운 것(높이 5 cm)만. 넓은 면을 깔고 누운 것은 안 됨 |
 - 투명 페트(`pokeball_soda220_nolabel`)는 거리를 멀게 재는 문제가 있어 쓰지 않습니다.
 - 회차마다: 찾기(제자리 한 바퀴, 방향 무작위) → 다가가 집기 → 들어 사진 → 내려놓기 → 뒤로 .25~.50 m → 제자리 ±30~180° 회전.
-- 멈추는 경우: 잡기 실패 연속 2번, 근접 물체가 2분 안에 안 비킴, 막힘(5)·센서(4) 등. 자세한 표는 원본 명령서 "멈추는 경우".
+- 멈추는 경우: 잡기 실패 연속 2번, 근접 물체가 2분 안에 안 비킴, 막힘(5)·센서(4), 선 걸림·바퀴 미끄러짐(15 — 팔을 받치고 선·바퀴 확인 뒤 다시 시작) 등. 자세한 표는 원본 명령서 "멈추는 경우".
 - 중간에 멈추려면 Ctrl+C 또는 `touch ~/p3_demo_search/auto_teach/STOP`(다음엔 `rm`).
 
 ### 3-7. 끝내기
@@ -137,7 +152,14 @@ mkdir -p $R/artifacts/auto_teach && rsync -a $P3_PI:p3_demo_search/auto_teach/ $
 | `$R/artifacts/auto_teach/reports/` | §4 둘째 rsync | Pi `reports/`에 남은 모든 실행 기록: 펴기(`smooth_front_*.json`), 자동 교사 밖에서 돌린 search_spin 등. 자동 교사 회차 기록은 이미 회차 폴더로 옮겨져 여기엔 없음 |
 | `$R/artifacts/demo_photos/launch_<시각>/` | `pull_photos.sh` | launch마다 생기는 사진 폴더(자동 교사 밖 실행의 사진). 자동 교사 사진은 회차 폴더로 가서 여기는 거의 비어 있음. PC에서 깊이를 보기 좋게 칠한 `_depth_color.jpg`도 만듦. 같은지 확인된 폴더는 Pi에서 지움 |
 
-- 캔 담당에게 넘길 것: `$R/artifacts/auto_teach_data/<세션>/` 전체와 `$R/artifacts/auto_teach/sessions/<세션>/`. 넘기는 방법은 팀이 정합니다.
+- 캔 담당에게 넘길 것(넘기는 방법은 팀이 정합니다):
+  - `$R/artifacts/auto_teach_data/<세션>/` 전체와 `$R/artifacts/auto_teach/sessions/<세션>/`
+  - **내 로봇 팔 영점 파일**: `scp $P3_PI:p3_capture_runtime_v13l/capture_profile.json .` 로 받은 `capture_profile.json`. 학습이 관절값을 이 영점으로 바꾸므로, 없으면 그 로봇 자료는 학습에 안 들어갑니다.
+  - **영점을 내 로봇에서 직접 쟀다는 확인** `zero_check.json`. 저장소 사본의 영점(로봇 23 값)과 똑같은 `capture_profile.json`은 이 파일이 없으면 학습에서 빠집니다. 직접 재서 맞춘 뒤 만듭니다.
+    ```bash
+    printf '{"robot": "r%s", "measured_on_this_robot": true, "date": "%s"}\n' "$ROBOT_DOMAIN" "$(date +%F)" > zero_check.json
+    ```
+  - 내 로봇 번호(`$ROBOT_DOMAIN`). 학습 쪽은 `artifacts/auto_teach_data_team/r<번호>/`에 둡니다.
 
 ## 6. 막히면
 - `PC yolo_item_node 응답 없음 … 시작 안 함`(종료 2): 3-5가 안 떴거나 `YOLO_DOMAIN`과 Pi 도메인이 다릅니다.

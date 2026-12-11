@@ -53,7 +53,9 @@ FINAL_TESTS = ['lessons/13-react/demo_nav_pick_test_20261207/tests/' + t for t i
     'test_no_undefined.py', 'test_held_lift.py', 'replay_cases.json', 'test_lidar_cluster.py', 'test_o4_straight.py',
     'test_bin_deliver.py', 'test_block_reloc.py', 'test_o4_fresh.py', 'test_thin_near.py', 'test_o4_near.py',
     'test_front_frac.py', 'test_far_look.py', 'test_cut_look.py', 'test_bin_reloc2.py', 'test_bin_reloc2_e2e.py', 'test_seen_move.py', 'test_roam.py', 'test_search_dir.py', 'test_lying_j1.py', 'test_lying_j1_hook.py', 'test_roam2.py')]
-GITIGNORE_SRC = 'lessons/13-react/team_repo_20261210b/on_ros2_ws_src.gitignore'   # 팀 on_ros2_ws/src/.gitignore 새 판
+# 12-11 16시 반: 2(사용자 지시)가 팀 저장소 on_ros2_ws/src → ros2_ws/src로 옮김(옛 ros2_ws/src 팀 패키지 삭제, push 9cd4ad0). 대상 경로를 ros2_ws/src로 바꿈. 브랜치 이름 feature/on_ros2_ws는 그대로.
+# 12-11 17시: 팀이 feature/on_ros2_ws를 main에 merge(PR #1, 81de267). 사용자 "지금 그냥 main에 올리자" → 대상 브랜치를 main으로 바꿈(push는 사용자).
+GITIGNORE_SRC = 'lessons/13-react/team_repo_20261210b/on_ros2_ws_src.gitignore'   # 팀 ros2_ws/src/.gitignore 새 판
 SECRET_PAT = (r'password\s*[:=]', r'passwd\s*[:=]', r'sshpass\s+-p', r'api[_-]?key\s*[:=]', r'secret\s*[:=]',
               r'begin [a-z ]*private key', r'hf_[a-z0-9]{30,}', r'ghp_[a-z0-9]{30,}', r'sk-[a-z0-9]{30,}', r'aws_secret')
 
@@ -458,14 +460,14 @@ def write_script(rows, short):
     import shlex
     gsha = sha(os.path.join(REPO, GITIGNORE_SRC))
     s = ['#!/bin/bash',
-         '# make_cmds.py가 만든다. 팀 저장소 feature/on_ros2_ws에 커밋 %d개를 쌓는다. push는 하지 않는다(사용자가 따로).' % (len(rows) + 1),
+         '# make_cmds.py가 만든다. 팀 저장소 main에 커밋 %d개를 쌓는다. push는 하지 않는다(사용자가 따로).' % (len(rows) + 1),
          '# 실패(SHA 다름·안 올린 변경·?? 파일)하면 그 자리에서 멈춘다. 이미 올린 묶음은 "바뀐 것 없음"으로 건너뛴다.',
          '# 12-10 밤 늦게: 바뀐 파일 이름은 head로 먼저 자른 뒤 basename(전에는 head가 먼저 닫혀 xargs 13 시그널 경고가 찍힘, 동작은 같음)',
          '# 12-10 밤: LC_ALL=C를 전체에 걸면 git log의 한글이 <EC><8B>처럼 깨져 보여 sha256sum에만 건다(한국어 locale의 "실패" 대신 FAILED)',
          'T=${T:-$HOME/git/team/Lv3_M-O_Assignment}; W=$HOME/waffle-mpx-lyrical; LD=$W/lessons/13-react/team_repo_20261210b',
          'stop() { echo "멈춤: $*"; exit 1; }',
          'cd "$T" || stop "팀 저장소 없음 $T"',
-         'git switch feature/on_ros2_ws || stop "브랜치 바꾸기 실패"',
+         'git switch main || stop "브랜치 바꾸기 실패"',
          'git pull --ff-only || stop "pull 실패"',
          '[ -z "$(git status --porcelain --untracked-files=no)" ] || stop "팀 저장소에 커밋 안 된 변경이 있음(git status 확인)"',
          'one() {  # $1 묶음 이름, $2 커밋 메시지',
@@ -473,10 +475,10 @@ def write_script(rows, short):
          '  echo "== $1"',
          '  (cd "$W" && LC_ALL=C sha256sum -c --quiet "$L") || stop "$1: waffle 쪽 SHA 다름(Claude에게 make_cmds.py 다시 돌려 달라고)"',
          '  F=$(awk \'{print $2}\' "$L")',
-         '  (cd "$W" && cp --parents $F "$T/on_ros2_ws/src/") || stop "$1: 복사 실패"',
-         '  (cd "$T/on_ros2_ws/src" && LC_ALL=C sha256sum -c --quiet "$L") || stop "$1: 팀 쪽 SHA 다름"',
-         '  git add $(printf "on_ros2_ws/src/%s " $F) || stop "$1: git add 실패"',
-         '  if [ -f "$LD/$1.remove" ]; then for R in $(cat "$LD/$1.remove"); do [ -e "$W/$R" ] && stop "$1: 뺄 파일이 waffle에 아직 있음 $R"; git rm -q --ignore-unmatch "on_ros2_ws/src/$R" || stop "$1: git rm 실패 $R"; done; fi',
+         '  (cd "$W" && cp --parents $F "$T/ros2_ws/src/") || stop "$1: 복사 실패"',
+         '  (cd "$T/ros2_ws/src" && LC_ALL=C sha256sum -c --quiet "$L") || stop "$1: 팀 쪽 SHA 다름"',
+         '  git add $(printf "ros2_ws/src/%s " $F) || stop "$1: git add 실패"',
+         '  if [ -f "$LD/$1.remove" ]; then for R in $(cat "$LD/$1.remove"); do [ -e "$W/$R" ] && stop "$1: 뺄 파일이 waffle에 아직 있음 $R"; git rm -q --ignore-unmatch "ros2_ws/src/$R" || stop "$1: git rm 실패 $R"; done; fi',
          '  git status --porcelain | grep -q "^??" && stop "$1: 추적 안 되는 파일(??)이 남음"',
          '  local M="$2"',
          '  local P="${2%%:*}:"',
@@ -485,8 +487,8 @@ def write_script(rows, short):
          '}',
          'echo "== .gitignore"',
          'echo "%s  %s" | (cd "$W" && LC_ALL=C sha256sum -c --quiet) || stop ".gitignore 새 판 SHA 다름"' % (gsha, GITIGNORE_SRC),
-         'cp "$W/%s" "$T/on_ros2_ws/src/.gitignore"' % GITIGNORE_SRC,
-         'git add on_ros2_ws/src/.gitignore',
+         'cp "$W/%s" "$T/ros2_ws/src/.gitignore"' % GITIGNORE_SRC,
+         'git add ros2_ws/src/.gitignore',
          'if git diff --cached --quiet; then echo "   바뀐 것 없음 — 건너뜀"; else git commit -q -m %s || stop ".gitignore 커밋 실패"; fi'
          % shlex.quote('chore(on_ros2_ws): .gitignore에서 *.npz·*.npy 차단 제거(큰 파일은 올리기 명령의 1 MiB 상한으로 거름)')]
     for name, desc, msg, files in rows:
@@ -494,11 +496,11 @@ def write_script(rows, short):
             s.append('echo %s' % shlex.quote('== %s: 보류 — %s' % (name, HOLD[name])))
             continue
         s.append('one %s %s' % (name, shlex.quote(msg.format(**short))))
-    s += ['echo "== 확인: on_ros2_ws 밖 변경(없어야 함)"',
-          'git diff --name-only origin/feature/on_ros2_ws..HEAD | grep -v "^on_ros2_ws/" && stop "on_ros2_ws 밖이 바뀜"',
-          'echo "== 아직 push 안 한 커밋 $(git log --oneline origin/feature/on_ros2_ws..HEAD | wc -l)개(바뀐 묶음 수만큼. 앞선 판은 push됨, 12-11 사용자 push origin bed85e4)"',
-          'git --no-pager log --oneline origin/feature/on_ros2_ws..HEAD',
-          'echo "끝. push는: cd $T && git push origin feature/on_ros2_ws"']
+    s += ['echo "== 확인: ros2_ws 밖 변경(없어야 함)"',
+          'git diff --name-only origin/main..HEAD | grep -v "^ros2_ws/" && stop "ros2_ws 밖이 바뀜"',
+          'echo "== 아직 push 안 한 커밋 $(git log --oneline origin/main..HEAD | wc -l)개(바뀐 묶음 수만큼. 앞선 판은 push됨, 12-11 사용자 push origin bed85e4)"',
+          'git --no-pager log --oneline origin/main..HEAD',
+          'echo "끝. push는: cd $T && git push origin main"']
     path = os.path.join(OUT, 'commit_all.sh')
     with open(path, 'w') as fh:
         fh.write('\n'.join(s) + '\n')
@@ -509,7 +511,7 @@ def write_doc(rows, short):
     T = '~/git/team/Lv3_M-O_Assignment'
     W = '~/waffle-mpx-lyrical'
     LD = W + '/lessons/13-react/team_repo_20261210b'
-    B = 'feature/on_ros2_ws'
+    B = 'main'
     hits = secret_scan(rows)
     n = sum(len(r[3]) for r in rows)
     o = []
@@ -545,7 +547,7 @@ def write_doc(rows, short):
     o.append('## 1. .gitignore에서 *.npz·*.npy 줄 빼기\n')
     o.append('사용자: "굳이 막을이유없으면 막지마." 큰 파일은 1 MiB 상한이 막는다.\n')
     gsha = sha(os.path.join(REPO, GITIGNORE_SRC))
-    o.append('```bash\ncd %s && echo "%s  %s" | sha256sum -c --quiet && cp %s %s/on_ros2_ws/src/.gitignore && cd %s && git diff --stat && git add on_ros2_ws/src/.gitignore && git commit -m "chore(on_ros2_ws): .gitignore에서 *.npz·*.npy 차단 제거(큰 파일은 올리기 명령의 1 MiB 상한으로 거름)"\n```\n'
+    o.append('```bash\ncd %s && echo "%s  %s" | sha256sum -c --quiet && cp %s %s/ros2_ws/src/.gitignore && cd %s && git diff --stat && git add ros2_ws/src/.gitignore && git commit -m "chore(on_ros2_ws): .gitignore에서 *.npz·*.npy 차단 제거(큰 파일은 올리기 명령의 1 MiB 상한으로 거름)"\n```\n'
              % (W, gsha, GITIGNORE_SRC, GITIGNORE_SRC, T, T))
     o.append('- `git diff --stat`에 `.gitignore | 2 --`가 나와야 한다.\n\n')
     for i, (name, desc, msg, files) in enumerate(rows, 2):
@@ -554,23 +556,23 @@ def write_doc(rows, short):
             o.append('**보류** — %s.\n\n' % HOLD[name])
             continue
         o.append('올리는 것: %s. 파일 %d개.\n' % (desc.format(**short), len(files)))
-        o.append('```bash\nL=%s/%s.sha256 && cd %s && sha256sum -c --quiet $L && F=$(awk \'{print $2}\' $L) && cp --parents $F %s/on_ros2_ws/src/ && cd %s/on_ros2_ws/src && sha256sum -c --quiet $L && cd %s && git add $(printf "on_ros2_ws/src/%%s " $F) && git status --short | grep -c . && git status --short | grep "??"\n```\n'
+        o.append('```bash\nL=%s/%s.sha256 && cd %s && sha256sum -c --quiet $L && F=$(awk \'{print $2}\' $L) && cp --parents $F %s/ros2_ws/src/ && cd %s/ros2_ws/src && sha256sum -c --quiet $L && cd %s && git add $(printf "ros2_ws/src/%%s " $F) && git status --short | grep -c . && git status --short | grep "??"\n```\n'
                  % (LD, name, W, T, T, T))
         o.append('- `FAILED` 없이 숫자 하나(바뀐 파일 수, %d 이하)만 나오고 `??` 줄이 없어야 한다(마지막 grep이 아무것도 못 찾아 종료 코드 1인 것은 정상).\n' % len(files))
         if name in REMOVE:
             o.append('- 이 묶음은 팀 저장소에서 다음 파일을 뺀다(`git rm`, 기록 사본은 위 파일에 있음): %s\n' % ', '.join('`%s`' % r for r in REMOVE[name]))
-            o.append('```bash\ncd %s && git rm -q --ignore-unmatch %s\n```\n' % (T, ' '.join('on_ros2_ws/src/' + r for r in REMOVE[name])))
+            o.append('```bash\ncd %s && git rm -q --ignore-unmatch %s\n```\n' % (T, ' '.join('ros2_ws/src/' + r for r in REMOVE[name])))
         o.append('```bash\ncd %s && git commit -m "%s"\n```\n\n' % (T, msg.format(**short)))
     k = len(rows) + 2
     o.append('## %d. 확인 뒤 push (한 번)\n' % k)
-    o.append('`on_ros2_ws/` 밖이 바뀌지 않았는지 보고 push한다. 첫 줄은 아무것도 안 나와야 한다.\n')
-    o.append('```bash\ncd %s && git diff --name-only origin/%s..HEAD | grep -v \'^on_ros2_ws/\' ; git log --oneline origin/%s..HEAD | wc -l\n```\n' % (T, B, B))
+    o.append('`ros2_ws/` 밖이 바뀌지 않았는지 보고 push한다. 첫 줄은 아무것도 안 나와야 한다.\n')
+    o.append('```bash\ncd %s && git diff --name-only origin/%s..HEAD | grep -v \'^ros2_ws/\' ; git log --oneline origin/%s..HEAD | wc -l\n```\n' % (T, B, B))
     o.append('- 두 번째 숫자는 %d(이번 판 커밋 수)여야 한다.\n' % len([r for r in rows if r[0] not in HOLD]))
     o.append('```bash\ncd %s && git push origin %s\n```\n\n' % (T, B))
     o.append('## %d. clone 실행 확인 (push 뒤, 새 폴더에 clone)\n' % (k + 1))
     o.append('다른 PC처럼 새로 clone해서, 올린 파일이 그대로인지(sha256sum -c)와 코드가 저장소 위치와 상관없이 도는지(시험 5개) 본다. test_fold_stop은 1 MiB 넘는 FCL 결과(기록)를 읽는 항목 1개가 있어 clone에서는 그 1개가 실패하므로 넣지 않았다.\n')
-    o.append('```bash\nrm -rf /tmp/clonecheck && git clone -q -b %s git@github.com:visualkhh/Lv3_M-O_Assignment.git /tmp/clonecheck && cd /tmp/clonecheck/on_ros2_ws/src && for L in %s/*.sha256; do sha256sum -c --quiet $L || echo "실패 $L"; done; echo SHA확인끝\n```\n' % (B, LD))
-    o.append('```bash\ncd /tmp/clonecheck/on_ros2_ws/src && python3 -m compileall -q lessons artifacts/pi_runtime_snapshot_20261210 > /tmp/clonecheck_compile.log 2>&1; echo compile=$?; D=lessons/13-react/demo_nav_pick_test_20261207; python3 $D/tests/test_smooth_grip_ends.py $D/pi/smooth_arm_move.py | tail -1; python3 $D/tests/test_auto_teach.py | tail -1; python3 $D/tests/test_teach_phases.py | tail -1; python3 $D/tests/test_search_spin_logic.py | tail -1; ~/IsaacLab/.venv/bin/python lessons/13-react/export_m3_onnx.py | tail -1\n```\n')
+    o.append('```bash\nrm -rf /tmp/clonecheck && git clone -q -b %s git@github.com:visualkhh/Lv3_M-O_Assignment.git /tmp/clonecheck && cd /tmp/clonecheck/ros2_ws/src && for L in %s/*.sha256; do sha256sum -c --quiet $L || echo "실패 $L"; done; echo SHA확인끝\n```\n' % (B, LD))
+    o.append('```bash\ncd /tmp/clonecheck/ros2_ws/src && python3 -m compileall -q lessons artifacts/pi_runtime_snapshot_20261210 > /tmp/clonecheck_compile.log 2>&1; echo compile=$?; D=lessons/13-react/demo_nav_pick_test_20261207; python3 $D/tests/test_smooth_grip_ends.py $D/pi/smooth_arm_move.py | tail -1; python3 $D/tests/test_auto_teach.py | tail -1; python3 $D/tests/test_teach_phases.py | tail -1; python3 $D/tests/test_search_spin_logic.py | tail -1; ~/IsaacLab/.venv/bin/python lessons/13-react/export_m3_onnx.py | tail -1\n```\n')
     o.append('- compile=0, 시험 5개가 모두 통과(6/6 passed·ALL PASS·모두 argmax 같음)여야 한다. 이 PC에서 Claude가 같은 확인을 모의 clone으로 먼저 돌렸다(결과는 STATUS).\n\n')
     o.append('## 참고\n')
     o.append('- 다른 Pi·PC에 까는 순서는 `lessons/13-react/team_repo_20261210b/CLONE_SETUP.md`(pi-runtime 묶음에 들어 있음).\n')

@@ -1,6 +1,21 @@
 # TRASH-GRASP O4 첫 실물 실행 명령서 — 누운 콜라 1개(사람 감시)
 
-> **상태(12-11 11:50): Pi search_spin `75cd37fe`**(4가 Lv3 FRONT-FRAC-01 승인으로 설치). 75cd37fe는 b34d9c00에 수거함 정렬점 재고정(--bin 경로)만 바꾼 판이다. 짝 비율은 정면 ±90° 점으로만 세고, 수거함 상자 짝이 8개 이상이어야 한다.
+> **상태(12-11 16시): Pi search_spin `d18e124a`**(「VLA 261211 4 - 미션」이 Lv3 ROAM-SEARCH-02 승인으로 설치). d18e124a = 7bf135f7 + ROAM-02(`--mem`일 때만), roam_mem d8a6e0d0. 누운 물품 흐름(pick_lying·lying_grasp 7f14cbd7·lying_pick c6e42fc8·lying_j1 1f1b716b)은 7bf135f7과 같다. 이 명령서 명령 그대로.
+
+> (이전) **상태(12-11 15시 50분): Pi search_spin `7bf135f7`**(「VLA 261211 3」이 Lv3 J1-ENTRY-01 승인으로 설치, 스크립트 install_grip_table_to_pi.sh = f1b7c7d0). 7bf135f7 = 1c6bc567(SEARCH-DIR, 그 앞 17a65a71 ROAM (a)) + `--lying-j1`(기본 꺼짐). 이 명령서의 명령(옵션 안 씀)은 지금 흐름 그대로다. lying_grasp 7f14cbd7·lying_pick c6e42fc8 그대로, lying_j1.py 1f1b716b 추가.
+>   J1 첫 실물은 ① 보기 자세 바닥 각 실측(팔만) → ② `--lying-j1`로 누운 콜라 1개(사람 감시). 명령은 따로 드림. 보고 항목: lying_j1(단계·θ·진입 결과), 진입 중 lowobs, lying_j1_plan ms, 종료 코드, 들기 전류.
+>   ⚠ 12-11 자동 교사 7·8회차 14는 O4 판정 문제가 아니라 바퀴 미끄러짐(7: 바퀴 .19 m 돌았는데 실제 ~3 cm, 8: −48° 회전이 실제 ~31°)으로 odom이 틀린 것 — 선(어댑터)·바닥 확인.
+
+> (이전) **상태(12-11 13시): Pi search_spin `bc5148fa`**(「VLA 261210 4」가 설치, SEEN-MOVE-01). bc5148fa는 2b1ffe27에 처음 보기 `--move` 전진의 손목 D435 낮은 장애물 띠 검사를 더한 판이다. Claude가 확인했다: 바뀐 곳은 main()의 --move 블록 3군데뿐이고, 누운 물품 흐름(pick_lying)과 lying 두 파일 7f14cbd7·c6e42fc8은 그대로다. 누운 물품 시험 5개(test_o4_near·test_lying_hook·test_o4_fresh·test_thin_near·test_o4_straight)가 복사 트리에서 통과했다.
+>
+> (이전) **상태(12-11 12:10): Pi search_spin `2b1ffe27`**(1이 설치). 2b1ffe27은 d75a72ab에 1의 BIN-RELOC-02를 더한 판이다(deliver·bin_reloc·기록 함수만). Claude가 diff로 확인했다. 누운 물품 흐름(pick_lying)과 lying 두 파일은 그대로이고, 누운 물품 시험 4개가 통과한다.
+>
+> (이전) **상태(12-11 12:06): Pi search_spin `d75a72ab`**(1이 설치). d75a72ab는 75cd37fe에 2의 FAR-LOOK-01을 더한 판이다. 물품 찾기 회전에서 .90~1.40 m 덩어리는 멈춰 보기 자세로 확인한다.
+>   - Claude가 diff로 확인했다. 바뀐 것은 찾기 단계뿐이다. 누운 물품 흐름과 lying 두 파일은 그대로다.
+>   - 공유 시험 test_o4_near·test_lying_hook·test_o4_fresh·test_thin_near가 d75a72ab에서 모두 통과한다.
+>   - 누운 물품을 1.40 m 근처에서 찾으면 .45 m까지 다가가 다시 찾는다(O4-NEAR). 다시 못 찾으면 14다.
+>
+> (이전) **상태(12-11 11:50): Pi search_spin `75cd37fe`**(4가 Lv3 FRONT-FRAC-01 승인으로 설치). 75cd37fe는 b34d9c00에 수거함 정렬점 재고정(--bin 경로)만 바꾼 판이다. 짝 비율은 정면 ±90° 점으로만 세고, 수거함 상자 짝이 8개 이상이어야 한다.
 >   - Claude가 diff로 확인했다. 누운 물품 흐름(O4·FRESH·NEAR)과 lying 두 파일(7f14cbd7·c6e42fc8)은 그대로이고, 이 명령서(누운 물품 혼자, --bin 없음)에는 영향이 없다.
 >
 > (이전) **상태(12-11 11:20): Pi search_spin `b34d9c00` 설치 끝**(3이 87349677로 1회, 백업 `~/p3_demo_search/backup_261211112037` = d5056462). T7 갱신.
@@ -55,7 +70,7 @@
 ```bash
 sha256sum ~/p3_demo_search/search_spin.py ~/p3_demo_search/lying_pick.py ~/p3_demo_search/lying_grasp.py | cut -c1-8
 ```
-- `75cd37fe`, `c6e42fc8`, `7f14cbd7` 순서로 나와야 한다. 다르면(다른 세션이 그 뒤 새 판을 설치했으면) 실행하지 않고 Claude에게 알린다. Claude가 그 판에서 O4 함수가 그대로인지 확인한 뒤 이 줄을 고친다.
+- `bc5148fa`, `c6e42fc8`, `7f14cbd7` 순서로 나와야 한다. 다르면(다른 세션이 그 뒤 새 판을 설치했으면) 실행하지 않고 Claude에게 알린다. Claude가 그 판에서 O4 함수가 그대로인지 확인한 뒤 이 줄을 고친다.
 
 ## 배치 (로봇을 켜기 전에 놓는다) — 거리는 로봇 중심(바퀴축) 기준, 범퍼는 중심 +7 cm
 

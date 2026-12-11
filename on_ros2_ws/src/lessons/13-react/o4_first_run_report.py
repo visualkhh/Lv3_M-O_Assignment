@@ -40,6 +40,8 @@ def summarize(rec):
         shape_measured='measured' in ' '.join(map(str, rec.get('argv') or [])),
         lying_steps=lying,
         target_link1=first(st, 'grasp_target_link1'),
+        # Lv3 J1-DIAG Q1(12-11): 실제 잡은 gx — < .285이면 Pi 브래킷 여유 미달 영역(모형 x .275에서 link4~pi_bracket 9.65 mm < 10)
+        bracket_low=bracket_low(first(st, 'grasp_target_link1')),
         # Lv3 ① dz_sag 실측(+.03 자세에서 명령 FK − 실제 FK 높이, 양수 = 실제가 낮음)
         dz_sag=stage.get('dz_sag'), ex=stage.get('ex'), ey=stage.get('ey'),
         final_cmd=(lower or {}).get('final_cmd'),
@@ -62,6 +64,17 @@ def summarize(rec):
     return out
 
 
+BRACKET_GX = 0.285   # Lv3 J1-DIAG Q1: 이보다 작은 gx는 '브래킷 여유 미달 영역'(표시만, 동작 안 바꿈)
+
+
+def bracket_low(t):
+    """grasp_target_link1 [gx, gy, ...] → gx < BRACKET_GX면 True, 값 없으면 None."""
+    try:
+        return float(t[0]) < BRACKET_GX
+    except (TypeError, IndexError, ValueError):
+        return None
+
+
 def mm(v):
     return '없음' if v is None else f'{v * 1000:+.1f} mm'
 
@@ -75,7 +88,8 @@ def text(o):
             L.append(f"  누운 물품 기록: {json.dumps(r, ensure_ascii=False)[:300]}")
     else:
         L.append('  누운 물품 기록 없음(pick_lying까지 안 감)')
-    L.append(f"  잡을 목표(link1): {o['target_link1']}")
+    L.append(f"  잡을 목표(link1): {o['target_link1']}"
+             + ('  ← gx < .285: 브래킷 여유 미달 영역(모형 9.65 mm < 10, Lv3 J1-DIAG Q1)' if o.get('bracket_low') else ''))
     L.append('Lv3 보고 4가지')
     L.append(f"  ① dz_sag 실측: {mm(o['dz_sag'])} (앞 {mm(o['ex'])}·옆 {mm(o['ey'])}, +.03 자세에서 명령−실제)")
     L.append(f"  ② 도착 뒤 손가락–바닥 여유: {mm(o['finger_floor_clearance'])} (패드 바닥 위 {mm(o['pad_above_floor'])}, 실제 φ {o['phi_actual']}, 목표와 차 {o['miss']})")

@@ -131,7 +131,7 @@ def make_env(item='coke250', shape=('cyl', (1.0, 0.0), 0., .02625, .133), start=
         calls.append(('grasp_tail', args, kw)); return 0
 
     a = types.SimpleNamespace(item=item, orientation='lying', shape='measured', premeasure_x=0.42, grasp_dy=0.0, vx=0.08,
-                              no_photo=True)
+                              no_photo=True, lying_j1=False)   # J1-DIAG-01: --lying-j1 기본 꺼짐(켠 경우는 test_lying_j1_hook)
     env = dict(M, a=a, LG=LG, LP=LP, NS=NS, OAR=OAR, arm_ik=arm_ik, RAW=RAW, json=__import__('json'), os=os,
                target_of=lambda res: res[0]['candidates'][0]['xy'], logical_now=lambda: ([0.0, -1.0, 0.3, 0.7], 0.0),
                home_of=lambda q: 'front', FRONT_REF=[0.0, -1.0, 0.3, 0.7], B_REF=[0.0, 0.0, 0.0, 0.0], ITEM_T=[None],

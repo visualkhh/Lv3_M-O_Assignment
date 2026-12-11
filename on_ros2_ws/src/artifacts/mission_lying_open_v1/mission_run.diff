@@ -1,0 +1,20 @@
+58c58
+< # search_spin ITEM_TOP(05dfc64d~75cd37fe 같음)과 같은 값 — 헷갈림 막기에만 씀. 시험이 search_spin 원본과 대조한다.
+---
+> # search_spin ITEM_TOP(05dfc64d~d75a72ab 같음)과 같은 값 — 헷갈림 막기에만 씀. 시험이 search_spin 원본과 대조한다.
+68c68
+< # search_spin --standing-top-min 기본(CRUSHED-CAND-02, 05dfc64d~75cd37fe = .062 — 사용자 확정 12-11 "네 추천대로, 문제 생기면 다시 수정").
+---
+> # search_spin --standing-top-min 기본(CRUSHED-CAND-02, 05dfc64d~d75a72ab = .062 — 사용자 확정 12-11 "네 추천대로, 문제 생기면 다시 수정").
+71c71
+< LYING_OPEN = False         # Lv3 O4 첫 실물 보고 뒤 Lv3가 열면 True(누운 물품은 --shape measured)
+---
+> LYING_OPEN = True          # 12-11 사용자 "누운물품 집는거 아까 성공했어. 승인 받고 … 누운 물품도 승인받고 바로 올려"(3 O4 run 103100 종료 0, 집기만) → Lv3 MISSION-LYING-OPEN. 누운 물품은 --shape measured, 누운 14는 stop 그대로
+75c75
+<     'search_spin.py': '75cd37febd9f5ccfe1d2f8391c5b76a21d6d6b32042080cb9cc98a1a826d3a70',   # b34d9c00(… + O4-NEAR-01) + FRONT-FRAC-01(4, 정렬점 짝 비율 정면 ±90°·수거함 상자 짝 ≥8). Lv3 승인·4가 12-11 11:50 Pi 설치. 종료 코드·인자·높이 거름 같음
+---
+>     'search_spin.py': 'd75a72ab7e00f68f62c9c3ef3eac52a016d7471feba3b24353ac0eb6cd26d0e0',   # 75cd37fe(… + FRONT-FRAC-01) + FAR-LOOK-01(2, .90~1.40 m 덩어리는 멈춰 보기 자세로 확인). Lv3 승인·1이 12-11 설치. 종료 코드·인자·높이 거름 같음
+83c83
+<     'bin_tags_mission.json': 'e59704ee3a1d2cbe1ef8443fd64a824052e0714ead26fc2e02916ec3191ec9e3',   # 임시 대응 표(사용자 12-11), 실제 대응 받으면 새 판
+---
+>     'bin_tags_mission.json': '748864034852992ebe27e44ba679371dd2f71463ca90e015d5ced7b40a1d009d',   # 실제 대응 확인(사용자 12-11 "30 = 캔, 31 = 페트, 32 = 종이팩 맞아"), provisional=false

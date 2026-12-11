@@ -55,7 +55,7 @@ OUT_ROOT = ROOT / 'artifacts/mission_run_v2'
 PI_DEFAULT = 'pa23@pa23.local'
 BASE = ('source ~/p3_capture_runtime_v13l/capture_env_v2t.bash && cd ~/p3_demo_search && '
         'ROS_LOG_DIR=/dev/shm/ros_log python3 search_spin.py')
-# search_spin ITEM_TOP(05dfc64d~75cd37fe 같음)과 같은 값 — 헷갈림 막기에만 씀. 시험이 search_spin 원본과 대조한다.
+# search_spin ITEM_TOP(05dfc64d~bc5148fa 같음)과 같은 값 — 헷갈림 막기에만 씀. 시험이 search_spin 원본과 대조한다.
 ITEM_TOP = {
     'coke250': dict(standing=0.133, lying=0.0525),
     'pokeball_soda220_label': dict(standing=0.170, lying=0.0528),
@@ -65,14 +65,16 @@ ITEM_TOP = {
 }
 ITEMS = tuple(ITEM_TOP)
 TOP_TOL = 0.035            # search_spin --top-tol 기본값(미션은 바꾸지 않음)
-# search_spin --standing-top-min 기본(CRUSHED-CAND-02, 05dfc64d~75cd37fe = .062 — 사용자 확정 12-11 "네 추천대로, 문제 생기면 다시 수정").
+# search_spin --standing-top-min 기본(CRUSHED-CAND-02, 05dfc64d~bc5148fa = .062 — 사용자 확정 12-11 "네 추천대로, 문제 생기면 다시 수정").
 # 바뀌면 새 판과 함께 바꾼다. 시험이 search_spin 원본 item_top_lim·기본값과 대조한다. None은 하한 없는 옛 판(4cf28a62)용.
 STANDING_TOP_MIN = 0.062
-LYING_OPEN = False         # Lv3 O4 첫 실물 보고 뒤 Lv3가 열면 True(누운 물품은 --shape measured)
+LYING_OPEN = True          # 12-11 사용자 "누운물품 집는거 아까 성공했어. 승인 받고 … 누운 물품도 승인받고 바로 올려"(3 O4 run 103100 종료 0, 집기만) → Lv3 MISSION-LYING-OPEN. 누운 물품은 --shape measured, 누운 14는 stop 그대로
 RUN_MAX_ITEMS_UNCONFIRMED = 1   # Lv3 M3: 미션 태그 표 confirmed=false면 물품 1개
 # Lv3 M1: Pi ~/p3_demo_search 파일이 모두 이 값과 같을 때만 실행. 12-11 09:09 Pi 설치 뒤 4가 pi_state로 9개 모두 일치 확인.
 APPROVED_PI_SHA = {
-    'search_spin.py': '75cd37febd9f5ccfe1d2f8391c5b76a21d6d6b32042080cb9cc98a1a826d3a70',   # b34d9c00(… + O4-NEAR-01) + FRONT-FRAC-01(4, 정렬점 짝 비율 정면 ±90°·수거함 상자 짝 ≥8). Lv3 승인·4가 12-11 11:50 Pi 설치. 종료 코드·인자·높이 거름 같음
+    'search_spin.py': 'd18e124a322e067869a30ecfe4b9c59006507f8c0d900f5e33973d7541fb5aec',   # ROAM-SEARCH-02(12-11, 4, Lv3 승인·Pi 설치): 7bf135f7(J1-ENTRY-01, 3) + 다가가며 확인·모든 종류 기억·물품 없음 칸·다음 보기 자리(--mem일 때만)
+    'roam_mem.py': 'd8a6e0d0630bf108f9b56d4fd8f2f6a5348efe3bb983fc26ce1b02d3fb5eca58',   # ROAM-SEARCH-02 v2(v1 기억 파일도 읽음): search_spin이 import
+    'lying_j1.py': '1f1b716b97d78d2739423b4d564f13615f033c58b3a64ede8363fd60e36d14e9',   # J1-ENTRY-01(3): search_spin이 import(빠지면 시작 안 됨, --lying-j1 기본 꺼짐이라 미션 동작 영향 없음)
     'nav_seen.py': '23f76db75f3385e8e2f7e045736bb1797346bc0045256329ac15c86fb427fa85',
     'lying_grasp.py': '7f14cbd7caa3ef89d9034b3b3c599d97c9393286e69f9717d4fa78e54e4176f3',
     'lying_pick.py': 'c6e42fc8f753e3f1b7674d3dc47aeab5b0e3a7df2dd61f0fd3b4f98d5f260e3b',
@@ -80,7 +82,7 @@ APPROVED_PI_SHA = {
     'orbit_auto_roi.py': '1d2875a6bfd29798dbf684977eeb3e7f36bc81c80b786f8fd3da36828aa29f5b',
     'camera_scale.py': '230a8bdd59ce3861b16c54674a7834082ca4b7ee393f5bec91d4412bb2436d53',
     'gripper_tip_table_v1.json': '8a361a05d759b7aca8f713090100d58a2570dbbd4f2a49bdc4daf58770360d47',
-    'bin_tags_mission.json': 'e59704ee3a1d2cbe1ef8443fd64a824052e0714ead26fc2e02916ec3191ec9e3',   # 임시 대응 표(사용자 12-11), 실제 대응 받으면 새 판
+    'bin_tags_mission.json': '748864034852992ebe27e44ba679371dd2f71463ca90e015d5ced7b40a1d009d',   # 실제 대응 확인(사용자 12-11 "30 = 캔, 31 = 페트, 32 = 종이팩 맞아"), provisional=false
 }
 # FIRSTBIN-NAV-01: firstbin_view.py result.json(view_layout)에서 옴 — 시험이 대조. 출발은 설치도 ▶(.55, .55, +X)에 사람이 놓음.
 FIRST_VIEW = dict(turn1_deg=31.0, move_m=0.583)   # firstbin_view.py cfd67baa → result.json b1612147: layout (1.05,.85), A·B·C all_ok,
@@ -92,7 +94,7 @@ PI_LAST_REPORT_CMD = 'cd ~/p3_demo_search/reports && ls -t pick_*.json 2>/dev/nu
 # 종료 코드 → (분류, 설명). 근거(4cf28a62 기준 줄 번호, 05dfc64d에 10 추가)는 MISSION_V2_FIRSTBIN_REQUEST_20261210.md §1.
 POLICY = {
     0: ('done', '넣음'),
-    3: ('skip', '수거함 또는 물품 못 찾음(팔 안 움직임)'),
+    3: ('skip', '수거함 또는 물품 못 찾음 — 집기 팔 동작 미시작(보기 자세·복귀 팔 이동은 있음). 어느 쪽인지는 Pi pick 보고서 bin_tag_match 유무로 확인(Codex 12-11 H)'),
     8: ('skip', 'IK 범위 밖 → 팔 안 움직임'),
     255: ('unknown', 'ssh 실패·연결 끊김 → 로봇 상태 모름, 사람 확인 필요'),
 }
@@ -166,7 +168,7 @@ def confusable(target, others, tol=TOP_TOL, standing_min=None):
     return out
 
 
-def pi_command(item, ori, max_carry, yolo=False):
+def pi_command(item, ori, max_carry, yolo=False, mem=None, mem_kinds=None):
     if not 0.3 <= max_carry <= 3.0:
         raise ValueError('--bin-max-carry 0.3..3.0 m만')
     cmd = f'{BASE} --pick --item {item} --orientation {ori} --bin --bin-max-carry {max_carry:g} --bin-tags bin_tags_mission.json'
@@ -174,7 +176,21 @@ def pi_command(item, ori, max_carry, yolo=False):
         cmd += ' --shape measured'
     if yolo:
         cmd += ' --yolo'
+    if mem:   # ROAM-SEARCH-01 (a): 같은 미션의 물품 실행들이 기억 표(본 태그·물품 덩어리)를 이어 씀(같은 launch일 때만 search_spin이 읽음)
+        if not re.fullmatch(r'~/p3_demo_search/mem/mission_[0-9T]+\.json', mem):
+            raise ValueError('기억 파일은 ~/p3_demo_search/mem/mission_<미션 시각>.json만')
+        cmd += f' --mem {mem}'
+        if mem_kinds:   # ROAM-SEARCH-02 Q3: 미션 물품 전부(기억은 이 합집합으로 넣고 쓸 때 이 실행 물품으로 거름)
+            ks = ','.join(f'{k}:{o}' for k, o in mem_kinds)
+            if not re.fullmatch(r'[a-z0-9_]+:(standing|lying)(,[a-z0-9_]+:(standing|lying))*', ks):
+                raise ValueError('--mem-kinds 모양 틀림')
+            cmd += f' --mem-kinds {ks}'
     return cmd
+
+
+def mem_path(stamp):
+    """ROAM-SEARCH-01 (a): 미션마다 새 기억 파일(앞 미션 기억을 쓰지 않음 — 물품은 미션 시작 때 놓인 것, Lv3 Q2)."""
+    return f'~/p3_demo_search/mem/mission_{stamp}.json'
 
 
 def first_view_cmds():
@@ -287,7 +303,7 @@ CONFIRM_TEXT = ('다음 물품 전에 확인: ① 팔이 정면(시작) 자세 �
 
 
 def run_mission(items, runner, log, max_carry=1.5, clock=time.time, state_reader=None, report_reader=None,
-                ask=None, yolo=False, max_items=None, first_view=False):
+                ask=None, yolo=False, max_items=None, first_view=False, mem=None):
     """runner(cmd) -> 종료 코드. 한 번에 하나, stop/unknown이면 남은 물품은 실행하지 않는다.
     state_reader가 있으면 매 물품 전에 Pi SHA·bin_tags를 읽어(Lv3 M1) 불일치면 정지. 첫 읽기의 confirmed가 false면
     물품 1개만(Lv3 M3). max_items는 시험용 상한(없으면 위 규칙). ask(prompt)->문자열: 물품 사이 사람 확인."""
@@ -341,7 +357,7 @@ def run_mission(items, runner, log, max_carry=1.5, clock=time.time, state_reader
                 stopped = note
                 results.append(dict(item=item, orientation=ori, status='not_run', why=f'미션 정지({note})'))
                 continue
-        cmd = pi_command(item, ori, max_carry, yolo=bool(yolo))
+        cmd = pi_command(item, ori, max_carry, yolo=bool(yolo), mem=mem, mem_kinds=items)
         t0 = clock()
         log(dict(event='start', item=item, orientation=ori, cmd=cmd, confusable_on_floor=[c[0] for c in conf], t=t0))
         try:
@@ -370,7 +386,7 @@ def run_mission(items, runner, log, max_carry=1.5, clock=time.time, state_reader
     return summary
 
 
-def dry_plan(items, max_carry, yolo):
+def dry_plan(items, max_carry, yolo, mem=None):
     """--run 없이: 물품마다 명령과 미리 아는 거절(누운 물품·헷갈림, 모두 넣었다고 가정)을 보여 줌."""
     rows = []
     for i, (item, ori) in enumerate(items):
@@ -381,7 +397,7 @@ def dry_plan(items, max_carry, yolo):
             note = '실행 안 함: 누운 물품은 LYING_OPEN 뒤'
         elif conf and not yolo:
             note = f'실행 안 함: 헷갈림 {[c[0] for c in conf]} → --yolo 필요'
-        rows.append(dict(item=item, orientation=ori, cmd=None if note else pi_command(item, ori, max_carry, yolo), note=note))
+        rows.append(dict(item=item, orientation=ori, cmd=None if note else pi_command(item, ori, max_carry, yolo, mem=mem, mem_kinds=items), note=note))
     return rows
 
 
@@ -392,6 +408,7 @@ def main(argv=None, ask=input):
     p.add_argument('--yolo', dest='yolo', action='store_true', default=True,
                    help='search_spin --yolo(찾기 확인) — 기본 켬(사용자 12-11). PC에서 yolo_item/run_node.sh가 떠 있어야 함')
     p.add_argument('--no-yolo', dest='yolo', action='store_false', help='YOLO 끔 — 그때 높이가 겹치는 물품은 헷갈림 거절(바퀴·팔 0)')
+    p.add_argument('--no-mem', action='store_true', help='ROAM-SEARCH-01 (a) 기억 표 끔(물품 실행마다 search_spin --mem 안 줌 → 전과 같음)')
     p.add_argument('--first-view', action='store_true', help='첫 물품 전 출발점 → 세 수거함 보기 자리(FIRSTBIN-NAV-01)')
     p.add_argument('--run', action='store_true', help='실제 Pi 실행(없으면 dry: 명령만 출력)')
     p.add_argument('--pi', default=os.environ.get('P3_PI', PI_DEFAULT))
@@ -401,7 +418,7 @@ def main(argv=None, ask=input):
         if a.first_view:
             for c in first_view_cmds():
                 print(json.dumps(dict(first_view=c), ensure_ascii=False))
-        for r in dry_plan(items, a.bin_max_carry, a.yolo):
+        for r in dry_plan(items, a.bin_max_carry, a.yolo, mem=None if a.no_mem else mem_path(time.strftime('%Y%m%dT%H%M%S'))):   # dry는 지금 시각으로 보여 줌(실행 때는 미션 시작 시각)
             print(json.dumps(r, ensure_ascii=False))
         print('(dry: 아무것도 실행하지 않음. 앞 물품을 모두 넣었다고 가정한 판정. 실제 실행은 --run, Lv3 승인·사용자 "로봇 사용 가능" 뒤.'
               f' YOLO {"켬(기본) — PC yolo_item_node 필요" if a.yolo else "끔(--no-yolo)"})')
@@ -415,7 +432,8 @@ def main(argv=None, ask=input):
                        else '끔(--no-yolo) — 높이가 겹치는 물품은 헷갈림 거절, 목록 밖 물품은 못 거름'), flush=True)
     if not conf and len(items) > RUN_MAX_ITEMS_UNCONFIRMED:
         print(f'--run은 물품 {RUN_MAX_ITEMS_UNCONFIRMED}개만(Pi 미션 태그 표 confirmed=false — 수거함 식별 전, Lv3 M3) → 실행 안 함'); return 2
-    out = OUT_ROOT / time.strftime('%Y%m%dT%H%M%S')
+    stamp = time.strftime('%Y%m%dT%H%M%S')
+    out = OUT_ROOT / stamp
     out.mkdir(parents=True, exist_ok=False)
     f = open(out / 'mission.jsonl', 'x', buffering=1)
 
@@ -425,7 +443,8 @@ def main(argv=None, ask=input):
     try:
         s = run_mission(items, ssh_runner(a.pi), log, a.bin_max_carry, state_reader=reader,
                         report_reader=ssh_reader(a.pi, PI_LAST_REPORT_CMD), ask=ask, yolo=a.yolo,
-                        max_items=len(items) if conf else RUN_MAX_ITEMS_UNCONFIRMED, first_view=a.first_view)
+                        max_items=len(items) if conf else RUN_MAX_ITEMS_UNCONFIRMED, first_view=a.first_view,
+                        mem=None if a.no_mem else mem_path(stamp))
     finally:
         f.close()
     return 0 if not s['stopped'] else 1

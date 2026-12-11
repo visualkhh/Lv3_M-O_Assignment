@@ -1,8 +1,12 @@
 {
   "confirmed": true,
-  "provisional": true,
-  "note": "여러 물품 미션 전용 수거함 태그 표(search_spin --bin-tags로만 씀, 공유 bin_tags.json은 그대로 confirmed=false). 대응은 Claude가 12-10에 임의로 정한 임시 표이고 실제 대응이 아님. 사용자 12-11: \"지금 임의로 정해둔 임시 대응표가 있을거야. 내가 알려주기전까지 그거 쓰고 알려주면 바꿔.\" → confirmed=true는 '이 표대로 수거함을 고른다'는 뜻으로만 씀. 사용자가 실제 대응을 알려 주면 tags 세 줄을 고치고 provisional=false.",
-  "tags": {"30": "can", "31": "pet", "32": "pack"},
+  "provisional": false,
+  "note": "여러 물품 미션 전용 수거함 태그 표(search_spin --bin-tags로만 씀, 공유 bin_tags.json은 그대로 confirmed=false). 사용자 12-11: \"30 = 캔, 31 = 페트, 32 = 종이팩 맞아\" → 12-10 임시 표와 같은 대응이 실제 대응으로 확인됨, provisional=false.",
+  "tags": {
+    "30": "can",
+    "31": "pet",
+    "32": "pack"
+  },
   "item_category": {
     "coke250": "can",
     "pokeball_soda220_label": "pet",

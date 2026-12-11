@@ -15,7 +15,7 @@ sys.path.insert(0, str(HERE))
 import mission_run as M  # noqa: E402
 
 FAILS = []
-SS = ROOT / 'artifacts/front_frac_v1/search_spin_frontfrac.py'   # 75cd37fe = b34d9c00 + FRONT-FRAC-01(Lv3 승인, 4가 12-11 11:50 Pi 설치). 공유 pi/ 판과 같은 바이트
+SS = ROOT / 'lessons/13-react/demo_nav_pick_test_20261207/pi/search_spin.py'   # d18e124a = 7bf135f7(J1) + ROAM-SEARCH-02(4, Lv3 승인·Pi 설치)
 PI = ROOT / 'lessons/13-react/demo_nav_pick_test_20261207/pi'
 
 
@@ -113,9 +113,9 @@ check('search_spin 후보 SHA = 승인표 값', __import__('hashlib').sha256(SS.
 MT = Path(M.__file__).with_name('bin_tags_mission.json')
 check('미션 태그 표 SHA = 승인표 값', __import__('hashlib').sha256(MT.read_bytes()).hexdigest() == M.APPROVED_PI_SHA['bin_tags_mission.json'])
 mt, shared = json.loads(MT.read_text(encoding='utf-8')), json.loads((PI / 'bin_tags.json').read_text(encoding='utf-8'))
-check('미션 태그 표 = 공유 임시 표와 같은 대응(30 can·31 pet·32 pack), confirmed·provisional true, 공유 표는 그대로 false',
+check('미션 태그 표 = 실제 대응(사용자 12-11 확인: 30 can·31 pet·32 pack), confirmed true·provisional false, 공유 표는 그대로 false',
       mt['tags'] == shared['tags'] == {'30': 'can', '31': 'pet', '32': 'pack'} and mt['item_category'] == shared['item_category']
-      and mt['confirmed'] is True and mt['provisional'] is True and shared['confirmed'] is False and '알려주면 바꿔' in mt['note'])
+      and mt['confirmed'] is True and mt['provisional'] is False and shared['confirmed'] is False and '맞아' in mt['note'])
 _ns = {}
 for _n in ast.parse(src).body:
     if isinstance(_n, ast.Assign) and getattr(_n.targets[0], 'id', '') in ('BIN_TAG_IDS', 'BIN_CATS', 'BIN_TAGS_DEFAULT'):
@@ -129,8 +129,11 @@ check('search_spin load_bin_tags가 미션 표를 받고, 콜라→30·포켓볼
 check('물품 명령에 --bin-tags bin_tags_mission.json, search_spin에 --bin-tags 인자 있음',
       ' --bin-tags bin_tags_mission.json' in M.pi_command('coke250', 'standing', 1.5) and "'--bin-tags'" in src
       and 'cat bin_tags_mission.json' in M.PI_STATE_CMD)
-for fn in ('nav_seen.py', 'lying_grasp.py', 'lying_pick.py', 'yolo_check.py', 'gripper_tip_table_v1.json'):
+for fn in ('nav_seen.py', 'lying_grasp.py', 'lying_pick.py', 'yolo_check.py', 'gripper_tip_table_v1.json', 'lying_j1.py'):
     check(f'승인표 {fn} = PC 공유 판', __import__('hashlib').sha256((PI / fn).read_bytes()).hexdigest() == M.APPROVED_PI_SHA[fn])
+_rm = PI / 'roam_mem.py'   # ROAM-02 설치 뒤: 공유 판
+check('승인표 roam_mem.py = PC 공유 판(설치 전엔 승인 후보)', __import__('hashlib').sha256(_rm.read_bytes()).hexdigest() == M.APPROVED_PI_SHA['roam_mem.py'], str(_rm))
+check('search_spin 후보가 roam_mem을 import(승인표에 있어야 Pi 대조됨)', 'import roam_mem as RM' in SS.read_text())
 for fn in ('orbit_auto_roi.py', 'camera_scale.py'):
     check(f'승인표 {fn} = PC 판', __import__('hashlib').sha256((ROOT / 'lessons/13-react' / fn).read_bytes()).hexdigest() == M.APPROVED_PI_SHA[fn])
 imports = {n.names[0].name for n in ast.walk(tree) if isinstance(n, ast.Import)} | \
@@ -191,6 +194,8 @@ check('255 → unknown·정지', s['unknown_robot_state'] == [C] and s['stopped'
 run, calls = fake(['KI'])
 s = M.run_mission(ORDER, run, lambda r: None, max_items=3, yolo=True)
 check('Ctrl+C → 130 stop', s['results'][0]['rc'] == 130 and s['stopped'])
+check('LYING_OPEN 기본 True(사용자 12-11 누운 물품 열기)', M.LYING_OPEN is True)
+M.LYING_OPEN = False
 run, calls = fake([0])
 s = M.run_mission(M.parse_items(f'{C}:lying,{P}'), run, lambda r: None, max_items=2)
 check('누운 물품은 LYING_OPEN 전 거절(움직임 0), 다음 물품 실행', s['refused'] == [C] and s['placed'] == [P] and len(calls) == 1)
@@ -198,7 +203,10 @@ M.LYING_OPEN = True
 run, calls = fake([14, 0])
 s = M.run_mission(M.parse_items(f'{C}:lying,{P}'), run, lambda r: None, max_items=2, yolo=True)
 check('LYING_OPEN이면 --shape measured, 누운 14는 stop', '--shape measured' in calls[0] and s['stopped'] and s['not_run'] == [P])
-M.LYING_OPEN = False
+run, calls = fake([0, 0])
+s = M.run_mission(M.parse_items(f'{C}:lying,{P}'), run, lambda r: None, max_items=2, yolo=True)
+check('LYING_OPEN이면 누운 물품도 --bin·미션 태그 표로 넣기(0 → done), 다음 물품 실행', '--bin ' in calls[0] and '--bin-tags bin_tags_mission.json' in calls[0]
+      and '--orientation lying' in calls[0] and s['placed'] == [C, P] and len(calls) == 2)
 try:
     M.parse_items(f'{C},{C}')
     check('같은 물품 두 번 거부', False)
@@ -261,6 +269,11 @@ cmds = M.first_view_cmds()
 check('처음 보기 명령 = --turn θ, --move d, --turn −θ (search_spin 단독 명령)',
       cmds[0].endswith(f"--turn {M.FIRST_VIEW['turn1_deg']:g}") and cmds[1].endswith(f"--move {M.FIRST_VIEW['move_m']:g}")
       and cmds[2].endswith(f"--turn {-M.FIRST_VIEW['turn1_deg']:g}") and all('--pick' not in c and '--bin' not in c for c in cmds))
+# SEEN-MOVE-01 Lv3 Q1 조건(12-11): 처음 보기 전진의 카메라 낮은 장애물 검사는 search_spin LOWOBS가 켜졌을 때만 돎 → 미션은 --no-lowobs를 절대 넘기지 않음
+_seen = [c for c in cmds] + [M.pi_command(i, o, 1.5, yolo=y) for i in ('coke250', 'chocoemong190_choco', 'pokeball_soda220_label') for o in ('standing', 'lying') for y in (True, False)]
+check('SEEN-MOVE Q1: 미션이 만드는 모든 Pi 명령(처음 보기 3개·물품 12개)에 --no-lowobs 없음, mission_run.py 원문에도 no-lowobs·no_lowobs 없음',
+      all('--no-lowobs' not in c for c in _seen) and 'no-lowobs' not in (HERE / 'mission_run.py').read_text() and 'no_lowobs' not in (HERE / 'mission_run.py').read_text(), len(_seen))
+check('SEEN-MOVE: search_spin 후보의 --move 전진은 LOWOBS 켜짐일 때 카메라 띠 검사(mv_cam)', "mv_cam = a.move > 0 and LOWOBS['on']" in src and "lowobs_blocked(hits, lambda: mv_tgt" in src)
 for flag in ("'--turn', type=float", "'--move', type=float"):
     check(f'search_spin 후보 판에 {flag.split(",")[0]} 있음', flag in src)
 run, calls = fake([0, 0, 0, 0, 0, 0])
@@ -310,14 +323,14 @@ buf = io.StringIO()
 with contextlib.redirect_stdout(buf):
     M.main(['--items', f'{C},{P},{K}', '--yolo'])
 rows = [json.loads(x) for x in buf.getvalue().splitlines() if x.startswith('{')]
-check('dry --yolo: 셋 다 명령', all(r['cmd'] and r['cmd'].endswith('--yolo') for r in rows))
+check('dry --yolo: 셋 다 명령', all(r['cmd'] and ' --yolo' in r['cmd'] for r in rows))
 buf = io.StringIO()
 with contextlib.redirect_stdout(buf):
     rc = M.main(['--items', f'{C},{P},{K}'])
 out_txt = buf.getvalue()
 rows = [json.loads(x) for x in out_txt.splitlines() if x.startswith('{')]
 check('--yolo 기본 켬(사용자 12-11): 옵션 없이도 셋 다 --yolo 명령, dry 끝줄에 YOLO 켬',
-      rc == 0 and len(rows) == 3 and all(r['cmd'] and r['cmd'].endswith(' --yolo') for r in rows) and 'YOLO 켬(기본)' in out_txt, rows)
+      rc == 0 and len(rows) == 3 and all(r['cmd'] and ' --yolo' in r['cmd'] and ' --mem ~/p3_demo_search/mem/mission_' in r['cmd'] for r in rows) and 'YOLO 켬(기본)' in out_txt, rows)
 buf = io.StringIO()
 with contextlib.redirect_stdout(buf):
     M.main(['--items', C, '--no-yolo'])
@@ -333,5 +346,26 @@ check('빨강 근거: 세운 초코 ≥.08 비율 .816·세운 콜라 최소 .41
 check('PC는 /cmd_vel·/robot_task 안 냄(문자열 없음)', '/cmd_vel\'' not in (HERE / 'mission_run.py').read_text() and
       'create_publisher' not in (HERE / 'mission_run.py').read_text())
 
+# ROAM-SEARCH-01 (a)(12-11 Lv3 조건부 승인): 미션 물품 실행마다 같은 기억 파일
+c_mem = M.pi_command('coke250', 'standing', 1.5, yolo=True, mem=M.mem_path('20261211T140000'))
+c_mk = M.pi_command('coke250', 'standing', 1.5, yolo=True, mem=M.mem_path('20261211T140000'), mem_kinds=[('coke250', 'standing'), ('pokeball_soda220_label', 'lying')])
+check('ROAM-02 --mem-kinds: 미션 물품 전부를 넘김(--mem 있을 때만), search_spin 인자와 맞음',
+      c_mk.endswith(' --mem-kinds coke250:standing,pokeball_soda220_label:lying') and '--mem-kinds' not in M.pi_command('coke250', 'standing', 1.5, mem_kinds=[('coke250', 'standing')])
+      and "ap.add_argument('--mem-kinds'" in SS.read_text())
+check('ROAM: --mem 경로 붙음(미션마다 새 파일 mission_<시각>.json)', c_mem.endswith(' --mem ~/p3_demo_search/mem/mission_20261211T140000.json'), c_mem)
+try:
+    M.pi_command('coke250', 'standing', 1.5, mem='~/x; rm -rf ~'); bad_ok = False
+except ValueError:
+    bad_ok = True
+check('ROAM: 정해진 꼴 밖 기억 경로는 거부(ssh 명령에 섞이지 않게)', bad_ok)
+seen_cmds = []
+M.run_mission([('coke250', 'standing'), ('pokeball_soda220_label', 'standing')], lambda c: seen_cmds.append(c) or 3, lambda r: None,
+              max_items=2, yolo=True, mem=M.mem_path('20261211T140000'))
+check('ROAM: 두 물품 모두 같은 --mem', len(seen_cmds) == 2 and all(' --mem ~/p3_demo_search/mem/mission_20261211T140000.json' in c for c in seen_cmds), seen_cmds)
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    M.main(['--items', 'coke250', '--no-mem'])
+rows = [json.loads(x) for x in buf.getvalue().splitlines() if x.startswith('{')]
+check('ROAM: --no-mem이면 --mem 없음(전과 같음)', len(rows) == 1 and '--mem' not in rows[0]['cmd'], rows)
 print('결과:', 'ALL PASS' if not FAILS else f'{len(FAILS)} FAIL {FAILS}')
 sys.exit(1 if FAILS else 0)

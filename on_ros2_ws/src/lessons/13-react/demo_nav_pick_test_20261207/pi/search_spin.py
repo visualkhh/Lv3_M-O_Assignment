@@ -3316,6 +3316,7 @@ def main():
     def near_closer(ad, why1):
         """NEAR-CLOSER-01(12-10 밤, run 202249): 정렬점(앞 끝 바깥 ad)에서 bin_near 실패 → 같은 n 위 NEAR_CLOSER_D 자리까지 곧장 다가가 bin_near 한 번 더.
         본 바닥 길(plan_carry, 면제 없음)·방향 차이 ≤ 25°일 때만. 못 가면 처음 실패 그대로(→ 내려놓기 13). → (res, why)."""
+        r3 = lambda v: [round(float(t), 3) for t in v]  # noqa: E731  R3-FIX 12-11: deliver의 지역 r3를 못 봄(NameError, 실물 093358)
         B = BREF[0]
         if ad - NEAR_CLOSER_D < 0.04:
             return None, f'{why1}; 더 다가갈 거리 없음(정렬점 {ad:.2f} m)'

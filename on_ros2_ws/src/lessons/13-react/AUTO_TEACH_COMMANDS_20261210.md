@@ -1,6 +1,6 @@
 # 자동 집기 교사 사용 안내 (12-10, AUTO-TEACH-01)
 
-> **【12-11 09:09 설치된 지금 Pi 판】 search_spin 05dfc64d**·nav_seen 23f76db7·auto_teach cf9f68e2·yolo_check 94e79b7a·lying_grasp 7f14cbd7·lying_pick c6e42fc8(Lv3 설치 승인, 「VLA 261210 1」이 87349677로 설치, 백업 ~/p3_demo_search/backup_261211090855, 2가 Pi SHA 다시 읽어 같음 확인). 아래 86160748 배너는 지난 판 설명이다. 실행 전에 Pi에서 `sha256sum ~/p3_demo_search/search_spin.py | cut -c1-8`로 확인한다. 명령은 그대로이고, 달라지는 것은 다음과 같다.
+> **【12-11 지금 Pi 판】 search_spin 2fa89042**(= 05dfc64d + Lv3 R3-FIX-01 한 줄: near_closer의 r3 NameError 고침, 실물 093358 종료 1, 「VLA 261210 1」 설치) · 처음 설치 09:09 05dfc64d·nav_seen 23f76db7·auto_teach cf9f68e2·yolo_check 94e79b7a·lying_grasp 7f14cbd7·lying_pick c6e42fc8(Lv3 설치 승인, 「VLA 261210 1」이 87349677로 설치, 백업 ~/p3_demo_search/backup_261211090855, 2가 Pi SHA 다시 읽어 같음 확인). 아래 86160748 배너는 지난 판 설명이다. 실행 전에 Pi에서 `sha256sum ~/p3_demo_search/search_spin.py | cut -c1-8`로 확인한다. 명령은 그대로이고, 달라지는 것은 다음과 같다.
 > - 물품 찾기 확인이 같은 자리 3장이면 바로 끝난다(CONFIRM-EARLY, 5~9 s → 2~3 s 예상). 다시 재기·수거함은 10장 그대로다.
 > - 다가가는 중 낮은 장애물(높이 3~40 cm)이 앞 띠에 보이면 멈춘다(LOWOBS, 기본 켬, `--no-lowobs`로 끔). 자동 교사는 `--guard`라 120 s 안에 안 치워지면 search_spin 종료 5 → 자동 교사가 멈춘다. **사각: 범퍼 앞 ~.10 m 안, 왼쪽 앞 ~.20 m 안**(그리퍼 손가락 왼쪽의 깊이 그림자 때문, 사용자가 위험으로 받아들임).
 > - 세운 채 찌그러진 물품도 찾는다(세움 높이 하한 .062, `--standing-top-min`. 값은 사용자 결정 대기).

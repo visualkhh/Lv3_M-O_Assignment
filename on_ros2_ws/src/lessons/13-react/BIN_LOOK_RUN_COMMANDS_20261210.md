@@ -1,6 +1,7 @@
 # 수거함 보기 자세 실물 1회 명령서 (12-10 낮, BIN-LOOK-V1)
 
-> **【12-11 최신 Pi 판 — 설치됨 09:09】 search_spin 05dfc64d**(Lv3 설치 승인, 「VLA 261210 1」이 스크립트 87349677로 1회 설치, Pi 백업 `~/p3_demo_search/backup_261211090855`). search_spin이 불러오는 파일 전체가 PC 승인본과 같다: nav_seen 23f76db7·yolo_check 94e79b7a·auto_teach cf9f68e2·bin_tags 5ad27081·lying_grasp 7f14cbd7·lying_pick c6e42fc8·orbit_auto_roi 1d2875a6·camera_scale 230a8bdd·표 8a361a05, v13l의 arm_ik 75fe011c·orbit_simple_ctl 61b4cc6a·orbit_simple_v2 7b324940. **§0 설치는 이미 끝났으니 다시 하지 않는다.** 아래 86160748 줄은 이전 판이다.
+> **【12-11 10시 최신 Pi 판】 search_spin 2fa89042**(Lv3 R3-FIX-01 승인·Pi 설치, launch 켠 채 search_spin.py만 교체, 이전본 Pi `search_spin.py.05dfc64d`): 05dfc64d에서 수거함 정렬점 다시 맞추기(near_closer)가 `NameError r3`로 종료 1(운반 자세로 멈춤)이던 것만 고침. 명령은 바뀐 것 없음.
+> (그 앞 판) **【12-11 설치됨 09:09】 search_spin 05dfc64d**(Lv3 설치 승인, 「VLA 261210 1」이 스크립트 87349677로 1회 설치, Pi 백업 `~/p3_demo_search/backup_261211090855`). search_spin이 불러오는 파일 전체가 PC 승인본과 같다: nav_seen 23f76db7·yolo_check 94e79b7a·auto_teach cf9f68e2·bin_tags 5ad27081·lying_grasp 7f14cbd7·lying_pick c6e42fc8·orbit_auto_roi 1d2875a6·camera_scale 230a8bdd·표 8a361a05, v13l의 arm_ik 75fe011c·orbit_simple_ctl 61b4cc6a·orbit_simple_v2 7b324940. **§0 설치는 이미 끝났으니 다시 하지 않는다.** 아래 86160748 줄은 이전 판이다.
 > - 05dfc64d에서 --bin이 달라지는 점:
 >   - 운반 중 180° 가까운 회전은 수거함 쪽으로 돈다. 라이다 점에 막히면 0.5 s마다 다시 보고, 비면 이어 돈다(TURN-SIDE).
 >   - 정렬점에서 수거함을 못 맞추면 .30 m까지 다가가 한 번 더 맞춘다(NEAR-CLOSER).
@@ -55,6 +56,7 @@
 | 콜라(세움) | 로봇 중심 .4~.9 m, 왼쪽 앞. **수거함에서 .65 m 넘게** |
 | 다른 물품 | 로봇 .9 m 안에 두지 않음 |
 | 로봇 둘레 | **.5 m 안에 벽·물건 없음**(특히 왼쪽 앞). 한 바퀴 못 찾으면 앞 .75 m가 비어야 전진 |
+| 바닥 전선 | **로봇이 지나갈 바닥(로봇–콜라–수거함 사이)에 전선·케이블을 두지 않는다.** 12-11 run 094239에서 바퀴가 전선을 밟아 왼쪽으로 틀어짐(Lv3 기록 요청) |
 
 ## 0. 설치 (PC T3, 로봇 켠 뒤 1회만, search_spin이 돌지 않을 때)
 > **【12-10 밤】 새 설치 묶음(Lv3 AUTO-TEACH-02 승인 + **TEACH-V2-01 승인**): search_spin **533f9827**·nav_seen **d6a1d824**·Pi pi_exec_cont **b3a135a2**(12-10 밤 SPEED-X2: 사용자 "팔과 주행 모두 지금의 2배" — search_spin --speed 기본 2.0(바퀴 .12 m/s·회전 .40·찾기 .30·든 채 .30 rad/s, 팔 이동 시간 ÷2), Pi twist 상한 .16/.40, Lv3 승인·Pi 설치. 79a45a38 = SELF-MASK 때 search_spin. d6a1d824 = SELF-MASK-01: 본 바닥 지도에 깊이를 넣을 때 그리퍼 손가락 덩어리+둘레 12 px를 뺌 — 손가락 가장자리 깊이 잡음이 차체 앞에 가짜 장애물로 찍히던 것, Lv3 승인·Pi 설치. e046d382 = SEEN-START-01: 운반 본 바닥 길 — 차체가 지나간 칸이 그전 장애물 표시를 지움 + 운반 출발 면제 .20(면제 칸도 장애물 칸은 못 지남, 우회 재계획은 .05), 사용자 결정·Lv3 승인·Pi 설치. f3536c0f = BIN-NEAR-LOOK-01: 9ffda98c + 정렬점에서 수거함 정면으로 돌 때 20° 덜 돈 자리 scan과 정면 scan을 합쳐 맞춤(든 물품 라이다 그림자 비키기, 사용자 제안)·내려놓기 문구 '지금 자리', Lv3 승인·Pi 설치. 9ffda98c 이전 내용: aec3f922 + 「VLA 261210 1」 BIN-NEAR-FIT-01 — 기준 scan에 수거함 점이 모자라면 운반하고 정렬점에서 라이다로 수거함 ㄷ자를 직접 맞춤(c9e04ce3) + 「VLA 261210 2」 AUTO-TEACH-CUTLOOK-01 — 화면 위 가장자리에 잘린 물품을 보기 자세로 다시 확인(9ffda98c), 둘 다 Lv3 승인·Pi 설치. 아래 nav_seen 0587b29c는 이전 판. aec3f922 = 「VLA 261210 2」 Lv3 AUTO-TEACH-SNAPHOME-01 승인·설치: 66da2854 + 찾기 직전 정면 설계 자세로 다시 맞춤·집기 뒤 복귀 목표 = 설계 자세. 66da2854 = 6f93b2dc에 VLA 교사 단계 기록 — 찾기·접근·운반 — 만 더함, 판단·동작은 같음. 6f93b2dc는 따로 설치하지 않음)·nav_seen 0587b29c·auto_teach bdc13a7a·bin_tags 5ad27081·C2 orbit_auto_roi 1d2875a6·camera_scale 230a8bdd(이 폴더 ~/p3_demo_search에 복사, v13l의 d8ca79a9는 그대로)·make_demo_launch 89822576·make_demo_launch_360 8a132d4f, 설치 스크립트 c30d248d(바꾸는 파일 backup_<시각>/에 먼저 복사, 480 launch는 Pi 카메라 relay 줄만 바뀌는지 확인). 승인 뒤 Pi를 켜면 Claude가 설치한다. 아래 37872659 판 줄은 이전 기록.**

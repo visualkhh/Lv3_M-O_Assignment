@@ -1,0 +1,23 @@
+PASS T1 222419: 짧은 쪽 +178°·목표 오른쪽(−1) → −182°(오른쪽) 
+PASS T1 목표 왼쪽(+1)이면 짧은 쪽 +178° 그대로 
+PASS T1 150° 이하(+140°)는 목표가 반대여도 짧은 쪽 
+PASS T1 목표 모름(0)이면 짧은 쪽 
+PASS T2 목표 쪽(−182) 막힘 → +178 
+PASS T2 짧은 쪽 +60 막힘 → 반대 −300 
+PASS T2 둘 다 막힘 → None 
+PASS T2 상수 TURN_TIE_DEG 30·ROT_RECHECK_S .5·TURN_MIN_CARRY 25° 
+PASS T3 turn_pref(정렬점) = 오른쪽(−1) 
+PASS T3 222419: 짧은 쪽 +178° 대신 오른쪽 −182°로 한 번 돎 
+PASS T3 목표 없음(goal None) → 짧은 쪽 +178°(지금과 같음) 
+PASS T3 오른쪽이 막혀 있으면 왼쪽 +178° 
+PASS T4 막힘 뒤 종료 안 하고 다시 돎(두 번째 rotate는 남은 각) 
+PASS T4 다시 보기 중 팔 전류 감시(carry_watch)·두 번 연속 빈 뒤에만 
+PASS T5 왼쪽(+90)이 깜박이고 오른쪽(−270)은 빔 → 두 번 연속 빈 오른쪽으로 돎 
+PASS T6 둘 다 막힘·--bin-wait 5 s → Blocked(종료 5), 회전 0번 
+PASS T6 --bin-wait 무한(기본): 30 s 막힘 뒤 비면 그때 돎 
+PASS T6 도는 중 막힘 뒤 계속 막힘 → 처음 Blocked 그대로(회전 막힘 0) 
+PASS T7 정지 직후 scan: 막은 점 둘레 .10 m 안 점 0개, 남은 +48° 궤적 여유 ≥ .05 
+PASS T8 carry_goto: 서서 돌기는 carry_turn(wp_of, label, goal) 한 곳, 뒤에 t0 다시 시작 
+PASS T8 rotate: 시작 전 gap < a.sweep_margin이면 Blocked(그대로) 
+PASS T8 guard_turn: 0.3 s마다·sweep_margin − 0.01(그대로) 
+결과: ALL PASS

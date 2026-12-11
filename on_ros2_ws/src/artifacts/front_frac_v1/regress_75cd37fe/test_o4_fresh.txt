@@ -1,0 +1,14 @@
+PASS F1 sweep_gap은 rotate 부른 뒤 stamp의 scan으로(stamp−부른 시각 +0.065 s)
+PASS F1 새 값 받은 뒤 check() → sweep_gap
+PASS F1 회전 명령은 sweep_gap 뒤
+PASS F1 회전함(+30°)
+PASS F2 새 scan 안 옴 → Abort (제자리 +30° 회전 전: scan 새 값(부른 뒤 stamp)이 안 옴 → 움직이지 않음)
+PASS F2 회전 명령 0·sweep_gap 0번
+PASS F2 기존 sensor_wait 규칙을 먼저 탐(scan)
+PASS F2 RUNLOG fresh_wait ok False [{'label': '제자리 +30° 회전 전', 'late': ['scan'], 'waited_s': 2.32, 'ok': False}]
+PASS F3 sensor_wait Abort 그대로·회전 0 (scan 끊김(가짜 sensor_wait))
+PASS F4 평소 늘어난 시간 최대 0.220 s(scan 주기 .2 s), RUNLOG []
+PASS F5 헤더 없는 js는 새 값이 올 때까지 기다림(AttributeError 없이)
+PASS F6 pick_lying: run_flow 뒤 fresh_wait(13972) < 첫 명령(14470)
+PASS F6 rotate: fresh_wait가 sweep_gap보다 앞
+ALL PASS

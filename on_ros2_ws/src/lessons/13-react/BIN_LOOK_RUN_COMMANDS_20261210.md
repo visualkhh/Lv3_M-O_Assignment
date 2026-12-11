@@ -1,6 +1,17 @@
 # 수거함 보기 자세 실물 1회 명령서 (12-10 낮, BIN-LOOK-V1)
 
-> **【12-11 11:20 최신 Pi 판】 search_spin b34d9c00**(3이 설치. Lv3 O4-NEAR-01 승인. 87349677, Pi 백업 `backup_261211112037`(d5056462)). b34d9c00 = d5056462 + 누운 물품을 .50 m보다 멀리서 찾으면 .45 m까지 다가가 다시 찾기(pick_lying 안만). --bin 경로와 명령은 그대로다.
+> **【12-11 드라이버 overlay v2u 설치 — WHEEL-WRITE-DIAG-01, Lv3 조건부 승인·사용자 "괜찮으면 바로 올려 launch껐어"】** **설치 완료 12-11 11:40**(Pi 빌드 1회, 스크립트 `p0p4_overlay_build_v2u.sh` 10dc1da6, P1 검사 OK·ldd not found 0, libp3_capture_hardware.so 8b030c07). launch·search_spin 명령은 그대로다(같은 `capture_env_v2t.bash`를 source).
+> - 바뀐 것: `~/p3_capture_runtime_v13l/capture_env_v2t.bash` 5번째 줄만 `p3_capture_overlay_v2t` → `p3_capture_overlay_v2u`로 바꿨다. 수정 전 사본은 `capture_env_v2t.bash.v2t_backup`(SHA 390b5c43), 수정 뒤 SHA 143f0d80. v2t 폴더는 그대로다.
+> - 동작: 읽기·바퀴·팔·그리퍼 통신이 한 번 실패하면 같은 값을 1회 다시 보낸다. 두 번째도 실패하면 지금처럼 하드웨어가 꺼진다(팔 토크 유지, 자동 재활성화 없음). 늦게 온 응답은 길이를 확인해 건너뛴다.
+> - 되돌리기(launch 끈 뒤, Pi 한 줄):
+>   `cp ~/p3_capture_runtime_v13l/capture_env_v2t.bash.v2t_backup ~/p3_capture_runtime_v13l/capture_env_v2t.bash && sha256sum ~/p3_capture_runtime_v13l/capture_env_v2t.bash`  (390b5c43이면 v2t로 돌아감)
+> - 실행 뒤 보고(Lv3 조건 2): launch를 끄기 **전**에 Pi에서 아래를 실행해 나온 줄을 붙여 준다. ros 로그는 /dev/shm이라 전원을 끄면 사라진다.
+>   `grep -h "WHEEL-WRITE-DIAG" $(ls -t /dev/shm/ros_log/ros2_control_node_*.log ~/.ros/log/ros2_control_node_*.log 2>/dev/null | head -1) | tail -20`
+>   - 보는 것: `retries ok`, `late replies skipped`, 전압 min/max. 재시도가 한 번이라도 났으면 그 줄(시각·전압)도 함께 보고한다.
+>
+> **【12-11 11:50 최신 Pi 판】 search_spin 75cd37fe**(4가 설치. Lv3 FRONT-FRAC-01 승인. 87349677, Pi 백업 `backup_261211115034`(b34d9c00)). 75cd37fe = b34d9c00 + 정렬점 라이다 재고정의 짝 비율을 정면 ±90° 점으로만 세고(뒤쪽 사람·선 때문에 거부되지 않게), 기억한 수거함 자리에 짝인 점이 8개 미만이면 거부(수거함이 옮겨졌을 수 있음). 실행 기록 bin_reloc에 frac_front·n_front·n_bin_now·n_bin_ok가 더 남는다. --bin 명령은 그대로다.
+>
+> **【이전 판(12-11 11:20)】 search_spin b34d9c00**(3이 설치. Lv3 O4-NEAR-01 승인. 87349677, Pi 백업 `backup_261211112037`(d5056462)). b34d9c00 = d5056462 + 누운 물품을 .50 m보다 멀리서 찾으면 .45 m까지 다가가 다시 찾기(pick_lying 안만). --bin 경로와 명령은 그대로다.
 >
 > **【이전 판(12-11 11:06)】 search_spin d5056462**(Lv3 O4-FRESH-01·THIN-NEAR-01 합친 판 승인. 사용자 "launch껐고 설치해" 뒤 87349677로 1회 설치, Pi 백업 `~/p3_demo_search/backup_261211110635`(38f15d72)). d5056462 = 38f15d72 + 가까이서 뺀 라이다 점 기록(1의 THIN-NEAR 65284c71) + 회전 전 센서 신선도 확인(3의 patch_fresh a00762fb). 명령은 그대로다.
 > - 실행이 끝나면 화면에 `[라이다] 가늘어서 장애물로 안 본 점: 0.6 m 안 N개·1.5 m 안 M개` 한 줄이 나온다. 위치는 실행 기록 thin_lidar.near_closest(가까운 순 40개)에 남는다. 첫 실물 몇 회는 Lv3에 보고한다.

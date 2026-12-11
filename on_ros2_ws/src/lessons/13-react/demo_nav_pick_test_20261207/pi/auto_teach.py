@@ -11,8 +11,10 @@
   - 잡기 실패가 잇달아 --max-consec-fail(기본 2)번: 9(빈손)·14(집기 전 측정 실패)·3(세운 캔도 누운 캔도 못 찾음).
   - search_spin이 0·9·14·3이 아닌 코드로 끝남(4 센서·전류·막힘 정지, 5 회전 guard·후진 막힘, 2 시작 거부, 7, 130 Ctrl+C 등) → 바로 멈춤.
   - 뒤로 가기가 막힘(5) → 멈춤(캔이 너무 가까워 다음 찾기가 안 됨). 회전이 막히면(5) 반대 방향 1번, 그것도 막히면 회전 없이 계속.
-  - 세운 캔을 못 찾았는데 누운 캔이 보이면: 누운 캔 집기는 없음(search_spin 종료 7) → 사람이 세우고 엔터(계속) / q(끝).
-    터미널이 아니면 멈춤.
+  - LYING-TEACH-01(12-11 사용자 "세움 누움 둘다 가능하도록 한번에"): 기본 --lying pick — 세운 캔 집기가 3(못 찾음)이면
+    누운 캔 집기(--orientation lying --shape measured, O4)로 이음. 0 = 잡음(held_lying), 9·14 = 실패로 셈(14는 팔 안 움직임),
+    3 = 둘 다 못 찾음. 다음 회차는 앞 회차에서 캔을 찾은 자세부터 시도. 누운 캔 접근 장면은 <회차>/approach_lying/.
+    --lying ask = 옛 동작(누운 캔 찾기만 → 사람이 세우고 엔터 / q, 터미널이 아니면 멈춤), --lying off = 누운 캔 안 봄.
   - ~/p3_demo_search/auto_teach/STOP 파일이 있으면 지금 동작을 마친 뒤 멈춤. Ctrl+C·SIGTERM·ssh 끊김 → search_spin도 정지 경로.
   - Pi 디스크 여유 < --min-free-mb(기본 1000, 명령서 1-0과 같음) → 회차 시작 전 멈춤.
 기록: ~/p3_demo_search/auto_teach/<세션>/episodes.jsonl(회차마다 무작위 값·종료 코드·search_spin 실행 기록 pick_<run>.json 경로),
@@ -30,7 +32,7 @@
   그 뒤: --guard-freeze(저장 칸만 원래 있던 것). 칸은 세션 폴더 guard_map.json으로 실행 사이에 넘김(odom 자세가 .05 m·3° 넘게
   다르면 안 씀). 칸이 odom 어긋남을 따라가도록 모든 실행에서 LO가 돔(search_spin --guard-map이면 켬).
 
-  python3 auto_teach.py --episodes 20 --item coke250      # 정면 자세·캔을 앞 .45~.70 m에 세워 두고
+  python3 auto_teach.py --episodes 20 --item coke250      # 정면 자세·캔을 앞 .45~.70 m에 세우거나 눕혀 두고
 """
 import argparse
 import hashlib
@@ -213,7 +215,10 @@ def main(argv=None):
     ap.add_argument('--max-consec-fail', type=int, default=2, help='잡기 실패(9·14·3)가 잇달아 이만큼이면 멈춤(사용자 12-10)')
     ap.add_argument('--min-free-mb', type=float, default=1000.0, help='회차 시작 전 Pi 디스크 여유 하한(MB, 명령서 1-0)')
     ap.add_argument('--seed', type=int, default=None, help='무작위 seed(없으면 시각). session.json에 남김')
-    ap.add_argument('--no-lying-check', action='store_true', help='세운 캔을 못 찾았을 때 누운 캔 찾기를 안 함')
+    ap.add_argument('--lying', default='pick', choices=['pick', 'ask', 'off'],
+                    help='LYING-TEACH-01(12-11 사용자): 세운 캔을 못 찾았을 때 pick = 누운 캔 집기(기본), ask = 누운 캔 찾기만·사람이 세움(옛 동작), '
+                         'off = 누운 캔 안 봄')
+    ap.add_argument('--no-lying-check', action='store_true', help='= --lying off(옛 인자)')
     ap.add_argument('--yolo', action='store_true', help='YOLO-LINK-01: search_spin --yolo로 찾기 확인 후보 정체를 PC yolo_item_node에 확인(기본 꺼짐, PC에서 run_node.sh 먼저)')
     ap.add_argument('--search-spin', type=Path, default=BASE / 'search_spin.py')
     ap.add_argument('--python', default=sys.executable)
@@ -231,6 +236,8 @@ def main(argv=None):
                  '0 ≤ frames-hz ≤ 5, guard-learn-episodes ≥ 0')
     if not a.search_spin.exists():
         ap.error(f'search_spin 없음: {a.search_spin}')
+    if a.no_lying_check:
+        a.lying = 'off'
     for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         signal.signal(sig, on_signal)
     seed = a.seed if a.seed is not None else int(time.time())
@@ -243,13 +250,16 @@ def main(argv=None):
                                                  ensure_ascii=False, indent=1))
     epf = open(sess / 'episodes.jsonl', 'a')
     say(f'[자동 교사] 세션 {sess} seed {seed}, 회차 {a.episodes}, 뒤로 {a.back_min}~{a.back_max} m, 회전 ±{a.turn_min:.0f}~{a.turn_max:.0f}°, '
-        f'연속 실패 {a.max_consec_fail}번이면 멈춤, 근접 물체 {a.guard_wait:g} s 안 비키면 멈춤. 멈추려면 Ctrl+C 또는 touch {a.out_root / "STOP"}')
+        f'연속 실패 {a.max_consec_fail}번이면 멈춤, 근접 물체 {a.guard_wait:g} s 안 비키면 멈춤, '
+        f'누운 캔 {dict(pick="집기", ask="찾기만(사람이 세움)", off="안 봄")[a.lying]}. 멈추려면 Ctrl+C 또는 touch {a.out_root / "STOP"}')
     gmap = sess / 'guard_map.json'
     sess_data = a.data_root / sess.name
     say(f'[자동 교사] 회차 자료 {sess_data}(접근 장면 {a.frames_hz:g} Hz, '
         f'{"회차마다 PC 옮기기 기다림(PC: auto_teach_pull.py)" if not a.no_transfer else "PC 옮기기 안 기다림"}), '
         f'지형 배우기 1~{a.guard_learn_episodes}회차 뒤 고정, 지형 칸 {gmap}')
     consec, n_ok, n_fail, why_end = 0, 0, 0, None
+    n_ok_lying = 0
+    first_or = ['standing']   # LYING-TEACH-01: 다음 회차에 먼저 시도할 자세(앞 회차에서 캔을 찾은 자세)
     n_pulled = n_kept = 0
     for ep in range(1, a.episodes + 1):
         if STATE['stop'] or stop_file(a):
@@ -270,18 +280,52 @@ def main(argv=None):
                   '--guard-learn-near' if learn else '--guard-freeze', '--photo-dir', str(ep_dir / 'photos')]
         yolo_args = ['--yolo'] if a.yolo else []   # YOLO-LINK-01(Lv3 승인 73193a44): 물품 찾기(집기·누운 캔 찾기)에만, 뒤로·회전에는 안 붙임
         pick_args = ['--pick', '--item', a.item, '--orientation', 'standing', '--rounds', '1'] + common + yolo_args
+        lpick_args = ['--pick', '--item', a.item, '--orientation', 'lying', '--shape', 'measured', '--rounds', '1'] + common + yolo_args   # LYING-TEACH-01
         if a.frames_hz > 0:
             pick_args += ['--approach-frames', str(ep_dir / 'approach'), '--approach-hz', f'{a.frames_hz:g}']
+            lpick_args += ['--approach-frames', str(ep_dir / 'approach_lying'), '--approach-hz', f'{a.frames_hz:g}']
         row = dict(ep=ep, t0=time.strftime('%Y-%m-%dT%H:%M:%S'), seed=seed, free_mb=round(free), data_free_mb=round(dfree),
                    guard='learn' if learn else 'freeze', ep_dir=str(ep_dir))
         say(f'===== 회차 {ep}/{a.episodes} (연속 실패 {consec}, 지형 {"배우기" if learn else "고정"}) =====')
         reps = []
 
         def episode():
-            nonlocal consec, n_ok, n_fail
+            nonlocal consec, n_ok, n_fail, n_ok_lying
+            if a.lying == 'pick':   # LYING-TEACH-01: 세운 캔·누운 캔 집기를 한 회차에서(앞 회차에서 찾은 자세부터)
+                order = [first_or[0]] + [o for o in ('standing', 'lying') if o != first_or[0]]
+                rc, orient, tried = 3, None, []
+                for o in order:
+                    if STATE['stop']:
+                        break
+                    if o == 'standing':
+                        rc, rep = run_ss(a, pick_args, f'{ep} 집기(세운 캔)'); row.update(pick_rc=rc, pick_report=rep)
+                    else:
+                        rc, rep = run_ss(a, lpick_args, f'{ep} 집기(누운 캔)'); row.update(lying_rc=rc, lying_report=rep)
+                    reps.append(rep); tried.append([o, rc]); orient = o
+                    if rc != 3:
+                        break
+                row.update(tried=tried, orientation=orient if rc != 3 else None)
+                if rc != 3 and orient:
+                    first_or[0] = orient
+                ko = '누운 캔' if orient == 'lying' else '세운 캔'
+                if rc == 0:
+                    consec = 0; n_ok += 1; row['outcome'] = 'held'
+                    if orient == 'lying':
+                        n_ok_lying += 1; row['outcome'] = 'held_lying'
+                elif rc in FAIL_CODES:
+                    consec += 1; n_fail += 1
+                    row['outcome'] = 'not_found' if rc == 3 else ({9: 'empty_lying', 14: 'skip_lying'}[rc] if orient == 'lying'
+                                                                   else {9: 'empty', 14: 'measure_fail'}[rc])
+                else:
+                    row['outcome'] = 'stop'
+                    return f'search_spin 종료 코드 {rc}({ko} 집기; 4 정지·5 회전/전진/후진 막힘·2 시작 거부·130 Ctrl+C 등) → 보고서 확인'
+                row['consec_fail'] = consec
+                if consec >= a.max_consec_fail:
+                    return f'잡기 실패 연속 {consec}번'
+                return back_turn(rc)
             rc, rep = run_ss(a, pick_args, f'{ep} 집기'); reps.append(rep)
             row.update(pick_rc=rc, pick_report=rep)
-            if rc == 3 and not a.no_lying_check and not STATE['stop']:
+            if rc == 3 and a.lying == 'ask' and not STATE['stop']:
                 lrc, lrep = run_ss(a, ['--item', a.item, '--orientation', 'lying', '--rounds', '1'] + common + yolo_args, f'{ep} 누운 캔 찾기'); reps.append(lrep)
                 row.update(lying_rc=lrc, lying_report=lrep)
                 if lrc == 0:
@@ -300,6 +344,10 @@ def main(argv=None):
             row['consec_fail'] = consec
             if consec >= a.max_consec_fail:
                 return f'잡기 실패 연속 {consec}번'
+            return back_turn(rc)
+
+        def back_turn(rc):
+            """뒤로 x m·제자리 회전 ±θ(세운 캔·누운 캔 같음). 못 찾음(3)·마지막 회차·멈춤이면 안 함."""
             if rc != 3 and ep < a.episodes and not STATE['stop'] and not stop_file(a):
                 back = round(rng.uniform(a.back_min, a.back_max), 3)
                 turn = round(rng.uniform(a.turn_min, a.turn_max) * rng.choice((-1, 1)), 1)
@@ -353,10 +401,10 @@ def main(argv=None):
         why_end = '정한 회차 끝'
     if STATE['stop'] and not why_end.startswith(('SIG', 'STOP')):
         why_end = f'{STATE["stop"]} ({why_end})'
-    summ = dict(end=why_end, held=n_ok, failed=n_fail, episodes_pulled=n_pulled, episodes_left_on_pi=n_kept, data_root=str(sess_data),
+    summ = dict(end=why_end, held=n_ok, held_lying=n_ok_lying, lying=a.lying, failed=n_fail, episodes_pulled=n_pulled, episodes_left_on_pi=n_kept, data_root=str(sess_data),
                 guard_map=str(gmap), t=time.strftime('%Y-%m-%dT%H:%M:%S'))
     (sess / 'summary.json').write_text(json.dumps(summ, ensure_ascii=False, indent=1))
-    say(f'[자동 교사] 끝: {why_end}. 잡음 {n_ok}·실패 {n_fail}. 기록 {sess}. 회차 자료 PC로 {n_pulled}회차'
+    say(f'[자동 교사] 끝: {why_end}. 잡음 {n_ok}(누운 캔 {n_ok_lying})·실패 {n_fail}. 기록 {sess}. 회차 자료 PC로 {n_pulled}회차'
         + (f', Pi에 남음 {n_kept}회차({sess_data})' if n_kept else ''))
     return 0 if why_end == '정한 회차 끝' else 1
 

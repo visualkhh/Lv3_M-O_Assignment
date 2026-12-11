@@ -1,0 +1,11 @@
+PASS C1 빨간 후보만 남고 ok·roi 다시 정함
+PASS C2 검은 후보는 rejected(why 색)
+PASS C3 영상 없으면 모두 뺌(fail-closed)
+PASS C4 규칙 없는 물품은 그대로
+PASS C5 하나뿐인 후보가 검으면 ok False·roi None
+PASS C6 빨강 비율 계산(상자 반이 빨강)
+PASS R1 205910 누운 캔 거짓 후보(전선·어댑터) 모두 빠짐
+PASS R2 3회차 누운 캔 거짓 후보(어댑터) 모두 빠짐
+PASS R3 202958 세운 콜라 후보는 남음
+PASS R4 205910 세운 콜라(벽 앞) 후보 남음
+결과: ALL PASS

@@ -92,6 +92,8 @@ def run(scen, args, stop_file=False, signal_after=None, stdin=subprocess.DEVNULL
 
 def kind(c):
     v = c['argv']
+    if '--pick' in v and v[v.index('--orientation') + 1] == 'lying':
+        return 'lpick'   # LYING-TEACH-01: 누운 캔 집기
     if '--pick' in v:
         return 'pick'
     if '--move' in v:
@@ -146,16 +148,16 @@ check('회전 양쪽 막힘 → 회전 없이 다음 회차', [kind(c) for c in 
       [kind(c) for c in r['calls']])
 r = run([0, 0, 4], ['--episodes', '2'])
 check('회전 종료 4 → 멈춤', '회전 종료 코드 4' in r['summ']['end'], r['summ'])
-# 7) 못 찾음 → 누운 캔 찾기
-r = run([3, 0], ['--episodes', '3'])
+# 7) 못 찾음 → 누운 캔 찾기(옛 동작 = --lying ask)
+r = run([3, 0], ['--episodes', '3', '--lying', 'ask'])
 lc = r['calls'][1]['argv'] if len(r['calls']) > 1 else []
 check('3 → 누운 캔 찾기(--pick 없음, lying, --rounds 1, --guard)', kind(r['calls'][1]) == 'lying' and '--pick' not in lc and lc[lc.index('--orientation') + 1] == 'lying'
       and '--rounds' in lc and '--guard' in lc, lc)
 check('누운 캔 찾음 + 터미널 아님 → 멈춤', '누운 캔' in r['summ']['end'] and len(r['calls']) == 2 and r['eps'][-1]['outcome'] == 'lying', r['summ'])
-r = run([3, 3, 3, 3], ['--episodes', '5'])
+r = run([3, 3, 3, 3], ['--episodes', '5', '--lying', 'ask'])
 check('세운 캔·누운 캔 둘 다 못 찾음 ×2 → 연속 실패 멈춤, 되돌리기 없음',
       [kind(c) for c in r['calls']] == ['pick', 'lying', 'pick', 'lying'] and '연속 2번' in r['summ']['end'], [kind(c) for c in r['calls']])
-r = run([3, 4], ['--episodes', '5'])
+r = run([3, 4], ['--episodes', '5', '--lying', 'ask'])
 check('누운 캔 찾기 종료 4 → 멈춤', '누운 캔 찾기 종료 코드 4' in r['summ']['end'], r['summ'])
 r = run([3, 0], ['--episodes', '2', '--no-lying-check'])
 check('--no-lying-check: 3 → 실패로만 셈', [kind(c) for c in r['calls']] == ['pick', 'pick'], [kind(c) for c in r['calls']])
@@ -241,6 +243,48 @@ r = run([0], ['--episodes', '1', '--frames-hz', '6'])
 check('--frames-hz 6 → 거부', r['rc'] == 2 and r['calls'] == [])
 r = run([0, 0, 0], ['--episodes', '1', '--frames-hz', '0'])
 check('--frames-hz 0 → 접근 장면 인자 없음', r['calls'] and '--approach-frames' not in r['calls'][0]['argv'])
+
+# 16) LYING-TEACH-01(12-11 사용자 "세움 누움 둘다 가능하도록 한번에"): 기본 --lying pick
+r = run([3, 0, 0, 0, 0], ['--episodes', '2', '--seed', '7'])
+ks = [kind(c) for c in r['calls']]
+check('L1 세운 캔 3 → 누운 캔 집기 0 → 뒤로·회전 → 다음 회차는 누운 캔부터', ks == ['pick', 'lpick', 'back', 'turn', 'lpick'], ks)
+check('L2 잡음 2(누운 캔 2)·회차 결과 held_lying·tried·orientation', r['summ'] and r['summ']['held'] == 2 and r['summ']['held_lying'] == 2
+      and r['summ']['lying'] == 'pick' and [e['outcome'] for e in r['eps']] == ['held_lying', 'held_lying']
+      and r['eps'][0]['tried'] == [['standing', 3], ['lying', 0]] and r['eps'][1]['tried'] == [['lying', 0]]
+      and r['eps'][0]['orientation'] == 'lying', (r['summ'], r['eps']))
+lv = r['calls'][1]['argv']
+check('L3 누운 캔 집기 인자: --pick --item coke250 --orientation lying --shape measured --rounds 1 --guard(+ --guard-wait 120)',
+      lv[:9] == ['--pick', '--item', 'coke250', '--orientation', 'lying', '--shape', 'measured', '--rounds', '1']
+      and lv[lv.index('--guard') + 1:lv.index('--guard') + 3] == ['--guard-wait', '120'], lv)
+check('L4 접근 장면: 누운 캔은 <회차>/approach_lying, 세운 캔은 <회차>/approach(VLA prereg 읽기는 approach/만)',
+      lv[lv.index('--approach-frames') + 1].endswith('/approach_lying')
+      and r['calls'][0]['argv'][r['calls'][0]['argv'].index('--approach-frames') + 1].endswith('/approach')
+      and Path(r['eps'][0]['ep_dir'], 'approach_lying', 'frames.jsonl').exists(), lv)
+check('L5 세운 캔 인자는 그대로(--shape 없음)', '--shape' not in r['calls'][0]['argv'])
+r = run([3, 14, 0, 0, 14], ['--episodes', '4', '--seed', '7'])
+check('L6 누운 캔 14(팔 없이 건너뜀)는 실패로 셈 → 다음 회차도 누운 캔부터 → 14 → 연속 2번 멈춤',
+      [kind(c) for c in r['calls']] == ['pick', 'lpick', 'back', 'turn', 'lpick'] and '연속 2번' in r['summ']['end']
+      and [e['outcome'] for e in r['eps']] == ['skip_lying', 'skip_lying'] and r['rc'] == 1, ([kind(c) for c in r['calls']], r['summ'], r['eps']))
+r = run([3, 9, 0, 0, 0], ['--episodes', '2', '--seed', '7'])
+check('L7 누운 캔 9(빈손) → empty_lying 실패 1·되돌리기 → 다음 회차 누운 캔 0',
+      [e['outcome'] for e in r['eps']] == ['empty_lying', 'held_lying'] and r['summ']['failed'] == 1 and r['summ']['held'] == 1, (r['summ'], r['eps']))
+r = run([3, 3, 3, 3], ['--episodes', '5'])
+check('L8 세운 캔·누운 캔 둘 다 못 찾음 ×2 → not_found 연속 2번 멈춤, 되돌리기 없음, 다음 회차도 세운 캔부터',
+      [kind(c) for c in r['calls']] == ['pick', 'lpick', 'pick', 'lpick'] and '연속 2번' in r['summ']['end']
+      and [e['outcome'] for e in r['eps']] == ['not_found', 'not_found'] and r['eps'][0]['orientation'] is None, ([kind(c) for c in r['calls']], r['summ']))
+r = run([3, 4], ['--episodes', '5'])
+check('L9 누운 캔 집기 종료 4 → 바로 멈춤(끝 사유에 누운 캔)', len(r['calls']) == 2 and r['summ']['end'].startswith('search_spin 종료 코드 4')
+      and '누운 캔' in r['summ']['end'] and r['eps'][0]['outcome'] == 'stop', r['summ'])
+r = run([3, 0, 0, 0, 3, 0], ['--episodes', '2', '--seed', '7'])
+check('L10 누운 캔부터 했는데 3 → 세운 캔 0(세워 둔 경우) → 다음은 세운 캔부터',
+      [kind(c) for c in r['calls']] == ['pick', 'lpick', 'back', 'turn', 'lpick', 'pick'] and r['eps'][1]['tried'] == [['lying', 3], ['standing', 0]]
+      and r['eps'][1]['outcome'] == 'held' and r['summ']['held_lying'] == 1, ([kind(c) for c in r['calls']], r['eps']))
+r = run([0, 0, 0, 0], ['--episodes', '2', '--seed', '7'])
+check('L11 세운 캔 0이면 누운 캔 집기 안 부름(옛 흐름과 같음)', [kind(c) for c in r['calls']] == ['pick', 'back', 'turn', 'pick'], [kind(c) for c in r['calls']])
+r = run([3, 0], ['--episodes', '2', '--lying', 'off'])
+check('L12 --lying off: 3 → 실패로만 셈(누운 캔 안 봄)', [kind(c) for c in r['calls']] == ['pick', 'pick'], [kind(c) for c in r['calls']])
+r = run([0], ['--episodes', '1', '--lying', 'grab'])
+check('L13 --lying 이상한 값 → 거부', r['rc'] == 2 and r['calls'] == [])
 
 print('결과: ' + ('ALL PASS' if not FAILS else f'FAIL {FAILS}'))
 sys.exit(1 if FAILS else 0)

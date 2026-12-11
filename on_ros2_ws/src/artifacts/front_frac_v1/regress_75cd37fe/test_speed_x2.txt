@@ -1,0 +1,11 @@
+PASS SPEED 2.0·CARRY_WZ .15 그대로(실제 상한은 ×SPD) {'CARRY_WZ': 0.15, 'SPEED': 2.0}
+PASS --speed 기본 SPEED·0.5~2.0 밖 거부·vx·wz·search_wz ×SPD 
+PASS 바퀴 명령에 배율 안 곱한 속도 숫자 없음 []
+PASS arm_to 배율 1: 3.0 s 그대로(옛 판과 같음) 
+PASS arm_to 배율 2: 3.0 s → 1.5 s 
+PASS arm_to 배율 2: 큰 이동 1.2 rad → 하한 1.5/2×… = 3.0/2×1.2 = 1.8 s 
+PASS arm_to 배율 2: 전류 못 받으면 하한 3 s 그대로 
+PASS Pi: twist 상한 .16/.40, cruise·turn lin_speed .08·ang_speed .20 그대로 
+PASS Pi: twist가 twist_lin_max·twist_ang_max로 자름·최종 출력 .16/.40 
+PASS Pi: 안전 정지 거리·감속(stop .30·slow .70)·twist lease .6 그대로 
+10/10 passed

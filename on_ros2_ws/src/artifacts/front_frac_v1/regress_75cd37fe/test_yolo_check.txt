@@ -1,0 +1,32 @@
+PASS R1 진짜 콜라 후보 38장 모두 맞음  (38, 38)
+PASS R2 거짓 후보 21장(전선·어댑터 9, 수거함 벽 12) 모두 맞음 아님  (21, ['none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none'])
+PASS R3 480·360 모두 들어 있음
+PASS V1 cov .50이면 맞음
+PASS V2 cov .49면 맞음 아님
+PASS V3 conf < τ면 안 셈
+PASS V4 다른 클래스가 덮으면 other
+PASS V5 같은 클래스·다른 클래스 둘 다 덮으면 맞음
+PASS V6 3장 중 2장 맞음 → 통과
+PASS V7 3장 중 1장 맞음 → 뺌
+PASS V8 3장 중 2장 다른 물품 → 뺌(other)
+PASS V9 2장뿐이면 2장 다 맞아야 통과
+PASS V10 1장뿐이면 통과 못 함(NEED 2)
+PASS P1 장 고르기 10 → 처음·가운데·끝
+PASS P2 장 고르기 3 → 전부, 2 → 전부, 0 → 없음
+PASS P3 장 고르기 4 → 0·1·3
+PASS F0 맞는 결과는 dets
+PASS F1 req 다름 → None
+PASS F2 stamp 다름 → None
+PASS F3 모델 다름 → None
+PASS F4 τ 다름 → None
+PASS F5 해상도 다름 → None
+PASS F6 노드 오류 → None
+PASS F7 dets 형식·클래스 다름 → None
+PASS F8 dict 아님 → None
+PASS I1 rgb8 → BGR(R이 마지막 채널)
+PASS I2 bgr8 → 그대로
+PASS I3 다른 인코딩·None → None
+PASS I4 step에 여백이 있어도 폭만
+PASS C1 클래스 5개·상수(모델 826d588a·τ .62·cov .5·3장·2장·2.0 s·시작 5 s)
+PASS S1 발행은 /yolo_item/request 하나뿐(바퀴·팔 명령 없음)
+ALL PASS

@@ -872,6 +872,30 @@ import nav_seen as NS  # noqa: E402  12-10 SEEN-FLOOR-V1(라이다 위치 보정
 BIN_REF_MIN = 8               # Lv3 Q4: 수거함 본 자리 기준 scan에 수거함 외곽(+.03) 안 점이 이만큼 없으면 정렬점 재고정 불가 → 운반 안 함
 RELOC_MAX_D = 0.20            # Lv3 Q4: 정렬점 라이다 재고정 보정이 수거함 중심을 이보다 많이 옮기거나
 RELOC_MAX_TH = math.radians(10)   # 이보다 많이 돌리면 넣지 않음(13)
+RELOC_FRONT_DEG = 90.0       # 12-11 FRONT-FRAC-01: 정렬점 재고정 짝 비율은 정면 ±이 각 안 점으로만 센다(뒤쪽 사람·선 때문에 거부되지 않게)
+
+
+def reloc_front_check(A, B, T, ref_P, center, n, front_deg=RELOC_FRONT_DEG, pair_d=0.10,
+                      half_depth=0.098, half_w=0.13, pad=0.03):
+    """FRONT-FRAC-01: 전체 scan 정합 T(B→A)로 옮긴 지금 점의 짝(기준 점 pair_d 안) 비율을 정면 ±front_deg 점으로만 세고,
+    기억한 수거함 상자(외곽+pad, NS.bin_box_count와 같은 상자) 안 지금 점 수와 그중 짝인 점 수를 센다.
+    pair_d는 부르는 쪽이 NS.ICP_PAIR_D(.10)를 넘김(기본값에 NS를 쓰지 않음: 시험이 모듈 문장만 따로 실행).
+    A·B: base 점(기준·지금), ref_P: 기준 자리 odom SE2(수거함 center·n과 같은 좌표). → dict."""
+    A = np.asarray(A, float)
+    B = np.asarray(B, float)
+    T = np.asarray(T, float)
+    ref_P = np.asarray(ref_P, float)
+    Bt = B @ T[:2, :2].T + T[:2, 2]
+    d = np.sqrt(((Bt[:, None, :] - A[None, :, :]) ** 2).sum(-1).min(1)) if len(A) and len(B) else np.full(len(B), np.inf)
+    ok = d < pair_d
+    front = np.abs(np.degrees(np.arctan2(B[:, 1], B[:, 0]))) <= front_deg
+    nf = int(front.sum())
+    P = Bt @ ref_P[:2, :2].T + ref_P[:2, 2]
+    nv = np.asarray(n, float) / (np.linalg.norm(n) or 1.0)
+    v = P - np.asarray(center, float)
+    inb = (np.abs(v @ nv) <= half_depth + pad) & (np.abs(v @ np.array([-nv[1], nv[0]])) <= half_w + pad)
+    return dict(frac_front=float(ok[front].mean()) if nf else 0.0, n_front=nf, n_all=int(len(B)),
+                frac_all=float(ok.mean()) if len(B) else 0.0, n_bin_now=int(inb.sum()), n_bin_ok=int((inb & ok).sum()))
 NEAR_MAX_TH = math.radians(16)    # 12-10 밤 BIN-WALL-FIT-01: 정렬점 가까이 맞춤(bin_near)만 회전 창 ±16°(중심 창은 RELOC_MAX_D 그대로).
                                   # 벽에 붙은 수거함 재생: 211025 기억 방향과 실제 수거함 방향 차 11.5°(수거함이 방 벽과 ~8° 틀어져 놓임)·194612 6.4°.
                                   # 넣기 직전 옆 오차 검사(Lv3 C2 drop_lateral_ok)는 그대로라 틀리게 맞추면 놓지 않음
@@ -3617,12 +3641,17 @@ def main():
             D = NS.se2_inv(ref['P']) @ P
             T, rms, frac = icp_remote(ref['pts'], pts, NS.se2_xyth(D))
             scan_rec('binreloc', pts, P, ref_P=np.asarray(ref['P']).tolist(), T=None if T is None else np.asarray(T).tolist(), rms=rms, frac=frac)
-            ok, why = NS.icp_ok(T, rms, frac, D, check_odom=False)   # 보정 크기는 아래 Q4 한계로
+            fc = reloc_front_check(ref['pts'], pts, T, ref['P'], BREF[0]['center'], BREF[0]['n'], pair_d=NS.ICP_PAIR_D)   # FRONT-FRAC-01
+            ok, why = NS.icp_ok(T, rms, fc['frac_front'], D, check_odom=False)   # 보정 크기는 아래 Q4 한계로. 짝 비율은 정면 점만
+            why = f'{why}(정면 ±{RELOC_FRONT_DEG:.0f}° {fc["n_front"]}점, 전체 짝 {frac:.2f})'
+            if ok and fc['n_bin_ok'] < BIN_REF_MIN:   # Lv3: 수거함이 옮겨진 경우를 성공으로 받지 않게
+                ok, why = False, f'기억한 수거함 자리에 짝인 점 {fc["n_bin_ok"]}개 < {BIN_REF_MIN}(상자 안 {fc["n_bin_now"]}개) → 수거함이 옮겨졌을 수 있음'
             G = NS.drift_G(ref['P'], D, T)
             c = BREF[0]['center']
             sh = math.dist(NS.apply_pt(G, c), c)
             th = NS.se2_xyth(G)[2]
-            RUNLOG.append(dict(bin_reloc=dict(ok=ok, why=why, rms=round(rms, 4), frac=round(frac, 2), shift=round(sh, 3),
+            RUNLOG.append(dict(bin_reloc=dict(ok=ok, why=why, rms=round(rms, 4), frac=round(frac, 2), frac_front=round(fc['frac_front'], 3),
+                                              n_front=fc['n_front'], n_bin_now=fc['n_bin_now'], n_bin_ok=fc['n_bin_ok'], shift=round(sh, 3),
                                               rot_deg=round(math.degrees(th), 2), max_d=RELOC_MAX_D, max_deg=math.degrees(RELOC_MAX_TH))))
             if not ok:
                 return None, why

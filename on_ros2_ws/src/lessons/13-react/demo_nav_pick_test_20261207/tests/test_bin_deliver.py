@@ -245,12 +245,14 @@ def run_deliver(lidar_x=0.083, item='coke250', trail=None, sight=(0.0, 0.0), sta
         st['rechecked'] = True
         D = NS.se2(*init)
         if reloc[0] == 'fail':
+            st['icp_frac'] = 0.0
             return D, float('inf'), 0.0
         _, dx, dy, dth, piv = reloc
         c = env['BREF'][0]['center']
         pv = c if piv is None else piv
         Gd = NS.se2(pv[0] + dx, pv[1] + dy, math.radians(dth)) @ NS.se2(-pv[0], -pv[1], 0.0)
         Pr = env['REF'][0]['P']
+        st['icp_frac'] = 0.95
         return NS.se2_inv(Pr) @ NS.se2_inv(Gd) @ Pr @ D, 0.005, 0.95
 
     FNS = types.SimpleNamespace(**{k_: getattr(NS, k_) for k_ in dir(NS) if not k_.startswith('__')})
@@ -263,6 +265,10 @@ def run_deliver(lidar_x=0.083, item='coke250', trail=None, sight=(0.0, 0.0), sta
                target_of=lambda res: res[0]['candidates'][0]['xy'], Abort=Abort, RUNLOG=[], TRAIL=[list(trail or [])], CARRY=CARRY,
                time=types.SimpleNamespace(monotonic=lambda: st['t']), print=lambda *x, **k: None)
     env['scan_xy'] = scan_xy
+    # 12-11 FRONT-FRAC-01(「VLA 261210 4」): fake_icp는 점과 맞지 않는 T(넣은 어긋남)를 돌려주므로, bin_reloc의 정면 짝·수거함 상자 짝도
+    # fake_icp가 낸 짝 값을 그대로 따르게 한다(정면 짝·상자 짝의 실제 계산은 test_front_frac이 실물 재생으로 시험).
+    env['reloc_front_check'] = lambda *a_, **k_: dict(frac_front=st.get('icp_frac', 0.95), n_front=100, n_all=100,
+                                                     frac_all=st.get('icp_frac', 0.95), n_bin_now=20, n_bin_ok=20)
     env['BLOCK_N'] = [0]
     env.update(RS=[None], ICPQ=queue.Queue(), ITEM_T=[None], queue=queue, GUARD=dict(map=None))
     env.update(NS=FNS, BREF=[None], REF=[None], ROUTE=[], PICKED=[None], SEEN=[seen], LT=NS.LoTracker(), scan_now=scan_now,

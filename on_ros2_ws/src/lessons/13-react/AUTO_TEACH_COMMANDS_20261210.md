@@ -1,6 +1,12 @@
 # 자동 집기 교사 사용 안내 (12-10, AUTO-TEACH-01)
 
-> **【12-11 11:06 지금 Pi 판】 search_spin d5056462**(= 38f15d72 + 1의 THIN-NEAR(가까이서 뺀 라이다 점 기록) + 3의 rotate 전 센서 신선도 확인, 1이 설치, 백업 backup_261211110635). 동작은 회전 시작 전에 센서를 기다리는 시간만 늘었다(회전마다 최대 약 .1~.2 s).
+> **【12-11 12:10 지금 Pi 판】 search_spin 75cd37fe**(= b34d9c00 + 「VLA 261210 4」 FRONT-FRAC-01: `--bin` 정렬점 재고정에서 정면 점 짝·수거함 상자 짝 막이 — 자동 교사 동작과는 상관없음, 4가 설치). 그 앞 판 b34d9c00(= d5056462 + 「VLA 261210 3」 O4-NEAR-01, 3이 11:20 설치) · **바퀴 드라이버 overlay v2u**(「VLA 261210 1」 11:40 설치, capture_env_v2t.bash가 v2u를 가리킴 — launch 명령은 그대로).
+> - O4-NEAR-01: 누운 물품을 .50 m보다 멀리서 찾으면 .45 m까지 다가가 다시 찾는다(세운 캔 자동 교사에는 영향 없음).
+> - v2u: 바퀴 통신이 1번 실패하면 다시 보내고, 두 번째도 실패하면 예전처럼 꺼진다. **실행 뒤 launch 끄기 전에 §5-0 진단 명령을 돌려 나온 줄을 「VLA 261210 1」에 보낸다**(Lv3 조건).
+> - **LYING-TEACH-01(Lv3 승인, 공유 auto_teach bf6a5a3d, Pi 설치 전 — 설치되면 이 줄을 바꾼다):** 사용자 12-11 "세움 누움 둘다 가능하도록 한번에". 세운 캔을 못 찾으면 누운 캔을 **집는다**(`--lying pick` 기본). 아래 ★ 표시가 설치 뒤 동작이다. 설치 전 Pi auto_teach는 cf9f68e2(누운 캔은 찾기만, 사람이 세움).
+> - 예정(설치 전, 지금 쓰지 않음): FAR-LOOK-01(.90~1.40 m 물품을 멈춰 보기 자세로 확인) — Lv3 승인, 75cd37fe 위 합친 판 회귀 중. 설치되면 이 줄을 바꾼다.
+>
+> **【12-11 11:06 Pi 판(지난 판)】 search_spin d5056462**(= 38f15d72 + 1의 THIN-NEAR(가까이서 뺀 라이다 점 기록) + 3의 rotate 전 센서 신선도 확인, 1이 설치, 백업 backup_261211110635). 동작은 회전 시작 전에 센서를 기다리는 시간만 늘었다(회전마다 최대 약 .1~.2 s).
 > - 그 앞 판 **38f15d72**(= 「VLA 261210 3」 edec92a1 + 「VLA 261210 1」 LIDAR-CLUSTER, Lv3 승인, 사용자 지시, 1이 설치, 백업 backup_261211102552). 회전·후진 검사에서 3점 미만 라이다 덩어리는 장애물로 안 본다. 실행 기록 끝에 `thin_lidar`가 남고, `--bin`이면 사진 폴더에 binref·binreloc·binalign scan이 남는다. 2의 시험 3개와 test_no_undefined가 이 판에서 PASS다.
 > - 그 앞 판 6bdd5f61(= 2fa89042 + Lv3 HELD-LIFT-01). '잡았는데 빈손'으로 잘못 판정하던 것을 잡음으로 바꾼다: 들기 전후 깊이 유효 변화가 .25 미만이고 그리퍼가 목표 + .0005 이상에서 멈췄을 때다. 잡음을 빈손으로 바꾸지는 않는다.
 >   - 교사 자료에서 승격 회차를 거르려면 report.json lift_check에서 `unchanged_held=true`·`lift_held_old=false`인 회차를 찾는다.
@@ -28,6 +34,7 @@
 
 ## 하는 일
 1. 세운 콜라를 찾는다(한 자리에서 한 바퀴만, **찾기 중 전진 없음**: 라이다가 못 보는 낮은 캔을 밟지 않게).
+   - ★(LYING-TEACH-01) 세운 콜라를 못 찾으면(3) 누운 콜라를 찾아 **집는다**(`--orientation lying --shape measured`, 끝 쪽 자리로 옮겨 다시 재고 창 안에서만 내림). 다음 회차는 앞 회차에서 캔을 찾은 자세(세움/누움)부터 찾는다.
 2. 다가가 .42 m에서 다시 재고(같은 자리 3장), 집고, 들어서 사진을 찍고, **그 자리에 내려놓고** 정면 자세로 돌아온다.
 3. 뒤로 무작위 **.25~.50 m**(캔이 차체 중심 앞 약 .46~.71 m가 됨 — 찾기 거리 .35~.90 안), 제자리 회전 무작위 **±30~180°**.
 4. 1로 돌아가 정한 회차만큼 반복한다.
@@ -47,7 +54,8 @@
 | (새 판) PC가 회차 자료를 안 가져감 | 로봇 정지 상태로 끝없이 기다림(30 s마다 글). PC 3-2를 켜면 이어 감. 그만두려면 STOP 파일(자료는 Pi RAM에 남음) |
 | (새 판) 회차 자료 폴더(/dev/shm) 여유 < 300 MB | 회차 시작 전 멈춤 |
 | 회전이 막힘(5) | 반대 방향 1번 → 그것도 막히면 회전 없이 다음 회차 |
-| 세운 캔을 못 찾았는데 누운 캔이 보임 | **누운 캔 집기는 없다.** 화면에 "세워 놓고 엔터 / q"가 나온다 → 세우고 엔터면 계속 |
+| ★ 세운 캔을 못 찾음(3) → 누운 캔 집기(`--lying pick` 기본) | 0 = 잡음(held_lying). 9 빈손·14 팔 없이 건너뜀(재기 실패·끝 쪽 자리 길 없음·창 밖·다시 못 찾음)은 **실패로 셈**(연속 2번 멈춤). 둘 다 못 찾으면 3. 그 밖의 코드는 바로 멈춤(끝 사유에 "누운 캔 집기") |
+| (옛 동작 `--lying ask`, 설치 전 Pi 판) 세운 캔을 못 찾았는데 누운 캔이 보임 | 화면에 "세워 놓고 엔터 / q"가 나온다 → 세우고 엔터면 계속. `--lying off`면 누운 캔을 안 봄 |
 | Pi 디스크 여유 < 1000 MB | 회차 시작 전 멈춤(PC `pull_photos.sh`로 옮긴 뒤 다시) |
 | `touch ~/p3_demo_search/auto_teach/STOP` | 지금 동작을 마치고 멈춤(다시 쓰려면 `rm ~/p3_demo_search/auto_teach/STOP`) |
 | Ctrl+C·ssh 끊김 | search_spin도 정지 경로(바퀴 정지, 팔 그 자리) → 팔 아래를 받친다 |
@@ -56,6 +64,7 @@
 - 전원 케이블 연결(사용자). 케이블이 회전에 감기지 않게 사용자가 관리한다.
 - 바닥: 로봇 둘레 **.6 m 안에 벽·물건 없음**(뒤 포함). 다른 물품은 1 m 밖.
 - 콜라 세움 1개를 로봇 **정면 .45~.70 m**(차체 중심 기준)에 둔다.
+- ★ 누운 콜라로 시작해도 된다(정면 .45~.70 m). 누운 캔은 .50 m보다 멀면 .45 m까지 다가가 다시 찾는다. 누운 캔 둘레(특히 캔 축 양 끝 쪽)에 낮은 물건이 없게 한다(끝 쪽 자리로 옮겨 감).
 - **launch가 필요하다.** auto_teach는 search_spin을 부르기만 하고, search_spin은 집기 launch가 떠 있어야 바퀴·팔·카메라를 쓴다. 순서는 아래 1~3.
 
 ## 1. 펴기 (Pi T1, launch 꺼진 상태, 팔은 접힘)
@@ -115,6 +124,12 @@ source ~/p3_capture_runtime_v13l/capture_env_v2t.bash && cd ~/p3_demo_search && 
 
 ## 5. 끝내기 — 팔을 받치고 끈다 (Lv3 Q3: 자동 접기·Pi 자동 종료 없음)
 자동 교사가 끝나면(정한 회차·STOP·멈춤 조건) 팔은 **정면 자세로 힘을 유지**한 채 launch가 켜져 있다. 끌 때는 사람이 한다.
+
+**5-0. launch 끄기 전 — 바퀴 드라이버 v2u 진단(Pi T2, 「VLA 261210 1」 Lv3 조건 2).** 나온 줄을 그대로 「VLA 261210 1」에 보낸다(아무것도 안 나오면 "없음").
+```bash
+grep -h "WHEEL-WRITE-DIAG" $(ls -t /dev/shm/ros_log/ros2_control_node_*.log ~/.ros/log/ros2_control_node_*.log 2>/dev/null | head -1) | tail -20
+```
+
 1. **팔뚝과 손목 아래를 먼저 받친다**(아래 2~4 동안 계속 받친다).
 2. Pi T1에서 Ctrl+C로 launch를 끈다(정상 종료).
 3. `sudo poweroff`를 한 뒤 초록 LED가 멈출 때까지 기다린다.
@@ -124,6 +139,7 @@ source ~/p3_capture_runtime_v13l/capture_env_v2t.bash && cd ~/p3_demo_search && 
 
 ## 기록
 - (새 판) 회차 자료는 PC `~/waffle-mpx-lyrical/artifacts/auto_teach_data/<세션>/ep_NNN/`: `approach/`(찾은 뒤~들기 판정 2 Hz 컬러·깊이·`frames.jsonl`·`episode.json`), `photos/`(그 회차 기록 사진), `reports/`(pick_<run>.json·console_<run>.log), `row.json`. 세션 폴더 `guard_map.json`(배운 지형 칸)은 Pi `~/p3_demo_search/auto_teach/<세션>/`.
+- ★ 누운 캔 회차의 접근 장면은 `ep_NNN/approach_lying/`(episode.json orientation=lying). VLA prereg 자료 읽기(vla_v1_team)는 `approach/`만 본다 — 누운 캔 장면을 학습에 넣을지는 VLA 담당이 따로 정한다. 회차 결과는 episodes.jsonl `tried`([[자세, 코드], …])·`orientation`·`outcome`(held·held_lying·empty_lying·skip_lying·not_found…), summary.json `held_lying`.
 - `~/p3_demo_search/auto_teach/<시각>/episodes.jsonl`: 회차마다 무작위 값(back_m·turn_deg), 각 동작의 종료 코드, search_spin 실행 기록 경로(`reports/pick_<run>.json`).
 - `session.json`(seed·인자), `auto_teach.log`(이 도구 화면 글), `summary.json`(끝난 이유·횟수).
 - 회차마다 사진(start·suspect·found·coke remeasure·grasp·pick·place·after·end, 근접 물체면 guard)과 화면 글(`reports/console_<run>.log`)은 search_spin이 남긴다.
@@ -139,11 +155,17 @@ bash ~/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/pull_p
 ```
 
 ## 한계(알고 쓰기)
-- **누운 캔 집기는 없다**(search_spin 종료 7, Lv3 DEMO-FRONT-SMOOTH-01 (d)). 캔이 쓰러지면 사람이 세워야 한다.
+- ★ **`--lying pick`이 기본이다.** 누운 집기는 **사실상 coke250만** 된다(누운 포켓볼·초코 넓은 면은 창이 한 점이라 14). **누운 캔 반복 실물은 이번이 처음이다**(그전 Lv3 범위 1회 103100 종료 0). (설치 전 Pi 판 cf9f68e2는 누운 캔 집기가 없다 — 사람이 세움.)
+- ★ 누운 흐름은 본 바닥 지도·낮은 장애물 감시(LOWOBS)를 자동으로 켠다. 자동 교사는 `--guard`라 낮은 장애물이 120 s 안에 안 치워지면 종료 5 → 멈춘다.
 - 잡음 판정은 참고용이다(그리퍼 A표·들기 뒤 깊이). 실제로 들렸는지는 pick·place 사진으로 확인한다.
 - 이 도구가 남기는 것은 search_spin 사진·실행 기록이다. **rosbag 녹화(VLA 학습용 연속 자료)는 따로다**: `dataset_rec_v1/README.md`, 실물 녹화는 Lv3 별도 요청 전.
 - 근접 물체 정지는 처음부터 .45 m 안에 서 있던 사람은 '원래 있던 것'으로 본다. 라이다 높이보다 낮은 것은 못 본다.
 - 실행 중 배터리 전압은 못 본다(전원 케이블 사용).
+
+## ★ 첫 실물 뒤 보고(Lv3 LYING-TEACH-01 Q2) — 「VLA 261210 2」에 보내기
+- 회차별 `tried`·`outcome`(episodes.jsonl), 14 사유 분포(console 로그 `[누운 물품] … → 팔 안 움직이고 끝`).
+- 누운 캔 회차: RUNLOG `lying_near`(d_found·shift)·`lying_straight`·여유 mm·들기 전류, `fresh_wait` 줄(있으면). 보기 쉽게: `python3 ~/waffle-mpx-lyrical/lessons/13-react/o4_first_run_report.py <pick_<run>.json>`.
+- 끝나면 §5-0 v2u 진단 줄도 함께(→ 「VLA 261210 1」).
 
 ## 정할 것(사용자)
 - (12-10 밤) 사용자 "팔을 접고 Pi 종료까지 해" → Claude 반대(그때는 접기 금지·fold_stop Pi에 없음·실물 0·끄면 편 팔 낙하 0-EP). 그 뒤 Lv3 FOLD-UNBAN-01로 접기 금지는 해제됐다(smooth f58891af는 「VLA 261210 2」가 AUTO-TEACH-02 설치 뒤 설치). 자동 Pi 종료는 여전히 없다(fold_stop 뒤 j3·j4가 남아 끄면 낙하, Lv3 ③). **Lv3 Q3 동의:** 끝나면 정면 자세 토크 유지, 끌 때는 위 5번(받치고 정상 종료 → 전원 OFF). 자동화는 fold_stop 실물 감시 시험 뒤 별도 요청.

@@ -1,0 +1,11 @@
+PASS S1 202958 끊김 → 종료 대신 기다렸다 계속 [{'stale': ['odom'], 'ages0': {'odom': 0.98, 'js': 0.0, 'scan': 0.0}, 'waited_s': 0.8, 'recovered': True}]
+PASS S1 기다린 시간 mono에서 뺌 paused_s 0.80·바퀴 정지 1
+PASS S1 기존 stale 기록 그대로 {'stale': {'odom': 0.68}, 'recovered': False}
+PASS S2 5 s 기다려도 안 오면 종료(4와 같은 Abort) odom 끊김(마지막 받은 지 6.08 s, 5.1 s 기다려도 안 돌아옴) [{'stale': ['odom'], 'ages0': {'odom': 0.98, 'js': 0.0, 'scan': 0.0}, 'waited_s': 5.1, 'recovered': False}]
+PASS S3 0.3 s 안 회복 → 지금처럼 기다림 없음 [{'stale': {'odom': 0.6}, 'recovered': True}]
+PASS S4 운반 중 끊김 → 세워서 기다림·팔 전류 감시 6번·guard 1번 [{'stale': ['odom'], 'ages0': {'odom': 0.9, 'js': 0.0, 'scan': 0.0}, 'waited_s': 0.6, 'recovered': True}]
+PASS S5 기다리는 중 팔 전류 > 900 → carry_watch 종료 그대로 운반 중 팔 전류 > 900
+PASS S6 한 번 오고 다시 끊김 → 계속했다 다음 검사에서 다시 기다림·안 오면 종료 [(True, 0.4), (False, 5.1)]
+PASS S7 바뀐 함수 ['bin_reloc', 'carry_goto', 'carry_turn', 'check', 'check_wheels', 'corridor_hits', 'deliver', 'done', 'fresh_wait', 'grasp_tail', 'grip_close_g3', 'near_closer', 'pick_lying', 'ref_capture', 'rotate', 'scan_rec', 'scan_snapshot', 'scan_xy', 'sensor_wait', 'turn_pref']
+PASS S7 --sensor-wait 기본 5 s
+FAILS 0

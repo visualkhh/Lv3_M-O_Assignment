@@ -1,0 +1,9 @@
+247a248
+>             st['icp_frac'] = 0.0
+253a255
+>         st['icp_frac'] = 0.95
+265a268,271
+>     # 12-11 FRONT-FRAC-01(「VLA 261210 4」): fake_icp는 점과 맞지 않는 T(넣은 어긋남)를 돌려주므로, bin_reloc의 정면 짝·수거함 상자 짝도
+>     # fake_icp가 낸 짝 값을 그대로 따르게 한다(정면 짝·상자 짝의 실제 계산은 test_front_frac이 실물 재생으로 시험).
+>     env['reloc_front_check'] = lambda *a_, **k_: dict(frac_front=st.get('icp_frac', 0.95), n_front=100, n_all=100,
+>                                                      frac_all=st.get('icp_frac', 0.95), n_bin_now=20, n_bin_ok=20)

@@ -43,7 +43,7 @@ check('S8 ITEM-COLOR bgr8 두 번 뒤집기 없앰', "if col is not None and c.e
 check('S9 다시 재기 confirm(2345 근처)은 allow_grip_zone=True 그대로', "confirm('item', near=t, near_r=0.10, allow_grip_zone=True)" in t)
 at = (HERE / 'pi' / 'auto_teach.py').read_text(encoding='utf-8')
 check('S10 auto_teach --yolo는 집기·누운 캔 찾기에만 넘김(뒤로·회전 아님), 기본 꺼짐', "ap.add_argument('--yolo', action='store_true'" in at
-      and "yolo_args = ['--yolo'] if a.yolo else []" in at and at.count('+ yolo_args') == 2 and "['--move', f'{-back:.3f}'] + common," in at
+      and "yolo_args = ['--yolo'] if a.yolo else []" in at and at.count('+ yolo_args') == (3 if 'lpick_args' in at else 2) and "['--move', f'{-back:.3f}'] + common," in at   # LYING-TEACH-01: 누운 캔 집기에도 yolo_args
       and "['--turn', f'{deg:.1f}'] + common," in at and "'--yolo'" not in at.split("common = [")[1].split("]")[0])
 
 

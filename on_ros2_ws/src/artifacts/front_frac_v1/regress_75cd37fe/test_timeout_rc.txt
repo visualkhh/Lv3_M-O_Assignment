@@ -1,0 +1,11 @@
+PASS R1 정상 90° → 0 (rc 0)
+PASS R2 바퀴 안 돎 → 10·기록 [{'cmd_deg': 90, 'done_deg': 0.0, 's': 11.8}]
+PASS R3 느리게 돌다 시간 초과 → 10 [{'cmd_deg': -90, 'done_deg': -27.0, 's': 11.8}]
+PASS R4 준비: 시간 초과 뒤 ROT_TO True
+PASS R4 다음 정상 회전은 0(ROT_TO 다시 False) rc 0
+PASS M1 정상 .30 m → 0 (rc 0)
+PASS M2 안 감 → 10·기록 [{'cmd_m': 0.3, 'done_m': 0.0, 's': 10.5}]
+PASS M3 앞 막힘 거부 → done(5)(종료 코드 기록) rc 5 done 호출 [5]
+PASS M4 후진 .20 m 정상 → 0 (rc 0)
+PASS S1 rotate 멈춤 기준·돌려주는 값 그대로(시간 초과 표시만 더함)
+FAILS 0

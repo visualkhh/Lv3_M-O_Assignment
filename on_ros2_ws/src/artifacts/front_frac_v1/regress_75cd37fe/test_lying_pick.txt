@@ -1,0 +1,40 @@
+PASS L1 한 장 잰 값 있음
+PASS L1 끝에서 본 width_max ≈ .0525
+PASS L1 높이 ≈ .0525
+PASS L1 사각형 가운데가 중심 ±3 cm
+PASS L2 옆에서 본 긴 축 ≈ 0°(±10°)
+PASS L2 옆에서 본 긴 변 ≈ .133
+PASS L3 θ .02와 π−.02 → 축 0 근처(π/2 아님)
+PASS L3 None 장 빼고 2장
+PASS L3 모두 None이면 None
+PASS L4 콜라 .29 → 0
+PASS L4 콜라 .31 → +.02 전진
+PASS L4 콜라 .27 → −.02 후진
+PASS L4 포켓볼 .3215(여유 .0025 주면) → 0
+PASS L4 기본 여유 0(O2 창 그대로)
+PASS L4 포켓볼 .325 → +.005
+PASS L4 기본 여유로 포켓볼 .3215 → 맞추기
+PASS L4 여유 0이면 포켓볼 .3215 → 맞추기
+PASS L4 grasp_params 여유 적용·잡기 폭 .0528
+PASS L4 grasp_params 여유 0이면 .3215 거부
+PASS L5a 옆 → 끝 쪽 자리 → grasp
+PASS L5a 끝 쪽 자리는 축 선 위(y≈0)
+PASS L5a 중심 ±3 cm
+PASS L5b 첫 자리 길 없음 → 둘째 자리 → grasp
+PASS L5c 두 자리 다 못 감 → 14, 재기 안 함
+PASS L5d 끝 자리 폭 큼 → ±15° 돌고 → grasp
+PASS L5d 기록: end(turn)·turned(grasp)
+PASS L5e 돌아도 폭 큼 → 14
+PASS L5f 찌그러진 눕힘(짧은 변 .085) → C 14, 안 움직임
+PASS L5g 처음 장 없음 → 14
+PASS L5h 끝 자리에서 점 없음(투명) → 돌고 → 또 없음 → 14
+PASS L6 초코 좁은 면 → choco_lying_narrow grasp
+PASS L7 끝 쪽 자리·차체 기준 폭 ≤ W_MAX .060
+PASS L7 같은 장·카메라 기준이면 폭 > .060(옛 O1 기준점이면 건너뜀)
+PASS L8 φ .9 높이 차 .01675(O2 finger_floor 표)
+PASS L8 표 사이 보간(.905 = .9·.91 가운데)
+PASS L8 표 밖 φ(.49·1.17) → None(판정 불가)
+PASS L8 누운 콜라 명목 여유 = .02625 − .01675
+PASS L8 φ 표 밖이면 여유 None
+PASS L8 처짐 목표: 실제가 1.45 cm 낮고 .9 cm 짧으면 그만큼 높이고 앞으로
+ALL PASS

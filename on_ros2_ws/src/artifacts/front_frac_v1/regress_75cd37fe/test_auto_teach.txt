@@ -1,0 +1,47 @@
+PASS 3회 잡음: 집기·뒤로·회전 ×2 + 마지막 집기(마지막 뒤엔 되돌리기 없음) 
+PASS 끝: 정한 회차 끝·잡음 3·종료 0 
+PASS 집기 인자: --pick --item coke250 --orientation standing --rounds 1 --guard --guard-wait 120(사용자 12-10 2분) 
+PASS 모든 search_spin에 --guard-wait 120 
+PASS 모든 search_spin에 --guard 
+PASS 뒤로: 음수 .25~.50 
+PASS 회전: |θ| 30~180 
+PASS ROS_LOG_DIR 없으면 /dev/shm/ros_log 
+PASS 회차 기록 3줄·pick_report 경로 
+PASS 같은 seed → 같은 무작위 값 
+PASS 9 → 되돌리기 → 14 → 연속 2번 멈춤 
+PASS 9·0·9·0 → 멈추지 않고 4회 끝(실패 2·잡음 2) 
+PASS 집기 종료 4 → 바로 멈춤(1번 부름) 
+PASS 집기 종료 130(Ctrl+C) → 바로 멈춤 
+PASS 뒤로 5(막힘) → 멈춤, 회전 안 함 
+PASS 회전 5 → 반대 방향 1번 → 계속 
+PASS 회전 양쪽 막힘 → 회전 없이 다음 회차 
+PASS 회전 종료 4 → 멈춤 
+PASS 3 → 누운 캔 찾기(--pick 없음, lying, --rounds 1, --guard) 
+PASS 누운 캔 찾음 + 터미널 아님 → 멈춤 
+PASS 세운 캔·누운 캔 둘 다 못 찾음 ×2 → 연속 실패 멈춤, 되돌리기 없음 
+PASS 누운 캔 찾기 종료 4 → 멈춤 
+PASS --no-lying-check: 3 → 실패로만 셈 
+PASS STOP 파일 → 아무것도 안 부름 
+PASS 디스크 여유 부족 → 아무것도 안 부름 
+PASS SIGTERM → 돌던 search_spin이 SIGTERM 받음·새 동작 없음·끝 SIGTERM 
+PASS --episodes 0 → 거부(부르지 않음) 
+PASS back-min > back-max → 거부 
+PASS --guard-wait 0 → 거부 
+PASS --guard-wait inf → 거부(자동 교사는 유한, 사용자 2분) 
+PASS --guard-wait 30 → search_spin에 30 
+PASS 옮기기: 3회차 모두 pulled·Pi data-root에 파일 0·PC에 ep 3개 
+PASS 옮기기: PC 사본 sha256 = manifest, PULLED.json·접근 장면·사진 있음 
+PASS 옮기기: 회차 실행 기록·화면 글은 회차 폴더 reports/로 옮겨짐(Pi reports/ 비움) 
+PASS 옮기기: 다음 회차 시작 전에 앞 회차 옮김 확인(사이클 안) 
+PASS 접근 장면: 집기 실행에 --approach-frames <회차>/approach --approach-hz 2 
+PASS 사진: 모든 실행에 --photo-dir <회차>/photos 
+PASS 옮기기 기다림 중 STOP → 그만, 1회차만, transfer=stopped, READY 남음 
+PASS 나중에 auto_teach_pull --once로 가져가 지움 
+PASS 사본 sha 다름 → Pi에서 안 지움(READY·파일 남음) 
+PASS 목록 밖 파일은 안 지움(목록 파일·READY만 지움) 
+PASS 지형: 1·2회차 실행은 배우기, 3회차는 고정, 지형 칸 파일 하나(세션 폴더) 
+PASS 지형: 기본 배우기 회차 5(1회차는 배우기) 
+PASS 회차 자료 폴더 여유 부족 → 부르지 않고 멈춤 
+PASS --frames-hz 6 → 거부 
+PASS --frames-hz 0 → 접근 장면 인자 없음 
+결과: ALL PASS

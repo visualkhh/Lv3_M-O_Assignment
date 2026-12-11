@@ -1,0 +1,17 @@
+기준 b34d9c00
+후보 75cd37fe
+후보 75cd37fe
+시험 56개, 실패:
+test_bin_deliver exit 1
+FAIL Q4 보정 .22 m: 품질 통과, 보정이 커서 거부 {'rel': {'ok': False, 'why': '정합 품질 부족(rms 0.005, 짝 0.40)(정면 ±90° 20점, 전체 짝 0.95)', 'rms': 0.005, 'frac': 0.95, 'frac_front': 0.4, 'n_front': 20, 'n_bin_now': 4, 'n_bin_ok': 4, 'shift': 0.22, 'rot_deg': 0.0, 'max_d': 0.2, 'max_deg': 10.0}, 'why': '정렬점 라이다 재고정 실패(정합 품질 부족(rms 0.005, 짝 0.40)(정면 ±90° 20점, 전체 짝 0.95))'}
+FAILS 0
+FAILS 0
+FAILS 0
+FAILS 0
+FAILS 0
+FAILS 0
+FAILS 0
+FAILS 0
+FAILS 0
+FAILS 0
+결과 폴더 /tmp/claude-1000/s/154642022040/scratchpad/frontfrac_reg2/reg

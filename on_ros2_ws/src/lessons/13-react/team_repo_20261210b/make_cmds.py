@@ -35,10 +35,13 @@ O4_MARK = 'import lying_pick'
 # 12-11(「VLA 261210 4」): 최종 search_spin 05dfc64d(867247af→28d14f5c→4cf28a62→01aaf143→05dfc64d, Lv3 설치 승인).
 #   공유 pi/search_spin.py가 이 판이 아니면 search-spin 묶음을 보류한다(사용자: "설치하고 한번에 push").
 #   설치 때 「VLA 261210 1」이 공유 tests/에 넣는 시험(INSTALL_FILES_05dfc64d.txt)은 설치 뒤에만 있으므로 그때 묶음에 붙인다.
-FINAL_SS8 = '05dfc64d'
+# 12-11 아침: 1이 R3-FIX-01(near_closer 지역 r3 한 줄, Lv3 승인)로 2fa89042를 설치 → 이 판으로. 새 시험 test_no_undefined.
+# 12-11 오전: 1이 HELD-LIFT-01(Lv3 승인)로 6bdd5f61 설치 → 이 판으로. 새 시험 test_held_lift·replay_cases.json.
+FINAL_SS8 = '6bdd5f61'
 FINAL_TESTS = ['lessons/13-react/demo_nav_pick_test_20261207/tests/' + t for t in (
     'test_turn_side.py', 'test_near_closer.py', 'test_sensor_wait.py', 'test_timeout_rc.py', 'test_bintags_prov.py',
-    'test_carry_detour.py', 'test_guard.py', 'test_confirm_early.py', 'test_approach_lowobs.py', 'test_crushed_standing.py')]
+    'test_carry_detour.py', 'test_guard.py', 'test_confirm_early.py', 'test_approach_lowobs.py', 'test_crushed_standing.py',
+    'test_no_undefined.py', 'test_held_lift.py', 'replay_cases.json')]
 GITIGNORE_SRC = 'lessons/13-react/team_repo_20261210b/on_ros2_ws_src.gitignore'   # 팀 on_ros2_ws/src/.gitignore 새 판
 SECRET_PAT = (r'password\s*[:=]', r'passwd\s*[:=]', r'sshpass\s+-p', r'api[_-]?key\s*[:=]', r'secret\s*[:=]',
               r'begin [a-z ]*private key', r'hf_[a-z0-9]{30,}', r'ghp_[a-z0-9]{30,}', r'sk-[a-z0-9]{30,}', r'aws_secret')
@@ -100,6 +103,9 @@ BUNDLES = [
       # 같은 폴더의 336926b2(승인 전 판)·d5964a13(철회)은 넣지 않는다.
       'artifacts/trash_grasp_o4_candidate/search_spin_28d14f5c_on_867247af.py',
       'artifacts/trash_grasp_o4_candidate/regress_28d14f5c.txt',
+      # 12-11 HELD-LIFT-01(6bdd5f61): 후보·패치·시험·diff(test_mission_run이 search_spin_heldlift.py를 읽음)
+      'artifacts/held_lift_v1/*.py', 'artifacts/held_lift_v1/*.diff', 'artifacts/held_lift_v1/*.json', 'artifacts/held_lift_v1/*.sh',
+      L + 'HELD_LIFT_REQUEST_20261211.md',
       'artifacts/approach_lowobs_v1/*.py', 'artifacts/approach_lowobs_v1/*.txt', 'artifacts/approach_lowobs_v1/*.sh',
       'artifacts/approach_lowobs_v1/cand/*.py', 'artifacts/approach_lowobs_v1/cand/*.txt',
       'artifacts/approach_lowobs_v1/cand/*.sh', 'artifacts/approach_lowobs_v1/cand/*.jsonl',
@@ -405,7 +411,7 @@ def write_script(rows, short):
         s.append('one %s %s' % (name, shlex.quote(msg.format(**short))))
     s += ['echo "== 확인: on_ros2_ws 밖 변경(없어야 함)"',
           'git diff --name-only origin/feature/on_ros2_ws..HEAD | grep -v "^on_ros2_ws/" && stop "on_ros2_ws 밖이 바뀜"',
-          'echo "== 아직 push 안 한 커밋 $(git log --oneline origin/feature/on_ros2_ws..HEAD | wc -l)개(바뀐 묶음 수만큼. 앞선 판은 push됨, 12-10 밤 늦게 origin 559fd74)"',
+          'echo "== 아직 push 안 한 커밋 $(git log --oneline origin/feature/on_ros2_ws..HEAD | wc -l)개(바뀐 묶음 수만큼. 앞선 판은 push됨, 12-11 사용자 push origin a36be0f)"',
           'git --no-pager log --oneline origin/feature/on_ros2_ws..HEAD',
           'echo "끝. push는: cd $T && git push origin feature/on_ros2_ws"']
     path = os.path.join(OUT, 'commit_all.sh')
@@ -443,7 +449,7 @@ def write_doc(rows, short):
     o.append('## 한 번에 하기 (권장)\n')
     o.append('아래 0~%d단계(push 빼고)를 `commit_all.sh`가 차례로 한다. 실패하면 그 자리에서 멈추고 이유를 찍는다. push는 하지 않는다.\n' % (len(rows) + 1))
     o.append('```bash\nbash %s/commit_all.sh\n```\n' % LD)
-    o.append('- 앞선 판의 커밋은 모두 push됐다(12-10 밤 늦게 origin `559fd74`). 그 뒤 바뀐 묶음만 새 커밋이 생기고(앞서 올린 묶음이면 제목이 "갱신"), 나머지는 "바뀐 것 없음 — 건너뜀"이다. 마지막에 `아직 push 안 한 커밋 N개`와 목록이 나오면 정상이다. 그다음 push:\n')
+    o.append('- 앞선 판의 커밋은 모두 push됐다(12-11 사용자 push, origin `a36be0f`). 그 뒤 바뀐 묶음만 새 커밋이 생기고(앞서 올린 묶음이면 제목이 "갱신"), 나머지는 "바뀐 것 없음 — 건너뜀"이다. 마지막에 `아직 push 안 한 커밋 N개`와 목록이 나오면 정상이다. 그다음 push:\n')
     for hn, hw in HOLD.items():
         o.append('- **보류: `%s`** — %s. 이번 실행에서는 건너뛴다.\n' % (hn, hw))
     o.append('```bash\ncd %s && git push origin %s\n```\n' % (T, B))

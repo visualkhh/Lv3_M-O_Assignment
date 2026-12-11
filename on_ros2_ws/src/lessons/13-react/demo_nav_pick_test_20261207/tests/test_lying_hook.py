@@ -45,6 +45,7 @@ for n in tree.body:
         except Exception:
             pass
 FAILS = []
+FRESH_CALLS = []   # O4-FRESH-01: pick_lying이 fresh_wait를 부른 라벨
 LX, Z1 = -0.092, 0.101          # link1 원점(base_footprint) — trash_grasp_o2_v1 L1과 같음
 CAM_AHEAD, CAM_LEFT, CAM_H = 0.0415, 0.0325, 0.277   # 정면 자세 D435 컬러 광학(URDF FK, capture_pose_v2_search.fk)
 CAM_DOWN = math.radians(31.7 + 4.35)                  # 모형 31.7° + 실측 보정 CAM_PITCH_FIX 4.35°
@@ -57,7 +58,7 @@ def check(name, cond, info=''):
 
 
 def make_env(item='coke250', shape=('cyl', (1.0, 0.0), 0., .02625, .133), start=(1.0, -0.62, math.pi / 2),
-             plan_ok=(True, True), jump=0.0, back_ok=True, arrive_err=(0.0, 0.03)):
+             plan_ok=(True, True), jump=0.0, back_ok=True, arrive_err=(0.0, 0.03), near=False):
     st = dict(x=start[0], y=start[1], yaw=start[2], t=0.0, v=0.0, w=0.0, jump=jump, n_send=0, n_back=0)
     RAW = deque(maxlen=12)
     calls = []
@@ -134,13 +135,16 @@ def make_env(item='coke250', shape=('cyl', (1.0, 0.0), 0., .02625, .133), start=
     env = dict(M, a=a, LG=LG, LP=LP, NS=NS, OAR=OAR, arm_ik=arm_ik, RAW=RAW, json=__import__('json'), os=os,
                target_of=lambda res: res[0]['candidates'][0]['xy'], logical_now=lambda: ([0.0, -1.0, 0.3, 0.7], 0.0),
                home_of=lambda q: 'front', FRONT_REF=[0.0, -1.0, 0.3, 0.7], B_REF=[0.0, 0.0, 0.0, 0.0], ITEM_T=[None],
-               af_begin=lambda *x, **k: None, af_end=lambda *x, **k: None, TEACH=dict(goal=None), tf_pt=tf_pt, RUNLOG=[],
+               af_begin=lambda *x, **k: None, af_end=lambda *x, **k: None, af_stage=lambda *x, **k: None, TEACH=dict(goal=None), tf_pt=tf_pt, RUNLOG=[],
                pose=pose, spin=spin, send=send, stop=stop, check=lambda: None, front=lambda: 2.0, SPD=1.0, rotate=rotate,
                gather=gather, confirm=confirm, SEEN=[Seen()], follow_route=follow_route, ROUTE=[], FAR=(1e9, 1e9),
                forward_back=forward_back, save_photo=lambda tag, kind='item', extra=None: calls.append(('photo', tag)),
                grasp_tail=grasp_tail, PICKED=[None], mono=lambda: st['t'], print=lambda *x, **k: None,
                LOWOBS=dict(on=False, cnt={}, item_r=0.12, n=0, blocks=0), lowobs_tick=lambda: None,   # O4-STRAIGHT-01: 지도 길 없으면 직선(가짜 감시 끔)
-               lowobs_blocked=lambda *x: 'clear')
+               lowobs_blocked=lambda *x: 'clear',
+               fresh_wait=lambda *x, **k: FRESH_CALLS.append(x[0] if x else None))   # O4-FRESH-01: 부른 자리 기록(새 값 흉내)
+    if not near and 'NEAR_D_MAX' in env:
+        env['NEAR_D_MAX'] = 9.0   # O4-NEAR-01: 다가가기는 test_o4_near가 봄 — 여기 H·S 시험은 찾은 자리에서 바로 재기(이전 뜻 그대로)
     exec(compile(ast.Module([NESTED['pick_lying']], []), str(SRC), 'exec'), env)
     return env, st, calls
 

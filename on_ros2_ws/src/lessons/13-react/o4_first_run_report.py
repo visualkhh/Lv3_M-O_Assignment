@@ -2,7 +2,7 @@
 """TRASH-GRASP O4 첫 실행 보고 뽑기(PC 전용, 로봇·ROS 0, 읽기만).
 
 Lv3(12-10 밤 늦게) O4 설치 승인 조건: 첫 실행 보고에 ① dz_sag 실측 ② 도착 뒤 손가락–바닥 여유 ③ 잡음 여부 ④ 들기 전류.
-search_spin(05dfc64d, 12-11 설치 최종 판; O4 함수는 d5964a13·28d14f5c와 같음)이 남기는 ~/p3_demo_search/reports/pick_<run>.json의 steps(RUNLOG)에서 그 네 가지와
+search_spin(05dfc64d 이후 12-11 설치 판들, 지금 b34d9c00)이 남기는 ~/p3_demo_search/reports/pick_<run>.json의 steps(RUNLOG)에서 그 네 가지와
 누운 물품 흐름(잰 값·자리·창 맞추기·멈춘 이유)을 한 화면으로 뽑는다.
 
 사용: python3 lessons/13-react/o4_first_run_report.py <pick_<run>.json> [--json 출력.json]
@@ -53,6 +53,9 @@ def summarize(rec):
         lift_peak_ma=None if lift_arm is None else lift_arm.get('peak_ma'),
         lower_peak_ma={k: (arm_peak(st, k) or {}).get('peak_ma') for k in ('4a/', '4b/', '4x/')},
         stops=stops,
+        # 12-11 Lv3: O4-STRAIGHT(끝 쪽 자리 간 방법)·O4-NEAR(멀면 다가가 다시 찾기)·O4-FRESH(센서 새 값 기다림) 기록
+        near=all_of(st, 'lying_near'), straight=all_of(st, 'lying_straight'), fresh_wait=all_of(st, 'fresh_wait'),
+        sensor_wait=all_of(st, 'sensor_wait'),
         interrupted=any(isinstance(s, dict) and s.get('interrupted') for s in st),
         abort=first(st, 'abort'),
     )
@@ -83,6 +86,16 @@ def text(o):
              f" 들기 깊이 {None if lc is None else lc.get('lift_held')} (유효 {None if lc is None else lc.get('depth_valid')}) — 둘 다 참고용")
     L.append(f"  ④ 들기 전류: {o['lift_peak_ma']} mA (effort {'받음' if o['effort_available'] else '못 받음'}),"
              f" 내리기 4a/4b/4x {o['lower_peak_ma']}")
+    for r in o.get('near') or []:
+        L.append(f"  멀면 다가가기(O4-NEAR): 찾은 {r.get('d_found')} m → 멈춤 {r.get('d_now')} m({r.get('end')}), 다시 찾음 {r.get('ok')}"
+                 f"{'' if r.get('ok') else ' — ' + str(r.get('why'))}, 차이 {r.get('shift')} m, 낮은 장애물 막힘 {r.get('lowobs_blocks')}")
+    for r in o.get('straight') or []:
+        L.append(f"  끝 쪽 자리 직선(O4-STRAIGHT): ok {r.get('ok')} 거리 {r.get('dist')} 쓸기 최소 {r.get('sweep_min')} 끝 {r.get('end')}"
+                 f"{'' if r.get('ok') else ' — ' + str(r.get('why'))}")
+    fw = o.get('fresh_wait') or []
+    L.append(f"  센서 새 값 기다림(O4-FRESH): {'기록 없음(모두 .3 s 안)' if not fw else json.dumps(fw, ensure_ascii=False)[:300]}")
+    if o.get('sensor_wait'):
+        L.append(f"  sensor_wait: {json.dumps(o['sensor_wait'], ensure_ascii=False)[:300]}")
     if o['stops']:
         L.append(f"  멈춘 곳: {o['stops']}")
     if o['interrupted'] or o['abort']:

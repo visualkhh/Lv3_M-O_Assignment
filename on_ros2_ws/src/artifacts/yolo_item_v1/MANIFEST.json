@@ -1,0 +1,72 @@
+{
+ "frozen_sha256": "d635301d09042305bf47fb6a95245c39cb0d227dc5aa92fe812773add1ec3b48",
+ "tool_sha256": "eacec949b91f4c6e63086cdc3045a72fb05c532093f59814bab7b5864272692c",
+ "classes": [
+  "coke250",
+  "pokeball_soda220_label",
+  "pokeball_soda220_nolabel",
+  "chocoemong190_choco",
+  "chocoemong190_matcha"
+ ],
+ "counts": {
+  "O": {
+   "train": 2446,
+   "val": 334
+  },
+  "C2": {
+   "val": 49,
+   "train": 436
+  },
+  "C3": {
+   "train": 800,
+   "val": 99
+  },
+  "S": {
+   "train": 3000,
+   "val": 300
+  }
+ },
+ "totals": {
+  "train": 6682,
+  "val": 782
+ },
+ "val_percent": 10.5,
+ "cutouts": {
+  "train": {
+   "chocoemong190_choco": 316,
+   "pokeball_soda220_label": 98,
+   "pokeball_soda220_nolabel": 75,
+   "coke250": 234,
+   "chocoemong190_matcha": 158
+  },
+  "val": {
+   "chocoemong190_choco": 80,
+   "pokeball_soda220_label": 29,
+   "pokeball_soda220_nolabel": 20,
+   "coke250": 60,
+   "chocoemong190_matcha": 44
+  }
+ },
+ "cutout_fail": {
+  "train": [
+   881,
+   44
+  ],
+  "val": [
+   233,
+   8
+  ]
+ },
+ "bg": {
+  "train": 56,
+  "val": 10
+ },
+ "images_sha256": "ea875fb22c7afa2d51965d98be0f53d15285ebbf2ea35e193f340e21a6f52b7b",
+ "index_sha256": {
+  "O": "e782558cc79924478e20650213f352e93751e20310041e349d45565ea9cc1c77",
+  "C2": "d8373ad7c5d65d3d3ffd06c7e891d38f1944fad318bef239725bfc1d5ead8ea8",
+  "C2_split": "5a37425513ba62ac04669c5d77694e17caf414eb4bfbdc88dfaf206ab034b680",
+  "C3": "183628b7ea859be6dea50c062df41248fd6c9b4e1394175d962c6f47047776ca"
+ },
+ "eb_note": "EB(실제 찾기 장면)는 학습·검증·합성·τ에 쓰지 않음 — 평가 전용 100%"
+}

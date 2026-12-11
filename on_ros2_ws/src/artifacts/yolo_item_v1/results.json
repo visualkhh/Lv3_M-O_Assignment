@@ -1,0 +1,165 @@
+{
+ "tau": 0.62,
+ "EB_360": {
+  "n": 59,
+  "n_present": 15,
+  "n_absent": 44,
+  "n_top_cut": 15,
+  "n_unsure": 0,
+  "A1_recall": 1.0,
+  "A2_top_cut_recall": 1.0,
+  "A3_absent_any_det": 0.0,
+  "A4_present_other_cls": 0.0,
+  "by_label": {
+   "whole": {
+    "n": 0,
+    "recall": null
+   },
+   "top_cut": {
+    "n": 15,
+    "recall": 1.0
+   },
+   "side_cut": {
+    "n": 0,
+    "recall": null
+   }
+  },
+  "by_phase": {
+   "search": {
+    "n": 15,
+    "recall": 1.0
+   }
+  }
+ },
+ "EB_480c_report_only": {
+  "n": 163,
+  "n_present": 143,
+  "n_absent": 18,
+  "n_top_cut": 0,
+  "n_unsure": 2,
+  "A1_recall": 0.26573426573426573,
+  "A2_top_cut_recall": null,
+  "A3_absent_any_det": 0.0,
+  "A4_present_other_cls": 0.0,
+  "by_label": {
+   "whole": {
+    "n": 44,
+    "recall": 0.7045454545454546
+   },
+   "top_cut": {
+    "n": 0,
+    "recall": null
+   },
+   "side_cut": {
+    "n": 99,
+    "recall": 0.0707070707070707
+   }
+  },
+  "by_phase": {
+   "search": {
+    "n": 4,
+    "recall": 1.0
+   },
+   "approach": {
+    "n": 22,
+    "recall": 1.0
+   },
+   "precise": {
+    "n": 36,
+    "recall": 0.2777777777777778
+   },
+   "carry": {
+    "n": 58,
+    "recall": 0.0
+   },
+   "?": {
+    "n": 20,
+    "recall": 0.1
+   },
+   "drop": {
+    "n": 3,
+    "recall": 0.0
+   }
+  }
+ },
+ "A5_val_recall": {
+  "coke250": 1.0,
+  "pokeball_soda220_label": 1.0,
+  "pokeball_soda220_nolabel": 0.9772727272727273,
+  "chocoemong190_choco": 1.0,
+  "chocoemong190_matcha": 1.0
+ },
+ "val_per_class": {
+  "coke250": {
+   "P": 1.0,
+   "R": 1.0,
+   "F1": 1.0
+  },
+  "pokeball_soda220_label": {
+   "P": 1.0,
+   "R": 1.0,
+   "F1": 1.0
+  },
+  "pokeball_soda220_nolabel": {
+   "P": 0.9773,
+   "R": 0.9773,
+   "F1": 0.9773
+  },
+  "chocoemong190_choco": {
+   "P": 1.0,
+   "R": 1.0,
+   "F1": 1.0
+  },
+  "chocoemong190_matcha": {
+   "P": 1.0,
+   "R": 1.0,
+   "F1": 1.0
+  }
+ },
+ "confusion_val": {
+  "chocoemong190_choco": {
+   "chocoemong190_choco": 160
+  },
+  "coke250": {
+   "coke250": 128
+  },
+  "pokeball_soda220_label": {
+   "pokeball_soda220_label": 59
+  },
+  "pokeball_soda220_nolabel": {
+   "pokeball_soda220_nolabel": 43,
+   "놓침": 1
+  },
+  "chocoemong190_matcha": {
+   "chocoemong190_matcha": 91
+  }
+ },
+ "A6": {
+  "wall_ms_mean": 4.75,
+  "wall_ms_p95": 5.36,
+  "ultralytics_speed_ms_mean": 4.53
+ },
+ "pass_": {
+  "A1": true,
+  "A2": true,
+  "A3": true,
+  "A4": true,
+  "A5": true,
+  "A6": true
+ },
+ "adopt": true,
+ "label_source": "Claude 육안(사용자 검토 아님) — eb_sheets/ 접촉 시트 14장",
+ "split": {
+  "train": 6682,
+  "val": 782,
+  "val_percent": 10.5,
+  "eb": "EB 222장은 학습·검증·합성·τ에 안 씀(평가 전용)"
+ },
+ "sha": {
+  "frozen": "d635301d09042305bf47fb6a95245c39cb0d227dc5aa92fe812773add1ec3b48",
+  "tau": "9e84e35ed537d36f38eee9d3b411107f0ebe2d6b0e174d33586e64ab940cd53a",
+  "eb_preds": "2c6e2bd63e68f444493067abc794078c9c3cc36a15f38e3f9ae4ec5eb42a5f24",
+  "best": "826d588a848fbd91fe3ca5e1862bacf815c8d7d352f83dbb03e825ec5cca4bda",
+  "tool": "538e5eda7bed3422cbcd104d22ac4372ba6048b68fca170a8b90ff450f8ad74b"
+ }
+}

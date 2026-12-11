@@ -1,0 +1,1816 @@
+{
+ "rule": "회차별 frames.jsonl i % 3 == 0",
+ "eps": [
+  [
+   "auto_teach_data/20261210T191729/ep_001",
+   360
+  ],
+  [
+   "auto_teach_data/20261210T191729/ep_002",
+   360
+  ],
+  [
+   "auto_teach_data/run_1210/ep_190911",
+   480
+  ],
+  [
+   "auto_teach_data/run_1210/ep_194610",
+   480
+  ]
+ ],
+ "n": 222,
+ "items": [
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000000",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000000.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 0
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000003",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000003.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 1
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000006",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000006.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 2
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000009",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000009.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 3
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000012",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000012.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 4
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000015",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000015.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 5
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000018",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000018.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 6
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000021",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000021.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 7
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000024",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000024.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 8
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000027",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000027.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 9
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000030",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000030.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 10
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000033",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000033.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 11
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000036",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000036.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 12
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000039",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000039.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 13
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000042",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000042.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 14
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000045",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000045.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 15
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000048",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000048.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 16
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000051",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000051.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 17
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000054",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000054.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 18
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000057",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000057.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 19
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000060",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000060.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 20
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000063",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000063.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 21
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000066",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000066.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 22
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000069",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000069.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 23
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000072",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000072.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 24
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000075",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000075.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 25
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000078",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000078.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 26
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000081",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000081.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 27
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_001#000084",
+   "rgb": "auto_teach_data/20261210T191729/ep_001/approach/frames/000084.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 28
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000000",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000000.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 29
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000003",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000003.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 30
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000006",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000006.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 31
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000009",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000009.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 32
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000012",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000012.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 33
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000015",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000015.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 34
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000018",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000018.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 35
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000021",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000021.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 36
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000024",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000024.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 37
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000027",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000027.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 38
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000030",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000030.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 39
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000033",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000033.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 40
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000036",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000036.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 41
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000039",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000039.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 42
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000042",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000042.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 43
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000045",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000045.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 44
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000048",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000048.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 45
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000051",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000051.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 46
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000054",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000054.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 47
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000057",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000057.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 48
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000060",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000060.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 49
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000063",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000063.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 50
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000066",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000066.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 51
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000069",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000069.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 52
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000072",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000072.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 53
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000075",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000075.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 54
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000078",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000078.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 55
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000081",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000081.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 56
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000084",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000084.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 57
+  },
+  {
+   "key": "auto_teach_data/20261210T191729/ep_002#000087",
+   "rgb": "auto_teach_data/20261210T191729/ep_002/approach/frames/000087.jpg",
+   "res": 360,
+   "stage": "search",
+   "phase": "search",
+   "id": 58
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000000",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000000.jpg",
+   "res": 480,
+   "stage": "bin_search",
+   "phase": "bin_search",
+   "id": 59
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000003",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000003.jpg",
+   "res": 480,
+   "stage": "arm:수거함 보기 자세(정면에서 j4 −0.20)",
+   "phase": "bin_search",
+   "id": 60
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000006",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000006.jpg",
+   "res": 480,
+   "stage": "arm:수거함 보기 자세(정면에서 j4 −0.20)",
+   "phase": "bin_search",
+   "id": 61
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000009",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000009.jpg",
+   "res": 480,
+   "stage": "arm:수거함 보기 자세(정면에서 j4 −0.20)",
+   "phase": "bin_search",
+   "id": 62
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000012",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000012.jpg",
+   "res": 480,
+   "stage": "arm:정면 자세로(수거함 찾기 끝)",
+   "phase": "bin_search",
+   "id": 63
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000015",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000015.jpg",
+   "res": 480,
+   "stage": "arm:정면 자세로(수거함 찾기 끝)",
+   "phase": "bin_search",
+   "id": 64
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000018",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000018.jpg",
+   "res": 480,
+   "stage": "arm:정면 자세로(수거함 찾기 끝)",
+   "phase": "bin_search",
+   "id": 65
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000021",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000021.jpg",
+   "res": 480,
+   "stage": "search",
+   "phase": "search",
+   "id": 66
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000024",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000024.jpg",
+   "res": 480,
+   "stage": "search",
+   "phase": "search",
+   "id": 67
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000027",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000027.jpg",
+   "res": 480,
+   "stage": "search",
+   "phase": "search",
+   "id": 68
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000030",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000030.jpg",
+   "res": 480,
+   "stage": "search",
+   "phase": "search",
+   "id": 69
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000033",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000033.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 70
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000036",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000036.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 71
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000039",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000039.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 72
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000042",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000042.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 73
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000045",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000045.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 74
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000048",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000048.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 75
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000051",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000051.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 76
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000054",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000054.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 77
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000057",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000057.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 78
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000060",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000060.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 79
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000063",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000063.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 80
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000066",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000066.jpg",
+   "res": 480,
+   "stage": "remeasure",
+   "phase": "precise",
+   "id": 81
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000069",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000069.jpg",
+   "res": 480,
+   "stage": "remeasure",
+   "phase": "precise",
+   "id": 82
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000072",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000072.jpg",
+   "res": 480,
+   "stage": "remeasure",
+   "phase": "precise",
+   "id": 83
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000075",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000075.jpg",
+   "res": 480,
+   "stage": "remeasure",
+   "phase": "precise",
+   "id": 84
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000078",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000078.jpg",
+   "res": 480,
+   "stage": "remeasure",
+   "phase": "precise",
+   "id": 85
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000081",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000081.jpg",
+   "res": 480,
+   "stage": "remeasure",
+   "phase": "precise",
+   "id": 86
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000084",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000084.jpg",
+   "res": 480,
+   "stage": "grip:열기",
+   "phase": "precise",
+   "id": 87
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000087",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000087.jpg",
+   "res": 480,
+   "stage": "arm:3/물품 위",
+   "phase": "precise",
+   "id": 88
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000090",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000090.jpg",
+   "res": 480,
+   "stage": "arm:3/물품 위",
+   "phase": "precise",
+   "id": 89
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000093",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000093.jpg",
+   "res": 480,
+   "stage": "arm:3/물품 위",
+   "phase": "precise",
+   "id": 90
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000096",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000096.jpg",
+   "res": 480,
+   "stage": "arm:4/내리기",
+   "phase": "precise",
+   "id": 91
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000099",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000099.jpg",
+   "res": 480,
+   "stage": "arm:4/내리기",
+   "phase": "precise",
+   "id": 92
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000102",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000102.jpg",
+   "res": 480,
+   "stage": "arm:4b/처짐 보정",
+   "phase": "precise",
+   "id": 93
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000105",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000105.jpg",
+   "res": 480,
+   "stage": "arm:4b/처짐 보정",
+   "phase": "precise",
+   "id": 94
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000108",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000108.jpg",
+   "res": 480,
+   "stage": "arm:4b/처짐 보정",
+   "phase": "precise",
+   "id": 95
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000111",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000111.jpg",
+   "res": 480,
+   "stage": "arm:5/들기",
+   "phase": "precise",
+   "id": 96
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000114",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000114.jpg",
+   "res": 480,
+   "stage": "arm:5/들기",
+   "phase": "precise",
+   "id": 97
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000117",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000117.jpg",
+   "res": 480,
+   "stage": "arm:5/들기",
+   "phase": "precise",
+   "id": 98
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000120",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000120.jpg",
+   "res": 480,
+   "stage": "carry",
+   "phase": "carry",
+   "id": 99
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000123",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000123.jpg",
+   "res": 480,
+   "stage": "carry",
+   "phase": "carry",
+   "id": 100
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000126",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000126.jpg",
+   "res": 480,
+   "stage": "carry",
+   "phase": "carry",
+   "id": 101
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000129",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000129.jpg",
+   "res": 480,
+   "stage": "arm:되돌리기/들기 자세",
+   "phase": null,
+   "id": 102
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000132",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000132.jpg",
+   "res": 480,
+   "stage": "arm:되돌리기/들기 자세",
+   "phase": null,
+   "id": 103
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000135",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000135.jpg",
+   "res": 480,
+   "stage": "arm:되돌리기/내려놓기",
+   "phase": null,
+   "id": 104
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000138",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000138.jpg",
+   "res": 480,
+   "stage": "arm:되돌리기/내려놓기",
+   "phase": null,
+   "id": 105
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000141",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000141.jpg",
+   "res": 480,
+   "stage": "grip:되돌리기/놓기",
+   "phase": null,
+   "id": 106
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000144",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000144.jpg",
+   "res": 480,
+   "stage": "arm:되돌리기/위로",
+   "phase": null,
+   "id": 107
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000147",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000147.jpg",
+   "res": 480,
+   "stage": "arm:되돌리기/위로",
+   "phase": null,
+   "id": 108
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000150",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000150.jpg",
+   "res": 480,
+   "stage": "arm:시작 자세 복귀",
+   "phase": null,
+   "id": 109
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000153",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000153.jpg",
+   "res": 480,
+   "stage": "arm:시작 자세 복귀",
+   "phase": null,
+   "id": 110
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_190911#000156",
+   "rgb": "auto_teach_data/run_1210/ep_190911/approach/frames/000156.jpg",
+   "res": 480,
+   "stage": "arm:시작 자세 복귀",
+   "phase": null,
+   "id": 111
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000000",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000000.jpg",
+   "res": 480,
+   "stage": "bin_search",
+   "phase": "bin_search",
+   "id": 112
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000003",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000003.jpg",
+   "res": 480,
+   "stage": "arm:수거함 보기 자세(정면에서 j4 −0.20)",
+   "phase": "bin_search",
+   "id": 113
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000006",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000006.jpg",
+   "res": 480,
+   "stage": "arm:수거함 보기 자세(정면에서 j4 −0.20)",
+   "phase": "bin_search",
+   "id": 114
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000009",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000009.jpg",
+   "res": 480,
+   "stage": "arm:수거함 보기 자세(정면에서 j4 −0.20)",
+   "phase": "bin_search",
+   "id": 115
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000012",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000012.jpg",
+   "res": 480,
+   "stage": "arm:정면 자세로(수거함 찾기 끝)",
+   "phase": "bin_search",
+   "id": 116
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000015",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000015.jpg",
+   "res": 480,
+   "stage": "arm:정면 자세로(수거함 찾기 끝)",
+   "phase": "bin_search",
+   "id": 117
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000018",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000018.jpg",
+   "res": 480,
+   "stage": "arm:정면 자세로(수거함 찾기 끝)",
+   "phase": "bin_search",
+   "id": 118
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000021",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000021.jpg",
+   "res": 480,
+   "stage": "search",
+   "phase": "search",
+   "id": 119
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000024",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000024.jpg",
+   "res": 480,
+   "stage": "search",
+   "phase": "search",
+   "id": 120
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000027",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000027.jpg",
+   "res": 480,
+   "stage": "search",
+   "phase": "search",
+   "id": 121
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000030",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000030.jpg",
+   "res": 480,
+   "stage": "search",
+   "phase": "search",
+   "id": 122
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000033",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000033.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 123
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000036",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000036.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 124
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000039",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000039.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 125
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000042",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000042.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 126
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000045",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000045.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 127
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000048",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000048.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 128
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000051",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000051.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 129
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000054",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000054.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 130
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000057",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000057.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 131
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000060",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000060.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 132
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000063",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000063.jpg",
+   "res": 480,
+   "stage": "drive:다시 재기 전 접근",
+   "phase": "approach",
+   "id": 133
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000066",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000066.jpg",
+   "res": 480,
+   "stage": "remeasure",
+   "phase": "precise",
+   "id": 134
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000069",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000069.jpg",
+   "res": 480,
+   "stage": "remeasure",
+   "phase": "precise",
+   "id": 135
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000072",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000072.jpg",
+   "res": 480,
+   "stage": "remeasure",
+   "phase": "precise",
+   "id": 136
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000075",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000075.jpg",
+   "res": 480,
+   "stage": "remeasure",
+   "phase": "precise",
+   "id": 137
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000078",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000078.jpg",
+   "res": 480,
+   "stage": "remeasure",
+   "phase": "precise",
+   "id": 138
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000081",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000081.jpg",
+   "res": 480,
+   "stage": "remeasure",
+   "phase": "precise",
+   "id": 139
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000084",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000084.jpg",
+   "res": 480,
+   "stage": "remeasure",
+   "phase": "precise",
+   "id": 140
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000087",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000087.jpg",
+   "res": 480,
+   "stage": "grip:열기",
+   "phase": "precise",
+   "id": 141
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000090",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000090.jpg",
+   "res": 480,
+   "stage": "arm:3/물품 위",
+   "phase": "precise",
+   "id": 142
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000093",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000093.jpg",
+   "res": 480,
+   "stage": "arm:3/물품 위",
+   "phase": "precise",
+   "id": 143
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000096",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000096.jpg",
+   "res": 480,
+   "stage": "arm:3/물품 위",
+   "phase": "precise",
+   "id": 144
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000099",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000099.jpg",
+   "res": 480,
+   "stage": "arm:4/내리기",
+   "phase": "precise",
+   "id": 145
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000102",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000102.jpg",
+   "res": 480,
+   "stage": "arm:4/내리기",
+   "phase": "precise",
+   "id": 146
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000105",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000105.jpg",
+   "res": 480,
+   "stage": "arm:4b/처짐 보정",
+   "phase": "precise",
+   "id": 147
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000108",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000108.jpg",
+   "res": 480,
+   "stage": "arm:4b/처짐 보정",
+   "phase": "precise",
+   "id": 148
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000111",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000111.jpg",
+   "res": 480,
+   "stage": "arm:4b/처짐 보정",
+   "phase": "precise",
+   "id": 149
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000114",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000114.jpg",
+   "res": 480,
+   "stage": "arm:4b/처짐 보정",
+   "phase": "precise",
+   "id": 150
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000117",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000117.jpg",
+   "res": 480,
+   "stage": "arm:5/들기",
+   "phase": "precise",
+   "id": 151
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000120",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000120.jpg",
+   "res": 480,
+   "stage": "arm:5/들기",
+   "phase": "precise",
+   "id": 152
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000123",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000123.jpg",
+   "res": 480,
+   "stage": "arm:5/들기",
+   "phase": "precise",
+   "id": 153
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000126",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000126.jpg",
+   "res": 480,
+   "stage": "carry",
+   "phase": "carry",
+   "id": 154
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000129",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000129.jpg",
+   "res": 480,
+   "stage": "carry",
+   "phase": "carry",
+   "id": 155
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000132",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000132.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 156
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000135",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000135.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 157
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000138",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000138.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 158
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000141",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000141.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 159
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000144",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000144.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 160
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000147",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000147.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 161
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000150",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000150.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 162
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000153",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000153.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 163
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000156",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000156.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 164
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000159",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000159.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 165
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000162",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000162.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 166
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000165",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000165.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 167
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000168",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000168.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 168
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000171",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000171.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 169
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000174",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000174.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 170
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000177",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000177.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 171
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000180",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000180.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 172
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000183",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000183.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 173
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000186",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000186.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 174
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000189",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000189.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 175
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000192",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000192.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 176
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000195",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000195.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 177
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000198",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000198.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 178
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000201",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000201.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 179
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000204",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000204.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 180
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000207",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000207.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 181
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000210",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000210.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 182
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000213",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000213.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 183
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000216",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000216.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 184
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000219",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000219.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 185
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000222",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000222.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 186
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000225",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000225.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 187
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000228",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000228.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 188
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000231",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000231.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 189
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000234",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000234.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 190
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000237",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000237.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 191
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000240",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000240.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 192
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000243",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000243.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 193
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000246",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000246.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 194
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000249",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000249.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 195
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000252",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000252.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 196
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000255",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000255.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 197
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000258",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000258.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 198
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000261",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000261.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 199
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000264",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000264.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 200
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000267",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000267.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 201
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000270",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000270.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 202
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000273",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000273.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 203
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000276",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000276.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 204
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000279",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000279.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 205
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000282",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000282.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 206
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000285",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000285.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 207
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000288",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000288.jpg",
+   "res": 480,
+   "stage": "arm:운반 자세",
+   "phase": "carry",
+   "id": 208
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000291",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000291.jpg",
+   "res": 480,
+   "stage": "drop",
+   "phase": "drop",
+   "id": 209
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000294",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000294.jpg",
+   "res": 480,
+   "stage": "drop",
+   "phase": "drop",
+   "id": 210
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000297",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000297.jpg",
+   "res": 480,
+   "stage": "drop",
+   "phase": "drop",
+   "id": 211
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000300",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000300.jpg",
+   "res": 480,
+   "stage": "arm:되돌리기/들기 자세",
+   "phase": null,
+   "id": 212
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000303",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000303.jpg",
+   "res": 480,
+   "stage": "arm:되돌리기/들기 자세",
+   "phase": null,
+   "id": 213
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000306",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000306.jpg",
+   "res": 480,
+   "stage": "arm:되돌리기/내려놓기",
+   "phase": null,
+   "id": 214
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000309",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000309.jpg",
+   "res": 480,
+   "stage": "arm:되돌리기/내려놓기",
+   "phase": null,
+   "id": 215
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000312",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000312.jpg",
+   "res": 480,
+   "stage": "grip:되돌리기/놓기",
+   "phase": null,
+   "id": 216
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000315",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000315.jpg",
+   "res": 480,
+   "stage": "arm:되돌리기/위로",
+   "phase": null,
+   "id": 217
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000318",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000318.jpg",
+   "res": 480,
+   "stage": "arm:되돌리기/위로",
+   "phase": null,
+   "id": 218
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000321",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000321.jpg",
+   "res": 480,
+   "stage": "arm:시작 자세 복귀",
+   "phase": null,
+   "id": 219
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000324",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000324.jpg",
+   "res": 480,
+   "stage": "arm:시작 자세 복귀",
+   "phase": null,
+   "id": 220
+  },
+  {
+   "key": "auto_teach_data/run_1210/ep_194610#000327",
+   "rgb": "auto_teach_data/run_1210/ep_194610/approach/frames/000327.jpg",
+   "res": 480,
+   "stage": "arm:시작 자세 복귀",
+   "phase": null,
+   "id": 221
+  }
+ ],
+ "sheets": [
+  "eb_000.jpg",
+  "eb_001.jpg",
+  "eb_002.jpg",
+  "eb_003.jpg",
+  "eb_004.jpg",
+  "eb_005.jpg",
+  "eb_006.jpg",
+  "eb_007.jpg",
+  "eb_008.jpg",
+  "eb_009.jpg",
+  "eb_010.jpg",
+  "eb_011.jpg",
+  "eb_012.jpg",
+  "eb_013.jpg"
+ ]
+}

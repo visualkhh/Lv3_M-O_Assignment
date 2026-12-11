@@ -1,0 +1,18 @@
+{
+ "train_s": 4532.5,
+ "cfg": {
+  "weights": "yolo11n.pt",
+  "imgsz": 640,
+  "epochs": 80,
+  "patience": 20,
+  "batch": 16,
+  "workers": 4,
+  "seed": 0,
+  "close_mosaic": 10
+ },
+ "amp": false,
+ "weights_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+ "best_sha256": "826d588a848fbd91fe3ca5e1862bacf815c8d7d352f83dbb03e825ec5cca4bda",
+ "onnx": "/home/pa4/waffle-mpx-lyrical/artifacts/yolo_item_v1/train/weights/best.onnx",
+ "onnx_sha256": "af96715e1aa149d854db344730c00fb7b9928ff6af44a5f26cff0b0976672e44"
+}

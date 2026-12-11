@@ -108,3 +108,12 @@ colcon build --packages-select turtlebot3_manipulation_hardware && source instal
 - 무엇: `PULL` 경로를 `artifacts/urdf20261210_fold_stop_pull_v4_250a0110/result.json` → `.../v5_ebd87cfe/result.json`(0a255f25 → 4d8c6372, 시험 파일만).
 - 왜: 「VLA 261210 2」가 F2 실패를 알림. smooth가 UNFOLD-NOBATT로 ebd87cfe가 되어(배터리 검사만 바뀜) FCL 결과의 smooth SHA 대조가 어긋남. 같은 FCL 스크립트(fe951e50)로 ebd87cfe 기준 재계산 → cases·summary가 v4와 같음(바이트 비교).
 - 되돌림: 경로를 v4로 되돌리면 됨(v4 결과 폴더 보존).
+
+## 2026-12-11 — drive_feedback.py 실물 /cmd_vel 경로 막기 (PC-CMDVEL-GUARD, 「VLA 261210 2」)
+- 무엇: `lessons/13-react/drive_feedback.py` 70d24c4c → 3238a834. `Base.__init__`에서 `hardware=True`(PC가 `/cmd_vel` 직접 발행)이면 publisher를 만들기 전에 `SystemExit`로 바로 끝낸다. Isaac 경로(`/isaac/wheel_commands`)는 그대로다.
+- 어떻게: `if hardware:` 바로 아래에 주석 1줄과 `raise SystemExit("PC에서 /cmd_vel 직접 발행 금지 …")` 1줄을 넣었다. 시험은 `lessons/13-react/test_pc_cmdvel_guard.py` G1a·G1b.
+- 왜:
+  - 12-11 사용자 결정으로 PC `~/.bashrc`의 `ROS_DOMAIN_ID`가 26에서 23(실물)으로 바뀌었다. 그래서 `natural_command.py --hardware`처럼 도메인 지정 없이 켜도 실물 바퀴에 바로 `/cmd_vel`이 간다.
+  - 프로젝트3 규칙은 "PC는 /cmd_vel 직접 발행 금지(바퀴는 Pi pi_exec_cont에 /robot_task로만)"다.
+  - 사용자가 "필요없으면 지워도 되고, 네 선택대로"라고 했고, Lv3가 안전 장치를 권했다. 추적 파일이라 지우지 않고 그 경로만 막았다.
+- 되돌림: 원본 사본 `artifacts/retired_cmdvel_20261211/orig/drive_feedback.py`(70d24c4c)를 다시 복사하거나, `git diff lessons/13-react/drive_feedback.py`의 두 줄을 지운다(다른 원래 변경은 이 파일에 없음).

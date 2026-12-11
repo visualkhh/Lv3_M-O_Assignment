@@ -1,15 +1,15 @@
 #!/bin/bash
-# OpenCR에 펌웨어 올리기. 기본은 로봇 23에 올린 공식 바이너리 opencr_update/turtlebot3_manipulation.opencr(V230127R1).
+# OpenCR에 펌웨어 올리기. 기본은 로봇 23에 올린 공식 바이너리 turtlebot3_manipulation.opencr(V230127R1).
 #   bash upload.sh <포트> [파일.opencr | 파일.bin] [--dry]
 #   예) bash upload.sh /dev/opencr                 # 공식 바이너리
-#       bash upload.sh /dev/opencr build/turtlebot3_manipulation.ino.bin   # compile.sh 결과
-# Pi(또는 OpenCR이 USB로 꽂힌 PC)에서 실행. launch·다른 프로그램이 포트를 쓰는 중이면 멈춘다.
+#       bash upload.sh /dev/opencr ~/opencr_build/turtlebot3_manipulation.ino.bin   # compile.sh 결과
+# OpenCR이 USB로 꽂힌 Pi에서 실행. launch·다른 프로그램이 포트를 쓰는 중이면 멈춘다.
 set -u
 D="$(cd "$(dirname "$0")" && pwd)"
 stop() { echo "멈춤: $*"; exit 1; }
-PORT="${1:-}"; FILE="${2:-$D/opencr_update/turtlebot3_manipulation.opencr}"; DRY=0
+PORT="${1:-}"; FILE="${2:-$D/turtlebot3_manipulation.opencr}"; DRY=0
 for a in "$@"; do [ "$a" = "--dry" ] && DRY=1; done
-[ "$FILE" = "--dry" ] && FILE="$D/opencr_update/turtlebot3_manipulation.opencr"
+[ "$FILE" = "--dry" ] && FILE="$D/turtlebot3_manipulation.opencr"
 [ -n "$PORT" ] || stop "포트를 주세요. 예) bash upload.sh /dev/opencr"
 [ -e "$PORT" ] || stop "포트 없음: $PORT (OpenCR USB 연결 확인)"
 [ -s "$FILE" ] || stop "파일 없음: $FILE"
@@ -22,7 +22,7 @@ if ps -eo args= | grep -E "ros2_control_node|ros2 launch|search_spin|auto_teach"
   ps -eo pid=,args= | grep -E "ros2_control_node|ros2 launch|search_spin|auto_teach" | grep -v grep
   stop "ROS 제어·launch·search_spin·auto_teach가 실행 중. 정상 종료한 뒤 다시."
 fi
-case "$(uname -m)" in armv7l|aarch64|arm*) SH="$D/opencr_update/opencr_ld_shell_arm" ;; *) SH="$D/opencr_update/opencr_ld_shell_x86" ;; esac
+case "$(uname -m)" in armv7l|aarch64|arm*) SH="$D/opencr_ld_shell_arm" ;; *) stop "Pi(ARM)에서만 씁니다. OpenCR이 꽂힌 Pi에서 실행하세요." ;; esac
 RUN=("$SH")
 if [ "$(uname -m)" = aarch64 ] && [ -d /usr/arm-linux-gnueabihf/lib ]; then   # 64-bit Pi OS에서 32-bit 도구
   RUN=(env LD_LIBRARY_PATH=/usr/arm-linux-gnueabihf/lib "$SH")

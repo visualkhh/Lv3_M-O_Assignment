@@ -144,7 +144,9 @@ if base.exists():
     fn = {m.name: ast.dump(m) for m in main.body if isinstance(m, ast.FunctionDef)}
     changed = sorted(k for k in fn if fb.get(k) != fn[k])
     ok(set(changed) <= {'check', 'check_wheels', 'sensor_wait', 'carry_turn', 'turn_pick', 'turn_pref', 'near_closer', 'carry_goto', 'deliver', 'turn_ok', 'rotate',   # rotate: TIMEOUT-RC-01(시간 초과 표시만)
-                        'grip_close_g3', 'grasp_tail'},   # HELD-LIFT-01(12-11): 닫기 값 남김·들기 전 깊이 비교
+                        'grip_close_g3', 'grasp_tail',   # HELD-LIFT-01(12-11): 닫기 값 남김·들기 전 깊이 비교
+                        'scan_xy', 'scan_snapshot', 'corridor_hits', 'ref_capture', 'bin_reloc', 'scan_rec', 'done',   # LIDAR-CLUSTER-01(12-11): done = 끝 기록 thin_lidar
+                        'pick_lying'},   # O4-STRAIGHT-01(12-11, 3): 안의 go_spot 직선 이동
        f'S7 바뀐 함수 {changed}')
     ok("'--sensor-wait', type=float, default=5.0" in SRC, 'S7 --sensor-wait 기본 5 s')
 else:

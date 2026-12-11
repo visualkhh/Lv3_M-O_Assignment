@@ -573,6 +573,40 @@ def lift_unchanged_held(frac_before, frac_after, g, tgt, dv_max=LIFT_DV_MAX, tol
     return bool((frac_after - frac_before) < dv_max and g >= tgt + tol)
 
 
+# LIDAR-CLUSTER-01(12-11 사용자 "라이다의 어느정도 군집이 생겨야 장애물로 인식하게 하자 너무 얇은건 인식하지않게"):
+#   라이다 .0157 rad(0.9°)/점(12-11 Pi /scan angle_increment) → 3점 덩어리 = 폭 ≥ 2×r×.0157(.3 m 9 mm, .5 m 1.6 cm).
+#   094957: 운반 회전이 차체 뒤 모서리 점 1개(사진 때 1개·0개)로 두 번 멈춤 → 끊어 돈 동안 odom 오차가 쌓임.
+LIDAR_MIN_PTS = 3      # 이웃 간격 ≤ LIDAR_LINK_D로 이어진 점이 이만큼 모여야 장애물(Pi 정지 판단도 ±20° 안 3번째 가까운 점)
+LIDAR_LINK_D = 0.03    # 같은 덩어리로 볼 이웃 점 간격(m) — 1 m에서 점 간격 1.6 cm
+
+
+def lidar_cluster_keep(x, y, min_pts=LIDAR_MIN_PTS, link_d=LIDAR_LINK_D):
+    """각도 순서 점(x, y) → 남길 점 표시(bool 배열). 앞뒤 이웃과 link_d 이하로 이어진 덩어리 크기 ≥ min_pts만 True.
+    마지막 점과 첫 점도 이웃(한 바퀴). 점이 없으면 빈 배열, min_pts ≤ 1이면 모두 True."""
+    x = np.asarray(x, float)
+    y = np.asarray(y, float)
+    n = len(x)
+    if n == 0:
+        return np.zeros(0, bool)
+    if min_pts <= 1:
+        return np.ones(n, bool)
+    link = np.hypot(np.roll(x, -1) - x, np.roll(y, -1) - y) <= link_d   # link[i]: i와 i+1(마지막은 0) 이어짐
+    if n == 1:
+        link[:] = False
+    if link.all():
+        return np.full(n, n >= min_pts)
+    s = (int(np.flatnonzero(~link)[0]) + 1) % n     # 끊긴 곳 다음 점부터 한 바퀴
+    order = np.roll(np.arange(n), -s)
+    keep = np.zeros(n, bool)
+    start = 0
+    for i in range(n):
+        if not link[order[i]]:
+            if i - start + 1 >= min_pts:
+                keep[order[start:i + 1]] = True
+            start = i + 1
+    return keep
+
+
 CORR_AHEAD = 0.35    # 운반 중 앞 통로 검사 길이 상한(범퍼 앞, m)
 CORR_MARGIN = 0.10   # 갈 거리 너머 여유(m)
 
@@ -681,6 +715,43 @@ def lowobs_band(cnt, x, y, tgt, ahead, item_r, need=LOWOBS_NEED, margin=LOWOBS_M
         if n >= need and (k not in hits or d < hits[k][1]):
             hits[k] = (n, d)
     return sorted((((k[0] + 0.5) * cell, (k[1] + 0.5) * cell, n, d) for k, (n, d) in hits.items()), key=lambda r: r[3])
+
+
+STRAIGHT_MAX = 0.60     # O4-STRAIGHT-01: 본 바닥 지도 없이 끝 쪽 자리로 직선 이동하는 최대 거리(실물 095939·100027 끝 쪽 자리 .41·.46 m; 배치 .50~.60 + standoff .328이면 가까운 끝은 ≤ .6)
+SWEEP_MIN = 0.03        # O4-STRAIGHT-01 Lv3 조건 1(.03은 Claude 제안값): 시작 회전·직진·자리 회전 동안 차체 바닥 사각형(FOOT)과 누운 물품 외곽
+                        # 최소 거리. 누운 물품(높이 ≤ .0525)은 라이다(.132)에 안 보여 rotate 궤적 검사로 못 봄. 정면 자세 팔·그리퍼 최저 ≈ .19 m라 차체만 봄.
+
+
+def foot_item_dist(x, y, yaw, cxy, th, hl, hw, n=24):
+    """차체 바닥 사각형 FOOT(자세 x, y, yaw)과 물품 사각형(중심 cxy, 축 th, 반길이 hl, 반폭 hw) 최소 거리(m). 겹치면 −1."""
+    xs, ys = np.linspace(FOOT[0], FOOT[1], n), np.linspace(FOOT[2], FOOT[3], n)
+    P = np.concatenate([np.stack([xs, np.full(n, FOOT[2])], 1), np.stack([xs, np.full(n, FOOT[3])], 1),
+                        np.stack([np.full(n, FOOT[0]), ys], 1), np.stack([np.full(n, FOOT[1]), ys], 1)])
+    c, s = math.cos(yaw), math.sin(yaw)
+    wx, wy = x + c * P[:, 0] - s * P[:, 1], y + s * P[:, 0] + c * P[:, 1]
+    ct, st_ = math.cos(th), math.sin(th)
+    u, v = ct * (wx - cxy[0]) + st_ * (wy - cxy[1]), -st_ * (wx - cxy[0]) + ct * (wy - cxy[1])
+    du, dv = np.maximum(np.abs(u) - hl, 0.0), np.maximum(np.abs(v) - hw, 0.0)
+    if bool(((np.abs(u) <= hl) & (np.abs(v) <= hw)).any()):
+        return -1.0
+    cu = cxy[0] - x; cv = cxy[1] - y   # 물품이 차체 안에 통째로 들었는지(외곽 점만으로는 못 봄)
+    if FOOT[0] <= c * cu + s * cv <= FOOT[1] and FOOT[2] <= -s * cu + c * cv <= FOOT[3]:
+        return -1.0
+    return float(np.hypot(du, dv).min())
+
+
+def straight_sweep_min(start, h_go, sp_xy, h_face, cxy, th, hl, hw, step_deg=2.0, step_m=0.01):
+    """O4-STRAIGHT-01: 시작 회전(start yaw → h_go)·직진(start → sp_xy)·자리 회전(h_go → h_face) 동안 foot_item_dist 최솟값."""
+    best = float('inf')
+    for (px, py), y0, y1 in (((start[0], start[1]), start[2], h_go), (sp_xy, h_go, h_face)):
+        dd = math.remainder(y1 - y0, 2 * math.pi)
+        for k in range(int(abs(math.degrees(dd)) / step_deg) + 2):
+            best = min(best, foot_item_dist(px, py, y0 + dd * min(1.0, k * step_deg / max(abs(math.degrees(dd)), 1e-9)), cxy, th, hl, hw))
+    L = math.dist(start[:2], sp_xy)
+    for k in range(int(L / step_m) + 2):
+        f = min(1.0, k * step_m / max(L, 1e-9))
+        best = min(best, foot_item_dist(start[0] + (sp_xy[0] - start[0]) * f, start[1] + (sp_xy[1] - start[1]) * f, h_go, cxy, th, hl, hw))
+    return best
 
 
 FINAL_MOVE_MAX = 0.20   # 12-10 Lv3 d98dcc20 조건: 카메라로 마지막 잰 뒤 odom 이동이 이보다 길면 팔 안 내림(설계상 약 .12, 기하 안전 장치)
@@ -1974,14 +2045,24 @@ def main():
                 relocate(a.fwd)   # 12-10 사용자: 막히면 후진·회전 확인, 안 되면 종료 코드 5
         return None
 
-    def scan_xy():
+    THIN = dict(calls=0, dropped=0, max_dropped=0)   # LIDAR-CLUSTER-01 기록
+
+    def scan_xy(raw=False):
+        """지금 scan → base_footprint 점(X, Y), 각도 순서. 기본은 LIDAR-CLUSTER-01로 가는 점(덩어리 < LIDAR_MIN_PTS)을 뺌.
+        raw=True면 모든 점(기록 그림·운반 앞 통로용)."""
         s = S['scan']
         r = np.asarray(s.ranges, float)
         ang = s.angle_min + np.arange(len(r)) * s.angle_increment
         ok = np.isfinite(r) & (r > s.range_min) & (r <= s.range_max)
         T = tf_to_mat(buf.lookup_transform('base_footprint', s.header.frame_id, Time(), timeout=Duration(seconds=0.3)))
         x, y = r[ok] * np.cos(ang[ok]), r[ok] * np.sin(ang[ok])
-        return T[0][0] * x + T[0][1] * y + T[0][3], T[1][0] * x + T[1][1] * y + T[1][3]
+        X, Y = T[0][0] * x + T[0][1] * y + T[0][3], T[1][0] * x + T[1][1] * y + T[1][3]
+        if raw:
+            return X, Y
+        keep = lidar_cluster_keep(X, Y)
+        nd = int((~keep).sum())
+        THIN['calls'] += 1; THIN['dropped'] += nd; THIN['max_dropped'] = max(THIN['max_dropped'], nd)
+        return X[keep], Y[keep]
 
     ARM_PTS = (('end_effector_link', .04), ('link5', .04), ('camera_link', .06), ('link4', .04), ('link3', .04))
 
@@ -2097,12 +2178,15 @@ def main():
     def scan_snapshot(d, base, mark=None):
         """라이다 점을 위에서 본 그림(위=차체 앞, 1 px=5 mm, 2 m×2 m)과 점 목록 JSON → (png 경로, json 경로). 실패해도 동작은 계속."""
         try:
-            X, Y = scan_xy()
+            X, Y = scan_xy(raw=True)   # 기록은 모든 점, LIDAR-CLUSTER-01로 뺀 점은 thin에 따로
+            thin = ~lidar_cluster_keep(X, Y)
             keep = (np.abs(X) < 1.5) & (np.abs(Y) < 1.5)
             jp = os.path.join(d, base + '_scan.json')
             with open(jp, 'w') as f:
                 json.dump(dict(frame='base_footprint(앞 +x, 왼 +y)', foot=FOOT, mark=mark,
-                               points=[[round(float(x), 3), round(float(y), 3)] for x, y in zip(X[keep], Y[keep])]), f)
+                               points=[[round(float(x), 3), round(float(y), 3)] for x, y in zip(X[keep], Y[keep])],
+                               thin=[[round(float(x), 3), round(float(y), 3)] for x, y in zip(X[keep & thin], Y[keep & thin])],
+                               cluster=dict(min_pts=LIDAR_MIN_PTS, link_d=LIDAR_LINK_D)), f)
             if cv2 is None:
                 return None, jp
             n, px = 400, 0.005
@@ -2118,10 +2202,10 @@ def main():
                     cv2.circle(img, uv(ax, ay), max(1, int(rad / px)), (200, 120, 0), 1)
             except Exception:   # noqa: BLE001
                 pass
-            for x, y in zip(X, Y):
+            for x, y, th in zip(X, Y, thin):
                 if abs(x) < 1.0 and abs(y) < 1.0:
                     u, v = uv(x, y)
-                    cv2.circle(img, (u, v), 1, (120, 120, 120), -1)
+                    cv2.circle(img, (u, v), 1, (0, 200, 255) if th else (120, 120, 120), -1)   # 주황 = 가늘어 장애물로 안 봄
             if mark is not None:
                 cv2.circle(img, uv(*mark), 6, (0, 0, 255), 2)
             cv2.putText(img, 'up = robot front, red = blocking point', (4, 14), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 0, 0), 1)
@@ -2577,13 +2661,98 @@ def main():
             RAW.clear(); gather('item')
             return list(RAW)
 
+        def go_spot_straight(sp):
+            """O4-STRAIGHT-01(12-11): 본 바닥 지도가 없는 실행(--bin 아님) → 빈손 직선 이동(세운 물품 접근과 같은 규칙).
+            물품 중심–직선 길 거리 ≥ 차체 반폭 .155 + 띠 여유 .03 + LP.R_OBJ .13(= .315, 물품 반 길이 + 위치 오차)이고 거리 ≤ STRAIGHT_MAX일 때만.
+            돌기는 rotate(라이다 회전 궤적), 가기 전 1 s 서서 띠 깊이를 쌓고, 가는 동안 앞 라이다 .33·LOWOBS 띠(대상 제외 반경 0)·2 s 안 줄면 멈춤."""
+            x, y, yaw = pose()
+            cxy = (sp[0] + sb * math.cos(sp[2]), sp[1] + sb * math.sin(sp[2]))
+            d0 = math.dist((x, y), sp[:2])
+            vx_, vy_ = sp[0] - x, sp[1] - y
+            ll = vx_ * vx_ + vy_ * vy_
+            u_ = 0.0 if ll < 1e-12 else max(0.0, min(1.0, ((cxy[0] - x) * vx_ + (cxy[1] - y) * vy_) / ll))
+            clr = math.hypot(x + u_ * vx_ - cxy[0], y + u_ * vy_ - cxy[1])
+            need = FOOT[3] + LOWOBS_MARGIN + LP.R_OBJ
+            vs = [LG.LYING[v] for v in LG.ITEM_VARIANTS.get(a.item, [])]   # Lv3 조건 1: 물품 외곽 = 그 물품 누운 변종 중 가장 큰 길이·폭
+            hl = max([v['L'] for v in vs], default=2 * LP.R_OBJ) / 2
+            hw = max([v['across'] for v in vs], default=2 * LP.R_OBJ) / 2
+            h_go = math.atan2(sp[1] - y, sp[0] - x)
+            sw = straight_sweep_min((x, y, yaw), h_go, sp[:2], math.atan2(cxy[1] - sp[1], cxy[0] - sp[0]), cxy, sp[2], hl, hw)
+            rec = dict(spot=[round(v, 3) for v in sp], start=[round(x, 3), round(y, 3)], dist=round(d0, 3), item_clear=round(clr, 3),
+                       need=round(need, 3), max=STRAIGHT_MAX, sweep_min=round(sw, 3), sweep_need=SWEEP_MIN, item_half=[round(hl, 4), round(hw, 4)],
+                       lowobs=bool(LOWOBS['on']))
+            why = None
+            if d0 > STRAIGHT_MAX:
+                why = f'직선 {d0:.2f} m > {STRAIGHT_MAX} m'
+            elif clr < need:
+                why = f'직선 길이 물품 중심에서 {clr:.3f} m(< {need:.3f}) — 물품을 지남'
+            elif sw < SWEEP_MIN:
+                why = f'회전·직진 중 차체–물품 최소 {sw:.3f} m(< {SWEEP_MIN}) — 라이다에 안 보이는 물품을 쓸 수 있음'
+            if why is not None:
+                RUNLOG.append(dict(lying_straight=dict(rec, ok=False, why=why)))
+                return False, f'본 바닥 지도 없음(--bin 아님) → {why}'
+            print(f'[누운 물품] 끝 쪽 자리까지 직선 {d0:.2f} m(물품과 {clr:.2f} m 비낌, 본 바닥 지도 없음 → 세운 물품 접근과 같은 규칙: '
+                  f'라이다 회전·앞 .33·낮은 장애물 띠)', flush=True)
+            rotate(math.degrees(math.remainder(math.atan2(sp[1] - y, sp[0] - x) - yaw, 2 * math.pi)))
+            ir0 = LOWOBS['item_r']
+            LOWOBS['item_r'] = 0.0   # 대상은 끝 쪽 자리(바닥) — 물품은 길 밖(clr ≥ need)이라 빼지 않음
+            n0, b0 = LOWOBS['n'], LOWOBS['blocks']
+            try:
+                if LOWOBS['on']:
+                    t_w = mono()
+                    while mono() - t_w < 1.0:   # 가기 전 띠 깊이 쌓기(LOWOBS_NEED장 확인)
+                        spin(0.1); lowobs_tick()
+                t0 = mono(); best = (float('inf'), mono()); end = 'arrive'
+                while True:
+                    spin(0.05); check()
+                    x, y, yaw = pose()
+                    d = math.dist((x, y), sp[:2])
+                    err = math.remainder(math.atan2(sp[1] - y, sp[0] - x) - yaw, 2 * math.pi)
+                    if d <= 0.04:
+                        break
+                    if abs(err) > math.radians(60) or mono() - t0 > 30 or front() < 0.33:
+                        end = 'front' if front() < 0.33 else ('timeout' if mono() - t0 > 30 else 'heading')
+                        break
+                    if LOWOBS['on']:
+                        lowobs_tick()
+                        x, y, yaw = pose()
+                        hits = lowobs_band(LOWOBS['cnt'], x, y, sp[:2], d, 0.0)
+                        if hits:
+                            lowobs_blocked(hits, lambda: sp[:2], -lx, '누운 물품 끝 쪽 자리')   # 지도 없음 → 우회 없이 대기(WAIT-POLICY)
+                            x, y, yaw = pose()
+                            rotate(math.degrees(math.remainder(math.atan2(sp[1] - y, sp[0] - x) - yaw, 2 * math.pi)))
+                            t0 = mono(); best = (float('inf'), mono())
+                            continue
+                    if d < best[0] - 0.003:
+                        best = (d, mono())
+                    elif mono() - best[1] > 2.0:
+                        end = 'stall'
+                        break
+                    send(min(a.vx, 0.6 * d + 0.015), max(-0.12 * SPD, min(0.12 * SPD, 1.5 * err)))
+                stop(); spin(0.8)
+            finally:
+                LOWOBS['item_r'] = ir0
+            x, y, yaw = pose()
+            d = math.dist((x, y), sp[:2])
+            rec.update(end=end, err=round(d, 3), lowobs_frames=LOWOBS['n'] - n0, lowobs_blocks=LOWOBS['blocks'] - b0)
+            if d > 0.04:
+                RUNLOG.append(dict(lying_straight=dict(rec, ok=False, why=f'도착 못 함({end}, 남은 {d:.3f} m)')))
+                return False, f'직선 이동 도착 못 함({end}, 남은 {d:.3f} m)'
+            fine_to(sp)
+            x, y, yaw = pose()
+            rotate(math.degrees(math.remainder(math.atan2(cxy[1] - y, cxy[0] - x) - yaw, 2 * math.pi)))
+            rec.update(err=round(math.dist((x, y), sp[:2]), 3))
+            RUNLOG.append(dict(lying_straight=dict(rec, ok=True)))
+            return True, dict(len=round(d0, 3), n=0, err=rec['err'], mode='straight')
+
         def go_spot(sp):
             if SEEN[0] is None:
-                return False, '본 바닥 지도 없음'
+                return go_spot_straight(sp)   # O4-STRAIGHT-01(12-11): 예전엔 '본 바닥 지도 없음' → 14
             here = pose()
             route, ln = SEEN[0].plan(here[:2], sp[:2], r=NS.ROBOT_R, start_free_r=NS.START_FREE_R, goal_heading=sp[2])
-            if route is None:
-                return False, f'본 바닥 길 없음({ln})'
+            if route is None:   # O4-STRAIGHT-01: 본 바닥 길이 없으면 빈손 직선(같은 조건·검사)
+                ok_s, info_s = go_spot_straight(sp)
+                return (ok_s, info_s) if ok_s else (False, f'본 바닥 길 없음({ln}); 직선도 안 됨: {info_s}')
             if route:
                 follow_route(route, '누운 물품 끝 쪽 자리', (lambda: ROUTE[-1], sp[2], FAR))
             fine_to(sp)
@@ -3048,8 +3217,9 @@ def main():
 
     def corridor_hits(ahead=0.35, side=0.03):
         """운반 중 차체 앞 통로(범퍼 앞 ahead m, 차체 폭 ± side) 안 라이다 점 수 — 든 물품 자신(손끝 둘레 반폭+.03)은 뺌.
-        Pi(3번째 최소)와 달리 점 1개도 셈: 든 물품이 정면을 가려 봉 가장자리만 보일 때 대비(12-09 시험에서 발견)."""
-        X, Y = scan_xy()
+        Pi(3번째 최소)와 달리 점 1개도 셈: 든 물품이 정면을 가려 봉 가장자리만 보일 때 대비(12-09 시험에서 발견).
+        LIDAR-CLUSTER-01(12-11)의 덩어리 거르기는 여기 안 씀(raw) — 바꿀지는 사용자 결정."""
+        X, Y = scan_xy(raw=True)
         m = (X > FOOT[1]) & (X < FOOT[1] + ahead) & (np.abs(Y) < FOOT[3] + side)
         if CARRY[0]:
             ex, ey, _ = tf_pt('base_footprint', 'end_effector_link', (0.0, 0.0, 0.0))
@@ -3226,6 +3396,19 @@ def main():
                 return j, phi + o
         return None, None
 
+    def scan_rec(tag, pts, P, **extra):
+        """정합 입력(base 점·그 시각 odom SE2)을 사진 폴더에 JSON으로(재생용, 12-11 Lv3 찬성). 실패해도 동작은 계속."""
+        try:
+            if a.no_photo or pts is None:
+                return
+            fn = os.path.join(photo_dir(), f'{tag}_{RUN_ID[0]}.json')
+            with open(fn, 'w') as f:
+                json.dump(dict(tag=tag, run=RUN_ID[0], t=time.strftime('%Y-%m-%dT%H:%M:%S'), pts=np.asarray(pts).round(4).tolist(),
+                               P=np.asarray(P).round(6).tolist(), **extra), f, default=float)
+            RUNLOG.append(dict(scan_rec=fn))
+        except Exception as e:   # noqa: BLE001
+            print(f'[기록] {tag} scan 저장 실패 {e!r}', flush=True)
+
     def ref_capture(B):
         """수거함을 본 자리 기준 scan(Lv3 Q4). 수거함 외곽(+.03) 안 점이 BIN_REF_MIN 이상이어야 정렬점 재고정에 씀."""
         pts, P = scan_now()
@@ -3235,6 +3418,7 @@ def main():
             nb = NS.bin_box_count(NS.se2_apply_pts(P, pts), B['center'], B['n'])
             REF[0] = dict(pts=pts, P=P, n_bin=nb, ok=nb >= BIN_REF_MIN and len(pts) >= 100)
         RUNLOG.append(dict(bin_ref=dict(n_pts=0 if pts is None else len(pts), n_bin=REF[0]['n_bin'], ok=REF[0]['ok'], need=BIN_REF_MIN)))
+        scan_rec('binref', pts, P, B=dict(center=list(B['center']), n=list(B['n'])), n_bin=REF[0]['n_bin'])   # 정렬점 재고정 재생용(12-11)
         print(f'[수거함] 라이다 기준 scan: 점 {0 if pts is None else len(pts)}개, 수거함 둘레 {REF[0]["n_bin"]}개 '
               f'(필요 {BIN_REF_MIN}) → {"재고정 가능" if REF[0]["ok"] else "모자람 → 정렬점에서 가까이 수거함 맞춤"}', flush=True)
 
@@ -3273,6 +3457,7 @@ def main():
                 return None, '지금 scan 없음'
             D = NS.se2_inv(ref['P']) @ P
             T, rms, frac = icp_remote(ref['pts'], pts, NS.se2_xyth(D))
+            scan_rec('binreloc', pts, P, ref_P=np.asarray(ref['P']).tolist(), T=None if T is None else np.asarray(T).tolist(), rms=rms, frac=frac)
             ok, why = NS.icp_ok(T, rms, frac, D, check_odom=False)   # 보정 크기는 아래 Q4 한계로
             G = NS.drift_G(ref['P'], D, T)
             c = BREF[0]['center']
@@ -3564,6 +3749,11 @@ def main():
             rotate(turn)
             res_rl, why_rl = bin_reloc()
         save_photo('binalign', 'bin', dict(reloc=why_rl, how=how))
+        try:   # 12-11: 정렬점 라이다 그림(재생·원인 확인용). 기록만, 실패해도 동작은 계속
+            if not a.no_photo:
+                scan_snapshot(photo_dir(), f'binalign_{RUN_ID[0]}')
+        except Exception as e:   # noqa: BLE001
+            print(f'[기록] 정렬점 scan 그림 실패 {e!r}', flush=True)
         if res_rl is None:   # 못 맞추거나 보정이 크면 접근하지 않고 이 자리에 내려놓음(바퀴 0)
             return put_back(f'정렬점 {how} 실패({why_rl})', 13)
         center, n = B['center'], B['n']
@@ -4050,6 +4240,7 @@ def main():
         if AF['dir']:
             af_exit(code)
         guard_map_save()
+        RUNLOG.append(dict(thin_lidar=dict(THIN, min_pts=LIDAR_MIN_PTS, link_d=LIDAR_LINK_D)))   # LIDAR-CLUSTER-01: 가늘어 뺀 점 수
         if LO['on']:
             spin(0.3)
             lo_quiet(2.0)
@@ -4093,7 +4284,7 @@ def main():
             GUARD['map'] = NS.GuardMap(a.guard_r, learn_s=1.0, learn_near=a.guard_learn_near and not a.guard_freeze)
             print(f'[가까운 물체] 감시 켬: 라이다 {a.guard_r:.2f} m 안 처음 보는 물체 → 바퀴 정지, {a.guard_wait:.0f} s 안에 비키면 계속', flush=True)
             guard_map_load()
-        if a.bin:
+        if a.bin or (a.shape == 'measured' and a.orientation == 'lying'):   # O4-STRAIGHT-01(12-11 사용자): 누운 물품 실행도 본 바닥 지도
             SEEN[0] = NS.SeenFloor()
         LOWOBS['on'] = not a.no_lowobs   # APPROACH-LOWOBS-01(기본 켬)
         LOWOBS['item_r'] = lowobs_item_r(a.item, a.orientation)

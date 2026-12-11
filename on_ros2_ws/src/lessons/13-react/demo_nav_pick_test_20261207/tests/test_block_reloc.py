@@ -35,9 +35,10 @@ for n in tree.body:
             exec(compile(ast.Module([n], []), str(SRC), 'exec'), {'math': math}, CONST)
         except Exception:
             pass
-MOD = dict(math=math, np=np, BIN_TAG_IDS=CONST['BIN_TAG_IDS'], BIN_CATS=CONST['BIN_CATS'], BIN_TAGS_DEFAULT=CONST['BIN_TAGS_DEFAULT'])
+MOD = dict(math=math, np=np, BIN_TAG_IDS=CONST['BIN_TAG_IDS'], BIN_CATS=CONST['BIN_CATS'], BIN_TAGS_DEFAULT=CONST['BIN_TAGS_DEFAULT'],
+           LIDAR_MIN_PTS=CONST['LIDAR_MIN_PTS'], LIDAR_LINK_D=CONST['LIDAR_LINK_D'])   # LIDAR-CLUSTER-01 lidar_cluster_keep 기본값
 for n in tree.body:
-    if isinstance(n, ast.FunctionDef) and n.name in ('side_of', 'front_pt_xy', 'load_bin_tags', 'bin_tag_accept'):
+    if isinstance(n, ast.FunctionDef) and n.name in ('side_of', 'front_pt_xy', 'load_bin_tags', 'bin_tag_accept', 'lidar_cluster_keep'):   # lidar_cluster_keep: LIDAR-CLUSTER-01 scan_snapshot
         exec(compile(ast.Module([n], []), str(SRC), 'exec'), MOD)
 MOD['SIDE8'] = CONST['SIDE8']
 for n in tree.body:
@@ -90,7 +91,7 @@ def reloc_env(X, Y, front0):
     pos = dict(b=0.0)
     a = types.SimpleNamespace(front_clear=0.75, sweep_margin=0.05, vx=0.08)
 
-    def scan_xy():
+    def scan_xy(raw=False):   # LIDAR-CLUSTER-01(12-11): 진짜 scan_xy의 raw 인자 — 가짜는 같은 점
         return np.asarray(X, float), np.asarray(Y, float)
 
     def block_report(what, tag, sensor, pt=None, gap=None, extra=None):
@@ -159,7 +160,7 @@ check('B6 회전 중 막힘 → Blocked + blockrot', err is not None and type(er
 tmp = tempfile.mkdtemp()
 out = []
 g = ns(['block_report', 'scan_snapshot'], save_photo=lambda tag, kind='item', extra=None: f'coke{tag}_2612101700', photo_dir=lambda: tmp,
-       cam_view=lambda: (0.0, 35.0, (0.10, 0.0)), scan_xy=lambda: (RX, RY), arm_xy=lambda: [(0.3, 0.0, 0.04)],
+       cam_view=lambda: (0.0, 35.0, (0.10, 0.0)), scan_xy=lambda raw=False: (RX, RY), arm_xy=lambda: [(0.3, 0.0, 0.04)],
        CONSOLE=['/x/console.log'], RUN_ID=['r1'], cv2=__import__('cv2'), print=lambda *x, **k: out.append(' '.join(map(str, x))))
 det = g['block_report']('제자리 +90° 회전 시작 전 거부', 'blockrot', '라이다(/scan) 회전 궤적 검사', (0.60, 0.30), 0.02, dict(cmd_deg=90))
 txt = '\n'.join(out)

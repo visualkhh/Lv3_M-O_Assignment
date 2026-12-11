@@ -61,7 +61,7 @@ def spin(sec):
 cli = Y.YoloClient(node, spin, 'T')
 log = open(os.path.join(A, 'yolo_link_v1', 'test_ros_node.log'), 'w')
 proc = subprocess.Popen(['bash', NODE_SH], stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
-                        env=dict(os.environ, ROS_DOMAIN_ID='78'))
+                        env=dict(os.environ, ROS_DOMAIN_ID='78', YOLO_DOMAIN='78'))   # YOLO-DOMAIN-FIX: run_node.sh는 YOLO_DOMAIN만 봄
 try:
     t0 = time.monotonic()
     while time.monotonic() - t0 < 120 and '준비' not in open(log.name).read():

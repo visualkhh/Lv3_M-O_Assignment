@@ -1,6 +1,7 @@
 # 자동 집기 교사 사용 안내 (12-10, AUTO-TEACH-01)
 
-> **【12-11 지금 Pi 판】 search_spin 6bdd5f61**(= 2fa89042 + Lv3 HELD-LIFT-01, 「VLA 261210 1」 설치). '잡았는데 빈손'으로 잘못 판정하던 것을 잡음으로 바꾼다: 들기 전후 깊이 유효 변화가 .25 미만이고 그리퍼가 목표 + .0005 이상에서 멈췄을 때다. 잡음을 빈손으로 바꾸지는 않는다.
+> **【12-11 10:25 지금 Pi 판】 search_spin 38f15d72**(= 「VLA 261210 3」 edec92a1 + 「VLA 261210 1」 LIDAR-CLUSTER, Lv3 승인, 사용자 지시, 1이 설치, 백업 backup_261211102552). 회전·후진 검사에서 3점 미만 라이다 덩어리는 장애물로 안 본다. 실행 기록 끝에 `thin_lidar`가 남고, `--bin`이면 사진 폴더에 binref·binreloc·binalign scan이 남는다. 2의 시험 3개와 test_no_undefined가 이 판에서 PASS다.
+> - 그 앞 판 6bdd5f61(= 2fa89042 + Lv3 HELD-LIFT-01). '잡았는데 빈손'으로 잘못 판정하던 것을 잡음으로 바꾼다: 들기 전후 깊이 유효 변화가 .25 미만이고 그리퍼가 목표 + .0005 이상에서 멈췄을 때다. 잡음을 빈손으로 바꾸지는 않는다.
 >   - 교사 자료에서 승격 회차를 거르려면 report.json lift_check에서 `unchanged_held=true`·`lift_held_old=false`인 회차를 찾는다.
 >   - 이전 판: 2fa89042(05dfc64d + R3-FIX-01, near_closer r3 NameError 한 줄), 처음 설치 09:09 05dfc64d·nav_seen 23f76db7·auto_teach cf9f68e2·yolo_check 94e79b7a·lying_grasp 7f14cbd7·lying_pick c6e42fc8(Lv3 설치 승인, 「VLA 261210 1」이 87349677로 설치, 백업 ~/p3_demo_search/backup_261211090855, 2가 Pi SHA 다시 읽어 같음 확인). 아래 86160748 배너는 지난 판 설명이다. 실행 전에 Pi에서 `sha256sum ~/p3_demo_search/search_spin.py | cut -c1-8`로 확인한다. 명령은 그대로이고, 달라지는 것은 다음과 같다.
 > - 물품 찾기 확인이 같은 자리 3장이면 바로 끝난다(CONFIRM-EARLY, 5~9 s → 2~3 s 예상). 다시 재기·수거함은 10장 그대로다.
@@ -91,6 +92,10 @@ python3 ~/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/aut
 bash ~/waffle-mpx-lyrical/lessons/13-react/yolo_item/run_node.sh
 ```
 - `yolo_item_node 준비: best 826d588a τ 0.62 CPU 4스레드, ROS_DOMAIN_ID=23`이 나오면 된다. GPU는 안 쓴다(Ollama·LLM과 같이 켜도 됨).
+- **꼭 `ROS_DOMAIN_ID=23`인지 본다.** PC `~/.bashrc`가 `ROS_DOMAIN_ID=26`을 내보냈다. 12-11에 사용자 결정으로 23으로 바꿨지만, 그 전에 열어 둔 터미널은 아직 26일 수 있다(`echo $ROS_DOMAIN_ID`로 확인, 26이면 새 탭을 열거나 `source ~/.bashrc`).
+  - 옛 run_node.sh(162833cc)는 그 26을 그대로 써서 Pi와 통하지 않았다(12-11 미션 101241·101341 `[YOLO] 시작 확인: 5 s 안에 응답 없음` 종료 2).
+  - 고친 run_node.sh(b14da984, YOLO-DOMAIN-FIX)는 셸 값을 무시하고 23을 쓴다. 이때 `[run_node] 셸 ROS_DOMAIN_ID=26는 쓰지 않음 → 23` 경고가 한 줄 나오는 것이 정상이다.
+  - 준비 줄이 23이 아니면 Ctrl+C로 끄고 `ROS_DOMAIN_ID=23 bash …/run_node.sh`로 다시 켠다.
 - 요청마다 `[YOLO] … 검출 … ms`가 한 줄씩 나온다. 기록은 `artifacts/yolo_link_v1/node_<시각>.jsonl`. Ctrl+C로 끝.
 - 이 노드는 결과 글만 보낸다(바퀴·팔 명령 없음). 꺼진 채 `--yolo`로 시작하면 Pi 쪽이 `PC yolo_item_node 응답 없음 … 시작 안 함`(종료 2, 바퀴·팔 0)으로 멈춘다.
 

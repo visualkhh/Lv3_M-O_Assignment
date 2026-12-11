@@ -69,5 +69,18 @@ src = (HERE / 'yolo_item_node.py').read_text(encoding='utf-8')
 check('S1 노드 발행은 /yolo_item/result 하나(바퀴·팔 명령 없음)', src.count('create_publisher(') == 1 and "'/yolo_item/result'" in src
       and 'cmd_vel' not in src.split('"""', 2)[2] and 'robot_task' not in src.split('"""', 2)[2] and 'JointTrajectory' not in src)   # 설명문 밖 코드만
 check('S2 GPU 안 씀(device cpu, run_node.sh CUDA_VISIBLE_DEVICES 비움)', "device='cpu'" in src and 'CUDA_VISIBLE_DEVICES=' in (HERE / 'run_node.sh').read_text())
+# YOLO-DOMAIN-FIX(12-11): 셸 ROS_DOMAIN_ID(bashrc 26)와 상관없이 23, YOLO_DOMAIN이면 그 값
+import os, subprocess as _sp
+_probe = (HERE / 'run_node.sh').read_text(encoding='utf-8').split('export RMW_IMPLEMENTATION')[0].replace('source ', ': ')
+def _dom(env):
+    r = _sp.run(['bash', '-c', _probe + '\necho "DOM=$ROS_DOMAIN_ID"'], capture_output=True, text=True, env=env)
+    return [l for l in r.stdout.splitlines() if l.startswith('DOM=')], r.stderr
+_base = {k: v for k, v in os.environ.items() if k not in ('ROS_DOMAIN_ID', 'YOLO_DOMAIN')}
+d1, e1 = _dom(dict(_base, ROS_DOMAIN_ID='26'))
+d2, _ = _dom(dict(_base))
+d3, _ = _dom(dict(_base, ROS_DOMAIN_ID='26', YOLO_DOMAIN='78'))
+check('S3 셸 ROS_DOMAIN_ID=26이어도 노드는 23(경고 출력)', d1 == ['DOM=23'] and '쓰지 않음' in e1, (d1, e1.strip()))
+check('S4 아무것도 없으면 23', d2 == ['DOM=23'], d2)
+check('S5 모의 YOLO_DOMAIN=78이면 78', d3 == ['DOM=78'], d3)
 print('ALL PASS' if not FAIL else f'실패 {len(FAIL)}: {FAIL}')
 sys.exit(1 if FAIL else 0)

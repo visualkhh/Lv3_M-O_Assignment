@@ -198,7 +198,7 @@ def run_deliver(lidar_x=0.083, item='coke250', trail=None, sight=(0.0, 0.0), sta
 
     LID_B = -0.092 + lidar_x          # 라이다의 base_footprint x
 
-    def scan_xy():
+    def scan_xy(raw=False):   # LIDAR-CLUSTER-01(12-11): raw 인자(가짜는 거르지 않음 — 거르기는 test_lidar_cluster)
         s = scan(); r = np.asarray(s.ranges, float); ang = s.angle_min + np.arange(len(r)) * s.angle_increment
         ok = np.isfinite(r)
         return r[ok] * np.cos(ang[ok]) + LID_B, r[ok] * np.sin(ang[ok])
@@ -270,7 +270,7 @@ def run_deliver(lidar_x=0.083, item='coke250', trail=None, sight=(0.0, 0.0), sta
                photo_dir=lambda: '/nonexistent', RUN_ID=['test'],
                lidar_xy=lambda: (-0.009, 0.0))   # 12-10 밤 BIN-WALL-FIT-01: bin_near가 빔 원점(라이다 base 좌표)을 씀
     for nm in ('Detour', 'Blocked', 'carry_watch', 'corridor_hits', 'wait_clear', 'carry_blocked', 'turn_pref', 'carry_turn', 'carry_goto', 'ik_near', 'lo_apply', 'lo_take', 'lo_quiet',
-               'ref_capture', 'icp_remote', 'bin_reloc', 'bin_near', 'seen_save', 'near_closer', 'deliver'):
+               'scan_rec', 'ref_capture', 'icp_remote', 'bin_reloc', 'bin_near', 'seen_save', 'near_closer', 'deliver'):
         for _k, _v in (('mono', lambda _e=env: _e['time'].monotonic()), ('guard_check', lambda: None), ('guard_tick', lambda: None), ('LOWOBS', dict(on=False, cnt={})), ('GATHER', [False]), ('LO_PTS', 250), ('SPD', SPD_T[0]), ('START', [None]), ('RTRAIL', [None]), ('PLACED', [None]),
                        ('TEACH', dict(goal=None, wp=None, n_wp=None, rest=None, yaw_last=None, turned=0.0)),   # 12-10 V2 교사 기록(기록 없음 흉내)
                        ('sweep_gap', lambda d, **k: (float('inf'), 0.0)),   # TURN-SIDE-01 carry_turn: 회전 궤적에 라이다 점 없음 흉내

@@ -50,10 +50,11 @@ LYING = {
                              dz={.315: .015}, x_target=.315, inside=.08, drop_window=(.069, .127), tol_lat=0., tol_yaw=0.,
                              pad_covers_half=False, lift_ma_empty=(925., 925.)),
     'pokeball_lying': dict(H=.0584, across=.0584, L=.170, phi=.9, window=(.32, .32), basis='geom_only',
-                           dz={.32: .0125}, x_target=.32, inside=.098, drop_window=(.095, .101), tol_lat=0., tol_yaw=0.,
+                           dz={.32: .0125}, x_target=.32, inside=.098, drop_window=(.095, .101), tol_lat=0., tol_yaw=0., grip_w=.0528,
                            pad_covers_half=False, lift_ma_empty=(938., 938.)),
 }
 # 초코 좁은 면 φ.9 vertical 창 가운데(x .30) 옆 견딤은 −.0025~0(비대칭) → 대칭 견딤 0으로 적음(O2 tol).
+# grip_w: 닫기 목표·잡음 판정 폭(search_spin grip_close_g3). 없으면 across. 포켓볼 across .0584는 O2의 외접 원통(보수적), 몸통 실제 .0528.
 
 ITEM_VARIANTS = {
     'coke250': ['coke250_lying'],
@@ -197,16 +198,16 @@ def next_step(stage, meas, item, robot_xy=None, standoff=None):
     return dict(rec, action='skip', why=why + ' → 건너뜀(O1 Q4)')
 
 
-def grasp_params(variant, gx, gy, floor_z):
-    """잡기 자세 목표(link1 좌표). 물품 중심까지 수평 거리 r이 O2 창 [a, b] 안일 때만(창 밖은 손가락–바닥·물품 접촉·FCL을 계산 안 한 자리).
-    → (dict(gx, gy, gz, phi, dz, r, …) 또는 None, 이유). dz는 창 안 가장 가까운 격자 값."""
+def grasp_params(variant, gx, gy, floor_z, tol=0.):
+    """잡기 자세 목표(link1 좌표). 물품 중심까지 수평 거리 r이 O2 창 [a − tol, b + tol] 안일 때만(창 밖은 손가락–바닥·물품 접촉·FCL을 계산 안 한 자리).
+    tol은 O4 호출 쪽이 정함(기본 0 = 계산한 격자 창 그대로). → (dict(gx, gy, gz, phi, dz, r, …) 또는 None, 이유). dz는 가장 가까운 격자 값."""
     v = LYING[variant]
     r = math.hypot(gx, gy)
     a, b = v['window']
-    if not (a - 1e-9 <= r <= b + 1e-9):
-        return None, f'물품까지 {r:.3f} m가 {variant} 창 [{a}, {b}] 밖 → 내리지 않음(O2가 통과시킨 거리만)'
+    if not (a - tol - 1e-9 <= r <= b + tol + 1e-9):
+        return None, f'물품까지 {r:.3f} m가 {variant} 창 [{a}, {b}](±{tol}) 밖 → 내리지 않음(O2가 통과시킨 거리만)'
     xk = min(v['dz'], key=lambda k: abs(k - r))
     dz = v['dz'][xk]
     gz = floor_z + v['H'] / 2 + dz
-    return dict(gx=gx, gy=gy, gz=gz, phi=v['phi'], dz=dz, r=round(r, 4), x_grid=xk, inside=v['inside'],
-                **records(variant)), 'ok'
+    return dict(gx=gx, gy=gy, gz=gz, phi=v['phi'], dz=dz, r=round(r, 4), x_grid=xk, inside=v['inside'], win_tol=tol,
+                grip_w=v.get('grip_w', v['across']), **records(variant)), 'ok'

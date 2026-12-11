@@ -1,0 +1,17 @@
+16c16,17
+<        "$HERE/yolo_check.py")   # 12-10 밤 YOLO-LINK-01: search_spin이 import(빠지면 시작 안 됨)
+---
+>        "$HERE/yolo_check.py"   # 12-10 밤 YOLO-LINK-01: search_spin이 import(빠지면 시작 안 됨)
+>        "$HERE/lying_grasp.py" "$HERE/lying_pick.py")   # 12-10 밤 TRASH-GRASP O4: search_spin이 import(--shape measured일 때만 씀, 빠지면 시작 안 됨)
+19c20
+< for f in search_spin.py nav_seen.py gripper_tip_table_v1.json auto_teach.py bin_tags.json orbit_auto_roi.py camera_scale.py make_demo_launch.py make_demo_launch_360.py yolo_check.py pi_pick_demo.launch.py start_pick_demo.sh pi_pick_demo_360.launch.py start_pick_demo_360.sh; do [ -e \$f ] && cp -p \$f $BK/ || true; done
+---
+> for f in search_spin.py nav_seen.py gripper_tip_table_v1.json auto_teach.py bin_tags.json orbit_auto_roi.py camera_scale.py make_demo_launch.py make_demo_launch_360.py yolo_check.py lying_grasp.py lying_pick.py pi_pick_demo.launch.py start_pick_demo.sh pi_pick_demo_360.launch.py start_pick_demo_360.sh; do [ -e \$f ] && cp -p \$f $BK/ || true; done
+26c27
+< python3 -c 'import sys; sys.path.insert(0, \".\"); import nav_seen, camera_scale, orbit_auto_roi as o, yolo_check; assert hasattr(o, \"grip_box\") and yolo_check.MODEL8 == \"826d588a\"; print(\"import: nav_seen·camera_scale·orbit_auto_roi(C2) 됨\")'
+---
+> python3 -c 'import sys; sys.path.insert(0, \".\"); import nav_seen, camera_scale, orbit_auto_roi as o, yolo_check, lying_grasp, lying_pick; assert hasattr(o, \"grip_box\") and yolo_check.MODEL8 == \"826d588a\" and lying_grasp.O2_RESULTS_SHA == \"1a7dbf3a2d7e4010\"; print(\"import: nav_seen·camera_scale·orbit_auto_roi(C2) 됨\"); print(\"import: lying_grasp·lying_pick(O4) 됨\")'
+37c38
+< echo 'Pi  SHA:'; for f in search_spin.py nav_seen.py gripper_tip_table_v1.json auto_teach.py bin_tags.json orbit_auto_roi.py camera_scale.py make_demo_launch.py make_demo_launch_360.py yolo_check.py pi_pick_demo.launch.py start_pick_demo.sh pi_pick_demo_360.launch.py start_pick_demo_360.sh demo_bringup/capture_robot_360.launch.py; do echo \"  \$(sha256sum \$f | cut -c1-8) \$f\"; done
+---
+> echo 'Pi  SHA:'; for f in search_spin.py nav_seen.py gripper_tip_table_v1.json auto_teach.py bin_tags.json orbit_auto_roi.py camera_scale.py make_demo_launch.py make_demo_launch_360.py yolo_check.py lying_grasp.py lying_pick.py pi_pick_demo.launch.py start_pick_demo.sh pi_pick_demo_360.launch.py start_pick_demo_360.sh demo_bringup/capture_robot_360.launch.py; do echo \"  \$(sha256sum \$f | cut -c1-8) \$f\"; done

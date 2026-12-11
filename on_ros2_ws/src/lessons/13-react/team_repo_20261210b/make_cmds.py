@@ -37,11 +37,13 @@ O4_MARK = 'import lying_pick'
 #   설치 때 「VLA 261210 1」이 공유 tests/에 넣는 시험(INSTALL_FILES_05dfc64d.txt)은 설치 뒤에만 있으므로 그때 묶음에 붙인다.
 # 12-11 아침: 1이 R3-FIX-01(near_closer 지역 r3 한 줄, Lv3 승인)로 2fa89042를 설치 → 이 판으로. 새 시험 test_no_undefined.
 # 12-11 오전: 1이 HELD-LIFT-01(Lv3 승인)로 6bdd5f61 설치 → 이 판으로. 새 시험 test_held_lift·replay_cases.json.
-FINAL_SS8 = '6bdd5f61'
+# 12-11 오전: 3 O4-STRAIGHT(edec92a1)+1 LIDAR-CLUSTER로 38f15d72 설치(Lv3 승인) → 이 판으로. 새 시험 test_lidar_cluster·test_o4_straight·test_bin_deliver·test_block_reloc.
+FINAL_SS8 = '38f15d72'
 FINAL_TESTS = ['lessons/13-react/demo_nav_pick_test_20261207/tests/' + t for t in (
     'test_turn_side.py', 'test_near_closer.py', 'test_sensor_wait.py', 'test_timeout_rc.py', 'test_bintags_prov.py',
     'test_carry_detour.py', 'test_guard.py', 'test_confirm_early.py', 'test_approach_lowobs.py', 'test_crushed_standing.py',
-    'test_no_undefined.py', 'test_held_lift.py', 'replay_cases.json')]
+    'test_no_undefined.py', 'test_held_lift.py', 'replay_cases.json', 'test_lidar_cluster.py', 'test_o4_straight.py',
+    'test_bin_deliver.py', 'test_block_reloc.py')]
 GITIGNORE_SRC = 'lessons/13-react/team_repo_20261210b/on_ros2_ws_src.gitignore'   # 팀 on_ros2_ws/src/.gitignore 새 판
 SECRET_PAT = (r'password\s*[:=]', r'passwd\s*[:=]', r'sshpass\s+-p', r'api[_-]?key\s*[:=]', r'secret\s*[:=]',
               r'begin [a-z ]*private key', r'hf_[a-z0-9]{30,}', r'ghp_[a-z0-9]{30,}', r'sk-[a-z0-9]{30,}', r'aws_secret')
@@ -106,6 +108,10 @@ BUNDLES = [
       # 12-11 HELD-LIFT-01(6bdd5f61): 후보·패치·시험·diff(test_mission_run이 search_spin_heldlift.py를 읽음)
       'artifacts/held_lift_v1/*.py', 'artifacts/held_lift_v1/*.diff', 'artifacts/held_lift_v1/*.json', 'artifacts/held_lift_v1/*.sh',
       L + 'HELD_LIFT_REQUEST_20261211.md',
+      # 12-11 O4-STRAIGHT(3)·LIDAR-CLUSTER(1) → 38f15d72(test_mission_run이 search_spin_lidarcluster_on_edec92a1.py를 읽음)
+      'artifacts/o4_straight_v1/*.py', 'artifacts/o4_straight_v1/*.txt',
+      'artifacts/lidar_cluster_v1/*.py', 'artifacts/lidar_cluster_v1/*.diff', 'artifacts/lidar_cluster_v1/*.sh',
+      L + 'LIDAR_CLUSTER_REQUEST_20261211.md',
       'artifacts/approach_lowobs_v1/*.py', 'artifacts/approach_lowobs_v1/*.txt', 'artifacts/approach_lowobs_v1/*.sh',
       'artifacts/approach_lowobs_v1/cand/*.py', 'artifacts/approach_lowobs_v1/cand/*.txt',
       'artifacts/approach_lowobs_v1/cand/*.sh', 'artifacts/approach_lowobs_v1/cand/*.jsonl',
@@ -276,7 +282,18 @@ BUNDLES = [
       L + 'orbit_auto_roi.py', L + 'camera_scale.py', L + 'orbit_simple_v2.py', L + 'orbit_simple_ctl.py', L + 'arm_ik.py',
       'lessons/13-react/team_repo_20261210b/CLONE_SETUP.md', GITIGNORE_SRC, 'lessons/13-react/team_repo_20261210b/make_cmds.py',
       'artifacts/r6_nominal_v1/robot.urdf']),
+    # 12-11: 「VLA 261210 2」 PC-CMDVEL-GUARD(Lv3 승인). 팀 저장소의 옛 PC /cmd_vel 도구 2개를 기록 폴더로 옮기고(REMOVE로 git rm),
+    # lidar_explore_mock(0e1e29f2, 77·78 아니면 거부)을 갱신한다. retired/orig/drive_feedback.py는 튜터 파일 사본이라 넣지 않는다.
+    # test_pc_cmdvel_guard: 3fc14730(2가 고침, Lv3 승인)부터 drive_feedback이 없으면 G1a·G1b만 SKIP해서 clone에서도 돈다 → 넣는다.
+    ('pc-cmdvel-guard',
+     'PC가 /cmd_vel을 직접 내는 옛 도구 정리(「VLA 261210 2」 PC-CMDVEL-GUARD, Lv3 승인): chat_drive.py·interrupt_vla.py를 lessons/13-react에서 빼고 artifacts/retired_cmdvel_20261211/로 옮김(쓰지 않음, 기록용), lidar_explore_mock.py는 모의 도메인 77·78이 아니면 거부, 시험 test_pc_cmdvel_guard. 팀 clone에는 drive_feedback.py(튜터 파일)가 없어 test_pc_cmdvel_guard G1a·G1b(--hardware /cmd_vel 막기)는 SKIP — 검증되지 않음, 출력에 \'SKIP G1a·G1b\' 줄이 찍힘',
+     'fix(pc-cmdvel): PC가 /cmd_vel을 직접 내는 옛 도구 2개를 기록 폴더로 옮기고 lidar_explore_mock은 모의 도메인(77·78)만 허용',
+     ['artifacts/retired_cmdvel_20261211/README.md', 'artifacts/retired_cmdvel_20261211/chat_drive.py',
+      'artifacts/retired_cmdvel_20261211/interrupt_vla.py', 'artifacts/retired_cmdvel_20261211/orig/lidar_explore_mock.py',
+      L + 'lidar_explore_mock.py', L + 'test_pc_cmdvel_guard.py']),
 ]
+# 팀 저장소에서 git rm 할 파일(묶음별). waffle 쪽에 아직 있으면 생성기·commit_all 모두 멈춘다.
+REMOVE = {'pc-cmdvel-guard': [L + 'chat_drive.py', L + 'interrupt_vla.py']}
 
 
 def sha(p):
@@ -334,10 +351,23 @@ def main():
             if f in seen:
                 sys.exit('두 묶음에 같은 파일: %s (%s, %s)' % (f, seen[f], name))
             seen[f] = name
+        rm_path = os.path.join(OUT, name + '.remove')
+        if os.path.exists(rm_path):
+            os.remove(rm_path)
         if name not in HOLD:
             lines = ['%s  %s\n' % (sha(os.path.join(REPO, f)), f) for f in files]
             with open(os.path.join(OUT, name + '.sha256'), 'w') as fh:
                 fh.writelines(lines)
+            if name in REMOVE:
+                for r in REMOVE[name]:
+                    # Lv3 TEAM-PUSH-CMDVEL 조건: 공백·와일드카드·'..'·절대경로는 git rm 범위가 커질 수 있어 멈춘다
+                    if (not r or any(c in r for c in ' \t*?[') or r.startswith('/')
+                            or '..' in r.split('/') or r != os.path.normpath(r)):
+                        sys.exit('뺄 파일 경로가 안전하지 않음: %r (%s)' % (r, name))
+                    if os.path.exists(os.path.join(REPO, r)):
+                        sys.exit('뺄 파일이 waffle에 아직 있음: %s (%s)' % (r, name))
+                with open(rm_path, 'w') as fh:
+                    fh.writelines(r + '\n' for r in REMOVE[name])
         elif os.path.exists(os.path.join(OUT, name + '.sha256')):
             os.remove(os.path.join(OUT, name + '.sha256'))   # 보류 묶음은 목록 파일을 남기지 않는다
         rows.append((name, desc, msg, files))
@@ -392,6 +422,7 @@ def write_script(rows, short):
          '  (cd "$W" && cp --parents $F "$T/on_ros2_ws/src/") || stop "$1: 복사 실패"',
          '  (cd "$T/on_ros2_ws/src" && LC_ALL=C sha256sum -c --quiet "$L") || stop "$1: 팀 쪽 SHA 다름"',
          '  git add $(printf "on_ros2_ws/src/%s " $F) || stop "$1: git add 실패"',
+         '  if [ -f "$LD/$1.remove" ]; then for R in $(cat "$LD/$1.remove"); do [ -e "$W/$R" ] && stop "$1: 뺄 파일이 waffle에 아직 있음 $R"; git rm -q --ignore-unmatch "on_ros2_ws/src/$R" || stop "$1: git rm 실패 $R"; done; fi',
          '  git status --porcelain | grep -q "^??" && stop "$1: 추적 안 되는 파일(??)이 남음"',
          '  local M="$2"',
          '  local P="${2%%:*}:"',
@@ -411,7 +442,7 @@ def write_script(rows, short):
         s.append('one %s %s' % (name, shlex.quote(msg.format(**short))))
     s += ['echo "== 확인: on_ros2_ws 밖 변경(없어야 함)"',
           'git diff --name-only origin/feature/on_ros2_ws..HEAD | grep -v "^on_ros2_ws/" && stop "on_ros2_ws 밖이 바뀜"',
-          'echo "== 아직 push 안 한 커밋 $(git log --oneline origin/feature/on_ros2_ws..HEAD | wc -l)개(바뀐 묶음 수만큼. 앞선 판은 push됨, 12-11 사용자 push origin a36be0f)"',
+          'echo "== 아직 push 안 한 커밋 $(git log --oneline origin/feature/on_ros2_ws..HEAD | wc -l)개(바뀐 묶음 수만큼. 앞선 판은 push됨, 12-11 사용자 push origin f603ec4)"',
           'git --no-pager log --oneline origin/feature/on_ros2_ws..HEAD',
           'echo "끝. push는: cd $T && git push origin feature/on_ros2_ws"']
     path = os.path.join(OUT, 'commit_all.sh')
@@ -449,7 +480,7 @@ def write_doc(rows, short):
     o.append('## 한 번에 하기 (권장)\n')
     o.append('아래 0~%d단계(push 빼고)를 `commit_all.sh`가 차례로 한다. 실패하면 그 자리에서 멈추고 이유를 찍는다. push는 하지 않는다.\n' % (len(rows) + 1))
     o.append('```bash\nbash %s/commit_all.sh\n```\n' % LD)
-    o.append('- 앞선 판의 커밋은 모두 push됐다(12-11 사용자 push, origin `a36be0f`). 그 뒤 바뀐 묶음만 새 커밋이 생기고(앞서 올린 묶음이면 제목이 "갱신"), 나머지는 "바뀐 것 없음 — 건너뜀"이다. 마지막에 `아직 push 안 한 커밋 N개`와 목록이 나오면 정상이다. 그다음 push:\n')
+    o.append('- 앞선 판의 커밋은 모두 push됐다(12-11 사용자 push, origin `f603ec4`). 그 뒤 바뀐 묶음만 새 커밋이 생기고(앞서 올린 묶음이면 제목이 "갱신"), 나머지는 "바뀐 것 없음 — 건너뜀"이다. 마지막에 `아직 push 안 한 커밋 N개`와 목록이 나오면 정상이다. 그다음 push:\n')
     for hn, hw in HOLD.items():
         o.append('- **보류: `%s`** — %s. 이번 실행에서는 건너뛴다.\n' % (hn, hw))
     o.append('```bash\ncd %s && git push origin %s\n```\n' % (T, B))
@@ -472,6 +503,9 @@ def write_doc(rows, short):
         o.append('```bash\nL=%s/%s.sha256 && cd %s && sha256sum -c --quiet $L && F=$(awk \'{print $2}\' $L) && cp --parents $F %s/on_ros2_ws/src/ && cd %s/on_ros2_ws/src && sha256sum -c --quiet $L && cd %s && git add $(printf "on_ros2_ws/src/%%s " $F) && git status --short | grep -c . && git status --short | grep "??"\n```\n'
                  % (LD, name, W, T, T, T))
         o.append('- `FAILED` 없이 숫자 하나(바뀐 파일 수, %d 이하)만 나오고 `??` 줄이 없어야 한다(마지막 grep이 아무것도 못 찾아 종료 코드 1인 것은 정상).\n' % len(files))
+        if name in REMOVE:
+            o.append('- 이 묶음은 팀 저장소에서 다음 파일을 뺀다(`git rm`, 기록 사본은 위 파일에 있음): %s\n' % ', '.join('`%s`' % r for r in REMOVE[name]))
+            o.append('```bash\ncd %s && git rm -q --ignore-unmatch %s\n```\n' % (T, ' '.join('on_ros2_ws/src/' + r for r in REMOVE[name])))
         o.append('```bash\ncd %s && git commit -m "%s"\n```\n\n' % (T, msg.format(**short)))
     k = len(rows) + 2
     o.append('## %d. 확인 뒤 push (한 번)\n' % k)

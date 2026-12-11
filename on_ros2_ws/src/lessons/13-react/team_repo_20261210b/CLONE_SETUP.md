@@ -32,7 +32,7 @@
   - 원본 npz도 같은 폴더 위에 있다.
   - 대조: `python S/lessons/13-react/export_m3_onnx.py` → "모두 argmax 같음".
 - 자동 교사 자료 당기기: `S/lessons/13-react/demo_nav_pick_test_20261207/pi/auto_teach_pull.py`. 기본 저장 위치는 `S/artifacts/auto_teach_data`다.
-- YOLO 물품 확인 PC 노드(search_spin `--yolo`, 기본 꺼짐): `bash S/lessons/13-react/yolo_item/run_node.sh`.
+- YOLO 물품 확인 PC 노드(search_spin `--yolo`, 미션은 기본 켬): `bash S/lessons/13-react/yolo_item/run_node.sh`. 셸 ROS_DOMAIN_ID는 무시하고 `YOLO_DOMAIN`(없으면 23)을 쓴다(run_node.sh b14da984, 12-11 실물에서 bashrc 26 때문에 미션이 종료 2로 멈춘 뒤 고침).
   - 가중치 `S/artifacts/yolo_item_v1/train/weights/best.pt`(SHA 826d588a, 다르면 노드가 시작하지 않음)와 `tau.json`이 저장소에 있다.
   - 파이썬은 `~/yolo-venv`(이 PC: ultralytics 8.4.189, torch 2.11.0, Python 3.12)다. 팀 저장소에 없으니 따로 만든다(다운로드는 사용자 결정).
   - `run_node.sh`는 `S/tools/lyrical_env.bash`를 부른다. 팀 저장소의 `tools/`에는 이 파일이 없으니 기본 저장소 `~/waffle-mpx-lyrical/tools/lyrical_env.bash`를 같은 자리에 복사한다.

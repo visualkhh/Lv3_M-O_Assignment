@@ -18,6 +18,7 @@
 """
 import argparse
 import math
+import os
 import time
 
 import numpy as np
@@ -104,8 +105,14 @@ def make_world(name, door=0.9):
     return g, start
 
 
+MOCK_DOMAINS = ('77', '78')   # PC-CMDVEL-GUARD(12-11): PC 기본 도메인이 실물 23이 되어(사용자 bashrc) 모의는 77·78에서만
+
+
 class Mock(Node):
     def __init__(self, a):
+        dom = os.environ.get('ROS_DOMAIN_ID')
+        if dom not in MOCK_DOMAINS:   # 가짜 /odom·/scan·TF가 실물 로봇 도메인에 섞이지 않게
+            raise SystemExit(f'lidar_explore_mock 거부: ROS_DOMAIN_ID={dom} — 모의는 77·78에서만(예: ROS_DOMAIN_ID=77 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST)')
         super().__init__('lidar_explore_mock')
         self.a = a
         if a.world == 'project3':

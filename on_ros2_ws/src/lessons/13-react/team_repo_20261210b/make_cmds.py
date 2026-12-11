@@ -38,12 +38,14 @@ O4_MARK = 'import lying_pick'
 # 12-11 아침: 1이 R3-FIX-01(near_closer 지역 r3 한 줄, Lv3 승인)로 2fa89042를 설치 → 이 판으로. 새 시험 test_no_undefined.
 # 12-11 오전: 1이 HELD-LIFT-01(Lv3 승인)로 6bdd5f61 설치 → 이 판으로. 새 시험 test_held_lift·replay_cases.json.
 # 12-11 오전: 3 O4-STRAIGHT(edec92a1)+1 LIDAR-CLUSTER로 38f15d72 설치(Lv3 승인) → 이 판으로. 새 시험 test_lidar_cluster·test_o4_straight·test_bin_deliver·test_block_reloc.
-FINAL_SS8 = '38f15d72'
+# 12-11 오전: 1 THIN-NEAR(65284c71)+3 O4-FRESH-01로 d5056462 설치(Lv3 승인, 11:06) → 이 판으로. 새 시험 test_o4_fresh·test_thin_near.
+# 12-11 오전: 3 O4-NEAR-01(patch_near)로 b34d9c00 설치(Lv3 승인, 11:20) → 이 판으로. 새 시험 test_o4_near.
+FINAL_SS8 = 'b34d9c00'
 FINAL_TESTS = ['lessons/13-react/demo_nav_pick_test_20261207/tests/' + t for t in (
     'test_turn_side.py', 'test_near_closer.py', 'test_sensor_wait.py', 'test_timeout_rc.py', 'test_bintags_prov.py',
     'test_carry_detour.py', 'test_guard.py', 'test_confirm_early.py', 'test_approach_lowobs.py', 'test_crushed_standing.py',
     'test_no_undefined.py', 'test_held_lift.py', 'replay_cases.json', 'test_lidar_cluster.py', 'test_o4_straight.py',
-    'test_bin_deliver.py', 'test_block_reloc.py')]
+    'test_bin_deliver.py', 'test_block_reloc.py', 'test_o4_fresh.py', 'test_thin_near.py', 'test_o4_near.py')]
 GITIGNORE_SRC = 'lessons/13-react/team_repo_20261210b/on_ros2_ws_src.gitignore'   # 팀 on_ros2_ws/src/.gitignore 새 판
 SECRET_PAT = (r'password\s*[:=]', r'passwd\s*[:=]', r'sshpass\s+-p', r'api[_-]?key\s*[:=]', r'secret\s*[:=]',
               r'begin [a-z ]*private key', r'hf_[a-z0-9]{30,}', r'ghp_[a-z0-9]{30,}', r'sk-[a-z0-9]{30,}', r'aws_secret')
@@ -112,6 +114,14 @@ BUNDLES = [
       'artifacts/o4_straight_v1/*.py', 'artifacts/o4_straight_v1/*.txt',
       'artifacts/lidar_cluster_v1/*.py', 'artifacts/lidar_cluster_v1/*.diff', 'artifacts/lidar_cluster_v1/*.sh',
       L + 'LIDAR_CLUSTER_REQUEST_20261211.md',
+      # 12-11 THIN-NEAR(1)·O4-FRESH-01(3) → d5056462(test_mission_run이 o4_fresh_v1/search_spin_fresh_on_65284c71.py를 읽음)
+      'artifacts/thin_near_v1/*.py', 'artifacts/thin_near_v1/*.diff', 'artifacts/thin_near_v1/*.sh',
+      'artifacts/o4_fresh_v1/*.py', 'artifacts/o4_fresh_v1/*.diff', 'artifacts/o4_fresh_v1/*.sh',
+      'artifacts/o4_fresh_v1/regress_d5056462/*.txt',
+      L + 'THIN_NEAR_REQUEST_20261211.md',
+      # 12-11 O4-NEAR-01(3) → b34d9c00(test_mission_run이 o4_near_v1/search_spin_near.py를 읽음)
+      'artifacts/o4_near_v1/*.py', 'artifacts/o4_near_v1/*.diff', 'artifacts/o4_near_v1/*.json', 'artifacts/o4_near_v1/*.sh',
+      'artifacts/o4_near_v1/regress_b34d9c00/*.txt',
       'artifacts/approach_lowobs_v1/*.py', 'artifacts/approach_lowobs_v1/*.txt', 'artifacts/approach_lowobs_v1/*.sh',
       'artifacts/approach_lowobs_v1/cand/*.py', 'artifacts/approach_lowobs_v1/cand/*.txt',
       'artifacts/approach_lowobs_v1/cand/*.sh', 'artifacts/approach_lowobs_v1/cand/*.jsonl',
@@ -442,7 +452,7 @@ def write_script(rows, short):
         s.append('one %s %s' % (name, shlex.quote(msg.format(**short))))
     s += ['echo "== 확인: on_ros2_ws 밖 변경(없어야 함)"',
           'git diff --name-only origin/feature/on_ros2_ws..HEAD | grep -v "^on_ros2_ws/" && stop "on_ros2_ws 밖이 바뀜"',
-          'echo "== 아직 push 안 한 커밋 $(git log --oneline origin/feature/on_ros2_ws..HEAD | wc -l)개(바뀐 묶음 수만큼. 앞선 판은 push됨, 12-11 사용자 push origin f603ec4)"',
+          'echo "== 아직 push 안 한 커밋 $(git log --oneline origin/feature/on_ros2_ws..HEAD | wc -l)개(바뀐 묶음 수만큼. 앞선 판은 push됨, 12-11 사용자 push origin 68211b3)"',
           'git --no-pager log --oneline origin/feature/on_ros2_ws..HEAD',
           'echo "끝. push는: cd $T && git push origin feature/on_ros2_ws"']
     path = os.path.join(OUT, 'commit_all.sh')
@@ -480,7 +490,7 @@ def write_doc(rows, short):
     o.append('## 한 번에 하기 (권장)\n')
     o.append('아래 0~%d단계(push 빼고)를 `commit_all.sh`가 차례로 한다. 실패하면 그 자리에서 멈추고 이유를 찍는다. push는 하지 않는다.\n' % (len(rows) + 1))
     o.append('```bash\nbash %s/commit_all.sh\n```\n' % LD)
-    o.append('- 앞선 판의 커밋은 모두 push됐다(12-11 사용자 push, origin `f603ec4`). 그 뒤 바뀐 묶음만 새 커밋이 생기고(앞서 올린 묶음이면 제목이 "갱신"), 나머지는 "바뀐 것 없음 — 건너뜀"이다. 마지막에 `아직 push 안 한 커밋 N개`와 목록이 나오면 정상이다. 그다음 push:\n')
+    o.append('- 앞선 판의 커밋은 모두 push됐다(12-11 사용자 push, origin `68211b3`). 그 뒤 바뀐 묶음만 새 커밋이 생기고(앞서 올린 묶음이면 제목이 "갱신"), 나머지는 "바뀐 것 없음 — 건너뜀"이다. 마지막에 `아직 push 안 한 커밋 N개`와 목록이 나오면 정상이다. 그다음 push:\n')
     for hn, hw in HOLD.items():
         o.append('- **보류: `%s`** — %s. 이번 실행에서는 건너뛴다.\n' % (hn, hw))
     o.append('```bash\ncd %s && git push origin %s\n```\n' % (T, B))

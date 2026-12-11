@@ -1,0 +1,78 @@
+{
+ "version": "vla_v1_team_v4",
+ "created": "2026-12-11 14:56:38",
+ "code_sha256": "dce93f4dd8f16a16460b37391e496c23265d33dffe7aa5a853712b2ac66b2c6b",
+ "sha256": {
+  "prereg_doc": "34d0910e2060a7b32ec38051e75d607a066c58a86f6ba65840efd6aaf96edd94",
+  "prereg_v3_doc": "3626f8e302f5859d60cb8e7743852781a760fc4dc603e87c89dad242f09f5712",
+  "mode_split": "8fdeecc257efc719e7ca0d63a7fed6513661cfc80fc5bf4fa2973026720ff49d"
+ },
+ "constants": {
+  "phases": [
+   "search",
+   "approach",
+   "bin_search",
+   "carry",
+   "drive"
+  ],
+  "odom_label_phases": [
+   "search",
+   "bin_search"
+  ],
+  "path_phases": [
+   "carry",
+   "drive"
+  ],
+  "items": [
+   "coke250",
+   "pokeball_soda220_label",
+   "pokeball_soda220_nolabel",
+   "chocoemong190_choco",
+   "chocoemong190_matcha"
+  ],
+  "offsets": [
+   0.7563,
+   0.0245,
+   0.6243,
+   0.0276
+  ],
+  "hist": 10,
+  "chunk": 5,
+  "pca_k": 32,
+  "grid": [
+   8,
+   6
+  ],
+  "gap_max_s": 1.5,
+  "age_max_s": 0.5,
+  "n_wp": 3,
+  "pi_cap": [
+   0.16,
+   0.4
+  ],
+  "min_ep": 20,
+  "min_hold": 4,
+  "hold_frac": 0.2,
+  "alphas": [
+   0.1,
+   1.0,
+   10.0,
+   100.0,
+   1000.0,
+   10000.0
+  ],
+  "cv_folds": 5,
+  "better": 0.1,
+  "b2_alpha": 1.0,
+  "wz_sign_min": 0.02,
+  "speedx2_cutoff": "20261210T2033",
+  "front_half_deg": 20,
+  "near_m": 0.3,
+  "model": "HuggingFaceTB/SmolVLM2-500M-Video-Instruct",
+  "revision": "4cde9d208e19519c36917aa170fffc7e381aa0ad",
+  "success_only": true,
+  "better_tie": "false",
+  "base_v3_code_sha256": "53dff02291e4c2e90bdee33f76128cd8429d9c78f54f0e88ab35f8d7d5786365"
+ },
+ "wording": "offline teacher (search_spin 계산) imitation only; not a real VLA driving result"
+}

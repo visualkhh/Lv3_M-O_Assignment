@@ -138,7 +138,9 @@ def make_env(item='coke250', shape=('cyl', (1.0, 0.0), 0., .02625, .133), start=
                pose=pose, spin=spin, send=send, stop=stop, check=lambda: None, front=lambda: 2.0, SPD=1.0, rotate=rotate,
                gather=gather, confirm=confirm, SEEN=[Seen()], follow_route=follow_route, ROUTE=[], FAR=(1e9, 1e9),
                forward_back=forward_back, save_photo=lambda tag, kind='item', extra=None: calls.append(('photo', tag)),
-               grasp_tail=grasp_tail, PICKED=[None], mono=lambda: st['t'], print=lambda *x, **k: None)
+               grasp_tail=grasp_tail, PICKED=[None], mono=lambda: st['t'], print=lambda *x, **k: None,
+               LOWOBS=dict(on=False, cnt={}, item_r=0.12, n=0, blocks=0), lowobs_tick=lambda: None,   # O4-STRAIGHT-01: 지도 길 없으면 직선(가짜 감시 끔)
+               lowobs_blocked=lambda *x: 'clear')
     exec(compile(ast.Module([NESTED['pick_lying']], []), str(SRC), 'exec'), env)
     return env, st, calls
 

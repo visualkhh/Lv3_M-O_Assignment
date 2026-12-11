@@ -1,6 +1,18 @@
 # TRASH-GRASP O4 첫 실물 실행 명령서 — 누운 콜라 1개(사람 감시)
 
-> **상태: 설치 끝(12-11 09:09). 실행은 사용자가 로봇을 쓸 수 있을 때 정한다.**
+> **상태(12-11 10:26): Pi search_spin `38f15d72` 설치 끝.** = O4-STRAIGHT-01 edec92a1(Lv3 승인) + 「VLA 261210 1」 LIDAR-CLUSTER(Lv3 승인). 「VLA 261210 1」이 87349677로 1회 설치했고 백업은 `~/p3_demo_search/backup_261211102552`다. 3이 Pi SHA를 직접 다시 읽었다.
+>   - O4-STRAIGHT-01: 끝 쪽 자리 이동이 본 바닥 지도 길(plan)을 먼저 쓴다. 길이 없으면 빈손 직선(≤ .60 m, 물품 중심과 ≥ .315 m, 회전·직진 중 차체–물품 ≥ .03 m(Claude 제안값))으로 간다. 이전 두 번(095939·100027)이 '본 바닥 지도 없음 → 14'로 끝난 것을 고친 것이다.
+> - **12-11 10:31 첫 직선 실물 run 20261211T103100 종료 0**(잡았다가 같은 자리에 내려놓음).
+>   - 끝 쪽 자리 직선 .217 m, 쓸기 최소 .090.
+>   - dz_sag +10.7 mm, 손가락–바닥 여유 +8.5 mm, 들기 651 mA.
+>   - **Lv3가 O4 연결 범위(누운 물품 --shape measured, 위에서 잡기 B, 직선 접근) 종료를 판정했다.**
+> - **실물로 검증하지 않은 것(Lv3 12-11, 다음 요청 때 따로 다룬다):**
+>   - C(옆 잡기) 판정 경로
+>   - 누운 물품 --bin(운반·넣기, LO·drift 포함)
+>   - plan(본 바닥 길) 경로 도착
+>   - 누운 물품의 HELD-LIFT dv 경계 사례
+>   - 카메라 .60 m 넘는 처음 재기(배치로만 막음)
+> - (아래는 이전 기록)
 > - 「VLA 261210 1」이 최종 판 하나를 1회 설치했다(Lv3 제안: 모두 승인된 마지막 판만 설치).
 >   - search_spin **05dfc64d** = O4 28d14f5c(Lv3 O4 설치 승인) + CONFIRM-EARLY 4cf28a62 + 「VLA 261210 1」 패치 다섯 + 「VLA 261210 2」 LOWOBS·세움 하한. O4 함수는 28d14f5c와 같다.
 >   - (12-11 09:3x) 「VLA 261210 1」이 Lv3 R3-FIX-01로 search_spin을 **2fa89042**로 바꿨다. near_closer(--bin 수거함 맞춤)에 r3 한 줄만 더했고, O4 함수는 그대로다(3이 diff로 확인).
@@ -30,7 +42,7 @@
 ```bash
 sha256sum ~/p3_demo_search/search_spin.py ~/p3_demo_search/lying_pick.py ~/p3_demo_search/lying_grasp.py | cut -c1-8
 ```
-- `2fa89042`, `c6e42fc8`, `7f14cbd7` 순서로 나와야 한다. 다르면(다른 세션이 그 뒤 새 판을 설치했으면) 실행하지 않고 Claude에게 알린다. Claude가 그 판에서 O4 함수가 그대로인지 확인한 뒤 이 줄을 고친다.
+- `38f15d72`, `c6e42fc8`, `7f14cbd7` 순서로 나와야 한다. 다르면(다른 세션이 그 뒤 새 판을 설치했으면) 실행하지 않고 Claude에게 알린다. Claude가 그 판에서 O4 함수가 그대로인지 확인한 뒤 이 줄을 고친다.
 
 ## 배치 (로봇을 켜기 전에 놓는다) — 거리는 로봇 중심(바퀴축) 기준, 범퍼는 중심 +7 cm
 
@@ -76,8 +88,9 @@ cd ~/waffle-mpx-lyrical/lessons/13-react && source ../../tools/lyrical_env.bash 
 - 팔 받칠 사람이 팔 옆에 있다.
 
 ```bash
-source ~/p3_capture_runtime_v13l/capture_env_v2t.bash && cd ~/p3_demo_search && ROS_LOG_DIR=/dev/shm/ros_log python3 search_spin.py --pick --item coke250 --orientation lying --shape measured; echo "종료 코드 $?"
+source ~/p3_capture_runtime_v13l/capture_env_v2t.bash && cd ~/p3_demo_search && ROS_LOG_DIR=/dev/shm/ros_log python3 search_spin.py --pick --item coke250 --orientation lying --shape measured --approach-frames /dev/shm/o4_frames/$(date +%H%M%S)/approach; echo "종료 코드 $?"
 ```
+- (12-11 Lv3) `--approach-frames`는 기록만 한다(동작 같음). 찾은 뒤부터 들기 판정까지 2 Hz로 /dev/shm(메모리)에 쓰고, 센서 최대 간격(max_gap_s)을 남긴다. 자동 교사가 늘 쓰는 기록이다.
 
 눈으로 볼 곳(이상하면 바로 Ctrl+C → 팔을 받친다):
 1. 콜라를 찾고 다가간다. 화면에 `[누운 물품]` 줄과 잰 폭·길이 방향이 나온다.
@@ -114,6 +127,9 @@ cd ~/waffle-mpx-lyrical && python3 lessons/13-react/o4_first_run_report.py $(ls 
 ```
 - 마지막 명령이 Lv3 보고 4가지를 뽑는다: ① dz_sag 실측 ② 도착 뒤 손가락–바닥 여유 ③ 잡음 여부(참고용) ④ 들기 전류.
 - 같은 출력에 종료 코드와 누운 물품 기록(끝 쪽 다시 재기 결과·φ 창 판정)도 나온다. Lv3 12-11이 이 둘을 보고 항목에 더했다.
+- (12-11 Lv3 O4-STRAIGHT-01) 끝 쪽 자리에 간 방법(본 바닥 길 plan인지 직선인지, 직선이면 쓸기 최소 거리), 접근 장면 센서 최대 간격, Pi CPU, drift 보정 여부도 보고한다.
+  - 센서 간격은 /dev/shm/o4_frames의 episode.json에, Pi CPU는 Claude가 PC에서 읽어 둔 top 기록에 있다. 사용자가 따로 할 일은 없다.
+  - 누운 물품 혼자 실행은 라이다 정합(LO)을 켜지 않아 drift 보정이 돌지 않는다(코드상).
 - **사용자가 눈으로 본 것 한 줄을 함께 적는다(Lv3 12-11):** 실행 내내 콜라 둘레 .5 m·로봇 둘레 .5 m에 벽·물건이 없었는지 적는다. 누운 물품 끝 쪽 이동에는 낮은 장애물 감시가 없어서 이 배치가 그 대신이다.
 - 이 출력과 종료 코드를 Claude에게 붙여 준다. Claude가 사진(`lying*`·`prepick`·`grasp`·`end`)을 보고 Lv3에 보고한다.
 
@@ -130,4 +146,9 @@ cd ~/waffle-mpx-lyrical && python3 lessons/13-react/o4_first_run_report.py $(ls 
 - 잡음 판정(그리퍼 A표·들기 깊이)은 참고용이다. 사진으로 확인한다.
 - 누운 포켓볼과 초코에몽 넓은 면은 창이 한 점이라 14로 끝난다(Lv3 F3 (a), 기록).
 - 찌그러진(밟힌) 눕힘은 못 잡는 모양이라 건너뛴다(O1).
-- 낮은 장애물 감시(LOWOBS, 「VLA 261210 2」)는 세운 물품 접근에만 걸린다. 누운 물품의 끝 쪽 자리 이동은 본 바닥 계획과 앞 .33 m 정지만 쓴다. 콜라 둘레 .5 m를 비우는 배치가 그 대신이다.
+- 낮은 장애물 감시(LOWOBS)는 끝 쪽 자리로 직선 이동할 때도 걸린다(누운 콜라 자체는 빼고 봄). 본 바닥 길(plan)로 갈 때는 본 바닥 지도와 앞 .33 m 정지를 쓴다. 콜라 둘레 .5 m를 비우는 배치는 그대로 지킨다.
+- 누운 콜라(높이 .05)는 라이다(.132)에 안 보인다. 그래서 회전·직진 중 차체–콜라 거리는 잰 콜라 위치로 계산해 .03 m(Claude 제안값)보다 가까우면 그 자리를 거부한다. 계산이 맞는지는 이번 실물에서 눈으로 본다.
+- 이 실행은 라이다 회전 검사에 「VLA 261210 1」의 덩어리 기준(LIDAR-CLUSTER)이 들어간 첫 판이다.
+- **누운 물품 측정 중 최대 약 7 s 무반응(정지 상태).** 10장 맞춤 계산 동안 주 루프가 센서를 받지 않는다. 103100에서 처음 재기 6.1 s, 끝 쪽 자리 재기 6.8 s였다. 바퀴는 서 있고, 팔 hold는 ros2_control이 맡는다(Lv3 12-11 허용).
+  - 측정 바로 뒤 첫 회전의 라이다 궤적 검사는 그 전에 받은 scan(최대 약 7 s 전)을 쓴다. 회전 중에는 check()가 새 값을 본다. 측정 뒤 센서 새 값 확인은 다음 판 후보다.
+- 끝 쪽 자리로 직선으로 갈 때 화면 글이 늘 '본 바닥 지도 없음'으로 나온다. 실제로는 지도는 있는데 길이 없어서 직선으로 간 경우도 이 문구다. plan 실패 이유도 기록되지 않는다(Lv3 승인 다음 판 후보, 동작 무관).

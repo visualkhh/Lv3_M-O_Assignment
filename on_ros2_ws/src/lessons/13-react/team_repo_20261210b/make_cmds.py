@@ -19,8 +19,26 @@ MAX = 1024 * 1024  # 1 MiB 넘는 파일은 올리지 않는다
 SKIP_EXT = {'.jpg', '.jpeg', '.png', '.zip', '.urdf', '.mcap', '.db3', '.bag', '.pyc'}
 # 12-10 밤 늦게 사용자: "npz차단이 … 우리 규칙이면 … 굳이 막을이유없으면 막지마" → on_ros2_ws/src/.gitignore의 *.npz·*.npy 줄을 뺀다(1단계).
 #   큰 특징 파일은 아래 MAX(1 MiB)가 그대로 막는다. Lv3 확인.
-URDF_OK = ('artifacts/pi_runtime_snapshot_20261210/',)   # Pi 실행에 쓰는 r6.urdf 사본은 올림(다른 URDF 사본은 기록이라 제외)
+URDF_OK = ('artifacts/pi_runtime_snapshot_20261210/',   # Pi 실행에 쓰는 r6.urdf 사본은 올림(다른 URDF 사본은 기록이라 제외)
+           'artifacts/r6_nominal_v1/robot.urdf')   # 12-10 밤 늦게: FK·FCL 코드 여럿(base_motion_gate·test_wall_split 등)이 읽는 명목 모형이라 올림
 HOLD = {}   # 12-10 밤 늦게: 「VLA 261210 1」이 search_spin을 놓음(끝 87db2d26, nav_seen fcdedd09)
+# 12-10 밤 늦게(「VLA 261210 4」): 시험 자료 그림(tests/data의 깊이 png, 40~65 KB)은 시험이 읽으므로 올린다.
+DATA_OK = ('lessons/13-react/demo_nav_pick_test_20261207/tests/data/',)
+# YOLO-ITEM-01 채택 가중치(5.5 MB, SHA 826d588a)는 PC 노드 실행에 필요해 1 MiB 상한의 예외로 올린다
+#   (사용자 12-10 밤 늦게: clone만으로 돌게 "모델…을 모두 넣는다"). best.onnx·last.pt는 쓰지 않아 뺀다.
+SIZE_OK = ('artifacts/yolo_item_v1/train/weights/best.pt',)
+# 철회한 판(Lv3 승인 전 O4 후보 336926b2)은 glob에 걸려도 올리지 않는다.
+WITHDRAWN = {'lessons/13-react/SEARCH_SPIN_O4_86160748_to_336926b2.diff'}
+# TRASH-GRASP O4(「VLA 261210 3」): Lv3 설치 승인. 공유 search_spin에 O4가 얹히면(lying_pick import) 묶음을 연다.
+#   12-10 밤 늦게 Lv3: 기준판은 ALIGN-TRY 867247af 위에 O4를 합친 28d14f5c(그 위에 CONFIRM-EARLY·STANDING-FACE가 더 얹힘) → SHA 고정 대신 표시 문자열로.
+O4_MARK = 'import lying_pick'
+# 12-11(「VLA 261210 4」): 최종 search_spin 05dfc64d(867247af→28d14f5c→4cf28a62→01aaf143→05dfc64d, Lv3 설치 승인).
+#   공유 pi/search_spin.py가 이 판이 아니면 search-spin 묶음을 보류한다(사용자: "설치하고 한번에 push").
+#   설치 때 「VLA 261210 1」이 공유 tests/에 넣는 시험(INSTALL_FILES_05dfc64d.txt)은 설치 뒤에만 있으므로 그때 묶음에 붙인다.
+FINAL_SS8 = '05dfc64d'
+FINAL_TESTS = ['lessons/13-react/demo_nav_pick_test_20261207/tests/' + t for t in (
+    'test_turn_side.py', 'test_near_closer.py', 'test_sensor_wait.py', 'test_timeout_rc.py', 'test_bintags_prov.py',
+    'test_carry_detour.py', 'test_guard.py', 'test_confirm_early.py', 'test_approach_lowobs.py', 'test_crushed_standing.py')]
 GITIGNORE_SRC = 'lessons/13-react/team_repo_20261210b/on_ros2_ws_src.gitignore'   # 팀 on_ros2_ws/src/.gitignore 새 판
 SECRET_PAT = (r'password\s*[:=]', r'passwd\s*[:=]', r'sshpass\s+-p', r'api[_-]?key\s*[:=]', r'secret\s*[:=]',
               r'begin [a-z ]*private key', r'hf_[a-z0-9]{30,}', r'ghp_[a-z0-9]{30,}', r'sk-[a-z0-9]{30,}', r'aws_secret')
@@ -34,8 +52,8 @@ BUNDLES = [
      'chore(runs): 이미 올린 12-07 실행 기록의 지도 격자 npy 보충(예전 .gitignore 규칙으로 빠졌던 것)',
      [l.strip() for l in open(os.path.join(OUT, 'npy_backfill_list.txt'), encoding='utf-8') if l.strip()]),
     ('search-spin-1210',
-     '집기·수거함 넣기 실행 묶음: search_spin {search_spin}(TEACH-V2 단계 기록·SNAPHOME 처짐 누적 수정·CUTLOOK 잘린 물품 확인·BIN-NEAR-FIT·속도 2배·원위치(BIN-RESET·RESET-02)·벽 앞 덩어리 나누기·episode 필드·콜라 색 확인 포함, 12-10 밤 Pi 설치본)·nav_seen {nav_seen}·auto_teach {auto_teach}·auto_teach_pull(저장소 기준 경로)·bin_tags {bin_tags}·설치 스크립트 {install}·360 launch 생성기, 시험·diff·요청서·명령서, 투명 페트 설계·확인, arm_watch (모두 Lv3 승인본, 12-10 19:00 Pi 설치됨)',
-     'feat(search-spin): 수거함 AprilTag 식별·본 바닥 지도·라이다 정합·CPU 줄이기·자동 집기 교사·대기 정책·360 launch·처짐 누적 수정·잘린 물품 확인·수거함 가까이 맞춤·원위치·벽 앞 나누기·색 확인 (search_spin {search_spin}·nav_seen {nav_seen})',
+     '집기·수거함 넣기 실행 묶음: search_spin {search_spin}(TEACH-V2 단계 기록·SNAPHOME 처짐 누적 수정·CUTLOOK 잘린 물품 확인·BIN-NEAR-FIT·속도 2배·원위치(BIN-RESET·RESET-02)·벽 앞 덩어리 나누기·episode 필드·콜라 색 확인·벽에 붙은 수거함 맞춤(BIN-WALL-FIT)·YOLO 물품 확인(--yolo, 기본 꺼짐)·정렬점 당겨 다시 찾기(ALIGN-TRY) 포함)·nav_seen {nav_seen}·auto_teach {auto_teach}·auto_teach_pull(저장소 기준 경로)·bin_tags {bin_tags}·설치 스크립트 {install}·360 launch 생성기·yolo_check(Pi)·YOLO PC 노드(yolo_item_node·run_node.sh), 시험·시험 자료·diff·요청서·명령서, 투명 페트 설계·확인, arm_watch (모두 Lv3 승인본 — Pi 설치 여부·순서는 STATUS 맨 위)',
+     'feat(search-spin): 수거함 AprilTag 식별·본 바닥 지도·라이다 정합·CPU 줄이기·자동 집기 교사·대기 정책·360 launch·처짐 누적 수정·잘린 물품 확인·수거함 가까이 맞춤·원위치·벽 앞 나누기·색 확인·벽 수거함 맞춤·YOLO 확인 (search_spin {search_spin}·nav_seen {nav_seen})',
      [D + 'pi/search_spin.py', D + 'pi/nav_seen.py', D + 'pi/auto_teach.py', D + 'pi/auto_teach_pull.py',
       D + 'pi/bin_tags.json', D + 'pi/install_grip_table_to_pi.sh', D + 'pi/make_demo_launch.py',
       D + 'pi/make_demo_launch_360.py', D + 'DEMO_TONIGHT_COMMANDS.md', D + 'llm_pick_item_test.py',
@@ -45,7 +63,7 @@ BUNDLES = [
       D + 'tests/test_lo_replay.py', D + 'tests/test_lo_solver.py', D + 'tests/test_nav_seen.py',
       D + 'tests/test_photo_log.py', D + 'tests/test_pick360.py', D + 'tests/test_pick_measure_b1.py',
       D + 'tests/test_search_spin_logic.py', D + 'tests/test_teach_phases.py', D + 'tests/test_llm_pick_cmd.py',
-      D + 'tests/test_auto_teach_pullpath.log', L + 'TEACH_V2_REQUEST_20261210.md', L + 'LLM_PICK_TEACHV2_*.diff',
+      D + 'tests/test_auto_teach_pullpath.log', L + 'TEACH_V2_REQUEST_20261210.md', L + 'LLM_PICK_*.diff',
       L + 'PET_TRANSPARENT_DESIGN_20261210.md', 'artifacts/pet_floor_check_v1/*',
       L + 'SEARCH_SPIN_SNAPHOME_66da2854_to_aec3f922.diff', D + 'tests/test_snap_home.py',
       L + 'SEARCH_SPIN_CUTLOOK_c9e04ce3_to_9ffda98c.diff', D + 'tests/test_cut_look.py', L + 'SEARCH_SPIN_BINNEAR_*.diff', L + 'NAV_SEEN_BINNEAR_*.diff', L + 'SEARCH_SPIN_NEARLOOK_*.diff', L + 'SEARCH_SPIN_SEENSTART_*.diff', L + 'NAV_SEEN_SEENSTART_*.diff', D + 'tests/test_seen_start.py', D + 'tests/data/seenmap_20261210T194612.npz', L + 'NAV_SEEN_SELFMASK_*.diff', L + 'SEARCH_SPIN_SPEEDX2_*.diff', L + 'PI_EXEC_CONT_SPEEDX2_*.diff', D + 'pi/pi_exec_cont.py', D + 'pi/install_speed_x2_to_pi.sh', D + 'tests/test_speed_x2.py', D + 'tests/test_bin_deliver.py', D + 'tests/test_self_mask.py', D + 'tests/data/ep194610_0000*_depth.png',
@@ -60,7 +78,57 @@ BUNDLES = [
       L + 'BIN_RESET_REQUEST_20261210.md', D + 'tests/test_bin_reset.py',
       L + 'WALL_SPLIT_REQUEST_20261210.md', D + 'tests/test_wall_split.py', D + 'tests/test_episode_fields.py',
       L + 'ITEM_COLOR_REQUEST_20261210.md', D + 'tests/test_item_color.py',
-      L + 'BIN_RESET2_REQUEST_20261210.md', D + 'tests/data/seenmap_reset_211025.npz', D + 'tests/data/reset_211025_trail.json']),
+      L + 'BIN_RESET2_REQUEST_20261210.md', D + 'tests/data/seenmap_reset_211025.npz', D + 'tests/data/reset_211025_trail.json',
+      # 12-10 밤 늦게: BIN-NEAR-FIT·BIN-WALL-FIT(「VLA 261210 1」)·YOLO-LINK(「VLA 261210 2」)
+      L + 'BIN_NEAR_FIT_REQUEST_20261210.md', L + 'BIN_WALL_FIT_REQUEST_20261210.md', L + 'TEST_BIN_DELIVER_*.diff',
+      D + 'tests/test_bin_wall_fit.py', D + 'tests/data/bin_wall_runs.json',
+      D + 'tests/data/binonly_cokefound_*', D + 'tests/data/cokereject_*', D + 'tests/data/cokesuspect_*',
+      D + 'pi/yolo_check.py', D + 'tests/test_yolo_check.py', D + 'tests/test_yolo_link.py', D + 'tests/test_yolo_link_ros.py',
+      L + 'yolo_item/yolo_item_node.py', L + 'yolo_item/run_node.sh', L + 'yolo_item/test_yolo_item_node.py',
+      L + 'YOLO_LINK_DESIGN_20261210.md', L + 'AUTO_TEACH_YOLO_*.diff', L + 'INSTALL_YOLO_*.diff',
+      'artifacts/yolo_link_v1/sameframe_fixture_v1.json',
+      # ALIGN-TRY(「VLA 261210 1」, Lv3 Q1 승인): 정렬점 .025씩 당겨 다시 찾기
+      L + 'ALIGN_TRY_REQUEST_20261210.md', D + 'tests/test_align_try.py', D + 'tests/data/seenmap_20261210T222419.npz',
+      # 12-11 최종 판 05dfc64d까지(CONFIRM-EARLY「2」·TURN-SIDE/NEAR-CLOSER/SENSOR-WAIT/TIMEOUT-RC/BINTAGS-PROV「1」·LOWOBS/세움 하한「2」)
+      L + 'TURN_CLOSER_REQUEST_20261210.md', L + 'CONFIRM_EARLY_RESULT_20261211.md', L + 'APPROACH_LOWOBS_DESIGN_20261210.md',
+      L + 'LOWOBS_CRUSHED_REQUEST_20261211.md',
+      'artifacts/final_search_spin_1211/README.md', 'artifacts/final_search_spin_1211/SHA256SUMS',
+      'artifacts/final_search_spin_1211/search_spin_05dfc64d.py',   # test_mission_run이 읽음(설치 전후 같은 판)
+      'artifacts/turn_side_v1/*.py', 'artifacts/turn_side_v1/*.txt', 'artifacts/turn_side_v1/*.diff', 'artifacts/turn_side_v1/*.sh',
+      'artifacts/confirm_early_v1/*.py', 'artifacts/confirm_early_v1/*.txt',
+      # 12-11: test_confirm_early는 SS_BASE=28d14f5c(O4 기준판, Lv3 승인) 사본이 있어야 돈다 — clone만으로 돌게 넣음.
+      # 같은 폴더의 336926b2(승인 전 판)·d5964a13(철회)은 넣지 않는다.
+      'artifacts/trash_grasp_o4_candidate/search_spin_28d14f5c_on_867247af.py',
+      'artifacts/trash_grasp_o4_candidate/regress_28d14f5c.txt',
+      'artifacts/approach_lowobs_v1/*.py', 'artifacts/approach_lowobs_v1/*.txt', 'artifacts/approach_lowobs_v1/*.sh',
+      'artifacts/approach_lowobs_v1/cand/*.py', 'artifacts/approach_lowobs_v1/cand/*.txt',
+      'artifacts/approach_lowobs_v1/cand/*.sh', 'artifacts/approach_lowobs_v1/cand/*.jsonl',
+      'artifacts/crushed_candidate_v1/*.py', 'artifacts/crushed_candidate_v1/*.md', 'artifacts/crushed_candidate_v1/*.txt',
+      'artifacts/crushed_candidate_v1/*.jsonl', 'artifacts/crushed_candidate_v1/*/*.py', 'artifacts/crushed_candidate_v1/*/*.txt',
+      'artifacts/crushed_candidate_v1/*/*.jsonl']),
+    ('trash-o4',
+     '누운 물품 잡기 O4(「VLA 261210 3」, Lv3 설치 승인): search_spin `--shape measured`(기본 꺼짐) 연결 diff·lying_pick(두 단계 내리기·손가락–바닥 여유)·설치 스크립트 diff·패치 스크립트·시험·요청서·첫 실행 보고 도구. search_spin·lying_grasp·설치 스크립트 본문은 search-spin·vla-trash 묶음에 있음',
+     'feat(trash-o4): 누운 물품 잡기 search_spin --shape measured 연결(기본 꺼짐)·lying_pick 두 단계 내리기',
+     [D + 'pi/lying_pick.py', D + 'tests/test_lying_pick.py', D + 'tests/test_lying_hook.py', D + 'tests/lying_render.py',
+      D + 'tests/test_o4_report.py', L + 'o4_first_run_report.py', L + 'trash_grasp_o4_patch.py',
+      L + 'SEARCH_SPIN_O4_86160748_to_d5964a13.diff', L + 'INSTALL_O4_b48964cf_to_87349677.diff',
+      L + 'TRASH_GRASP_O4_REQUEST_20261210.md', L + 'TRASH_GRASP_O4_RUN_COMMANDS_20261210.md']),
+    ('standing-face',
+     '세운 물품 잡는 면 맞추기 STANDING-FACE-01(「VLA 261210 4」, Lv3 Q1~Q4 승인): 설계·근거 계산(원주 자료 ±45°·±90° 옮김)·모듈 standing_face(잰 옆 폭·판정 폭·둘레 자리·흐름)·가짜 시험과 렌더·1단계 보고. search_spin 연결 전(Pi로 복사 안 됨)',
+     'feat(standing-face): 세운 물품 잰 폭 판정·둘레 ±45°·±90° 자리 옮겨 다시 재기 모듈과 근거·가짜 시험(search_spin 연결 전)',
+     [L + 'STANDING_FACE_DESIGN_20261210.md', L + 'STANDING_FACE_IMPL_20261210.md', L + 'standing_reloc_check.py',
+      'artifacts/standing_reloc_check_v1/result.json', D + 'pi/standing_face.py', D + 'tests/test_standing_face.py',
+      D + 'tests/standing_render.py']),
+    ('yolo-item',
+     'YOLO-ITEM-01 물품 종류 인식(「VLA 261210 2」, Lv3 채택): 자료 만들기·학습·평가 코드와 시험, 계획서, 고정·결과·τ·라벨 목록, 채택 가중치 best.pt(5.5 MB, 1 MiB 상한 예외 — PC 노드 실행에 필요). 학습 사진 dataset(575 MB)·확인 그림 jpg 제외',
+     'feat(yolo-item): 물품 종류 YOLO 학습·평가 코드와 채택 가중치(best 826d588a, τ .62)',
+     [L + 'yolo_item/yolo_item_data.py', L + 'yolo_item/train_yolo_item.py', L + 'yolo_item/yolo_item_eval.py',
+      L + 'yolo_item/run_train.sh', L + 'yolo_item/run_eval.sh', L + 'yolo_item/test_yolo_item_data.py',
+      L + 'yolo_item/test_yolo_item_eval.py', L + 'YOLO_ITEM_PLAN_20261210.md',
+      'artifacts/yolo_item_v1/*.json', 'artifacts/yolo_item_v1/*.jsonl', 'artifacts/yolo_item_v1/*.md',
+      'artifacts/yolo_item_v1/*.txt', 'artifacts/yolo_item_v1/*.note', 'artifacts/yolo_item_v1/logs/*',
+      'artifacts/yolo_item_v1/train/args.yaml', 'artifacts/yolo_item_v1/train/results.csv',
+      'artifacts/yolo_item_v1/train/weights/best.pt']),
     ('evidence-1210',
      '12-08~10 실물 실행 기록·재현 근거(사진 jpg·png, URDF 사본, 1 MB 넘는 로그 제외): 수거함 v2 시험 로그와 이전 search_spin 사본, BIN-LOOK FCL 결과, AprilTag·정렬·통로·들기 확인 기록, 본 바닥(odom 회전 과대) 측정, 사진 로그 시험, 실행 보고서 json',
      'docs(evidence): 12-08~10 실물 집기·수거함 실행 기록과 재현 근거(사진 제외)',
@@ -70,10 +138,14 @@ BUNDLES = [
       'artifacts/first_bin_20261210/reports/*', 'artifacts/demo_photos/**/*.json',
       'artifacts/search_spin_b1_20261210/*']),
     ('mission-run',
-     'mission_run_v1 실행기·시험·수정 근거표 (Lv3 MISSION-RUN-V1 승인, --run은 물품 1개)',
-     'feat(mission-run): 미션 실행기 v1(물품마다 Pi search_spin --pick --bin 1회, dry 기본, 종료 코드별 정지)',
+     'mission_run v1·v2 실행기·시험(v2: 처음 수거함 보기 자리·헷갈림 막기·미션 임시 태그 표·YOLO 기본 켬·종료 10 정지, Lv3 승인, Pi 설치 전)·처음 보기 자리 계산(세 지도 A·B·C)·명령서',
+     'feat(mission-run): 미션 v2 — 처음 수거함 보기 자리(--turn 31·--move .583)·헷갈림 막기·임시 태그 표·YOLO 기본·종료 10 정지',
      [L + 'mission_run_v1/MISSION_RUN_V1_FIX.md', L + 'mission_run_v1/mission_run.py',
-      L + 'mission_run_v1/test_mission_run.py']),
+      L + 'mission_run_v1/test_mission_run.py',
+      L + 'mission_run_v2/mission_run.py', L + 'mission_run_v2/test_mission_run.py', L + 'mission_run_v2/bin_tags_mission.json',
+      L + 'mission_run_v2/install_mission_tags_to_pi.sh', L + 'mission_run_v2/red_items_measure.py',
+      L + 'nav_cfg/firstbin_v1/firstbin_view.py', 'artifacts/firstbin_view_v1/result.json', 'artifacts/mission_run_v2/red_items_480.json',
+      L + 'MISSION_V2_FIRSTBIN_REQUEST_20261210.md', L + 'MISSION_RUN_V2_COMMANDS_20261211.md']),
     ('nav14b',
      '지도 B Nav2 모의 도구 6개·prereg 보고서·prereg JSON·실행 2회의 지표·manifest (모의 통과일 뿐, 실물 Nav 증빙 아님)',
      'feat(nav14b): 실제 지도 B Nav2 모의(RPP·DWB 모의 통과, can 목표 실행 전 불가) 도구·prereg·결과',
@@ -131,7 +203,10 @@ BUNDLES = [
      [L + 'dataset_rec_v1/spec.py', L + 'dataset_rec_v1/ros_io.py', L + 'dataset_rec_v1/rec_bag.py',
       L + 'dataset_rec_v1/calib_board.py', L + 'dataset_rec_v1/ref_check.py', L + 'dataset_rec_v1/fake_pub.py',
       L + 'dataset_rec_v1/synth.py', L + 'dataset_rec_v1/test_dataset_rec.py', L + 'dataset_rec_v1/README.md',
-      L + 'DATASET_REC_V1_REPORT_20261210.md', 'artifacts/dataset_rec_v1/test_runs/test_full.log']),
+      L + 'DATASET_REC_V1_REPORT_20261210.md', 'artifacts/dataset_rec_v1/test_runs/test_full.log',
+      L + 'dataset_rec_v1/pi_health.py', L + 'dataset_rec_v1/test_pi_health.py',   # 12-11 D2(Pi CPU·overrun 기록만, Lv3 승인)
+      L + 'DATASET_REC_D2_REQUEST_20261211.md', L + 'DATASET_REC_D2_rec_bag_fe5e332b_to_new.diff',
+      'artifacts/orbit_real_v1/still_v2t/ros_log/ros2_control_node_3761_1796625796389.log']),   # test_pi_health가 읽는 실제 Pi 로그(144 KB)
     ('vla-v0',
      'VLA V0(SmolVLM2-500M 고정 특징 + PCA·ridge 머리) 다가가기 도구·시험·prereg 초안·요청서·holdout 1회 결과(wz는 기준선보다 나음, vx는 상수와 같음, grip은 상수보다 못함, is_done 평가 불가) (Lv3 결과 승인). 라벨 jsonl 14 MB 제외',
      'feat(vla-v0): SmolVLM2 고정 특징+PCA·ridge 다가가기 V0와 holdout 1회 결과',
@@ -151,7 +226,8 @@ BUNDLES = [
       D + 'tests/test_smooth_servo_model.log',
       'artifacts/urdf20261210_fold_*/result.json', 'artifacts/smooth_grip_hotfix_20261210/*',
       D + 'pi/install_smooth_fold_to_pi.sh', D + 'tests/test_fold_stop_f58891af.log',
-      D + 'tests/test_*_250a0110.log', L + 'SMOOTH_NOBATT_*.diff', D + 'tests/test_smooth_no_battery_check.py']),
+      D + 'tests/test_*_250a0110.log', L + 'SMOOTH_NOBATT_*.diff', D + 'tests/test_smooth_no_battery_check.py',
+      D + 'pi/install_smooth_nobatt_to_pi.sh']),
     ('plans-20261210',
      '계획·요청 문서(코드 없음): 남은 작업·수거함 태그 요청서·찌그러짐 M3 연결 설계(Lv3 조건부 승인)·VLA V1 prereg 초안 v1(Lv3 범위 승인)·v2(사용자 확인 대기)',
      'docs(plans): 12-10 남은 작업·수거함 태그 요청서·찌그러짐 M3 연결 설계·VLA V1 prereg 초안',
@@ -167,6 +243,17 @@ BUNDLES = [
       'artifacts/trash_shape_o1/*', 'artifacts/trash_shape_o1_v2/*',
       L + 'trash_grasp_o2_v1.py', L + 'tests/test_trash_grasp_o2_v1.py', 'artifacts/trash_grasp_o2_v1/*',
       L + 'MISSION_RUN_V2_DESIGN_20261210.md', D + 'pi/lying_grasp.py', D + 'tests/test_lying_grasp.py']),
+    ('yolo-near',
+     'YOLO-NEAR N0(「VLA 261210 2」): 가까운 장면 콜라 자료 뽑기·검토 도구와 시험·계획·N0 보고, 뽑은 목록(사진 제외). 학습 0',
+     'feat(yolo-near): 가까운 장면 YOLO 자료 뽑기·검토 도구(N0, 학습 전)',
+     [L + 'yolo_near/yolo_near_extract.py', L + 'yolo_near/yolo_near_review.py', L + 'yolo_near/test_yolo_near.py',
+      L + 'YOLO_NEAR_PLAN_20261210.md', L + 'YOLO_NEAR_N0_REPORT_20261211.md',
+      'artifacts/yolo_near_v1/*.json', 'artifacts/yolo_near_v1/*.jsonl']),
+    ('docs-1211',
+     '12-11 명령서 정정: 사용자 "realsense의 RGB카메라는 무조건 640*360" → 옛 640×480 명령서(찌그러짐 촬영·여러 시점 촬영·그리퍼 측정)에 쓰지 않음 표시(Lv3 CAMERA-360-RUN 승인), 추적 파일 변경 기록',
+     'docs(commands): D435 컬러 640×360만 — 옛 480 명령서에 쓰지 않음 표시',
+     [L + 'CRUSHED_CAPTURE_COMMANDS.md', L + 'ORBIT_MULTI_V1_COMMANDS.md', L + 'MEAS_GRIPPER_COMMANDS_20261209.md',
+      L + 'TRACKED_CHANGES.md']),
     ('m3-model',
      '찌그러짐 M3 판정 모델: 머리 npz(227 KB, 원본)·ONNX 2개(rev·auto, 팀 방식 opset 17, npz와 968행 argmax 전부 같음)·내보내기·확인 코드 (Lv3 승인). 특징 추출은 SmolVLM2-500M rev 4cde9d20(HF에서 받음)',
      'feat(m3-model): 찌그러짐 M3 판정 머리 npz·ONNX(rev·auto)와 내보내기·대조 코드',
@@ -181,7 +268,8 @@ BUNDLES = [
       D + 'pi/unfold_only.sh', D + 'pi/unfold_only_capture.sh', D + 'pi/install_to_pi.sh', D + 'pi/install_meas_to_pi.sh',
       D + 'pi/pull_photos.sh', D + 'pi/pull_meas_reports.sh', D + 'pi/drive_mode_evidence.py',
       L + 'orbit_auto_roi.py', L + 'camera_scale.py', L + 'orbit_simple_v2.py', L + 'orbit_simple_ctl.py', L + 'arm_ik.py',
-      'lessons/13-react/team_repo_20261210b/CLONE_SETUP.md', GITIGNORE_SRC, 'lessons/13-react/team_repo_20261210b/make_cmds.py']),
+      'lessons/13-react/team_repo_20261210b/CLONE_SETUP.md', GITIGNORE_SRC, 'lessons/13-react/team_repo_20261210b/make_cmds.py',
+      'artifacts/r6_nominal_v1/robot.urdf']),
 ]
 
 
@@ -193,9 +281,11 @@ def sha(p):
     return h.hexdigest()
 
 
-def expand(pats):
+def expand(pats, claimed=frozenset()):
+    """claimed: 어느 묶음이 이름으로 직접 적은 파일. glob에 걸려도 그 묶음 몫이라 여기서는 뺀다."""
     out = []
     for pat in pats:
+        is_glob = any(c in pat for c in '*?[')
         hits = sorted(glob.glob(os.path.join(REPO, pat), recursive=True))
         hits = [h for h in hits if os.path.isfile(h)]
         if not hits:
@@ -203,11 +293,14 @@ def expand(pats):
         for h in hits:
             rel = os.path.relpath(h, REPO)
             ext = os.path.splitext(rel)[1].lower()
-            if ' ' in rel or '__pycache__' in rel:
+            if ' ' in rel or '__pycache__' in rel or rel in WITHDRAWN:
                 continue
-            if ext in SKIP_EXT and not (ext == '.urdf' and rel.startswith(URDF_OK)):
+            if is_glob and rel in claimed and rel not in pats:
                 continue
-            if os.path.getsize(h) > MAX:
+            if ext in SKIP_EXT and not (ext == '.urdf' and rel.startswith(URDF_OK)) \
+                    and not (ext == '.png' and rel.startswith(DATA_OK)):
+                continue
+            if os.path.getsize(h) > MAX and rel not in SIZE_OK:
                 continue
             if rel not in out:
                 out.append(rel)
@@ -218,8 +311,19 @@ def main():
     seen = {}
     rows = []
     short = {}
+    claimed = frozenset(p for _, _, _, pats in BUNDLES for p in pats if not any(c in p for c in '*?['))
+    ss = os.path.join(REPO, D + 'pi/search_spin.py')
+    if O4_MARK not in open(ss, encoding='utf-8').read():
+        HOLD['trash-o4'] = 'O4가 공유 search_spin(%s)에 아직 없음(기준판 28d14f5c = ALIGN-TRY 867247af + O4) — 「VLA 261210 3」 설치 뒤 생성기를 다시 돌린다' % sha(ss)[:8]
+        HOLD['standing-face'] = 'standing_face가 O4 lying_pick을 import하므로 trash-o4와 함께 올린다(지금 보류)'
+    ss8 = sha(ss)[:8]
+    if ss8 != FINAL_SS8:
+        HOLD['search-spin-1210'] = ('공유 search_spin이 %s — 최종 판 %s가 아직 공유 pi/에 없음(Pi 설치 때 「VLA 261210 1」이 87349677로 넣음). '
+                                    '설치 뒤 생성기를 다시 돌린다' % (ss8, FINAL_SS8))
     for name, desc, msg, pats in BUNDLES:
-        files = expand(pats)
+        if name == 'search-spin-1210' and name not in HOLD:
+            pats = pats + FINAL_TESTS
+        files = expand(pats, claimed)
         for f in files:
             if f in seen:
                 sys.exit('두 묶음에 같은 파일: %s (%s, %s)' % (f, seen[f], name))
@@ -228,6 +332,8 @@ def main():
             lines = ['%s  %s\n' % (sha(os.path.join(REPO, f)), f) for f in files]
             with open(os.path.join(OUT, name + '.sha256'), 'w') as fh:
                 fh.writelines(lines)
+        elif os.path.exists(os.path.join(OUT, name + '.sha256')):
+            os.remove(os.path.join(OUT, name + '.sha256'))   # 보류 묶음은 목록 파일을 남기지 않는다
         rows.append((name, desc, msg, files))
     for key, rel in (('search_spin', D + 'pi/search_spin.py'), ('nav_seen', D + 'pi/nav_seen.py'),
                      ('auto_teach', D + 'pi/auto_teach.py'), ('bin_tags', D + 'pi/bin_tags.json'),
@@ -299,7 +405,7 @@ def write_script(rows, short):
         s.append('one %s %s' % (name, shlex.quote(msg.format(**short))))
     s += ['echo "== 확인: on_ros2_ws 밖 변경(없어야 함)"',
           'git diff --name-only origin/feature/on_ros2_ws..HEAD | grep -v "^on_ros2_ws/" && stop "on_ros2_ws 밖이 바뀜"',
-          'echo "== 아직 push 안 한 커밋 $(git log --oneline origin/feature/on_ros2_ws..HEAD | wc -l)개(바뀐 묶음 수만큼. 앞선 판은 push됨, 12-10 밤 늦게 origin 3bb91a5)"',
+          'echo "== 아직 push 안 한 커밋 $(git log --oneline origin/feature/on_ros2_ws..HEAD | wc -l)개(바뀐 묶음 수만큼. 앞선 판은 push됨, 12-10 밤 늦게 origin 559fd74)"',
           'git --no-pager log --oneline origin/feature/on_ros2_ws..HEAD',
           'echo "끝. push는: cd $T && git push origin feature/on_ros2_ws"']
     path = os.path.join(OUT, 'commit_all.sh')
@@ -328,12 +434,16 @@ def write_doc(rows, short):
         for f, pat, ctx in hits[:20]:
             o.append('  - `%s` [%s] …%s…\n' % (f, pat, ctx))
         o.append('\n')
+    for f in SIZE_OK:
+        o.append('- **1 MiB 상한 예외:** `%s` (%.1f MB, SHA256 `%s`) — PC YOLO 노드 실행에 필요(사용자 12-10 "clone만으로 돌게", Lv3 확인).\n'
+                 % (f, os.path.getsize(os.path.join(REPO, f)) / 1e6, sha(os.path.join(REPO, f))))
+    o.append('\n')
     o.append('기록 시점 주요 SHA: search_spin %s · nav_seen %s · auto_teach %s · bin_tags %s · install_grip_table_to_pi.sh %s · smooth_arm_move %s.\n\n'
              % (short['search_spin'], short['nav_seen'], short['auto_teach'], short['bin_tags'], short['install'], short['smooth']))
     o.append('## 한 번에 하기 (권장)\n')
     o.append('아래 0~%d단계(push 빼고)를 `commit_all.sh`가 차례로 한다. 실패하면 그 자리에서 멈추고 이유를 찍는다. push는 하지 않는다.\n' % (len(rows) + 1))
     o.append('```bash\nbash %s/commit_all.sh\n```\n' % LD)
-    o.append('- 앞선 판의 커밋은 모두 push됐다(12-10 밤 늦게 origin `3bb91a5`). 그 뒤 바뀐 묶음만 새 커밋이 생기고(앞서 올린 묶음이면 제목이 "갱신"), 나머지는 "바뀐 것 없음 — 건너뜀"이다. 마지막에 `아직 push 안 한 커밋 N개`와 목록이 나오면 정상이다. 그다음 push:\n')
+    o.append('- 앞선 판의 커밋은 모두 push됐다(12-10 밤 늦게 origin `559fd74`). 그 뒤 바뀐 묶음만 새 커밋이 생기고(앞서 올린 묶음이면 제목이 "갱신"), 나머지는 "바뀐 것 없음 — 건너뜀"이다. 마지막에 `아직 push 안 한 커밋 N개`와 목록이 나오면 정상이다. 그다음 push:\n')
     for hn, hw in HOLD.items():
         o.append('- **보류: `%s`** — %s. 이번 실행에서는 건너뛴다.\n' % (hn, hw))
     o.append('```bash\ncd %s && git push origin %s\n```\n' % (T, B))

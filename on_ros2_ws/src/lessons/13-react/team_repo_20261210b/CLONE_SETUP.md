@@ -1,6 +1,6 @@
 # 팀 저장소 clone만으로 PC·Pi 준비하기 (2026-12-10 밤 늦게)
 
-사용자 12-10: "내 브랜치를 기준으로" clone만 해도 돌아야 한다. 아래 경로는 clone한 저장소의 `on_ros2_ws/src/` 기준이다(이하 `S`).
+사용자 12-10: "내 브랜치를 기준으로" clone만 해도 돌아야 한다. 아래 경로는 clone한 저장소의 `ros2_ws/src/` 기준이다(이하 `S`). (12-11 사용자: 팀 정책 채택으로 `on_ros2_ws/src`를 `ros2_ws/src`로 이름을 바꿈.) 자동 교사 팀원용 순서는 `S/lessons/13-react/AUTO_TEACH_COMMANDS_TEAM.md`.
 **새 Pi·새 PC에서 처음부터 깔아 본 적은 없다.** 사본과 순서는 12-10 19:30 지금 Pi(pa23)와 이 PC에서 확인한 것이다.
 
 ## 전제 (팀 저장소 밖)
@@ -35,7 +35,7 @@
 - YOLO 물품 확인 PC 노드(search_spin `--yolo`, 미션은 기본 켬): `bash S/lessons/13-react/yolo_item/run_node.sh`. 셸 ROS_DOMAIN_ID는 무시하고 `YOLO_DOMAIN`(없으면 23)을 쓴다(run_node.sh b14da984, 12-11 실물에서 bashrc 26 때문에 미션이 종료 2로 멈춘 뒤 고침).
   - 가중치 `S/artifacts/yolo_item_v1/train/weights/best.pt`(SHA 826d588a, 다르면 노드가 시작하지 않음)와 `tau.json`이 저장소에 있다.
   - 파이썬은 `~/yolo-venv`(이 PC: ultralytics 8.4.189, torch 2.11.0, Python 3.12)다. 팀 저장소에 없으니 따로 만든다(다운로드는 사용자 결정).
-  - `run_node.sh`는 `S/tools/lyrical_env.bash`를 부른다. 팀 저장소의 `tools/`에는 이 파일이 없으니 기본 저장소 `~/waffle-mpx-lyrical/tools/lyrical_env.bash`를 같은 자리에 복사한다.
+  - `run_node.sh`는 `S/tools/lyrical_env.bash`를 부른다. 12-11부터 저장소에 들어 있다(수업 기본 저장소 것과 같음). CycloneDDS 설정 `S/tools/cyclonedds_rx.xml`도 같이 있다.
   - `yolo_item/test_yolo_item_node.py`는 원주·실물 사진(jpg, 저장소에 없음)을 읽어 clone에서는 돌지 않는다.
 
 ## 한계

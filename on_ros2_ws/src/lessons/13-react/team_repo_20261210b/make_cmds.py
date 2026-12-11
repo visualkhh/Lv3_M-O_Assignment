@@ -41,13 +41,18 @@ O4_MARK = 'import lying_pick'
 # 12-11 오전: 1 THIN-NEAR(65284c71)+3 O4-FRESH-01로 d5056462 설치(Lv3 승인, 11:06) → 이 판으로. 새 시험 test_o4_fresh·test_thin_near.
 # 12-11 오전: 3 O4-NEAR-01(patch_near)로 b34d9c00 설치(Lv3 승인, 11:20) → 이 판으로. 새 시험 test_o4_near.
 # 12-11 낮: 4 FRONT-FRAC-01(patch_frontfrac a61509db)로 75cd37fe 설치(Lv3 승인, 11:50) → 이 판으로. 새 시험 test_front_frac(재생 json 4개 같이), test_bin_deliver 71e71d8a.
-FINAL_SS8 = '75cd37fe'
+# 12-11 낮: 2 FAR-LOOK-01(d75a72ab, 12:06)·1 BIN-RELOC-02(2b1ffe27, 12:10) 설치(Lv3 승인) → 이 판으로. 새 시험 test_far_look·test_cut_look·test_bin_reloc2·test_bin_reloc2_e2e.
+# 12-11 낮: 4 SEEN-MOVE-01(bc5148fa, 처음 보기 전진 카메라 낮은 장애물 띠) 설치(Lv3 승인) → 이 판으로. 새 시험 test_seen_move.
+# 12-11 오후: 4 ROAM-SEARCH-01 (a)(17a65a71 + 새 pi/roam_mem.py 26f7d5fa, 기억 표 --mem일 때만) 설치(Lv3 Q1~Q3·MISSION-SHA-17A6 승인, 15:17) → 이 판으로. 새 시험 test_roam(test_sensor_wait·test_bin_reloc2 갱신).
+# 12-11 오후 2: 2 SEARCH-DIR-01(1c6bc567 = 17a65a71 + 찾기 회전 방향 --search-dir, 기본 left) Pi 설치(Lv3 승인) → 이 판으로. 새 시험 test_search_dir, auto_teach 8b1b3062.
+# 12-11 16시: 3 J1-ENTRY-01(7bf135f7, pi/lying_j1.py) → 4 ROAM-SEARCH-02(d18e124a, roam_mem d8a6e0d0) Pi 설치(Lv3 승인) → 이 판으로. 새 시험 test_lying_j1·test_lying_j1_hook·test_roam2.
+FINAL_SS8 = 'd18e124a'
 FINAL_TESTS = ['lessons/13-react/demo_nav_pick_test_20261207/tests/' + t for t in (
     'test_turn_side.py', 'test_near_closer.py', 'test_sensor_wait.py', 'test_timeout_rc.py', 'test_bintags_prov.py',
     'test_carry_detour.py', 'test_guard.py', 'test_confirm_early.py', 'test_approach_lowobs.py', 'test_crushed_standing.py',
     'test_no_undefined.py', 'test_held_lift.py', 'replay_cases.json', 'test_lidar_cluster.py', 'test_o4_straight.py',
     'test_bin_deliver.py', 'test_block_reloc.py', 'test_o4_fresh.py', 'test_thin_near.py', 'test_o4_near.py',
-    'test_front_frac.py')]
+    'test_front_frac.py', 'test_far_look.py', 'test_cut_look.py', 'test_bin_reloc2.py', 'test_bin_reloc2_e2e.py', 'test_seen_move.py', 'test_roam.py', 'test_search_dir.py', 'test_lying_j1.py', 'test_lying_j1_hook.py', 'test_roam2.py')]
 GITIGNORE_SRC = 'lessons/13-react/team_repo_20261210b/on_ros2_ws_src.gitignore'   # 팀 on_ros2_ws/src/.gitignore 새 판
 SECRET_PAT = (r'password\s*[:=]', r'passwd\s*[:=]', r'sshpass\s+-p', r'api[_-]?key\s*[:=]', r'secret\s*[:=]',
               r'begin [a-z ]*private key', r'hf_[a-z0-9]{30,}', r'ghp_[a-z0-9]{30,}', r'sk-[a-z0-9]{30,}', r'aws_secret')
@@ -129,6 +134,35 @@ BUNDLES = [
       'artifacts/front_frac_v1/regress_75cd37fe/*.txt',
       'artifacts/mission_run_v2/run_20261211T105913/bin*_20261211T105913.json', 'artifacts/mission_run_v2/run_20261211T112820/bin*_20261211T112820.json',
       L + 'FRONT_FRAC_REQUEST_20261211.md',
+      # 12-11 FAR-LOOK-01(2) → d75a72ab, BIN-RELOC-02(1) → 2b1ffe27(test_mission_run이 bin_reloc2_v1/on_d75a72ab/search_spin_bigreloc_on_d75a72ab.py를 읽음)
+      'artifacts/far_look_v1/*.py', 'artifacts/far_look_v1/*.diff', 'artifacts/far_look_v1/*.sh', 'artifacts/far_look_v1/*.txt',
+      'artifacts/far_look_v1/SHA256SUMS', 'artifacts/far_look_v1/merged2/*.py', 'artifacts/far_look_v1/merged2/*.diff', 'artifacts/far_look_v1/merged2/*.txt',
+      L + 'FAR_LOOK_REQUEST_20261211.md',
+      'artifacts/bin_reloc2_v1/*.py', 'artifacts/bin_reloc2_v1/*.md', 'artifacts/bin_reloc2_v1/*.txt', 'artifacts/bin_reloc2_v1/*.sh',
+      'artifacts/bin_reloc2_v1/on_d75a72ab/*.py', 'artifacts/bin_reloc2_v1/on_d75a72ab/*.diff', 'artifacts/bin_reloc2_v1/on_d75a72ab/*.txt',
+      'artifacts/bin_reloc2_v1/seen/*.npz',
+      L + 'BIN_RELOC2_REQUEST_20261211.md', L + 'BIN_RELOC2_CODE_REPORT_20261211.md',
+      'artifacts/lying_teach_v1/*.py', 'artifacts/lying_teach_v1/*.txt', 'artifacts/lying_teach_v1/*.sh', 'artifacts/lying_teach_v1/SHA256SUMS',
+      L + 'LYING_TEACH_REQUEST_20261211.md',
+      # 12-11 SEEN-MOVE-01(4) → bc5148fa: 패치·시험·회귀·미션 후보 사본·요청서
+      'artifacts/seen_move_v1/*.py', 'artifacts/seen_move_v1/*.diff', 'artifacts/seen_move_v1/*.sh', 'artifacts/seen_move_v1/*.txt',
+      'artifacts/seen_move_v1/mission/*.py', L + 'SEEN_MOVE_REQUEST_20261211.md',
+      # 12-11 ROAM-SEARCH-01 (a)(4) → 17a65a71 + pi/roam_mem.py: 패치·후보·설치 준비·시험(test_mission_run이 roam_v1/merged/search_spin.py·roam_v1/roam_mem.py를 읽음,
+      #   test_roam이 realmap_world_v1 A/B/C 격자를 읽음)·요청서
+      D + 'pi/roam_mem.py', 'artifacts/roam_v1/*.py', 'artifacts/roam_v1/*.sh', 'artifacts/roam_v1/*.diff', 'artifacts/roam_v1/*.txt',
+      'artifacts/roam_v1/*.json', 'artifacts/roam_v1/*.log', 'artifacts/roam_v1/merged/*.py', 'artifacts/roam_v1/mission/*.py',
+      'artifacts/roam_v1/mission/orig_before_17a6/*.py', 'artifacts/roam_v1/shared_backup/*', 'artifacts/roam_v1/tests_mod/*.py',
+      'artifacts/realmap_world_v1/**/*', L + 'ROAM_A_REQUEST_20261211.md', L + 'ROAM_B_REQUEST_20261211.md',
+      # 12-11 SEARCH-DIR-01(2) → 1c6bc567: 패치·후보·시험·회귀 스크립트·설치 전 사본
+      'artifacts/search_dir_v1/*.py', 'artifacts/search_dir_v1/*.sh', 'artifacts/search_dir_v1/shared_backup/*',
+      # 12-11 J1-ENTRY-01(3) → 7bf135f7 + pi/lying_j1.py: 패치·후보·시험·회귀·요청서
+      D + 'pi/lying_j1.py', 'artifacts/lying_j1_v1/*.py', 'artifacts/lying_j1_v1/*.sh', 'artifacts/lying_j1_v1/*.diff', 'artifacts/lying_j1_v1/*.txt',
+      'artifacts/lying_j1_v1/merged/*.py', 'artifacts/lying_j1_v1/tests/*', 'artifacts/lying_j1_v1/tests_mod/*.py',
+      # 12-11 ROAM-SEARCH-02(4) → d18e124a + roam_mem v2: 패치·함수·시험·카메라 자료·회귀·미션 후보·설치 전 사본·보고서
+      'artifacts/roam_v2/*.py', 'artifacts/roam_v2/*.txt', 'artifacts/roam_v2/*.sh', 'artifacts/roam_v2/*.json', 'artifacts/roam_v2/*.log',
+      'artifacts/roam_v2/tests_mod/*.py', 'artifacts/roam_v2/shared_backup/*', 'artifacts/roam_v2/shared_before_d18e/*',
+      'artifacts/roam_v2/mission/*.py', 'artifacts/roam_v2/mission_before_1c6b/*', 'artifacts/roam_v2/mission_before_d18e/*',
+      L + 'ROAM_B_RESULT_20261211.md', L + 'J1_ENTRY_REQUEST_20261211.md', L + 'J1_DIAG_GRASP_REQUEST_20261211.md',
       'artifacts/approach_lowobs_v1/*.py', 'artifacts/approach_lowobs_v1/*.txt', 'artifacts/approach_lowobs_v1/*.sh',
       'artifacts/approach_lowobs_v1/cand/*.py', 'artifacts/approach_lowobs_v1/cand/*.txt',
       'artifacts/approach_lowobs_v1/cand/*.sh', 'artifacts/approach_lowobs_v1/cand/*.jsonl',
@@ -174,7 +208,10 @@ BUNDLES = [
       L + 'mission_run_v2/mission_run.py', L + 'mission_run_v2/test_mission_run.py', L + 'mission_run_v2/bin_tags_mission.json',
       L + 'mission_run_v2/install_mission_tags_to_pi.sh', L + 'mission_run_v2/red_items_measure.py',
       L + 'nav_cfg/firstbin_v1/firstbin_view.py', 'artifacts/firstbin_view_v1/result.json', 'artifacts/mission_run_v2/red_items_480.json',
-      L + 'MISSION_V2_FIRSTBIN_REQUEST_20261210.md', L + 'MISSION_RUN_V2_COMMANDS_20261211.md']),
+      L + 'MISSION_V2_FIRSTBIN_REQUEST_20261210.md', L + 'MISSION_RUN_V2_COMMANDS_20261211.md',
+      # 12-11 MISSION-LYING-OPEN(누운 물품 열기·실제 태그 표, Lv3 일시·조건부): 앞 판 사본·누운 채 운반 FCL 도구·요약(결과 json 2 MB는 1 MiB 넘어 뺌)
+      'artifacts/mission_lying_open_v1/*.py', 'artifacts/mission_lying_open_v1/*.json', 'artifacts/mission_lying_open_v1/*.diff', 'artifacts/mission_lying_open_v1/*.sh',
+      L + 'lying_carry_fcl_v1.py', 'artifacts/lying_carry_fcl_v1_summary.json', L + 'ROAM_SEARCH_DESIGN_20261211.md']),
     ('nav14b',
      '지도 B Nav2 모의 도구 6개·prereg 보고서·prereg JSON·실행 2회의 지표·manifest (모의 통과일 뿐, 실물 Nav 증빙 아님)',
      'feat(nav14b): 실제 지도 B Nav2 모의(RPP·DWB 모의 통과, can 목표 실행 전 불가) 도구·prereg·결과',
@@ -459,7 +496,7 @@ def write_script(rows, short):
         s.append('one %s %s' % (name, shlex.quote(msg.format(**short))))
     s += ['echo "== 확인: on_ros2_ws 밖 변경(없어야 함)"',
           'git diff --name-only origin/feature/on_ros2_ws..HEAD | grep -v "^on_ros2_ws/" && stop "on_ros2_ws 밖이 바뀜"',
-          'echo "== 아직 push 안 한 커밋 $(git log --oneline origin/feature/on_ros2_ws..HEAD | wc -l)개(바뀐 묶음 수만큼. 앞선 판은 push됨, 12-11 사용자 push origin b6d0841)"',
+          'echo "== 아직 push 안 한 커밋 $(git log --oneline origin/feature/on_ros2_ws..HEAD | wc -l)개(바뀐 묶음 수만큼. 앞선 판은 push됨, 12-11 사용자 push origin bed85e4)"',
           'git --no-pager log --oneline origin/feature/on_ros2_ws..HEAD',
           'echo "끝. push는: cd $T && git push origin feature/on_ros2_ws"']
     path = os.path.join(OUT, 'commit_all.sh')
@@ -497,7 +534,7 @@ def write_doc(rows, short):
     o.append('## 한 번에 하기 (권장)\n')
     o.append('아래 0~%d단계(push 빼고)를 `commit_all.sh`가 차례로 한다. 실패하면 그 자리에서 멈추고 이유를 찍는다. push는 하지 않는다.\n' % (len(rows) + 1))
     o.append('```bash\nbash %s/commit_all.sh\n```\n' % LD)
-    o.append('- 앞선 판의 커밋은 모두 push됐다(12-11 사용자 push, origin `b6d0841`). 그 뒤 바뀐 묶음만 새 커밋이 생기고(앞서 올린 묶음이면 제목이 "갱신"), 나머지는 "바뀐 것 없음 — 건너뜀"이다. 마지막에 `아직 push 안 한 커밋 N개`와 목록이 나오면 정상이다. 그다음 push:\n')
+    o.append('- 앞선 판의 커밋은 모두 push됐다(12-11 사용자 push, origin `bed85e4`). 그 뒤 바뀐 묶음만 새 커밋이 생기고(앞서 올린 묶음이면 제목이 "갱신"), 나머지는 "바뀐 것 없음 — 건너뜀"이다. 마지막에 `아직 push 안 한 커밋 N개`와 목록이 나오면 정상이다. 그다음 push:\n')
     for hn, hw in HOLD.items():
         o.append('- **보류: `%s`** — %s. 이번 실행에서는 건너뛴다.\n' % (hn, hw))
     o.append('```bash\ncd %s && git push origin %s\n```\n' % (T, B))

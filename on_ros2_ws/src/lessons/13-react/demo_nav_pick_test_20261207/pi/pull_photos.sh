@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # PC에서 실행: Pi 기록 사진(~/p3_demo_search/photos/launch_*, nolaunch_*)을 PC로 옮기고, 같은지(sha256) 확인된 폴더만 Pi에서 지운다.
 #  - launch(ros2_control_node)가 켜져 있으면 아무것도 지우지 않는다(복사만).
-#  - 저장 위치: ~/waffle-mpx-lyrical/artifacts/demo_photos/<폴더 이름>/
+#  - 저장 위치: <저장소>/artifacts/demo_photos/<폴더 이름>/ (이 PC = ~/waffle-mpx-lyrical, 팀 저장소 clone = <clone>/ros2_ws/src). P3_PHOTO_DST로 바꿀 수 있음
 # 사용: bash pull_photos.sh   (Pi 주소 P3_PI, 기본 pa23@pa23.local)
 set -euo pipefail
 PI="${P3_PI:-pa23@pa23.local}"
-DST="$HOME/waffle-mpx-lyrical/artifacts/demo_photos"
+# 12-11 TEAM: 스크립트 위치 기준 저장소(pi→demo_nav_pick_test_20261207→13-react→lessons→저장소). 팀 저장소 clone에서도 그 clone 안에 저장
+REPO="$(cd "$(dirname "$0")/../../../.." && pwd)"
+DST="${P3_PHOTO_DST:-$REPO/artifacts/demo_photos}"
 mkdir -p "$DST"
 # pa23.local 이름 해석이 가끔 끊김(12-08) → 최대 10초 다시 시도. 주소가 바뀌어도 이름으로 찾는다.
 HOST="${PI#*@}"

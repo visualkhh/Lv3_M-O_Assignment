@@ -1,5 +1,7 @@
 # 여러 시점 자동 촬영 v1 명령 (12-07, `orbit_multi_v1.py`)
 
+> 【12-11 사용자 결정】 RealSense D435 컬러는 무조건 640×360 — 사용자 원문 "realsense의 RGB카메라는 무조건 640*360 쓸거라니까?" → 640×480 촬영은 하지 않는다. 촬영은 [CRUSHED_CAPTURE_COMMANDS_360.md](CRUSHED_CAPTURE_COMMANDS_360.md)(`start_capture_360.sh`) 순서를 쓴다.
+
 > **12-08 정정(Lv3 DEMO-FRONT-SMOOTH-01):** Pi `~/p3_capture_runtime_v13l/unfold_only.sh`는 이제 **정면 자세(과제용)** 펴기다. 촬영 B 펴기는 원래 도구 보관본 `unfold_only_v13m.sh`(아래 명령, 검토된 v13m) 또는 시연용 `unfold_only_capture.sh`(새 부드러운 펴기, Lv3 조건부)를 쓴다.
 
 > **⚠ 전원 끄기 전에 반드시 4번(복사)을 한다.** 사진은 Pi 메모리(/dev/shm)에만 있어 전원을 끄면 지워진다. 1회에 1~1.5 GB를 쓰므로 **실행할 때마다 바로 복사**한다.

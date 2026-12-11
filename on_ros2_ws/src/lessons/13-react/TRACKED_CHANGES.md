@@ -97,3 +97,14 @@ colcon build --packages-select turtlebot3_manipulation_hardware && source instal
   - `checked_setup`(r6_launch_guard)은 선언 인자만 검사하고 파일 해시는 보지 않는다.
   - K2′ 깊이 게이트는 실물 640×360 depth를 확인하기 전까지 not_ready.
 - **되돌림:** 49행 `'640,360,30'` → `'640,480,30'`(`git checkout`은 다른 원래 변경을 지우지 않게 이 줄만).
+
+## 12-10 밤 SPEED-X2 — Pi 런타임 pi_exec_cont.py (~/p3_capture_runtime_v13l, 저장소 추적 파일 아님·원래 v13l 런타임 파일)
+- 무엇: pi_exec_cont.py df5e4ec7 → b3a135a2. twist(시각 추종) 상한을 lin_speed/ang_speed(.08/.20) 대신 새 인자 twist_lin_max .16·twist_ang_max .40으로 자름, 최종 /cmd_vel 출력 상한 .08/.20 → .16/.40. cruise·turn(.08/.20)·안전 정지 .30·감속 .70·twist lease .6은 그대로.
+- 어떻게: lessons/13-react/demo_nav_pick_test_20261207/pi/pi_exec_cont.py(원본 lessons/13-react/pi_exec_cont.py df5e4ec7은 그대로) → install_speed_x2_to_pi.sh(ca9970c0). diff lessons/13-react/PI_EXEC_CONT_SPEEDX2_df5e4ec7_to_b3a135a2.diff.
+- 왜: 사용자 "팔과 주행 모두 지금의 2배 정도 속도로… 실제 주행도 빠른 속도로". search_spin 533f9827(--speed 2.0)과 짝. Lv3 SPEED-X2 승인.
+- 되돌림: launch 끈 뒤 Pi에서 `cd ~/p3_capture_runtime_v13l && cp -p pi_exec_cont.py.df5e4ec7 pi_exec_cont.py` (그리고 search_spin을 --speed 1.0으로 실행하면 12-10 전 속도).
+
+## 2026-12-10 밤 — tests/test_fold_stop.py F2 FCL 결과 경로 v4→v5 (「VLA 261210 1」)
+- 무엇: `PULL` 경로를 `artifacts/urdf20261210_fold_stop_pull_v4_250a0110/result.json` → `.../v5_ebd87cfe/result.json`(0a255f25 → 4d8c6372, 시험 파일만).
+- 왜: 「VLA 261210 2」가 F2 실패를 알림. smooth가 UNFOLD-NOBATT로 ebd87cfe가 되어(배터리 검사만 바뀜) FCL 결과의 smooth SHA 대조가 어긋남. 같은 FCL 스크립트(fe951e50)로 ebd87cfe 기준 재계산 → cases·summary가 v4와 같음(바이트 비교).
+- 되돌림: 경로를 v4로 되돌리면 됨(v4 결과 폴더 보존).

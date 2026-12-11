@@ -30,7 +30,7 @@ Pi에서(OpenCR이 Pi USB에 꽂힌 상태):
 ```bash
 cd <clone>/Lv3_M-O_Assignment/firmware
 bash upload.sh /dev/opencr --dry     # 확인만(포트 사용 중인지, 쓸 도구·파일)
-bash upload.sh /dev/opencr           # '올림' 입력해야 올림(공식 바이너리가 아니면 '미검증 올림')
+bash upload.sh /dev/opencr           # 공식 바이너리는 바로 올림(공식이 아니면 '미검증 올림' 입력해야 올림)
 ```
 - 로봇 23은 11-26 이후 이 파일을 `opencr_ld_shell_arm /dev/opencr 115200 turtlebot3_manipulation.opencr 1`로 올렸습니다(Pi 명령 기록). 64-bit Pi OS라 `LD_LIBRARY_PATH=/usr/arm-linux-gnueabihf/lib`이 필요했고, `upload.sh`가 자동으로 붙입니다(32-bit armhf 라이브러리가 없으면 `sudo apt install libc6:armhf` 등은 사람이 판단).
 - **올리기 전 안전:** launch·search_spin·auto_teach를 모두 끕니다(포트를 쓰는 프로그램이 있으면 스크립트가 멈춤). 팔은 접힘 자세로 받치고, 바퀴는 띄우거나 둘레를 비웁니다. 올린 뒤 OpenCR이 다시 켜지면 **팔·바퀴 토크가 자동으로 켜집니다**(공식 펌웨어 동작). 올리는 중에는 USB·전원을 뽑지 않습니다.

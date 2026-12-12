@@ -1,244 +1,187 @@
-# Lv2_M-O_Assignment — 물류/공정 자동화 시나리오
+# B팀_M-O — 재활용품 수거 로봇 (프로젝트 3 · 물류/공정 자동화 시나리오)
 
-[PA] Physical AI 1기 **프로젝트(3) 물류/공정 자동화 시나리오 구현** 저장소.
+[PA] Physical AI 1기 **프로젝트(3) 물류/공정 자동화 시나리오 구현** 팀 저장소입니다.
 
-- 발제문: https://app.notion.com/p/teamsparta/3-4252dc3ef51480a1b27bf5191d5eae3e
-- 팀 페이지: https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47
 - 팀: **B팀_M-O** — 김현하(팀장), 김민식, 온창범
+- GitHub: https://github.com/visualkhh/Lv3_M-O_Assignment
+- 발제문: https://app.notion.com/p/teamsparta/3-4252dc3ef51480a1b27bf5191d5eae3e
+- 팀 노션: https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47
+- 코드 기준: 2026-12-11 11차 회의에서 **온창범의 구현(`ros2_ws/src`) 하나로 통일**하기로 정했습니다. 이 저장소의 문서는 모두 그 코드를 기준으로 씁니다.
 
-> **현재 상태: scaffold v0**
-> 노션 발제문 기준으로 저장소 구조와 실행 골격만 잡은 상태입니다.
-> 팀 미션·공통 맵·장비·허용 오차는 아직 확정되지 않아 `TODO`로 표시했습니다.
-> 확정 전 평가를 시작하지 마세요. → [docs/decisions.md](docs/decisions.md)
+## 1. 한눈에 보기
 
-## 1. 프로젝트 한눈에
-
-실제 물류/제조 현장의 문제 하나를 골라, 단일 로봇으로 아래 공정을 **한 회차 안에** 연결한다.
+**미션 한 문장**
+출발 지점(▶)에서 출발한 TurtleBot3 Waffle + OpenManipulator-X 로봇이 경기장 바닥의 지정 재활용품(콜라 캔 · 포켓몬 소다 페트 · 초코에몽 팩)을 손목 D435로 찾아 집고, AprilTag로 구분된 수거함(캔 30 · 페트 31 · 종이팩 32)에 종류대로 넣습니다.
 
 ```
-작업 지시 + 손목 카메라
-  → VLM 대상 선택 (정상/모호/부재)
-  → RGB-D 3D 위치 + TF 변환
-  → LiDAR 벽 감지 + 손목 카메라 visual servo 접근
-  → IK 가능 거리에서 정지 → 세로 정렬 → 상단/목(top_neck) 그립
-  → pick 후 검수
-  → 수거함 접근 → place
-  → 새 관측으로 배치·그리퍼 분리 확인
-  → 회차 기록·지표·bag 재현
+작업 지시(--items)
+ → 수거함 찾기(AprilTag)
+ → 물품 찾기(깊이 후보 + YOLO 확인)
+ → 3D 위치(D435 깊이 → odom 좌표)
+ → 다가가기 · 다시 재기(0.42 m)
+ → IK 집기 · 잡음 판정
+ → 운반(본 바닥 A* / 지나온 길)
+ → 정렬점 라이다 재고정
+ → 수거함 앞 입구로 넣기
+ → 후진 · 정면 자세 복귀
+ → 다음 물품
 ```
 
-### 필수 범위
+| 문서 | 내용 |
+|---|---|
+| [docs/01_mission_map.md](docs/01_mission_map.md) | 미션 명세서 v1 · 맵 · 시작 배치 · 판정 · 변경 이력 |
+| [docs/02_system_design.md](docs/02_system_design.md) | 시스템 구조도 · 공정 순서 · 좌표계 · 단위 · 토픽 · 안전 장치 |
+| [docs/03_tests_metrics.md](docs/03_tests_metrics.md) | 기능별 시험 · 실물 회차 기록 · 지표 · 시험 계획 |
+| [docs/04_bag_replay.md](docs/04_bag_replay.md) | ROS 2 bag 기록 · 재생 · 재계산 |
+| [docs/05_evaluation_checklist.md](docs/05_evaluation_checklist.md) | 발제문 평가표 ↔ 증빙 ↔ 현재 상태(빈 곳 포함) |
+| [contributions.md](contributions.md) | 개인 기여(Issue · PR · 리뷰 · 시험) |
 
-- VLM: 정상 선택, 모호·부재 시 **보류 + 후속 동작 차단**
-- 3D 비전: 손목 카메라 기준 3D 위치 → 촬영 시각 TF로 로봇 좌표 변환
-- 접근 제어: **Nav2 미사용** — LiDAR 벽 감지 + 손목 카메라 트래킹 + IK 거리 확인
-- VLA: 접근·집기·놓기 중 **최소 1개**. 원출력 → 어댑터 변환 → 범위 검사 → 실물 실행/거부
-- 그립: 세로 정렬 후 상단/목(top_neck)을 잡아 손목 카메라 가림 방지
-- 검수: pick 후 손목 카메라로 라벨·자세·파지 확인
-- 통합: 선택→위치→접근→집기→검수→place→재관측이 같은 회차 ID로 이어짐
-- 지표: 자율 성공률, 사이클 타임, 처리량, 배치 오차
-- 재현: ROS 2 bag의 저장된 출력으로 후속 판정 재계산
+## 2. 진행 방식과 기준 결정
 
-> ⚠️ 발제문에는 **SLAM·Nav2·장애물 대응**이 필수 범위(12점)로 적혀 있다.
-> 현재 팀 전략은 접근 제어에 Nav2를 쓰지 않으므로, 첫 평가 전 튜터와 범위를 확인한다.
-> → [docs/decisions.md](docs/decisions.md) 13번
+**역할 방식: 올라운더.** 팀 노션 "역할 분담"에서 세 명 모두 `all rounder`로 정했다.
+- 기능별로 나누지 않고 각자 자기 TurtleBot으로 전체 공정(인식 · 주행 · 집기 · VLA)을 끝까지 만들어 보기로 했다.
+- 그다음 가장 잘 동작하는 구현을 팀 기준으로 고르기로 했다.
 
-### 예시 맵
+| 날짜 | 회의 / 기록 | 내용 |
+|---|---|---|
+| 11-27 ~ 12-01 | 1 ~ 3차 회의 | 발제 파악, 포지션 · 진행 방향, 발제 변경 내용 팀간 공유 |
+| 12-02 ~ 12-05 | 4 ~ 5차 회의, git (김현하) | 시스템 · 노드 설계, 시뮬레이션 미션 구현(모의 상태 기계 · VLA 검사기 · Docker). 12-05 커밋 `a1e4427` ~ `1c6d939` |
+| 12-04 | 6차 회의 | 실제 환경 맞춤 준비(실물 자료 수집 · 라벨링 시작) |
+| 12-06 | 브랜치 `feature/convert-srf-to-ros2` (김현하) | 개인 구현 srf 미션의 ROS 2 변환, HIL 시뮬레이션, 3품 미션 검증 |
+| 12-07 | 7차 회의 "미션 소프트웨어 선정" | 각자 **실제로 움직이는 TurtleBot**을 만들어 돌려 본 뒤 미션 수행 소프트웨어를 고르기로 했다 |
+| 12-08 | 8차 전략회의 | 김민식 · 김현하 로봇의 VLA 학습 결과로 최종 시험하기로 했다. 공통 VLA 입출력 초안: 입력 RGB · 깊이 640×360 + 프롬프트, 출력 twist + 관절 5 + 물품 클래스 |
+| 12-08 | 브랜치 `feature/simulation-vla` (김민식) | Isaac 교사-학생 VLA(v1 ~ v10), 실물 학생 실행기, 정밀 도킹, Nav2 전체 미션 실행기 |
+| 12-09 ~ 12-10 | 9 ~ 10차 회의 | VLA 학습 전략 수정, **개인별 TurtleBot 진행**(각자 실물 미션) |
+| 12-11 | 브랜치 `feature/pet-auto-teach` (김현하) | 온창범 자동 교사를 페트 담당으로 돌리는 PC · Pi 실행 스크립트 |
+| 12-11 | PR [#1](https://github.com/visualkhh/Lv3_M-O_Assignment/pull/1) (온창범 작성, 김현하 병합) | "팀 정책 채택 — 워크스페이스를 `ros2_ws/src`로 교체". 온창범 구현(`on_ros2_ws`, 12-09 ~ 12-11 커밋 85개)이 `ros2_ws/src`가 되고 이전 시뮬레이션 패키지는 삭제됐다 |
+| 12-11 | 11차 회의 "문서작업 방향" | **온창범 구현 하나를 기준으로 진행**하기로 했다. 같은 날 실물 넣기 성공(콜라 run 20261211T094239, 3품 미션 중 포켓볼 run 20261211T132049). 성공률 시험 항목(항목마다 최소 5회)을 정했다 → [docs/03 §4](docs/03_tests_metrics.md#4-시험-계획-11차-회의-2026-12-11-결정-항목마다-최소-5회) |
+| 12-12 | 문서 재작성 | 이전 문서 · 자산(scaffold README · docs · ai · docker · scripts)을 지우고, 산출물을 온창범 코드 기준으로 처음부터 다시 썼다. 이슈 [#5](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/5)(bag), [#6](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/6)(모델 벤치마크)을 등록했다 |
 
-- 2.4 × 2.0 m 폐배형 분리수거 미로 (예시 도면)
-- 수거 1~3: 캔 / 종이팩 / 페트병
-- 오른쪽 수거함: 캔 / 페트병 / 종이팩
-- 상세: [docs/map/example_layout.md](docs/map/example_layout.md), [config/recycling_mission.yaml](config/recycling_mission.yaml)
+- 기준을 하나로 정한 뒤에도 팀원은 같은 코드로 자기 로봇에서 시험한다. 절차: `team_pi_setup.sh`, `AUTO_TEACH_COMMANDS_TEAM.md`, 로봇별 영점 `~/arm_poses.json`.
+- 팀원 로봇의 자동 교사 자료는 VLA v5 학습에 합친다([이슈 #2](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/2)).
+- 다른 팀원 모델과 온창범 VLA의 비교는 [이슈 #6](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/6)에서 정리한다.
 
-### 일정
-
-- 프로젝트 기간: **2026-12-02 ~ 2026-12-14** (9일, 하루 8시간)
-- 코드 고정: **2026-12-13(일) 23:59까지 main에 반영된 커밋**
-- 최종 시연·제출: **2026-12-14(월)**
-- 마감 후 코드로 만든 실행 결과는 채점 제외
-
-## 2. 저장소 구조
+## 3. 저장소 구조
 
 ```
 .
-├── README.md
-├── contributions.md              # 개인별 Issue·PR·리뷰·시험 링크
-├── docker/                       # ROS 2 Lyrical 컨테이너 + compose 스모크 테스트
-├── ai/                           # srf에서 가져온 AI 자산 (검출기 r4, VLA/VLM)
-│   ├── detector/                 # r4 ONNX 추론 + HTTP 서버
-│   ├── vla/                      # VLA 서버·학습 코드
-│   └── assets/                   # 모델 (gitignore, scripts/fetch_ai_assets.sh)
-├── config/
-│   ├── mission.yaml              # 미션·임계값·재시도 설정
-│   ├── recycling_mission.yaml    # 예시 맵 좌표·품목·수거함·접근 설정
-│   └── vla_limits.yaml           # VLA 허용 범위·단위·좌표계
-├── docs/
-│   ├── mission.md                # 미션 명세서 v1-draft
-│   ├── hardware.md               # Waffle MPX 실물 구성·프레임·인터페이스
-│   ├── deployment_pi.md          # Pi 4 = 클라이언트, 모델 = PC
-│   ├── architecture.md           # 시스템·상태·좌표계·토픽 설계
-│   ├── test-plan.md              # 단위/전체 공정/재현 시험 계획
-│   ├── checklist.md              # 평가표 ↔ 증빙 매핑
-│   ├── decisions.md              # 미확정 결정 로그
-│   ├── map/                      # 예시 맵·실물 배치 사진
-│   └── tests/
-│       └── rounds_template.csv   # 회차 기록 템플릿
-├── scripts/
-│   ├── calc_metrics.py           # 성공률·사이클 타임·처리량 계산
-│   ├── test_calc_metrics.py
-│   ├── fetch_ai_assets.sh        # srf AI 자산 복사
-│   └── run_real_ai_sim.sh        # PC AI 서버 + Docker ROS 2 미션
-├── ros2_ws/
-│   └── src/
-│       ├── project3_interfaces/  # 공용 msg
-│       ├── mission_manager/      # 공정 상태머신
-│       ├── perception/           # VLM 선택 + 3D 위치
-│       ├── navigation/           # 지도·Nav2 설정 자리
-│       ├── manipulation/         # 팔 접근·집기·놓기
-│       ├── vla_bridge/           # VLA 출력 검사·변환·거부
-│       └── project3_sim/         # 더미 로봇·시나리오 (Docker 테스트)
-├── bags/                         # ros2 bag (용량 크면 외부 링크)
-└── results/                      # 영상·로그·측정 원본 링크
+├── README.md                      # 이 문서: 설치·실행·정지·초기화
+├── contributions.md               # 개인 기여 기록
+├── docs/                          # 산출물 문서 (+ results/ 실물 회차 표, tools/ 표 생성 스크립트)
+├── firmware/                      # OpenCR 공식 펌웨어(V230127R1)와 올리기·컴파일 스크립트
+└── ros2_ws/src/                   # 온창범 구현 (원본 설명: ros2_ws/src/README.md)
+    ├── lessons/13-react/          # 주 작업 폴더 (튜터 저장소 waffle-mpx-lyrical의 같은 경로에 복사해 실행)
+    │   ├── mission_run_v2/        # PC 미션 실행기 (mission_run.py)
+    │   ├── demo_nav_pick_test_20261207/pi/   # Pi 런타임: search_spin.py(찾기·집기·운반·넣기), pi_exec_cont.py, auto_teach.py …
+    │   ├── yolo_item/             # PC YOLO 물품 확인 노드
+    │   ├── team_pi_setup/         # 팀원 Pi 준비 스크립트
+    │   ├── vla_v1_team_v5.py      # VLA 학습 계획 v5 (사전 등록)
+    │   └── *.md                   # 설계·명령서·요청/보고 기록
+    ├── artifacts/                 # 결과 요약(사진·대용량 제외), COLCON_IGNORE
+    ├── patches/                   # 튜터 저장소 Pi 드라이버 패치
+    ├── tools/                     # lyrical_env.bash, cyclonedds_rx.xml, FCL 탐침
+    ├── arm_poses.json             # 로봇 23 팔 영점 (로봇마다 다름)
+    └── sim/                       # 외부 데이터셋 기준선(운영 미사용)
 ```
 
-> 발제문 규칙: 기존 저장소를 함께 쓰는 팀은 `project3/` 하위로 옮긴다.
-> 이 저장소는 프로젝트 전용 신규 저장소라 루트를 사용한다.
+> 발제문: "기존 저장소를 쓰는 팀은 `project3/`에 정리". 이 저장소는 프로젝트 3 전용으로 새로 만든 저장소(첫 커밋 `a1e4427` 2026-12-05)라서 루트를 그대로 씁니다.
+>
+> 튜터 원본 저장소(`waffle-mpx-lyrical`)의 파일은 넣지 않았습니다. 실행할 때는 그 저장소(Pi 쪽 커밋 `da12a58` 기준)에 이 코드를 같은 경로로 복사합니다.
 
-## 3. 빠른 시작
+## 4. 장비 · 환경
 
-### Docker로 바로 확인 (ROS 미설치 가능)
+| 구분 | 내용 |
+|---|---|
+| 로봇 | TurtleBot3 Waffle(MPX) + OpenManipulator-X(관절 4 + 그리퍼), R6 설정(튜터 `project3_cameras:=true`, 바닥 집기용 관절 범위) |
+| 센서 | 손목 RealSense D435(컬러 640×360 + 깊이 424×240 → 컬러에 정렬, 30 fps), LiDAR(`/scan` 약 10 Hz) |
+| 컴퓨터 | Raspberry Pi(로봇 · ROS 2 노드 · search_spin) + PC(미션 실행기 · YOLO 노드 · 감시) |
+| 소프트웨어 | ROS 2 **Lyrical**(`/opt/ros/lyrical`), `rmw_cyclonedds_cpp`, `ROS_DOMAIN_ID` = 로봇 번호(로봇 23 → 23) |
+| 펌웨어 | OpenCR 공식 `turtlebot3_manipulation.opencr` V230127R1, 수정 없음 → [firmware/README.md](firmware/README.md) |
+| 원칙 | **PC는 `/cmd_vel`·`/robot_task`를 발행하지 않습니다.** 바퀴는 Pi의 `pi_exec_cont.py`만 움직입니다. teleop은 같이 켜지 않습니다. |
+
+## 5. 설치 (로봇마다 처음 한 번)
+
+근거: [`ros2_ws/src/lessons/13-react/AUTO_TEACH_COMMANDS_TEAM.md`](ros2_ws/src/lessons/13-react/AUTO_TEACH_COMMANDS_TEAM.md) §0~2.
 
 ```bash
-docker compose -f docker/compose.yaml up --build \
-  --abort-on-container-exit --exit-code-from ros2
+# PC: 경로·로봇 지정
+export R=<이 저장소 clone 경로>/ros2_ws/src
+export P3_PI=<user>@<host>.local
+export ROBOT_DOMAIN=<로봇 번호>
+
+# 1) Pi 드라이버 5파일 패치 (오른쪽 바퀴 부호, 관절 profile, write 왕복 줄이기, enforce_command_limits=false)
+scp $R/patches/pi_base_waffle_mpx_5files.diff $P3_PI:
+ssh $P3_PI 'cd ~/waffle-mpx-lyrical && git log -1 --format=%h && git status --short \
+  && git apply --check ~/pi_base_waffle_mpx_5files.diff && git apply ~/pi_base_waffle_mpx_5files.diff \
+  && sha256sum turtlebot3_manipulation_hardware/src/opencr.cpp'
+
+# 2) Pi에서 드라이버 빌드
+cd ~/waffle-mpx-lyrical && source /opt/ros/lyrical/setup.bash \
+  && colcon build --packages-select turtlebot3_manipulation_hardware turtlebot3_manipulation_bringup turtlebot3_manipulation_description
+
+# 3) PC: 팀원 Pi 준비 (펴기 묶음 · 집기 런타임 · 경로 맞춤)
+P3_PI=$P3_PI ROBOT_DOMAIN=$ROBOT_DOMAIN R=$R bash $R/lessons/13-react/team_pi_setup/team_pi_setup.sh
+
+# 4) 미션 수거함 태그 표 설치 (로봇 23은 12-11 완료)
+bash ~/waffle-mpx-lyrical/lessons/13-react/mission_run_v2/install_mission_tags_to_pi.sh
 ```
 
-- ROS 2 Lyrical(우분투 26.04) 컨테이너에서 7개 패키지를 빌드한다.
-- 상태머신 `start` → `state=SELECT`, VLA 검사 통과, VLM 안전 보류를 실제로 실행해 확인한다.
-- 자세한 내용: [docker/README.md](docker/README.md)
+설치 후 확인할 것:
+- 바퀴 방향: 바퀴를 띄운 채 `python3 search_spin.py --move 0.10`, `--turn 30`을 실행해 방향을 봅니다.
+- 팔 영점: Pi의 `~/arm_poses.json`은 **반드시 자기 로봇에서 잰 값**이어야 합니다. 로봇 23 값(`_j1_front` .7563, offsets .0245/.6243/.0276)을 복사하면 안 됩니다. → [`ros2_ws/src/README_ARM_POSES.md`](ros2_ws/src/README_ARM_POSES.md)
+- 펌웨어 복구가 필요할 때만: [firmware/README.md](firmware/README.md)
 
-### 더미 로봇 통합 시험
+## 6. 실행 (매번, 실행 순서대로)
+
+근거: [`MISSION_RUN_V2_COMMANDS_20261211.md`](ros2_ws/src/lessons/13-react/MISSION_RUN_V2_COMMANDS_20261211.md), [`AUTO_TEACH_COMMANDS_TEAM.md`](ros2_ws/src/lessons/13-react/AUTO_TEACH_COMMANDS_TEAM.md).
+
+0. **배치**: 수거함 3개와 로봇을 [docs/01_mission_map.md §2](docs/01_mission_map.md) 배치표대로 놓습니다. 수거함의 열린 면과 태그는 경기장 안쪽을 보게 합니다.
 
 ```bash
-# 정상 완주 (더미)
-docker compose -f docker/compose.yaml --profile sim run --rm sim
+# 1) PC: 다른 로봇과 섞이지 않는지 확인
+source $R/tools/lyrical_env.bash; ROS_DOMAIN_ID=$ROBOT_DOMAIN ros2 node list
 
-# 실제 AI (r4 + VLA): PC에서 AI 서버를 띄우고 실행
-scripts/run_real_ai_sim.sh
+# 2) Pi T1 (launch 꺼짐, 팔 접힘 상태): 디스크 확인(≥1000 MB) 후 팔 펴기
+df -m / | tail -1
+bash ~/p3_capture_runtime_v13l/unfold_only.sh
+
+# 3) Pi T1: 집기 launch (640x360). 화면에 "[카메라] 640x360 fx 454.4 배율 0.750"이 나와야 함
+bash ~/p3_demo_search/start_pick_demo_360.sh
+
+# 4) PC T3: 팔 감시 (경고 표시만, 자동 판정 아님)
+cd ~/waffle-mpx-lyrical/lessons/13-react && source ../../tools/lyrical_env.bash && \
+  ROS_DOMAIN_ID=23 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
+  CYCLONEDDS_URI=file://$HOME/.config/cyclonedds/cyclonedds_rx.xml python3 arm_watch.py
+
+# 5) PC T5: YOLO 물품 확인 노드 (없으면 search_spin이 시작을 거부 → 종료 2)
+ROS_DOMAIN_ID=23 bash ~/waffle-mpx-lyrical/lessons/13-react/yolo_item/run_node.sh
+
+# 6) PC T4: 미션 — 먼저 dry(명령·판정만 출력), 확인 후 --run
+cd ~/waffle-mpx-lyrical/lessons/13-react/mission_run_v2
+python3 mission_run.py --items coke250,pokeball_soda220_label,chocoemong190_choco --first-view
+python3 mission_run.py --items coke250,pokeball_soda220_label,chocoemong190_choco --first-view --run
+#   누운 물품은 이름 뒤에 :lying  (예: coke250:lying)
+#   물품 사이마다 화면 확인 후 Enter(계속) / q(정지)
 ```
 
-### 실시간으로 보기 (맥 브라우저)
+- `mission_run.py`는 기본이 dry이고, `--run`일 때만 로봇을 움직입니다. 시작할 때와 물품마다 Pi 파일 11개의 SHA를 승인값과 대조하고, 다르면 시작하지 않습니다(종료 2).
+- 미션 기록은 PC `artifacts/mission_run_v2/<YYYYmmddTHHMMSS>/mission.jsonl`에, 물품별 Pi 보고서는 `~/p3_demo_search/reports/pick_<RUN>.json`에 남습니다.
+- 사진은 Pi `~/p3_demo_search/photos/launch_*/`에 저장됩니다. PC로 가져올 때는 `demo_nav_pick_test_20261207/pi/pull_photos.sh`를 씁니다.
 
-```bash
-scripts/watch_mission.sh
-# 브라우저: http://localhost:8097
-```
+## 7. 안전 정지 · 초기화 · 종료
 
-- 손목 카메라, 2D 미로 맵/LiDAR/로봇 궤적, 미션 상태, VLA 명령,
-  매니퓰레이터 관절각을 한 화면에서 본다.
-- 뷰어는 미션 컨테이너와 분리돼 있어 미션이 끝나도 마지막 화면이 남는다.
-- 포트가 겹치면 `VIEWER_PORT=8098 scripts/watch_mission.sh`처럼 바꾼다.
-- **카메라 정직성:** 더미 모드는 URDF 관절 길이로 계산한 **운동학 렌더**이고,
-  실제 AI 모드는 r4 테스트 프레임 리플레이다. Gazebo 같은 물리·광선 렌더링은 아니다.
-- **place 확인:** 더미 모드는 place 접근에서 수거함을 카메라로 찾아 중심에 맞춘 뒤
-  `place_confirmed=true`를 내고 검증을 통과한다. 실제 AI 경로는 아직 수거함 검출기가
-  없어 map 좌표 fallback이다. 또한 확인 범위는 "올바른 수거함을 봤다"까지이며,
-  물품이 통 안에 실제로 들어갔는지 depth/segmentation으로 확인하지는 않는다.
+| 상황 | 명령 / 절차 |
+|---|---|
+| 실행 중 즉시 정지 | 실행 중인 터미널에서 **Ctrl+C**. 바퀴는 멈추고 팔은 그 자리에서 토크를 유지합니다. SIGHUP·SIGTERM도 같은 정지 경로를 탑니다. |
+| 자동 정지(코드) | Pi `pi_exec_cont`: 앞(후진 시 뒤) ±20°에 0.30 m 안 물체가 있으면 정지합니다. 명령 lease(twist 0.6 s, 주행 8 s)가 끝나면 정지하고, `/scan`이 1 s 넘게 끊겨도 정지합니다. |
+| 팔이 운반·들기 자세에 남았을 때 | `source ~/p3_capture_runtime_v13l/capture_env_v2t.bash && cd ~/p3_demo_search && ROS_LOG_DIR=/dev/shm/ros_log python3 search_spin.py --home` |
+| 종료 코드 4 · 9 · 11~13 | 물품을 든 채일 수 있습니다. **팔 아래를 받치고** 사람이 확인합니다([종료 코드 표](docs/01_mission_map.md#5-판정-성공--실패--미확인)). |
+| 물품 · 수거함 초기화 | 넣은 물품은 사람이 꺼냅니다. 배치표대로 다시 놓고 **새 회차 ID**로 시작합니다. |
+| 끄기 | 팔뚝·손목 받치기 → T1 launch Ctrl+C → `sudo poweroff` → 받친 채 전원 끄기 → 팔 내려놓기. 자동 접기·자동 Pi 종료는 없습니다. |
+| 자동 교사 정지 | `touch ~/p3_demo_search/auto_teach/STOP` (다시 쓸 때 `rm`) |
 
-실제 AI 실행 구조는 [docs/deployment_pi.md](docs/deployment_pi.md):
-**Pi 4는 모델을 돌리지 않고**, detector/VLA 서버는 PC에서 돌린다. Pi는 HTTP 클라이언트만 쓴다.
+## 8. 제출 정보
 
-### ROS 2 워크스페이스 빌드 (Ubuntu 26.04 + ROS 2 Lyrical)
-
-```bash
-cd ros2_ws
-rosdep install --from-paths src --ignore-src -r -y
-colcon build --symlink-install
-source install/setup.bash
-```
-
-순수 Python 부분은 ROS 없이 시험할 수 있다.
-
-```bash
-python3 -m pytest \
-  ros2_ws/src/mission_manager/test \
-  ros2_ws/src/vla_bridge/test \
-  scripts/test_calc_metrics.py
-```
-
-```bash
-# 회차 CSV로 지표 계산
-python3 scripts/calc_metrics.py docs/tests/rounds_example.csv
-```
-
-## 4. 패키지 역할
-
-| 패키지 | 역할 | 상태 |
-|---|---|---|
-| `project3_interfaces` | `Selection`, `MissionStatus`, `VlaCommand` 메시지 | 골격 |
-| `mission_manager` | 선택→위치→이동→조작→검증 상태머신 | 상태머신 + ROS 노드 골격 |
-| `perception` | VLM 선택/보류, 3D 위치·TF 변환 | 안전 보류 스텁 |
-| `perception` | 손목 카메라, VLM 선택, 3D 위치, r4 검출 클라이언트 | 검출 클라이언트 추가 |
-| `navigation` | 공통 맵, Nav2 파라미터, launch 자리 | 발제문 증빙용 (현재 접근 미사용) |
-| `manipulation` | 접근·집기·놓기, 배치 오차 측정 | 안전 실패 스텁 |
-| `vla_bridge` | VLA 원출력 검사·단위 변환·범위 거부 | 검사기 구현 + 노드 |
-| `project3_sim` | 더미 로봇, LiDAR raycast, 운동학 손목 카메라, 웹 뷰어, 접근 제어, 조작·검수 시나리오 | 구현 |
-
-### AI 자산 (srf에서 복사)
-
-- 검출기 r4: `ai/assets/detector/r4`, 스모크 `ai/detector/smoke_test.py`
-- VLA v2 head + VLM v3: `ai/assets/vla/v2`, `ai/assets/vlm/v3`
-- 대용량 자산은 gitignore. `scripts/fetch_ai_assets.sh`로 복사.
-- ROS 2 검출 클라이언트:
-  ```bash
-  ros2 run perception detector_client --ros-args \
-    -p detector_url:=http://127.0.0.1:8768/detect
-  ```
-- **실제 AI 전체 미션 검증 완료:** r4 검출 서버 + VLA 서버를 PC(맥)에서 띄우고
-  Docker ROS 2 미션에서 can → paper → pet 3품목을 모두 처리한 뒤 시작 위치로 복귀.
-  `rounds=3 state=DONE returned_home`. VLA `/act` pick/place 각 3회(총 6회, 456–574ms).
-  시뮬레이션은 r4 test 프레임 리플레이 + 거리 기반 합성 depth를 쓴다.
-- **Pi 4 배포:** 모델은 PC에서, Pi는 클라이언트만. [docs/deployment_pi.md](docs/deployment_pi.md)
-
-스텁은 **모델/장비가 연결되지 않았을 때 기본적으로 보류 또는 실패**를 내도록 만들었다. 안전하게 파이프라인을 먼저 세우고, 이후 실제 모델을 붙인다.
-
-## 5. 평가 요약 (팀 80 + 개인 20)
-
-| 영역 | 배점 | 핵심 증빙 |
-|---|---:|---|
-| 맵·미션 설계 | 10 | 도면 버전, 회차별 시작 배치, 판정 조건, 오차 측정법 |
-| 대상 판단 | 6 | 정상/모호/부재 유형별 3장면 이상, 최초 판단·차단 기록 |
-| 3D 비전 | 6 | 원본 영상, 카메라/로봇 좌표, TF, 실측 오차 |
-| 집기·놓기 | 8 | 파지·배치 영상, 그리퍼 분리 확인, 배치 오차 |
-| SLAM | 4 | 지도 파일, 실측 거리 vs 지도 거리 |
-| Nav 목표 주행 | 4 | 목표·계획 경로·실제 궤적·도착 로그 |
-| 장애물 대응 | 4 | 정지·재계획·우회·재개 (별도 시험) |
-| VLA 행동 실행 | 15 | 원출력·변환값·거부 사유·실물 실행 결과 |
-| 공정 통합 | 8 | 같은 회차의 4단계 연결 로그 |
-| 공정 지표 | 8 | 전체 시도 원본 + 계산식 |
-| ROS 2 bag 재현 | 7 | bag·재생 명령·재계산 결과 대조 |
-| 개인 (구현/시험/리뷰/설명) | 20 | PR, 회차 ID, 리뷰, 시스템 설명 링크 |
-
-세부 기준은 [docs/checklist.md](docs/checklist.md) 참고.
-
-## 6. 협업 규칙
-
-- 모든 작업은 GitHub Issue → PR → 리뷰 → merge 순서.
-- 같은 Issue의 **구현자와 검토자는 다르게** 지정한다.
-- PR에는 변경 목적, 시험 회차 ID, 영상·로그 링크를 남긴다.
-- 개인 기여는 [contributions.md](contributions.md)에 Issue·PR·리뷰·시험 링크로 기록한다.
-- `main` 직접 push 금지. 평가 전 `v1` 기준을 고정한다.
-
-## 7. 아직 확정되지 않은 것
-
-- 공통 맵 추첨 결과·도면 버전
-- 로봇/팔/카메라 모델, ROS 2 배포판
-- 미션 물품·수거함·작업 지시 문구
-- VLA 모델·출력 형식·허용 범위
-- 배치 허용 오차·재시도 횟수·수동 개입 기준
-
-→ [docs/decisions.md](docs/decisions.md)에서 담당·기한과 함께 확정한다.
-
-## 8. 보안
-
-비밀번호, API 키, 접속 토큰, 불필요한 개인정보를 코드·영상·로그·스크린샷에 남기지 않는다.
+- 최종 시연 커밋: 2026-12-13(일) 23:59 이전 `main`의 마지막 커밋으로 정한다. 확인: `git log -1 --format='%H %ad' --before='2026-12-13 23:59' origin/main`. 이 해시를 영상 · 로그 · bag 이름과 회차 폴더 `links.md`에 함께 적는다.
+- 시연 영상 · 로그 · bag 링크: 회차마다 [docs/results/rounds/](docs/results/rounds/)`<회차 ID>/links.md`에 영상 링크 + 장면 시각을 적는다. bag 목록은 [docs/results/bags/](docs/results/bags/)에 있다.
+- 보안: 비밀번호 · API 키 · 토큰 · 개인정보는 코드 · 영상 · 로그 · 스크린샷에 넣지 않습니다.

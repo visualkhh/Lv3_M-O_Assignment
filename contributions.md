@@ -74,7 +74,7 @@
   5. 누운 콜라: 종료 3 → skip으로 판정했다.
   6. 결과: 넣기 1/3이다.
 - **확인하지 못한 한계**
-  - 이 회차의 `mission.jsonl` 원본이 저장소에 없다.
+  - 이 회차의 `mission.jsonl` 원본: [docs/results/practice/20261211T131748/mission.jsonl](docs/results/practice/20261211T131748/mission.jsonl)(2026-12-12 추가, 물품별 Pi 명령·종료 코드·사람 확인 포함).
   - Enter는 v1에서 개입으로 기록하므로, 같은 결과라도 자율 성공에는 들어가지 않는다.
 
 ## 김민식
@@ -163,7 +163,9 @@
 ### 타인 코드 리뷰
 | PR | 리뷰한 코드 위치 | 의견 / 검증 결과 |
 |---|---|---|
-| (예정) 산출물 문서 PR | `docs/01` 판정표 · `docs/02` 공정 순서가 `mission_run.py` · `search_spin.py`와 맞는지 | 리뷰할 점: 종료 코드 판정(`POLICY`)과 문서 표가 같은지 |
+| [#7](https://github.com/visualkhh/Lv3_M-O_Assignment/pull/7) 산출물 문서 | `docs/04 §3` 녹화 명령 | 위치 인자 토픽은 ROS 2 Lyrical `ros2 bag record`에서 `unrecognized arguments`로 실패 → `--topics` 추가(PC에서 재현). 미션과 같이 녹화하는 `mission_all.sh bag` 절(§3-1) 추가 |
+| #7 | `docs/03 §2 · §3` | 저장소에 없다던 3품 미션 `mission.jsonl` 원본 추가, PC 미션 기록 32 물품 회차 표(`practice_missions.csv`, 생성기 `docs/tools/mission_runs.py`)와 지표별 연습 실측 칸 추가(평가 실측 칸은 그대로 비움) |
+| #7 | `docs/01 §8` · 기준 SHA | v1이 기준으로 삼은 `search_spin` d18e124a · `mission_run` 3171ab53 뒤에 코드가 바뀌었다(98d913fa · a1695546) → 변경 이력 줄 추가, 평가 회차에 판을 적도록 함 |
 
 ### 시스템 설명
 - **설명에 사용한 회차**: 20261211T132049(3품 미션 중 포켓볼 넣기, 종료 0)
@@ -187,4 +189,4 @@
 - **확인하지 못한 한계**
   - 넣은 뒤 그리퍼 분리와 배치는 자동으로 다시 관측하지 않는다(사진 `binafter`를 사람이 봄).
   - TF를 이미지 촬영 시각이 아니라 최신 값으로 조회한다.
-  - 이 회차의 `mission.jsonl` 원본이 저장소에 없다.
+  - 이 회차의 `mission.jsonl` 원본: [docs/results/practice/20261211T131748/mission.jsonl](docs/results/practice/20261211T131748/mission.jsonl)(2026-12-12 추가, 물품별 Pi 명령·종료 코드·사람 확인 포함).

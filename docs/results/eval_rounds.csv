@@ -1,0 +1,1 @@
+round_id,purpose,test_kind,scene_type,mission_version,commit,env,input_source,instruction,item,orientation,condition,start_pose,expected,start_time,end_time,exit_code,result,intervention,intervention_time,intervention_reason,auto_retries,place_target_xy_mm,place_actual_xy_mm,place_error_mm,gripper_released,evidence,notes

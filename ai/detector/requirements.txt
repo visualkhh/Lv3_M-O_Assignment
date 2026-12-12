@@ -1,5 +1,0 @@
-onnxruntime>=1.20
-numpy
-pillow
-# 선택: 회수통 AprilTag(tag36h11) 검출. 없으면 태그 없이 물체만 검출한다.
-pupil-apriltags

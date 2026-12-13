@@ -1,0 +1,6 @@
+{"t": 1797149330.24, "event": "start_odom", "start_odom": [-0.0279, 0.0125, -0.84474], "why": "출발 ▶ 확인·odom (-0.028, 0.013, -0.845) 저장(launch /home/pa23/p3_demo_search/photos/launch_261213170755)"}
+{"t": 1797149344.38, "user": "콜라 세워져 있고, 포켓볼 페트 세워져 있고, 초코에몽 세워져 있고 다 치워", "llm": {"reply": "콜라 캔, 포켓볼 페트병, 초코에몽 우유팩을 수거합니다.", "action": "mission", "items": [{"kind": "can", "variant": null, "orientation": "standing"}, {"kind": "pet", "variant": null, "orientation": "standing"}, {"kind": "pack", "variant": "choco", "orientation": "standing"}], "deg": null, "m": null}}
+{"t": 1797149347.04, "event": "ask", "ask": "페트병에 라벨이 있나요, 없나요? ", "answer": "있어"}
+{"t": 1797149349.17, "event": "ask", "ask": "초코에몽은 무슨 맛인가요(초코/말차)? ", "answer": "초코"}
+{"t": 1797149358.34, "event": "mission", "args": ["--items", "coke250:standing,pokeball_soda220_label:standing,chocoemong190_choco:standing", "--run", "--pi", "pa23@pa23.local", "--start-odom=-0.0279,0.0125,-0.84474", "--start-launch", "/home/pa23/p3_demo_search/photos/launch_261213170755", "--mem-stamp", "20261213T170827", "--first-view"], "dropped": []}
+{"t": 1797149536.01, "event": "done", "action": "mission", "rc": 1}

@@ -1,0 +1,538 @@
+{
+ "t": "2026-12-13T15:44:41",
+ "run": "20261213T154430",
+ "argv": [
+  "--move",
+  "0.4",
+  "--move-alt",
+  "0.3",
+  "--mem",
+  "/home/pa23/p3_demo_search/mem/mission_20261213T154241_photoslaunch261213154222.json",
+  "--mem-kinds",
+  "coke250:lying,pokeball_soda220_label:standing,chocoemong190_choco:standing",
+  "--start-odom=-0.0120,0.0017,-0.27733"
+ ],
+ "exit_code": 0,
+ "effort_available": true,
+ "console_log": "/home/pa23/p3_demo_search/reports/console_20261213T154430.log",
+ "steps": [
+  {
+   "speed": {
+    "factor": 2.0,
+    "vx": 0.12,
+    "wz": 0.4,
+    "search_wz": 0.3,
+    "carry_wz": 0.3
+   }
+  },
+  {
+   "camera": {
+    "ok": true,
+    "why": "640x360 fx 454.4 배율 0.750",
+    "width": 640,
+    "height": 360,
+    "fx": 454.39
+   }
+  },
+  {
+   "roam_load": {
+    "path": "/home/pa23/p3_demo_search/mem/mission_20261213T154241_photoslaunch261213154222.json",
+    "launch": "/home/pa23/p3_demo_search/photos/launch_261213154222",
+    "why": "같은 launch 기억 읽음(덩어리 0, 태그 [], 물품 없음 칸 0·판정 칸 0)",
+    "items": 0,
+    "hints": 0,
+    "tags": {},
+    "tag_infer": null,
+    "chk_E": 0,
+    "chk_J": 0,
+    "chk_frames": 0,
+    "not_for": 0,
+    "arena_excl": {}
+   }
+  },
+  {
+   "photo": "itemstart_2612131544_2",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213154222",
+   "save_s": 0.185
+  },
+  {
+   "move_cam": {
+    "frames_before": 3,
+    "hits_before": 6,
+    "move_m": 0.4,
+    "band_half_w": 0.185,
+    "wait_s": 1.1
+   }
+  },
+  {
+   "photo": "itemlowobs_2612131544",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213154222",
+   "save_s": 0.171
+  },
+  {
+   "lowobs": {
+    "label": "처음 보기 이동",
+    "n_cells": 6,
+    "nearest_ahead_m": 0.212,
+    "frames": 4,
+    "cells": [
+     [
+      0.812,
+      -0.038,
+      4,
+      0.212
+     ],
+     [
+      0.812,
+      -0.062,
+      4,
+      0.225
+     ],
+     [
+      0.838,
+      -0.062,
+      4,
+      0.237
+     ],
+     [
+      0.838,
+      -0.038,
+      4,
+      0.237
+     ],
+     [
+      0.938,
+      -0.163,
+      4,
+      0.362
+     ],
+     [
+      0.963,
+      -0.163,
+      4,
+      0.387
+     ]
+    ],
+    "pose": [
+     0.563,
+     0.157,
+     -0.302
+    ],
+    "photo": "itemlowobs_2612131544"
+   }
+  },
+  {
+   "lowobs_trash": {
+    "label": "처음 보기 이동",
+    "blobs": [
+     {
+      "xy": [
+       0.824,
+       -0.042
+      ],
+      "width": 0.037,
+      "top": 0.17,
+      "n_cells": 4,
+      "n_pts": 462,
+      "dist": 0.329,
+      "trash": true
+     },
+     {
+      "xy": [
+       0.945,
+       -0.182
+      ],
+      "width": 0.037,
+      "top": 0.208,
+      "n_cells": 2,
+      "n_pts": 312,
+      "dist": 0.511,
+      "trash": false
+     }
+    ]
+   }
+  },
+  {
+   "lowobs_detour": {
+    "cells_marked": 0,
+    "found": true,
+    "why": null,
+    "n": 1,
+    "len": 0.1,
+    "spot": [
+     0.945,
+     0.038,
+     -0.302
+    ],
+    "looked": false,
+    "tries": [
+     {
+      "spot": [
+       0.945,
+       0.038
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       0.915,
+       -0.058
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       0.975,
+       0.133
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       0.85,
+       0.067
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       1.041,
+       0.008
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       0.82,
+       -0.028
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       0.879,
+       0.163
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       1.011,
+       -0.088
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       1.07,
+       0.103
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       0.886,
+       -0.153
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       1.005,
+       0.229
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       0.754,
+       0.097
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       1.136,
+       -0.022
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       0.79,
+       -0.123
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       0.909,
+       0.258
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       0.981,
+       -0.183
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       1.1,
+       0.199
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       0.724,
+       0.002
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       0.784,
+       0.193
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       1.106,
+       -0.117
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       1.166,
+       0.074
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       0.695,
+       -0.094
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       0.814,
+       0.288
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       1.076,
+       -0.213
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       1.196,
+       0.169
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       0.856,
+       -0.249
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       1.034,
+       0.324
+      ],
+      "found": false,
+      "why": "도착(정렬점) 둘레가 본 빈 바닥이 아님"
+     },
+     {
+      "spot": [
+       0.659,
+       0.127
+      ],
+      "found": true,
+      "why": null
+     }
+    ],
+    "start_rot_cells": 0,
+    "goal": [
+     0.659,
+     0.127
+    ],
+    "goal_index": 27,
+    "goal_off_m": 0.3,
+    "plan_spent_s": 0.029,
+    "budget_exhausted": false
+   }
+  },
+  {
+   "move_detour": {
+    "goal": [
+     0.659,
+     0.127
+    ],
+    "goal_off_m": 0.3,
+    "end_off_m": 0.332,
+    "turn_deg": 0.0,
+    "yaw_err_deg": 0.3
+   }
+  },
+  {
+   "end_gripper": {
+    "pos": 0.018,
+    "open": true,
+    "thr": 0.016
+   }
+  },
+  {
+   "seenmap": "seenmap_20261213T154430",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213154222"
+  },
+  {
+   "roam": {
+    "bin_frames": 0,
+    "bin_item_frames": 0,
+    "visits": [],
+    "tag_turn": null,
+    "v2": {
+     "views": 0,
+     "explore": [],
+     "not_target": [],
+     "undecided": [],
+     "chk_calls": 0,
+     "chk_ms": 0.0,
+     "kinds": [
+      "coke250:lying",
+      "pokeball_soda220_label:standing",
+      "chocoemong190_choco:standing"
+     ],
+     "union_top": [
+      0.02,
+      0.20500000000000002
+     ],
+     "chk_cyl": [
+      0.0665,
+      0.17
+     ],
+     "run_cyl": null,
+     "arena": "출발 ▶ 설치도 (0.55, 0.55, 0.0) = odom (-0.012, 0.002, -0.277) 가정",
+     "roam_views": 4,
+     "d_not": 0.8,
+     "step": 0.3,
+     "start_odom": [
+      -0.012,
+      0.0017,
+      -0.27733
+     ]
+    },
+    "saved": true,
+    "items": 1,
+    "hints": 0,
+    "tags": {},
+    "tag_infer": null,
+    "chk_E": 0,
+    "chk_J": 0,
+    "chk_frames": 0,
+    "not_for": 0,
+    "arena_excl": {}
+   }
+  },
+  {
+   "thin_lidar": {
+    "calls": 0,
+    "dropped": 0,
+    "max_dropped": 0,
+    "dropped_near": 0,
+    "max_dropped_near": 0,
+    "calls_with_near": 0,
+    "dropped_close": 0,
+    "min_pts": 3,
+    "link_d": 0.03,
+    "near_r": 1.5,
+    "close_r": 0.6,
+    "near_closest": []
+   }
+  },
+  {
+   "lo_summary": {
+    "ok": 0,
+    "bad": 0,
+    "odom_excess_deg": 0.0,
+    "icp_s_max": null
+   }
+  },
+  {
+   "slip_guard": {
+    "add": 0,
+    "bad": 0,
+    "skip": 0,
+    "segs": 1,
+    "unjudged_moves": 0,
+    "hit": null,
+    "worst_rot": null,
+    "trans_record_only": [],
+    "values": {
+     "rot_min_deg": 30.0,
+     "rot_abs_deg": 6.0,
+     "rot_rel": 0.25,
+     "rot_win_deg": 60.0,
+     "tr_min": 0.08,
+     "tr_frac": 0.5,
+     "rms_max": 0.02,
+     "frac_min": 0.8,
+     "lag_s": 0.15,
+     "stop_rot": true,
+     "stop_trans": false,
+     "who": "Claude 제안값"
+    },
+    "judge_only": false,
+    "icp_n": 0,
+    "icp_s_med": null,
+    "icp_s_max": null
+   }
+  },
+  {
+   "photo": "itemend_2612131544_3",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213154222",
+   "save_s": 0.17
+  }
+ ],
+ "photos": 3
+}

@@ -1,0 +1,424 @@
+{
+ "prereg_sha256": "f91e82c5d26aa693beef049408b207da22a0bfdb124701377b91a1f1f15b4630",
+ "wording": "EXPLORATORY (prereg v3 minimum not met, user-instructed trial); offline teacher (search_spin 계산) imitation only; not a real VLA driving result; not a decision basis",
+ "phases": {
+  "search": {
+   "groups": {
+    "search_spin|2": 7
+   },
+   "chosen": "search_spin|2",
+   "n_ep": 7,
+   "n_hold_ep": 2,
+   "n_rows": {
+    "train": 75,
+    "holdout": 18
+   },
+   "caps": [
+    0.1254917020828561,
+    0.4
+   ],
+   "alphas": [
+    10000.0,
+    10000.0,
+    10000.0,
+    10000.0,
+    10000.0,
+    10.0,
+    10000.0,
+    10000.0,
+    10000.0,
+    1000.0,
+    10000.0,
+    10000.0,
+    10000.0,
+    10000.0,
+    10000.0
+   ],
+   "b2_used": false,
+   "steps": {
+    "step1": {
+     "model": {
+      "n": 18,
+      "vx_mae": 0.0067,
+      "dwz_p90": 0.231,
+      "wz_sign": 1.0,
+      "n_sign": 10,
+      "done": {
+       "n_ep": 2,
+       "within1": 0.0,
+       "early": 0,
+       "never": 2
+      }
+     },
+     "b1": {
+      "n": 18,
+      "vx_mae": 0.0086,
+      "dwz_p90": 0.2187,
+      "wz_sign": 1.0,
+      "n_sign": 10,
+      "done": {
+       "n_ep": 2,
+       "within1": 0.0,
+       "early": 0,
+       "never": 2
+      }
+     },
+     "b2": {
+      "n": 18,
+      "vx_mae": 0.0086,
+      "dwz_p90": 0.2187,
+      "wz_sign": 1.0,
+      "n_sign": 10,
+      "done": {
+       "n_ep": 2,
+       "within1": 0.0,
+       "early": 0,
+       "never": 2
+      }
+     }
+    },
+    "step2": {
+     "model": {
+      "n": 18,
+      "vx_mae": 0.0066,
+      "dwz_p90": 0.2344,
+      "wz_sign": 1.0,
+      "n_sign": 10
+     },
+     "b1": {
+      "n": 18,
+      "vx_mae": 0.0086,
+      "dwz_p90": 0.2156,
+      "wz_sign": 1.0,
+      "n_sign": 10
+     },
+     "b2": {
+      "n": 18,
+      "vx_mae": 0.0086,
+      "dwz_p90": 0.2156,
+      "wz_sign": 1.0,
+      "n_sign": 10
+     }
+    },
+    "step3": {
+     "model": {
+      "n": 18,
+      "vx_mae": 0.0069,
+      "dwz_p90": 0.2054,
+      "wz_sign": 1.0,
+      "n_sign": 8
+     },
+     "b1": {
+      "n": 18,
+      "vx_mae": 0.0086,
+      "dwz_p90": 0.1924,
+      "wz_sign": 1.0,
+      "n_sign": 8
+     },
+     "b2": {
+      "n": 18,
+      "vx_mae": 0.0086,
+      "dwz_p90": 0.1924,
+      "wz_sign": 1.0,
+      "n_sign": 8
+     }
+    },
+    "step4": {
+     "model": {
+      "n": 18,
+      "vx_mae": 0.0038,
+      "dwz_p90": 0.2224,
+      "wz_sign": 1.0,
+      "n_sign": 7
+     },
+     "b1": {
+      "n": 18,
+      "vx_mae": 0.0086,
+      "dwz_p90": 0.2369,
+      "wz_sign": 1.0,
+      "n_sign": 7
+     },
+     "b2": {
+      "n": 18,
+      "vx_mae": 0.0086,
+      "dwz_p90": 0.2369,
+      "wz_sign": 1.0,
+      "n_sign": 7
+     }
+    },
+    "step5": {
+     "model": {
+      "n": 18,
+      "vx_mae": 0.0081,
+      "dwz_p90": 0.1973,
+      "wz_sign": 1.0,
+      "n_sign": 5
+     },
+     "b1": {
+      "n": 18,
+      "vx_mae": 0.0086,
+      "dwz_p90": 0.1833,
+      "wz_sign": 1.0,
+      "n_sign": 5
+     },
+     "b2": {
+      "n": 18,
+      "vx_mae": 0.0086,
+      "dwz_p90": 0.1833,
+      "wz_sign": 1.0,
+      "n_sign": 5
+     }
+    }
+   },
+   "verdict": {
+    "vx_mae": {
+     "model": 0.0067,
+     "best_baseline": 0.0086,
+     "better": true
+    },
+    "dwz_p90": {
+     "model": 0.231,
+     "best_baseline": 0.2187,
+     "better": false
+    },
+    "wz_sign": {
+     "model": 1.0,
+     "best_baseline": 1.0,
+     "better": true
+    },
+    "done_within1": {
+     "model": 0.0,
+     "best_baseline": 0.0,
+     "better": false,
+     "early": 0
+    }
+   },
+   "safety_ref": {
+    "rows_front_lt_030": 0,
+    "model_vx_pos": 0,
+    "teacher_vx_pos": 0
+   }
+  },
+  "approach": {
+   "groups": {
+    "search_spin|2": 7
+   },
+   "chosen": "search_spin|2",
+   "n_ep": 7,
+   "n_hold_ep": 2,
+   "n_rows": {
+    "train": 93,
+    "holdout": 30
+   },
+   "caps": [
+    0.12,
+    0.4
+   ],
+   "alphas": [
+    1000.0,
+    10000.0,
+    1000.0,
+    100.0,
+    10000.0,
+    1000.0,
+    100.0,
+    1000.0,
+    1000.0,
+    10000.0,
+    1000.0,
+    1000.0,
+    10000.0,
+    100.0,
+    100.0
+   ],
+   "b2_used": true,
+   "steps": {
+    "step1": {
+     "model": {
+      "n": 30,
+      "vx_mae": 0.0309,
+      "dwz_p90": 0.1549,
+      "wz_sign": 1.0,
+      "n_sign": 12,
+      "done": {
+       "n_ep": 2,
+       "within1": 0.0,
+       "early": 0,
+       "never": 2
+      }
+     },
+     "b1": {
+      "n": 30,
+      "vx_mae": 0.0442,
+      "dwz_p90": 0.1584,
+      "wz_sign": 1.0,
+      "n_sign": 12,
+      "done": {
+       "n_ep": 2,
+       "within1": 0.0,
+       "early": 0,
+       "never": 2
+      }
+     },
+     "b2": {
+      "n": 30,
+      "vx_mae": 0.0334,
+      "dwz_p90": 0.1878,
+      "wz_sign": 1.0,
+      "n_sign": 12,
+      "done": {
+       "n_ep": 2,
+       "within1": 1.0,
+       "early": 0,
+       "never": 0
+      }
+     }
+    },
+    "step2": {
+     "model": {
+      "n": 30,
+      "vx_mae": 0.0184,
+      "dwz_p90": 0.1553,
+      "wz_sign": 1.0,
+      "n_sign": 12
+     },
+     "b1": {
+      "n": 30,
+      "vx_mae": 0.0442,
+      "dwz_p90": 0.1584,
+      "wz_sign": 1.0,
+      "n_sign": 12
+     },
+     "b2": {
+      "n": 30,
+      "vx_mae": 0.0289,
+      "dwz_p90": 0.0757,
+      "wz_sign": 0.917,
+      "n_sign": 12
+     }
+    },
+    "step3": {
+     "model": {
+      "n": 30,
+      "vx_mae": 0.0149,
+      "dwz_p90": 0.0458,
+      "wz_sign": 1.0,
+      "n_sign": 10
+     },
+     "b1": {
+      "n": 30,
+      "vx_mae": 0.0442,
+      "dwz_p90": 0.0574,
+      "wz_sign": 1.0,
+      "n_sign": 10
+     },
+     "b2": {
+      "n": 30,
+      "vx_mae": 0.022,
+      "dwz_p90": 0.0873,
+      "wz_sign": 1.0,
+      "n_sign": 10
+     }
+    },
+    "step4": {
+     "model": {
+      "n": 30,
+      "vx_mae": 0.0386,
+      "dwz_p90": 0.0277,
+      "wz_sign": 1.0,
+      "n_sign": 8
+     },
+     "b1": {
+      "n": 30,
+      "vx_mae": 0.0442,
+      "dwz_p90": 0.0353,
+      "wz_sign": 1.0,
+      "n_sign": 8
+     },
+     "b2": {
+      "n": 30,
+      "vx_mae": 0.0153,
+      "dwz_p90": 0.0347,
+      "wz_sign": 1.0,
+      "n_sign": 8
+     }
+    },
+    "step5": {
+     "model": {
+      "n": 30,
+      "vx_mae": 0.0377,
+      "dwz_p90": 0.0341,
+      "wz_sign": 1.0,
+      "n_sign": 8
+     },
+     "b1": {
+      "n": 30,
+      "vx_mae": 0.0442,
+      "dwz_p90": 0.0353,
+      "wz_sign": 1.0,
+      "n_sign": 8
+     },
+     "b2": {
+      "n": 30,
+      "vx_mae": 0.0165,
+      "dwz_p90": 0.0388,
+      "wz_sign": 1.0,
+      "n_sign": 8
+     }
+    }
+   },
+   "verdict": {
+    "vx_mae": {
+     "model": 0.0309,
+     "best_baseline": 0.0334,
+     "better": false
+    },
+    "dwz_p90": {
+     "model": 0.1549,
+     "best_baseline": 0.1584,
+     "better": false
+    },
+    "wz_sign": {
+     "model": 1.0,
+     "best_baseline": 1.0,
+     "better": true
+    },
+    "done_within1": {
+     "model": 0.0,
+     "best_baseline": 1.0,
+     "better": false,
+     "early": 0
+    }
+   },
+   "safety_ref": {
+    "rows_front_lt_030": 0,
+    "model_vx_pos": 0,
+    "teacher_vx_pos": 0
+   }
+  },
+  "bin_search": {
+   "groups": {
+    "search_spin|2": 4
+   },
+   "chosen": "search_spin|2",
+   "n_ep": 4,
+   "n_hold_ep": 0,
+   "verdict": "자료 부족(끝까지 간 회차 4 < 3 또는 holdout 0 < 1) — fit 안 함"
+  },
+  "carry": {
+   "groups": {
+    "search_spin_seen|2": 3
+   },
+   "chosen": "search_spin_seen|2",
+   "n_ep": 3,
+   "n_hold_ep": 0,
+   "verdict": "자료 부족(끝까지 간 회차 3 < 3 또는 holdout 0 < 1) — fit 안 함"
+  },
+  "drive": {
+   "groups": {},
+   "chosen": null,
+   "verdict": "자료 없음"
+  }
+ },
+ "holdout_preds_sha256": "647760c90a1985d2d37df345494c18d3189294259f5f402c35e29e51c178a9a0"
+}

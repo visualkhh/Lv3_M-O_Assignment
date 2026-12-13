@@ -1,0 +1,27 @@
+[기록] run 20261213T151348: 화면 글 → /home/pa23/p3_demo_search/reports/console_20261213T151348.log, 실행 기록 → reports/pick_20261213T151348.json, 사진 → photos/<launch 폴더>/
+[기록] argv: --turn 31
+[카메라] 640x360 fx 454.4 배율 0.750
+[미끄러짐] 감시 켬(LO 위치 보정+판정): 회전 30° 넘게 돌 때 라이다와 차 > max(6°, 25%) → 정지·종료 15, 직선은 기록만(Claude 제안값)
+[사진] itemstart_2612131513
+제자리 +31° 회전 — 라이다는 바닥 위 .132 m 아래 물체(누운 물품·세운 초코에몽)를 못 봅니다. 주변을 눈으로 확인하세요(이상하면 Ctrl+C).
+[사진] itemend_2612131513
+실행 기록 /home/pa23/p3_demo_search/reports/pick_20261213T151348.json (팔 전류 받음; 배터리 전압 토픽 없음 → 실행 중 11.5 V 감시 불가)
+Traceback (most recent call last):
+  File [35m"/home/pa23/p3_firstview_test_362b9b57/search_spin.py"[0m, line [35m6659[0m, in [35m<module>[0m
+    sys.exit([31mmain[0m[1;31m()[0m)
+             [31m~~~~[0m[1;31m^^[0m
+  File [35m"/home/pa23/p3_firstview_test_362b9b57/search_spin.py"[0m, line [35m6415[0m, in [35mmain[0m
+    got = rotate(a.turn)
+  File [35m"/home/pa23/p3_firstview_test_362b9b57/search_spin.py"[0m, line [35m3128[0m, in [35mrotate[0m
+    gap, at, pt = [31msweep_gap[0m[1;31m(deg, detail=True)[0m
+                  [31m~~~~~~~~~[0m[1;31m^^^^^^^^^^^^^^^^^^[0m
+  File [35m"/home/pa23/p3_firstview_test_362b9b57/search_spin.py"[0m, line [35m3096[0m, in [35msweep_gap[0m
+    X, Y = [31mscan_xy[0m[1;31m()[0m
+           [31m~~~~~~~[0m[1;31m^^[0m
+  File [35m"/home/pa23/p3_firstview_test_362b9b57/search_spin.py"[0m, line [35m3053[0m, in [35mscan_xy[0m
+    T = tf_to_mat([31mbuf.lookup_transform[0m[1;31m('base_footprint', s.header.frame_id, Time(), timeout=Duration(seconds=0.3))[0m)
+                  [31m~~~~~~~~~~~~~~~~~~~~[0m[1;31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  File [35m"/opt/ros/lyrical/lib/python3.14/site-packages/tf2_ros/buffer.py"[0m, line [35m151[0m, in [35mlookup_transform[0m
+    return [31mself.lookup_transform_core[0m[1;31m(target_frame, source_frame, time)[0m
+           [31m~~~~~~~~~~~~~~~~~~~~~~~~~~[0m[1;31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[1;35mtf2.LookupException[0m: [35m"base_scan" passed to lookupTransform argument source_frame does not exist. [0m

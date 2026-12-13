@@ -1,0 +1,84 @@
+{
+ "t": "2026-12-13T17:41:29",
+ "run": "20261213T174119",
+ "argv": [
+  "--pick",
+  "--item",
+  "coke250",
+  "--orientation",
+  "lying",
+  "--bin",
+  "--bin-max-carry",
+  "2.5",
+  "--bin-tags",
+  "bin_tags_mission.json",
+  "--shape",
+  "measured",
+  "--yolo",
+  "--mem",
+  "/home/pa23/p3_demo_search/mem/mission_20261213T173549_photoslaunch261213173548.json",
+  "--mem-kinds",
+  "coke250:lying,pokeball_soda220_label:standing,chocoemong190_choco:standing",
+  "--start-odom=0.0230,-0.0124,-0.98870"
+ ],
+ "exit_code": 2,
+ "effort_available": false,
+ "console_log": "/home/pa23/p3_demo_search/reports/console_20261213T174119.log",
+ "steps": [
+  {
+   "speed": {
+    "factor": 2.0,
+    "vx": 0.12,
+    "wz": 0.4,
+    "search_wz": 0.3,
+    "carry_wz": 0.3
+   }
+  },
+  {
+   "camera": {
+    "ok": true,
+    "why": "640x360 fx 454.4 배율 0.750",
+    "width": 640,
+    "height": 360,
+    "fx": 454.39
+   }
+  },
+  {
+   "yolo_ping": {
+    "ok": false,
+    "why": "5 s 안에 응답 없음",
+    "model8": "826d588a",
+    "tau": 0.62
+   }
+  },
+  {
+   "end_gripper": {
+    "pos": 0.0048,
+    "open": false,
+    "thr": 0.016
+   }
+  },
+  {
+   "thin_lidar": {
+    "calls": 0,
+    "dropped": 0,
+    "max_dropped": 0,
+    "dropped_near": 0,
+    "max_dropped_near": 0,
+    "calls_with_near": 0,
+    "dropped_close": 0,
+    "min_pts": 3,
+    "link_d": 0.03,
+    "near_r": 1.5,
+    "close_r": 0.6,
+    "near_closest": []
+   }
+  },
+  {
+   "photo": "binend_2612131741",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213173548",
+   "save_s": 0.172
+  }
+ ],
+ "photos": 1
+}

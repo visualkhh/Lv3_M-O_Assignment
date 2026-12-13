@@ -1,0 +1,82 @@
+{
+ "limit_ms": 200.0,
+ "log_dir": "/dev/shm/ros_log",
+ "before": {
+  "ok": true,
+  "pi_time": 1797142336.8674574,
+  "loadavg": [
+   1.31,
+   0.41,
+   0.52
+  ],
+  "cpu_jiffies": [
+   53299,
+   229,
+   15445,
+   615506,
+   5176,
+   0,
+   980,
+   0,
+   0,
+   0
+  ],
+  "top": [
+   "top - 15:12:17 up 29 min,  2 users,  load average: 1.31, 0.41, 0.52",
+   "Tasks: 170 total,   1 running, 169 sleeping,   0 stopped,   0 zombie",
+   "%Cpu(s): 11.6 us,  4.7 sy,  0.0 ni, 83.7 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st ",
+   "MiB Mem :   3778.8 total,   2532.5 free,    691.0 used,    716.7 buff/cache     ",
+   "MiB Swap:      0.0 total,      0.0 free,      0.0 used.   3087.8 avail Mem ",
+   "",
+   "    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND",
+   "   7497 pa23      20   0 1772372 141656  71160 S  33.3   3.7   0:03.14 realsen+",
+   "   7495 pa23      20   0 1911900 112936  40444 S  16.7   2.9   0:02.77 ros2_co+",
+   "   7685 pa23      20   0   12440   4968   3004 R  16.7   0.1   0:00.03 top",
+   "     61 root       0 -20       0      0      0 I   8.3   0.0   0:02.72 kworker+",
+   "   7496 pa23      20   0 1195632  64596  25260 S   8.3   1.7   0:00.87 single_+",
+   "      1 root      20   0   26944  17664  10852 S   0.0   0.5   0:04.46 systemd",
+   "      2 root      20   0       0      0      0 S   0.0   0.0   0:00.01 kthreadd",
+   "      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+"
+  ]
+ },
+ "ok": false,
+ "after": {
+  "pi_time": 1797143328.7841094,
+  "loadavg": [
+   2.92,
+   3.25,
+   2.37
+  ],
+  "top": [
+   "top - 15:28:49 up 45 min,  2 users,  load average: 2.92, 3.25, 2.37",
+   "Tasks: 169 total,   1 running, 168 sleeping,   0 stopped,   0 zombie",
+   "%Cpu(s):  2.1 us,  4.3 sy,  0.0 ni, 93.6 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st ",
+   "MiB Mem :   3778.8 total,   2664.0 free,    546.4 used,    731.6 buff/cache     ",
+   "MiB Swap:      0.0 total,      0.0 free,      0.0 used.   3232.4 avail Mem ",
+   "",
+   "    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND",
+   "  11004 pa23      20   0   13176   4976   3020 R   9.1   0.1   0:00.03 top",
+   "      1 root      20   0   26944  17664  10852 S   0.0   0.5   0:05.22 systemd",
+   "      2 root      20   0       0      0      0 S   0.0   0.0   0:00.02 kthreadd",
+   "      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+",
+   "      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+",
+   "      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+",
+   "      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+",
+   "      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+"
+  ]
+ },
+ "cpu_busy_pct": 50.0,
+ "loadavg_before_after": [
+  [
+   1.31,
+   0.41,
+   0.52
+  ],
+  [
+   2.92,
+   3.25,
+   2.37
+  ]
+ ],
+ "why": "Pi 로그 읽기 실패: ssh rc 1: "
+}

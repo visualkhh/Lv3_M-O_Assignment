@@ -1,0 +1,62 @@
+{
+ "version": "vla_grasp_v7",
+ "created": "2026-12-13 13:45:53",
+ "code_sha256": "3e7748792f2c00e8cf6c14a39f95d7afe5fbec5964a007e636d7fae8b5c36f62",
+ "sha256": {
+  "prereg_doc": "9ca923eeccb981ebdc595cc66f58eb913620bd6ae7a0932aedfbd183acee8783",
+  "v5_code": "b2f2b1fefe647ab5701a88122dcb52545a76581a36df827a6b097f47d0275339",
+  "v6_code": "1421aeee854236f930d4b120ae30fa3a2dbe5d2a8a01e84842ed0be650edc15f",
+  "arm_ik": "75fe011c90119a1c2f49bed119a9f55953e507b791ead6c6b741addfe173212f",
+  "v6_holdout": "bbaa04de4594b2633a4d907276b8960bfa60878c5836f0b9a5d5e49faf7c65f0"
+ },
+ "constants": {
+  "phases": [
+   "approach",
+   "precise"
+  ],
+  "p1_rows": "precise 중 stage 'remeasure' 또는 arm_goal '열기'",
+  "p1_tol_m": 0.01,
+  "p1_tol_origin": "Claude 제안값(합성 상한, 실물 미측정)",
+  "pca_k": 8,
+  "pca": "칸 공통 PCA(학습 회차 장의 64토큰 모두로 맞춤)",
+  "grid": [
+   16,
+   12
+  ],
+  "n_input": 711,
+  "alphas": [
+   0.1,
+   1.0,
+   10.0,
+   100.0,
+   1000.0,
+   10000.0
+  ],
+  "cv": "회차 묶음 5겹(위치 x·y 따로)",
+  "better": 0.1,
+  "better_tie": "false",
+  "min_ep": 20,
+  "min_hold": 4,
+  "holdout": "v6 holdout.json 6회차 그대로(Lv3 ④), 그 밖 회차는 학습",
+  "curve_train_eps": [
+   8,
+   16,
+   24
+  ],
+  "dist_bins": [
+   0.45,
+   0.7
+  ],
+  "age_max_s": 0.5,
+  "label_precise": "precise 마지막 goal_odom(다시 재기 확정값)을 장 odom으로 로봇 기준",
+  "label_approach": "그 장 goal_odom을 장 odom으로 로봇 기준",
+  "p2": "열기 장(세움) 물품 위 관절 = ik(gz=바닥+꼭대기−.012) → ik_phi(gz+.06), 예측 vs 라벨",
+  "baselines": "b1 학습 평균 위치, b2 깊이 칸만 ridge",
+  "item_move": "artifacts/item_move_data label_ok 장, 기술 통계만(P1 판정 아님, Lv3 ITEM-MOVE Q2)",
+  "after_result_changes": "v6 결과 뒤 정함: 8×8 공간 특징 유지·위치 출력·이력 없음(GRASP-V7-01)",
+  "model": "HuggingFaceTB/SmolVLM2-500M-Video-Instruct",
+  "revision": "4cde9d208e19519c36917aa170fffc7e381aa0ad",
+  "inputs_excluded": "teacher·goal_odom·cmd·target_odom·is_done·phase_done"
+ },
+ "wording": "이미지로 물품 위치를 계산(search_spin 깊이 측정)만큼 맞히는가만 본다. 실제 위치 정확도·실물 잡기 결과 아님. 운영 연결 0."
+}

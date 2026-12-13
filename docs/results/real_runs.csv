@@ -1,0 +1,68 @@
+run,launch,item,orientation,mode,start,end,exit_code,bindrop_inside_m,bindrop_lateral_m,tags
+20261210T120657,launch_261210120626,coke250,standing,bin,2026-12-10T12:07:21,2026-12-10T12:07:21,2,,,end
+20261210T133655,launch_261210133634,coke250,standing,bin,2026-12-10T13:37:06,2026-12-10T13:40:22,3,,,binlook end notfound start
+20261210T134903,launch_261210133634,coke250,standing,bin,2026-12-10T13:49:09,2026-12-10T13:52:12,14,,,binlook binseen end found notfound reject remeasure start suspect
+20261210T135444,launch_261210133634,coke250,standing,bin,2026-12-10T13:54:50,2026-12-10T13:58:55,14,,,binlook binseen end found notfound reject remeasure start suspect
+20261210T140035,launch_261210133634,coke250,standing,bin,2026-12-10T14:00:41,2026-12-10T14:03:39,3,,,binlook end notfound reject start suspect
+20261210T140457,launch_261210133634,coke250,standing,bin,2026-12-10T14:05:02,2026-12-10T14:07:33,4,,,binlook end notfound reject start suspect
+20261210T141247,launch_261210133634,,standing,move_or_pick,2026-12-10T14:12:51,2026-12-10T14:12:52,2,,,end start
+20261210T141612,launch_261210133634,,standing,bin,2026-12-10T14:16:16,2026-12-10T14:16:41,0,,,end probe probeend start
+20261210T141703,launch_261210133634,,standing,move_or_pick,2026-12-10T14:17:07,2026-12-10T14:17:13,0,,,end start
+20261210T141732,launch_261210133634,,standing,bin,2026-12-10T14:17:36,2026-12-10T14:18:04,0,,,end probe probeend start
+20261210T141817,launch_261210133634,,standing,move_or_pick,2026-12-10T14:18:21,2026-12-10T14:18:27,0,,,end start
+20261210T141842,launch_261210133634,,standing,bin,2026-12-10T14:18:46,2026-12-10T14:19:14,0,,,end probe probeend start
+20261210T141931,launch_261210133634,,standing,move_or_pick,2026-12-10T14:19:35,2026-12-10T14:19:42,0,,,end start
+20261210T141951,launch_261210133634,,standing,bin,2026-12-10T14:19:55,2026-12-10T14:20:24,0,,,end probe probeend start
+20261210T142607,launch_261210142553,coke250,standing,bin,2026-12-10T14:26:11,2026-12-10T14:26:28,4,,,binlook binseen end found start suspect
+20261210T143012,launch_261210142954,coke250,standing,bin,2026-12-10T14:30:17,2026-12-10T14:31:02,14,,,binlook binseen end found remeasure start suspect
+20261210T143557,launch_261210142954,coke250,standing,bin,2026-12-10T14:36:01,2026-12-10T14:37:00,14,,,binlook binseen end finalmeasure found remeasure start suspect
+20261210T144026,launch_261210142954,coke250,standing,bin,2026-12-10T14:40:30,2026-12-10T14:41:45,9,,,binlook binseen end finalmeasure found grasp pick prepick remeasure start suspect
+20261210T144739,launch_261210142954,coke250,standing,bin,2026-12-10T14:47:43,2026-12-10T14:49:00,9,,,binlook binseen end finalmeasure found grasp pick prepick remeasure start suspect
+20261210T145305,launch_261210142954,coke250,standing,bin,2026-12-10T14:53:09,2026-12-10T14:56:38,4,,,binlook binseen blocked carry carrywp end finalmeasure found grasp pick prepick remeasure start suspect
+20261210T150247,launch_261210142954,,standing,move_or_pick,2026-12-10T15:02:51,2026-12-10T15:02:59,0,,,end start
+20261210T150311,launch_261210142954,coke250,standing,bin,2026-12-10T15:03:15,2026-12-10T15:06:22,13,,,binalign binlook binputback binseen carry carrywp end finalmeasure found grasp pick prepick remeasure start suspect
+20261210T151928,launch_261210142954,,standing,move_or_pick,2026-12-10T15:19:32,2026-12-10T15:19:40,4,,,end start
+20261210T152456,launch_261210152441,,standing,move_or_pick,2026-12-10T15:25:01,2026-12-10T15:25:02,5,,,end start
+20261210T152740,launch_261210152441,,standing,move_or_pick,2026-12-10T15:27:44,2026-12-10T15:28:31,0,,,end start
+20261210T154439,launch_261210152441,,standing,move_or_pick,2026-12-10T15:44:44,2026-12-10T15:44:49,0,,,end start
+20261210T154453,launch_261210152441,,standing,move_or_pick,2026-12-10T15:44:57,2026-12-10T15:45:04,0,,,end start
+20261210T154508,launch_261210152441,,standing,move_or_pick,2026-12-10T15:45:13,2026-12-10T15:45:19,0,,,end start
+20261210T155735,launch_261210152441,coke250,standing,bin,2026-12-10T15:57:40,2026-12-10T15:58:32,14,,,binlook binseen end found remeasure start suspect
+20261210T160756,launch_261210152441,coke250,standing,bin,2026-12-10T16:08:01,2026-12-10T16:11:52,14,,,binlook binseen end found notfound remeasure start suspect
+20261210T190913,launch_261210190814,coke250,standing,bin,2026-12-10T19:09:18,2026-12-10T19:10:54,13,,,binlook binputback binseen end finalmeasure found grasp pick prepick remeasure start suspect
+20261210T194612,launch_261210194538,coke250,standing,bin,2026-12-10T19:46:15,2026-12-10T19:49:19,13,,,binalign binlook binputback binseen carry carrywp end finalmeasure found grasp pick prepick remeasure start suspect
+20261210T201435,launch_261210201422,coke250,standing,bin,2026-12-10T20:14:42,2026-12-10T20:14:42,130,,,end
+20261210T202158,launch_261210202149,coke250,standing,bin,2026-12-10T20:22:03,2026-12-10T20:22:09,5,,,binlook end start
+20261210T202249,launch_261210202236,coke250,standing,bin,2026-12-10T20:22:54,2026-12-10T20:25:07,13,,,binalign binlook binputback binseen carry end finalmeasure found grasp pick prepick remeasure start suspect
+20261210T202958,launch_261210202925,coke250,standing,bin,2026-12-10T20:30:01,2026-12-10T20:32:48,4,,,binlook binseen end found notfound reject start suspect
+20261210T211006,launch_261210210940,coke250,standing,bin,2026-12-10T21:10:10,2026-12-10T21:10:14,5,,,binlook blockrot end start
+20261210T211025,launch_261210210940,coke250,standing,bin,2026-12-10T21:10:28,2026-12-10T21:12:53,13,,,binalign binlook binputback binseen carry carrywp end finalmeasure found grasp pick prepick reject remeasure resetgrab resetplace start suspect
+20261210T222419,launch_261210222359,coke250,standing,bin,2026-12-10T22:24:22,2026-12-10T22:25:55,5,,,binlook binseen blockrot carry carrywp end finalmeasure found grasp pick prepick remeasure start suspect
+20261211T092456,launch_261211092446,coke250,standing,bin,2026-12-11T09:24:59,2026-12-11T09:25:04,5,,,binlook end start
+20261211T092512,launch_261211092446,coke250,standing,bin,2026-12-11T09:25:14,2026-12-11T09:25:36,5,,,binlook blockrot end start
+20261211T092556,launch_261211092446,coke250,standing,bin,2026-12-11T09:25:59,2026-12-11T09:26:12,130,,,binlook end start
+20261211T093130,launch_261211093103,coke250,standing,bin,2026-12-11T09:31:32,2026-12-11T09:32:20,9,,,binlook binseen end finalmeasure found grasp pick prepick remeasure start suspect
+20261211T093358,launch_261211093103,coke250,standing,bin,2026-12-11T09:34:01,2026-12-11T09:35:21,,,,binlook binseen carry carrywp end finalmeasure found grasp pick prepick remeasure start suspect
+20261211T094239,launch_261211094214,coke250,standing,bin,2026-12-11T09:42:42,2026-12-11T09:44:29,0,0.075,0.009,binafter binalign bindrop binlook binseen carry carrywp end finalmeasure found grasp pick prepick remeasure start suspect
+20261211T094957,launch_261211094214,coke250,standing,bin,2026-12-11T09:50:00,2026-12-11T09:52:01,13,,,binalign binlook binputback binseen blockrot carry carrywp end finalmeasure found grasp notfound pick prepick remeasure start suspect
+20261211T095430,launch_261211095353,coke250,lying,move_or_pick,2026-12-11T09:54:33,2026-12-11T09:54:48,14,,,end found lyingskip start suspect
+20261211T095939,launch_261211095930,coke250,lying,move_or_pick,2026-12-11T09:59:42,2026-12-11T09:59:59,14,,,end found lyingskip start suspect
+20261211T100027,launch_261211095930,coke250,lying,move_or_pick,2026-12-11T10:00:29,2026-12-11T10:00:44,14,,,end found lyingskip start suspect
+20261211T101241,launch_261211101227,coke250,standing,bin,2026-12-11T10:12:51,2026-12-11T10:12:51,2,,,end
+20261211T101341,launch_261211101319,coke250,standing,bin,2026-12-11T10:13:51,2026-12-11T10:13:51,2,,,end
+20261211T102105,launch_261211102038,coke250,standing,bin,2026-12-11T10:21:10,2026-12-11T10:21:59,5,,,binlook binseen blockrot end found notfound start suspect
+20261211T103100,launch_261211103046,coke250,lying,move_or_pick,2026-12-11T10:31:05,2026-12-11T10:32:15,0,,,after end found grasp lyingend pick place prepick start suspect
+20261211T104156,launch_261211104115,coke250,standing,bin,2026-12-11T10:42:00,2026-12-11T10:43:49,130,,,binlook binref binseen end found notfound reject start suspect suspectcut
+20261211T104430,launch_261211104115,coke250,standing,bin,2026-12-11T10:44:34,2026-12-11T10:45:12,4,,,binlook binref binseen end found start suspect
+20261211T105346,launch_261211105325,coke250,standing,bin,2026-12-11T10:53:50,2026-12-11T10:55:29,3,,,binlook binref binseen end found notfound start suspect
+20261211T105913,launch_261211105325,coke250,standing,bin,2026-12-11T10:59:17,2026-12-11T11:01:34,13,,,binalign binlook binputback binref binreloc binseen carry carrywp end finalmeasure found grasp notfound pick prepick remeasure start suspect yolo
+20261211T112739,launch_261211112611,coke250,standing,bin,2026-12-11T11:27:48,2026-12-11T11:27:48,2,,,end
+20261211T112820,launch_261211112611,coke250,standing,bin,2026-12-11T11:28:25,2026-12-11T11:30:17,13,,,binalign binlook binputback binref binreloc binseen carry end finalmeasure found grasp notfound pick prepick reject remeasure start suspect yolo
+20261211T131008,launch_261211130816,,standing,move_or_pick,2026-12-11T13:10:12,2026-12-11T13:10:16,0,,,end start
+20261211T131022,launch_261211130816,,standing,move_or_pick,2026-12-11T13:10:25,2026-12-11T13:12:13,130,,,end lowobs start
+20261211T131755,launch_261211131718,,standing,move_or_pick,2026-12-11T13:17:58,2026-12-11T13:18:01,0,,,end start
+20261211T131808,launch_261211131718,,standing,move_or_pick,2026-12-11T13:18:11,2026-12-11T13:18:20,0,,,end start
+20261211T131827,launch_261211131718,,standing,move_or_pick,2026-12-11T13:18:30,2026-12-11T13:18:33,0,,,end start
+20261211T131842,launch_261211131718,chocoemong190_choco,standing,bin,2026-12-11T13:18:47,2026-12-11T13:20:20,3,,,binlook end notfound start
+20261211T132049,launch_261211131718,pokeball_soda220_label,standing,bin,2026-12-11T13:20:54,2026-12-11T13:23:38,0,0.08,0.01,binafter binalign bindrop binlook binref binreloc binseen carry carrywp end finalmeasure found grasp pick prepick reject remeasure start suspect suspectfar yolo
+20261211T132354,launch_261211131718,coke250,lying,bin,2026-12-11T13:23:58,2026-12-11T13:26:35,3,,,binlook binref binseen end found notfound reloc start suspect

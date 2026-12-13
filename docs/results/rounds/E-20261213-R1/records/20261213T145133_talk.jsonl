@@ -1,0 +1,13 @@
+{"t": 1797141117.09, "event": "start_odom", "start_odom": [-0.0704, 0.0229, -0.62872], "why": "출발 ▶ 확인·odom (-0.070, 0.023, -0.629) 저장(launch /home/pa23/p3_demo_search/photos/launch_261213145114)"}
+{"t": 1797141123.0, "user": "콜라 누워 있고, 포켓볼 페트 누워 있고, 초코에몽 세워져 있고 다 치워", "llm": {"reply": "쓰레기를 수거하겠습니다.", "action": "mission", "items": [{"kind": "can", "variant": "null", "orientation": "lying"}, {"kind": "pet", "variant": "null", "orientation": "lying"}, {"kind": "pack", "variant": "choco", "orientation": "standing"}], "deg": null, "m": null}}
+{"t": 1797141129.11, "event": "ask", "ask": "페트병에 라벨이 있나요, 없나요? ", "answer": "있어"}
+{"t": 1797141131.14, "event": "ask", "ask": "초코에몽은 무슨 맛인가요(초코/말차)? ", "answer": "초코"}
+{"t": 1797141138.17, "event": "mission", "args": ["--items", "coke250:lying,pokeball_soda220_label:lying,chocoemong190_choco:standing", "--run", "--pi", "pa23@pa23.local", "--start-odom=-0.0704,0.0229,-0.62872", "--start-launch", "/home/pa23/p3_demo_search/photos/launch_261213145114", "--mem-stamp", "20261213T145133", "--first-view"], "dropped": []}
+{"t": 1797141214.81, "event": "held_maybe", "last_rc": null, "rc": 1}
+{"t": 1797141214.81, "event": "done", "action": "mission", "rc": 1}
+{"t": 1797141230.17, "user": "콜라 누워 있고, 포켓볼 페트 누워 있고, 초코에몽 세워져 있고 다 치워", "llm": {"reply": "쓰레기를 수거하겠습니다.", "action": "mission", "items": [{"kind": "can", "variant": "null", "orientation": "lying"}, {"kind": "pet", "variant": "null", "orientation": "lying"}, {"kind": "pack", "variant": "choco", "orientation": "standing"}], "deg": null, "m": null}}
+{"t": 1797141233.04, "event": "ask", "ask": "페트병에 라벨이 있나요, 없나요? ", "answer": "있어"}
+{"t": 1797141233.74, "event": "ask", "ask": "초코에몽은 무슨 맛인가요(초코/말차)? ", "answer": "초코"}
+{"t": 1797141233.74, "event": "mission", "args": ["--items", "coke250:lying,pokeball_soda220_label:lying,chocoemong190_choco:standing", "--run", "--pi", "pa23@pa23.local", "--start-odom=-0.0704,0.0229,-0.62872", "--start-launch", "/home/pa23/p3_demo_search/photos/launch_261213145114", "--mem-stamp", "20261213T145133"], "dropped": []}
+{"t": 1797141362.44, "event": "held_clear", "how": "end_gripper_open", "last_rc": 130, "end_gripper": {"pos": 0.018, "open": true, "thr": 0.016}}
+{"t": 1797141362.44, "event": "done", "action": "mission", "rc": 1}

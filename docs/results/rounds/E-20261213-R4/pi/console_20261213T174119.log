@@ -1,0 +1,8 @@
+[기록] run 20261213T174119: 화면 글 → /home/pa23/p3_demo_search/reports/console_20261213T174119.log, 실행 기록 → reports/pick_20261213T174119.json, 사진 → photos/<launch 폴더>/
+[기록] argv: --pick --item coke250 --orientation lying --bin --bin-max-carry 2.5 --bin-tags bin_tags_mission.json --shape measured --yolo --mem /home/pa23/p3_demo_search/mem/mission_20261213T173549_photoslaunch261213173548.json --mem-kinds coke250:lying,pokeball_soda220_label:standing,chocoemong190_choco:standing --start-odom=0.0230,-0.0124,-0.98870
+[카메라] 640x360 fx 454.4 배율 0.750
+[YOLO] 시작 확인: 5 s 안에 응답 없음
+PC yolo_item_node 응답 없음 — PC에서 lessons/13-react/yolo_item/run_node.sh 켜기 → 시작 안 함(바퀴·팔 0)
+[끝 상태] 그리퍼 닫힘 → 물품을 들었을 수 있음(관절 0.0048)
+[사진] binend_2612131741
+실행 기록 /home/pa23/p3_demo_search/reports/pick_20261213T174119.json (팔 전류 못 받음 → dur ≥3 s 유지; 배터리 전압 토픽 없음 → 실행 중 11.5 V 감시 불가)

@@ -1,0 +1,50 @@
+{
+ "t": "2026-12-13T15:13:53",
+ "run": "20261213T151348",
+ "argv": [
+  "--turn",
+  "31"
+ ],
+ "exit_code": null,
+ "effort_available": true,
+ "console_log": "/home/pa23/p3_demo_search/reports/console_20261213T151348.log",
+ "steps": [
+  {
+   "speed": {
+    "factor": 2.0,
+    "vx": 0.12,
+    "wz": 0.4,
+    "search_wz": 0.3,
+    "carry_wz": 0.3
+   }
+  },
+  {
+   "camera": {
+    "ok": true,
+    "why": "640x360 fx 454.4 배율 0.750",
+    "width": 640,
+    "height": 360,
+    "fx": 454.39
+   }
+  },
+  {
+   "photo": "itemstart_2612131513",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213151207",
+   "save_s": 0.496
+  },
+  {
+   "fresh_wait": {
+    "label": "제자리 +31° 회전 전",
+    "waited_s": 1.01,
+    "via_sensor_wait": false,
+    "ok": true
+   }
+  },
+  {
+   "photo": "itemend_2612131513",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213151207",
+   "save_s": 0.174
+  }
+ ],
+ "photos": 2
+}

@@ -1,0 +1,56 @@
+{
+ "version": "vla_grasp_v6",
+ "created": "2026-12-12 20:29:27",
+ "code_sha256": "1421aeee854236f930d4b120ae30fa3a2dbe5d2a8a01e84842ed0be650edc15f",
+ "sha256": {
+  "prereg_doc": "a0dc54ce81aedf5576c8132f078e3f815d7b5437c7ae0708465d80d30f3e6835",
+  "v5_code": "b2f2b1fefe647ab5701a88122dcb52545a76581a36df827a6b097f47d0275339"
+ },
+ "constants": {
+  "phase": "precise",
+  "subdirs": {
+   "approach": "standing",
+   "approach_lying": "lying"
+  },
+  "orients": [
+   "standing",
+   "lying"
+  ],
+  "modes": [
+   "normal",
+   "j1_place"
+  ],
+  "hist": 10,
+  "chunk": 5,
+  "pca_k": 32,
+  "min_ep": 20,
+  "min_hold": 4,
+  "hold_frac": 0.2,
+  "hold_min_n": 2,
+  "hold_stratum": "orientation|mode",
+  "alphas": [
+   0.1,
+   1.0,
+   10.0,
+   100.0,
+   1000.0,
+   10000.0
+  ],
+  "cv_folds": 5,
+  "better": 0.1,
+  "better_tie": "false",
+  "b3_alpha": 1.0,
+  "stage3": "3/물품 위",
+  "n_out_per_step": 7,
+  "labels": "vx, wz, arm_goal j1..j4 (logical), phase_done",
+  "grip_learned": false,
+  "model": "HuggingFaceTB/SmolVLM2-500M-Video-Instruct",
+  "revision": "4cde9d208e19519c36917aa170fffc7e381aa0ad",
+  "own_robot": "r23",
+  "n_input": 377,
+  "grasp_end": "놓기 표시 직전, 없으면 들기 뒤 j1 목표 변화·다른 라벨 직전(Lv3 Q2)",
+  "j1_mode_input": "남김, 자른 뒤 구분은 기술 통계",
+  "later_runs": "OUT_TAG 새 폴더, 이 판 holdout.json 회차는 다음 판에서도 holdout"
+ },
+ "wording": "offline teacher (search_spin precise 계산) imitation only; not a real grasp result"
+}

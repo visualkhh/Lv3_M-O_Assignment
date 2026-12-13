@@ -12,7 +12,7 @@
 | 넣기 | 0/3 |
 | 결과 | fail |
 | 개입 | Ctrl+C 1번, 대화로 "뒤로 30cm", 미션 다시 명령 3번 — 초코 집기 빈손 뒤 대기 · 처음 보기 실패 뒤 다시 명령 |
-| bag | `mission_20261213T151215` — [../../bags/E-20261213-R2/bag_info.txt](../../bags/E-20261213-R2/bag_info.txt), 본체 링크는 bags/README 표 |
+| bag | `mission_20261213T151215` — [../../bags/E-20261213-R2/bag_info.txt](../../bags/E-20261213-R2/bag_info.txt), 본체는 [팀 노션](https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47) |
 | 영상 | bag 영상 0장: Pi에 compressed_image_transport가 없어 압축 영상 토픽이 발행되지 않음. 로봇 단계 사진은 photos/(192개) |
 | 시작 배치 사진 | 위에서 찍은 사진 없음. 로봇 시작 시점 사진은 photos/의 첫 사진 |
 | release_check | 넣은 물품 없음 → 넣은 뒤 사진 0장 |

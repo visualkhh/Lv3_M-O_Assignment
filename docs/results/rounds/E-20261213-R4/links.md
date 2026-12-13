@@ -12,8 +12,8 @@
 | 넣기 | 0/3 |
 | 결과 | fail |
 | 개입 | Ctrl+C 1번, 대화로 "뒤로 30cm"·"그리퍼 비었어" — 처음 보기 −31° 회전이 기억 장애물(진짜 세운 콜라)로 멈춘 뒤 물러서기 불가로 무한 대기 · 두 번째 미션 YOLO 응답 없음(종료 2) |
-| bag | `mission_20261213T173559` — [../../bags/E-20261213-R4/bag_info.txt](../../bags/E-20261213-R4/bag_info.txt), 본체 링크는 bags/README 표 |
-| 영상 | 사용자가 따로 촬영(이어 붙이지 않은 영상, 회차 ID·커밋 보이게) — 링크·장면 시각 기입 전. bag 영상은 0장(Pi에 compressed_image_transport 없음). 로봇 단계 사진은 photos/(21개) |
+| bag | `mission_20261213T173559` — [../../bags/E-20261213-R4/bag_info.txt](../../bags/E-20261213-R4/bag_info.txt), 본체는 [팀 노션](https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47) |
+| 영상 | 사용자가 따로 촬영(이어 붙이지 않은 영상, 회차 ID·커밋 보이게) — [팀 노션](https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47)(장면 시각은 노션 페이지). bag 영상은 0장(Pi에 compressed_image_transport 없음). 로봇 단계 사진은 photos/(21개) |
 | 시작 배치 사진 | 위에서 찍은 사진 없음. 로봇 시작 시점 사진은 photos/의 첫 사진 |
 | release_check | 넣은 물품 없음 → 넣은 뒤 사진 0장 |
 | 비고 | 넣기 0/3. 결과 뒤 변경: START-ZONE-01·REAR-EDGE-01(search_spin 397ad23d)·HELD-WORDS-01(llm_mission fe4989eb). |

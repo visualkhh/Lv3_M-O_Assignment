@@ -12,8 +12,8 @@
 | 넣기 | 0/3 |
 | 결과 | fail |
 | 개입 | Ctrl+C 3번, 대화로 "뒤로 30cm", 사용자 "앞에 낮은 장애물 없어" — 찾기 회전 막힘 뒤 물러서기 불가 · J1 보기 거짓 낮은 장애물 칸 · 운반 정렬점 앞 실제 점에서 무한 대기 |
-| bag | `mission_20261213T163305` — [../../bags/E-20261213-R3/bag_info.txt](../../bags/E-20261213-R3/bag_info.txt), 본체 링크는 bags/README 표 |
-| 영상 | 사용자가 따로 촬영(이어 붙이지 않은 영상, 회차 ID·커밋 보이게) — 링크·장면 시각 기입 전. bag 영상은 0장(Pi에 compressed_image_transport 없음). 로봇 단계 사진은 photos/(129개) |
+| bag | `mission_20261213T163305` — [../../bags/E-20261213-R3/bag_info.txt](../../bags/E-20261213-R3/bag_info.txt), 본체는 [팀 노션](https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47) |
+| 영상 | 사용자가 따로 촬영(이어 붙이지 않은 영상, 회차 ID·커밋 보이게) — [팀 노션](https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47)(장면 시각은 노션 페이지). bag 영상은 0장(Pi에 compressed_image_transport 없음). 로봇 단계 사진은 photos/(129개) |
 | 시작 배치 사진 | 위에서 찍은 사진 없음. 로봇 시작 시점 사진은 photos/의 첫 사진 |
 | release_check | 넣은 물품 없음 → 넣은 뒤 사진 0장 |
 | 비고 | 3회차(사용자 12-13: 옛 3회차 161253은 손으로 옮긴 오류로 무효, 이 실행이 3회차). 결과 뒤 변경: CARRY-SELF-01(search_spin 53238558)·SETASIDE-REMEASURE-01(d517c3e7). |

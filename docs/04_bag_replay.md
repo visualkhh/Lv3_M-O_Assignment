@@ -84,7 +84,7 @@ mkdir -p docs/results/bags/${ROUND} && cp ~/bags/${ROUND}/bag_info.txt docs/resu
 ```
 
 - Wi-Fi 대역이 모자라면 카메라 수신이 떨어질 수 있다. 시작 전에 `ros2 topic hz`로 확인한다.
-- bag은 크기 때문에 git에 넣지 않는다(`.gitignore`의 `*.mcap`). [팀 노션](https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47)에 올리고, 회차 ID와 해당 장면 시각을 함께 적는다.
+- bag은 크기 때문에 git에 넣지 않는다(`.gitignore`의 `*.mcap`). [팀 노션](https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47)에 회차 ID · 장면 시각과 함께 있다.
 - 같은 회차의 Pi `pick_<RUN>.json`, 사진 폴더, PC `mission.jsonl`도 같은 링크 폴더에 둔다.
 
 ## 4. 재생 · 재계산 절차 (다른 팀원이 수행)
@@ -105,7 +105,7 @@ ros2 bag play <bag> --clock        # 재생
 - Pi에 깔린 `pi_exec_cont.py`는 `mission_run.py`의 `APPROVED_PI_SHA` 대조 목록에 없다. 평가 회차마다 Pi 파일의 sha256을 `eval_rounds.csv` `notes`에 적는다(재계산할 판을 고르기 위해).
 - 정지 사유를 bag에 남기려면 `/rosout`도 녹화한다(Pi `pi_exec` 로그 `BLOCK: …`, 1 s에 한 번).
 - 팔을 더 뻗은 회차는 `inside`가 측정값이 아니라 뻗은 목표값(`want − 앞 끝 x`)으로 기록된다. 재계산은 뻗기 전 값을 내므로 이 회차는 따로 표시한다.
-- 재계산 스크립트(`docs/tools/replay_check.py`)는 첫 평가 bag이 생기면 그 토픽 형식에 맞춰 만든다(재현 담당 김민식, 2026-12-13 R1 ~ R4 재현 완료. 재계산 스크립트 · 출력은 [팀 노션](https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47)에 올린다. bag은 [이슈 #5](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/5)).
+- 재계산 스크립트 · 출력은 [팀 노션](https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47)에 있다(재현 담당 김민식, 2026-12-13 R1 ~ R4 재현 완료, 원 회차와 일치). bag은 [이슈 #5](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/5) · [results/bags/](results/bags/README.md).
 - 3D 좌표를 기록에서 그대로 쓰면 "3D 결과 재생"으로, 원본 센서로 검출기를 다시 돌리면 "3D 검출 재실행"으로 구분해 적는다.
 
 ## 5. 재현 결과표

@@ -3,7 +3,7 @@
 > 발제문 요구: 단순 작업 목록이 아니라 **본인 구현, 직접 시험, 다른 팀원 코드 리뷰, 시스템 설명**의 근거를 남긴다. 평가자가 모든 링크를 열 수 있어야 한다.
 > 저장소: https://github.com/visualkhh/Lv3_M-O_Assignment · 팀 노션: https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47
 > 진행 방식: 올라운더로 각자 자기 로봇에서 전체 공정을 구현하다가, 2026-12-11 11차 회의에서 팀 구현을 온창범 코드 하나로 통일했다([README §2](README.md#2-진행-방식과-기준-결정)).
-> 평가 회차의 "실제 결과"는 시험 담당자가 확인한 값이다. 회차별 원본은 `docs/results/rounds/`에 올린다.
+> 평가 회차의 "실제 결과"는 시험 담당자가 확인한 값이다. 회차별 원본은 `docs/results/rounds/`에 있다.
 > 이미 채운 칸은 팀 저장소 · 브랜치 · 개인 저장소 · 노션 기록에서 옮긴 것이다. 본인이 읽고 틀린 곳은 고친다.
 
 ## 팀원
@@ -102,7 +102,7 @@
 | 커밋(main, 12-13) | [80e6538](https://github.com/visualkhh/Lv3_M-O_Assignment/commit/80e6538) | 12-13 밤 실기 순찰 미션(v9 학생, `mission.py patrol --detector`) 코드 스냅샷을 [submission_20261213_v9_mission/](submission_20261213_v9_mission/README.md)에 복사(기준 `feature/simulation-vla-v9-mission` f06edec + 12-13 작업분, 시험 114 통과 기재). 영상 · 체크포인트 제외 |
 
 ### 직접 수행한 시험 (시뮬레이션 · 연습, 평가 회차 아님)
-평가 시험: bag 재생 · 재계산(E-20261213-R1 ~ R4) — 대상 선택 · 보류, 명령 전송 · 거부가 원 회차와 **일치**했다. 배치 · 그리퍼 분리는 넣은 물품이 없어 대상 없음([docs/04 §5](docs/04_bag_replay.md#5-재현-결과표)). 재계산 출력은 [팀 노션](https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47)에 올린다. 아래는 본인 VLA 연습 기록이다.
+평가 시험: bag 재생 · 재계산(E-20261213-R1 ~ R4) — 대상 선택 · 보류, 명령 전송 · 거부가 원 회차와 **일치**했다. 배치 · 그리퍼 분리는 넣은 물품이 없어 대상 없음([docs/04 §5](docs/04_bag_replay.md#5-재현-결과표)). 재계산 출력은 [팀 노션](https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47)에 있다. 아래는 본인 VLA 연습 기록이다.
 
 | 회차 ID | 시험 종류 | 기대값 | 실제 결과 | 증거 |
 |---|---|---|---|---|
@@ -163,7 +163,7 @@
 |---|---|---|
 | PR(병합) | https://github.com/visualkhh/Lv3_M-O_Assignment/pull/1 | 팀 정책 채택 — 워크스페이스를 `ros2_ws/src`로 교체 |
 | Issue | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/2 | 자동 교사 팀원 로봇 값 요청(로봇 번호 · 팔 영점 · 맡은 물품). 영점 파일을 `~/arm_poses.json`으로 정정하는 댓글. #3은 중복으로 닫음 |
-| Issue | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/4 | 누운 페트(pokeball) 잡기 후보 실물 시험 부탁(잡기 거리 0.275 ~ 0.305 m) — 결과 댓글 대기 |
+| Issue | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/4 | 누운 페트(pokeball) 잡기 후보 실물 시험 부탁(잡기 거리 0.275 ~ 0.305 m) |
 | Issue(담당) | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/5 | 테스트 중 나온 bag 저장 — 진행은 [docs/results/bags/](docs/results/bags/) |
 | Issue(작성) | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/9 | 미션 지시 해석: 헤드 파일 → 로컬 LLM(gemma4) 변경 내용과 평가 중 코드 변경 — 문서 반영 요청 → [docs/01 §3 · §8-1](docs/01_mission_map.md#3-작업-지시--대상-판단), [docs/02](docs/02_system_design.md) |
 | 커밋 | `bbb07e9`, `541d6e9`, `0b0e420`, `e0ce9f3`, `c27a759` 등 | main 직접 커밋(PR 없음) — 워크스페이스 교체, VLA v5, 영점 정정, 팀원 Pi 준비, 펌웨어 |
@@ -202,7 +202,7 @@
 | PR | 리뷰한 코드 위치 | 의견 / 검증 결과 |
 |---|---|---|
 | [#7](https://github.com/visualkhh/Lv3_M-O_Assignment/pull/7) 산출물 문서 | `docs/04 §3` 녹화 명령 | 위치 인자 토픽은 ROS 2 Lyrical `ros2 bag record`에서 `unrecognized arguments`로 실패 → `--topics` 추가(PC에서 재현). 미션과 같이 녹화하는 `mission_all.sh bag` 절(§3-1) 추가 |
-| #7 | `docs/03 §2 · §3` | 저장소에 없다던 3품 미션 `mission.jsonl` 원본 추가, PC 미션 기록 32 물품 회차 표(`practice_missions.csv`, 생성기 `docs/tools/mission_runs.py`)와 지표별 연습 실측 칸 추가(평가 실측 칸은 그대로 비움) |
+| #7 | `docs/03 §2 · §3` | 저장소에 없다던 3품 미션 `mission.jsonl` 원본 추가, PC 미션 기록 32 물품 회차 표(`practice_missions.csv`, 생성기 `docs/tools/mission_runs.py`)와 지표별 연습 실측 칸 추가 |
 | #7 | `docs/01 §8` · 기준 SHA | v1이 기준으로 삼은 `search_spin` d18e124a · `mission_run` 3171ab53 뒤에 코드가 바뀌었다(98d913fa · a1695546) → 변경 이력 줄 추가, 평가 회차에 판을 적도록 함 |
 | [#7 변경 요청](https://github.com/visualkhh/Lv3_M-O_Assignment/pull/7) | `docs/results/eval_rounds.csv` · `rounds/` · `docs/03` 실측 | 문서의 평가 회차가 Pi 실제 기록(시각 · run id)과 맞지 않음 → 삭제 요청. 실제 기록으로 다시 올림(1f999ab) |
 

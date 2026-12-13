@@ -1,6 +1,6 @@
 # 김민식 학생 VLA 실물 기록 (연습, 평가 회차 아님)
 
-저장소 밖 원본(`~/waffle_mpx/`)에서 2026-12-13에 복사했다. 집계와 판정 기준은 [06_vla_benchmark.md](../../06_vla_benchmark.md)와 브랜치 회고(`simulation_vla_ws/docs/2026-12-11-retrospective.md` §7)를 따른다.
+저장소 밖 원본(`~/waffle_mpx/`)에서 2026-12-13에 복사했다. 집계와 판정 기준은 [05_vla_benchmark.md](../../05_vla_benchmark.md)와 브랜치 회고(`simulation_vla_ws/docs/2026-12-11-retrospective.md` §7)를 따른다.
 
 | 파일 | 원본 | 내용 |
 |---|---|---|

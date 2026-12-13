@@ -3,7 +3,7 @@
 > 발제문 요구: 단순 작업 목록이 아니라 **본인 구현, 직접 시험, 다른 팀원 코드 리뷰, 시스템 설명**의 근거를 남긴다. 평가자가 모든 링크를 열 수 있어야 한다.
 > 저장소: https://github.com/visualkhh/Lv3_M-O_Assignment · 팀 노션: https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47
 > 진행 방식: 올라운더로 각자 자기 로봇에서 전체 공정을 구현하다가, 2026-12-11 11차 회의에서 팀 구현을 온창범 코드 하나로 통일했다([README §2](README.md#2-진행-방식과-기준-결정)).
-> 평가 회차 칸의 값은 **예측(실측 아님)**이다. 시험 뒤 "실제 결과" 칸을 채운다.
+> 평가 회차의 "실제 결과"는 시험 담당자가 확인한 값이다. 회차별 원본은 `docs/results/rounds/`에 올린다.
 > 이미 채운 칸은 팀 저장소 · 브랜치 · 개인 저장소 · 노션 기록에서 옮긴 것이다. 본인이 읽고 틀린 곳은 고친다.
 
 ## 팀원
@@ -19,7 +19,7 @@
 | 팀원 | 구현 | 직접 시험 | 타인 리뷰 | 시스템 설명 |
 |---|---|---|---|---|
 | 김현하 | 개인 구현 `srf-recycling-ws`(시뮬레이터 · SLAM/Nav2/MoveIt · SmolVLA), 팀 저장소 초기 구조 · 시뮬레이션 미션(12-05), 브랜치 2개(ROS 2 변환, 페트 자동 교사), 산출물 문서 | 시뮬레이션 통합 시험(11-29), 실기 SmolVLA 집기(12-11). 평가: 페트 집기 · 대상 판단 · 전체 미션 기록 | PR #1 병합, PR #7 추가 커밋 검토(이슈 #8 댓글) | PC 미션 실행기 · 판정(회차 20261211T132049) |
-| 김민식 | `feature/simulation-vla`: Isaac 교사-학생 VLA(v1 ~ v12), 실물 학생 실행기, 정밀 도킹, 물품 검출기, Nav2 미션 · 순찰 실행기, VLA 입출력 설계안, VLA 비교 문서([06](docs/06_vla_benchmark.md)) | 실물 학생 집기 7개 버전 126판 중 49(+5?), 수거함 투입 7(연습). 평가: bag 재현 | PR #7 `docs/04` 재계산 규칙을 원 코드와 대조 | v9 순찰 `patrol-1207-191909` 세운 캔 수거 |
+| 김민식 | `feature/simulation-vla`: Isaac 교사-학생 VLA(v1 ~ v12), 실물 학생 실행기, 정밀 도킹, 물품 검출기, Nav2 미션 · 순찰 실행기, VLA 입출력 설계안, VLA 비교 문서([05](docs/05_vla_benchmark.md)) | 실물 학생 집기 7개 버전 126판 중 49(+5?), 수거함 투입 7(연습). 평가: bag 재현 | PR #7 `docs/04` 재계산 규칙을 원 코드와 대조 | v9 순찰 `patrol-1207-191909` 세운 캔 수거 |
 | 온창범 | `ros2_ws/src` 전체(팀 기준 구현), `firmware/` | 실물 개발 회차 67(연습). 평가: 전체 미션 실행 · bag 녹화 | 리뷰 예정: 산출물 문서 PR | 회차 20261211T132049로 작성 |
 
 ## 김현하
@@ -47,14 +47,14 @@
 | 브랜치 | https://github.com/visualkhh/Lv3_M-O_Assignment/tree/feature/convert-srf-to-ros2 | srf 미션의 ROS 2 변환, HIL 시뮬레이션, 3품 미션 검증. PR 없음 |
 | PR | https://github.com/visualkhh/Lv3_M-O_Assignment/pull/7 | 산출물 문서(README · docs · contributions) 전면 재작성(`feature/docs-rewrite`) — 리뷰어 온창범 · 김민식 |
 
-### 직접 수행한 시험 (평가 회차 아님)
+### 직접 수행한 시험
 | 회차 ID | 시험 종류 | 기대값 | 실제 결과 | 증거 |
 |---|---|---|---|---|
 | 2026-11-29 시뮬레이션 | 통합 시험(MoveIt · Nav · 명령 규칙 · bag) | 각 기능 통과 | 1. MoveIt TCP 오차 1.4 mm<br>2. Nav 장애물 앞 정지 후 도착<br>3. bag 52토픽 9,508 msgs, dropped 0<br>4. 단위 시험 srf 99 · sim 5 · bag 5 · ws 56 통과<br>5. VLM 정상 선택은 실패 | `srf-recycling-ws/documents/test-report-2026-11-29.md` |
 | 2026-12-11 실기 | SmolVLA 캔 집기 | 잡기 | joint1 offset ±0.05 rad 둘 다 못 쥠. 원인은 좌우보다 닫는 때가 늦은 것 → offset 0으로 되돌림 | `srf-recycling-ws` git 로그(12-11 `tune(vla)`, `revert(vla)`) |
-| E-포켓볼-라벨-세움 ×5 | 집기 | 예측 4/5 | (시험 후) | `docs/results/rounds/` |
-| E-포켓볼-라벨-누움 ×5 | 집기 | 예측 0/5(이슈 #4) | (시험 후) | |
-| E-대상판단 ×9 | 정상 · 모호 · 부재 각 3 | 예측 3/3 · 0/3 · 3/3 | (시험 후) | |
+| E-포켓볼-라벨-세움 ×5 | 집기 | 잡기 | **4/5** | `docs/results/rounds/` |
+| E-포켓볼-라벨-누움 ×5 | 집기 | 잡기 | **0/5**(누운 집기 창 문제, 이슈 #4) | |
+| E-대상판단 ×9 | 정상 · 모호 · 부재 각 3 | 정상 선택 · 모호 보류 · 부재 정지 | **3/3 · 0/3 · 3/3** | |
 
 ### 타인 코드 리뷰
 | PR | 리뷰한 코드 위치 | 의견 / 검증 결과 |
@@ -96,13 +96,13 @@
 - **노션 설계안**: [Project 3 새 VLA 입출력 설계안](https://app.notion.com/p/teamsparta/Project-3-VLA-2a12dc3ef51482f5a58d812cac210fff)(12-08)
   - 입력: RGB 640×360, 깊이 424×240, 프롬프트, 관절 5
   - 출력: twist, 관절 목표 청크, 그리퍼 닫기 확률, 클래스 8모드
-- **VLA 비교 문서**: [docs/06_vla_benchmark.md](docs/06_vla_benchmark.md)(이슈 #6)
+- **VLA 비교 문서**: [docs/05_vla_benchmark.md](docs/05_vla_benchmark.md)(이슈 #6)
 - **평가 시험 담당(v1)**: bag 재생 · 재계산
 
 ### Issue / PR
 | 구분 | 링크 | 내용 |
 |---|---|---|
-| Issue(담당) | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/6 | 본인 모델과 온창범 VLA 벤치마크 비교 → [docs/06_vla_benchmark.md](docs/06_vla_benchmark.md)(2026-12-13). 지금까지의 결과 정리와 같은 조건 비교 방법까지. 같은 조건 시험은 미실시 |
+| Issue(담당) | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/6 | 본인 모델과 온창범 VLA 벤치마크 비교 → [docs/05_vla_benchmark.md](docs/05_vla_benchmark.md)(2026-12-13). 지금까지의 결과 정리와 같은 조건 비교 방법까지. 같은 조건 시험은 미실시 |
 | PR 리뷰 | https://github.com/visualkhh/Lv3_M-O_Assignment/pull/7 | 산출물 문서 PR — `docs/04` 재계산 규칙을 원 코드와 대조(아래 "타인 코드 리뷰") |
 | 브랜치 | https://github.com/visualkhh/Lv3_M-O_Assignment/tree/feature/simulation-vla | 교사-학생 VLA, 실물 실행기, 정밀 도킹, 물품 검출기, Nav2 미션 · 순찰 실행기, 회고. main에 병합하지 않음, PR 없음 |
 

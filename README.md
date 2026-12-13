@@ -33,8 +33,7 @@
 | [docs/02_system_design.md](docs/02_system_design.md) | 시스템 구조도 · 공정 순서 · 좌표계 · 단위 · 토픽 · 안전 장치 |
 | [docs/03_tests_metrics.md](docs/03_tests_metrics.md) | 기능별 시험 · 실물 회차 기록 · 지표 · 시험 계획 |
 | [docs/04_bag_replay.md](docs/04_bag_replay.md) | ROS 2 bag 기록 · 재생 · 재계산 |
-| [docs/05_evaluation_checklist.md](docs/05_evaluation_checklist.md) | 발제문 평가표 ↔ 증빙 ↔ 현재 상태(빈 곳 포함) |
-| [docs/06_vla_benchmark.md](docs/06_vla_benchmark.md) | VLA 모델 비교: 김민식 학생 VLA 대 온창범 VLA(이슈 #6) |
+| [docs/05_vla_benchmark.md](docs/05_vla_benchmark.md) | VLA 모델 비교: 김민식 학생 VLA 대 온창범 VLA(이슈 #6) |
 | [contributions.md](contributions.md) | 개인 기여(Issue · PR · 리뷰 · 시험) |
 
 ## 2. 진행 방식과 기준 결정
@@ -60,7 +59,7 @@
 
 - 기준을 하나로 정한 뒤에도 팀원은 같은 코드로 자기 로봇에서 시험한다. 절차: `team_pi_setup.sh`, `AUTO_TEACH_COMMANDS_TEAM.md`, 로봇별 영점 `~/arm_poses.json`.
 - 팀원 로봇의 자동 교사 자료는 VLA v5 학습에 합친다([이슈 #2](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/2)).
-- 다른 팀원 모델과 온창범 VLA의 비교는 [docs/06_vla_benchmark.md](docs/06_vla_benchmark.md)([이슈 #6](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/6))에 정리했다.
+- 다른 팀원 모델과 온창범 VLA의 비교는 [docs/05_vla_benchmark.md](docs/05_vla_benchmark.md)([이슈 #6](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/6))에 정리했다.
 
 ## 3. 저장소 구조
 

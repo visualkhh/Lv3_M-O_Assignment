@@ -60,7 +60,7 @@ flowchart LR
 | 집기 · 넣기 | 해석적 IK + 처짐 보정 + 그리퍼 접촉 + 깊이 잡음 판정 | `arm_ik.py`, `search_spin.grasp_tail`, `lying_pick.py`, `lying_grasp.py` | 사용 |
 | VLA (바퀴 twist) | SmolVLM2 고정 특징 + 단계별 ridge (계획 v5) | `vla_v1_team_v5.py` | **미사용**(학습 · 실행 전) |
 
-> 발제문 기준 VLA는 필수다. 현재 상태와 빈 곳은 [05_evaluation_checklist.md](05_evaluation_checklist.md)에 정리했다.
+> 발제문 기준 VLA는 필수다. 현재 상태는 [01 §4](01_mission_map.md#4-vla-담당-동작)에 정리했다.
 
 ## 3. 공정 순서 (한 물품)
 

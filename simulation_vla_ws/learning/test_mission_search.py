@@ -56,7 +56,13 @@ class Robot:
     def wait_data(self, *_):
         pass
 
-    def move_arm(self, *_):
+    def move_arm(self, *_, **__):
+        pass
+
+    def arm_near(self, *_, **__):
+        return False
+
+    def fold_arm(self, *_, **__):
         pass
 
 

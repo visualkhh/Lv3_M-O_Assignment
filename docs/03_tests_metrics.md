@@ -157,7 +157,7 @@
 | `auto_retries` | 자동 재관측 · 재시도 횟수 |
 | `place_target_xy_mm` / `place_actual_xy_mm` / `place_error_mm` | 배치 오차(정한 측정법) |
 | `gripper_released` | 넣은 뒤 그리퍼 분리 관측(사진 · 영상) |
-| `evidence` | 영상 링크 + 시각, `pick_<RUN>.json`, 사진 폴더, bag 이름 |
+| `evidence` | 영상 링크 + 시각, `pick_<RUN>.json`, 사진 폴더 |
 | `notes` | 실패 원인, 수정 · 재시험 회차 ID |
 
 ## 6. 코드 회귀 시험 (온창범 작성)

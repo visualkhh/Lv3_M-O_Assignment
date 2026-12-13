@@ -181,6 +181,6 @@ python3 mission_run.py --items coke250,pokeball_soda220_label,chocoemong190_choc
 
 ## 8. 제출 정보
 
-- 최종 시연 커밋: 2026-12-13(일) 23:59 이전 `main`의 마지막 커밋으로 정한다. 확인: `git log -1 --format='%H %ad' --before='2026-12-13 23:59' origin/main`. 이 해시를 영상 · 로그 · bag 이름과 회차 폴더 `links.md`에 함께 적는다.
-- 시연 영상 · 로그 · bag 링크: 회차마다 [docs/results/rounds/](docs/results/rounds/)`<회차 ID>/links.md`에 영상 링크 + 장면 시각을 적는다. bag 목록은 [docs/results/bags/](docs/results/bags/)에 있다.
+- 최종 시연 커밋: 2026-12-13(일) 23:59 이전 `main`의 마지막 커밋으로 정한다. 확인: `git log -1 --format='%H %ad' --before='2026-12-13 23:59' origin/main`. 이 해시를 영상 · 로그 이름과 회차 폴더 `links.md`에 함께 적는다.
+- 시연 영상 · 로그 링크: 회차마다 [docs/results/rounds/](docs/results/rounds/)`<회차 ID>/links.md`에 영상 링크 + 장면 시각을 적는다. 재현용 bag은 [docs/results/bags/](docs/results/bags/)에 있다.
 - 보안: 비밀번호 · API 키 · 토큰 · 개인정보는 코드 · 영상 · 로그 · 스크린샷에 넣지 않습니다.

@@ -149,8 +149,8 @@
 - LLM 미션 대화 `mission_run_v2/llm_mission.py`(로컬 gemma4:e4b, 되묻기 · 이동 · 회전 · 출발점 / 처음 보기 자리 가기)와 미션 bag 녹화 `mission_all.sh bag`. 평가 회차도 이 대화로 실행([이슈 #9](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/9))
 - 평가 회차 사이 코드 수정: SETASIDE-NEAR-01 · TF-START-01 · CARRY-2.5, 3회차 뒤 ROT-BACK-01([docs/01 §8-1](docs/01_mission_map.md#8-1-평가-회차-중-바뀐-코드))
 - 평가 회차 실제 기록 정리 · 업로드: 전체 미션 R1 ~ R3 + 무효 R3V, 찾기 단위 시험 U01 ~ U16, bag 정보([docs/results/rounds/](docs/results/rounds/README.md), [docs/results/bags/](docs/results/bags/README.md))
-- 원주 촬영 · 학습 자료, 자동 교사(`auto_teach.py`), VLA 계획 v5
-- VLA 오프라인 시험판(고정 SmolVLM2 특징 + ridge): V0 다가가기(12-10), 탐색판(12-11), 잡기 v6(12-12) · v7(12-13). 결과 모음 [docs/results/vla_ocb/](docs/results/vla_ocb/README.md). 모두 오프라인, 실물 0회
+- 원주 촬영 · 학습 자료, 자동 교사(`auto_teach.py`), VLA v5 1회 학습 · 평가(기준선 못 넘음 → 학습 시도 멈춤, 2026-12-13 결정)
+- VLA 오프라인 시험판(고정 SmolVLM2 특징 + ridge): V0 다가가기(12-10), 탐색판(12-11), 잡기 v6(12-12) · v7(12-13), v5(12-13). 결과 모음 [docs/results/vla_ocb/](docs/results/vla_ocb/README.md). 모두 오프라인, 실물 0회
 - VLA 비교 문서 보완: [docs/05_vla_benchmark.md](docs/05_vla_benchmark.md) §1 온창범 열 · §2-2 · §2-4 · §6(이슈 #6)
 - Pi 드라이버 패치, OpenCR 펌웨어 스크립트, 팀원 Pi 준비 스크립트
 
@@ -177,6 +177,7 @@
 | VLA 탐색판 (12-11, 오프라인) | 찾기 · 다가가기 바퀴, 검증 2/7회차 | 기준선보다 나음 | search vx MAE 22 % 나음, approach vx 7.5 %(기준 10 % 미달). 사전 기준 최소 회차 미달 → 탐색용 | [RESULTS.md](ros2_ws/src/artifacts/vla_v1_team_explore_20261211/RESULTS.md) |
 | VLA 잡기 v6 (12-12, 오프라인) | 팔 목표 + vx, 검증 6/29회차 | 기준선보다 나음 | 세 지표 모두 기준선 못 넘음 | [RESULTS.md](ros2_ws/src/artifacts/vla_grasp_v6/RESULTS.md) |
 | VLA 잡기 v7 (12-13, 오프라인) | 사진 → 물품 위치(팔은 IK), v6와 같은 6회차 | 위치 p90 ≤ .010 m | p90 .061 m(평균 기준선 .111 m) → 불합격. 같은 holdout 두 번째 사용이라 독립 검증 아님 | [RESULTS.md](ros2_ws/src/artifacts/vla_grasp_v7/RESULTS.md) |
+| VLA v5 (12-13, 오프라인) | 찾기 회전 · 큰 접근 · 수거함 찾기 · 운반 바퀴, 검증 6/28회차 | 기준선보다 나음 | 찾기 · 큰 접근 모두 기준선보다 낫지 않음, 수거함 찾기 · 운반은 자료 부족으로 학습 안 함 → **학습 시도 멈춤** | [RESULTS.md](ros2_ws/src/artifacts/vla_v1_team_v5/RESULTS.md) |
 
 ### 평가 회차 기록 (실물, 2026-12-13 — 평가 집계)
 | 회차 ID | 시험 종류 | 기대값 | 실제 결과 | 증거 |

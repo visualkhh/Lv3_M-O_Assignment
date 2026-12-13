@@ -82,7 +82,7 @@
 ## 4. VLA 담당 동작
 
 - **현재 실물 실행 경로(`mission_run.py` → `search_spin.py`)에는 VLA가 없다.** 모든 동작은 계산 규칙(기하 · IK · 라이다)으로 수행한다.
-- 팀 VLA 계획은 v5(`vla_v1_team_v5.py`, `VLA_V1_TEAM_PREREG_v5_20261211.md`)다.
+- 팀 VLA(학습) 계획은 v5(`vla_v1_team_v5.py`, `VLA_V1_TEAM_PREREG_v5_20261211.md`)였다. **2026-12-13에 1회 학습 · 평가했고 기준선을 넘지 못해 학습 시도를 멈췄다**(사용자 결정). 지금 로봇은 계산 규칙 + YOLO 확인 + LLM 명령의 모듈형 파이프라인이다.
   - 구조: 고정 SmolVLM2-500M 영상 특징 + 깊이 요약 + 관절 + 물품 · 세움/누움 · 단계 → 단계별 ridge.
   - 출력: 바퀴 `(vx, wz, done)` × 5.
   - 담당 단계: SEARCH · APPROACH · BIN_SEARCH · CARRY · DRIVE.
@@ -90,7 +90,11 @@
 - 허용 범위(Pi 상한):
   - vx [0, 0.16] m/s, wz ±0.40 rad/s, 로봇 base 기준.
   - 학습 계획은 학습 라벨의 최대 절댓값과 Pi 상한 중 작은 값으로 자른다.
-- 상태: 사전 등록(prereg)만 고정했다. 라벨 · 특징 추출 · 학습은 아직 실행하지 않았고, 실물 shadow 또는 실행은 0회다.
+- 상태(2026-12-13): 라벨 · 특징 추출 · 학습 · 평가 각 1회(로봇 23 자동 교사 콜라 성공 28회차, holdout 마지막 6회차).
+  - 찾기 회전 · 큰 접근: 모두 기준선(평균 · 지금 값 유지)보다 낫지 않음.
+  - 수거함 찾기 4회차 · 운반 3회차: 자료 부족(기준 20회차)으로 학습하지 않음.
+  - holdout 6회차 중 2회차는 잡기 v6 · v7 holdout과 겹친다(독립 검증 아님).
+  - 실물 shadow · 실행 0회. 결과 [RESULTS.md](../ros2_ws/src/artifacts/vla_v1_team_v5/RESULTS.md).
 - 팀 안의 다른 VLA 구현(미병합 브랜치):
   - 김민식 학생 VLA([feature/simulation-vla](https://github.com/visualkhh/Lv3_M-O_Assignment/tree/feature/simulation-vla), `learning/ros_student.py`)
     - **집기**를 맡는다. 입력은 손목 RGB · 지시문 · 관절(v11부터 깊이 · 앞 Pi 카메라 추가), 출력은 1초 묶음의 팔 4관절 · 그리퍼 목표와 v9부터 차체 vx · wz다.
@@ -99,7 +103,7 @@
     - 실물 연습(12-03 ~ 12-11): 집기 126판 중 49(+5?). 비교에는 v9(손 배치 7/14, 미션 집기 4/9)와 v12(손 배치 3/14, 미션 집기 3/9)를 둘 다 쓴다. 근거와 온창범 VLA와의 비교는 [05_vla_benchmark.md](05_vla_benchmark.md).
 - **결정(v1, 2026-12-13 고침)**: main은 온창범 구현 하나만 기준이다(11차 회의).
   - 전체 공정 시연은 현재 경로(계산 규칙)로 한다.
-  - **VLA 항목은 이번 평가에서 미수행이다.** 온창범 구현의 실물 경로에는 VLA가 없고 v5는 학습 전이다. 발제문 기준으로 "필수 항목 미완료, VLA 0점"을 그대로 적는다.
+  - **VLA 항목은 이번 평가에서 미수행이다.** 온창범 구현의 실물 경로에는 학습 VLA가 없다. v5는 1회 학습 · 평가에서 기준선을 넘지 못해 학습 시도를 멈췄다(2026-12-13). 발제문 기준으로 "필수 항목 미완료, VLA 0점"을 그대로 적는다.
   - 김민식 학생 VLA(`feature/simulation-vla`)는 main에 합치지 않는다. 실물 연습 기록과 비교는 [05_vla_benchmark.md](05_vla_benchmark.md)([이슈 #6](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/6))에 참고 자료로만 남긴다.
   - 범위 밖 거부 모드는 넣지 않는다(2026-12-13).
 

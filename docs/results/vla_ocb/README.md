@@ -14,10 +14,13 @@
 | 탐색판 | 12-11 | `L/vla_v1_team_explore.py` 6e96946d | `SRC/artifacts/vla_v1_team_explore_20261211/prereg.json` | [`RESULTS.md`](../../../ros2_ws/src/artifacts/vla_v1_team_explore_20261211/RESULTS.md) | 사전 기준 최소 회차 미달, 탐색용 |
 | 잡기 v6 | 12-12 | `L/vla_grasp_v6.py` 1421aeee, 시험 `L/test_vla_grasp_v6.py` 6ef90d4e | `SRC/artifacts/vla_grasp_v6/prereg.json`, 문서 `L/VLA_GRASP_V6_PREREG_20261212.md` | [`RESULTS.md`](../../../ros2_ws/src/artifacts/vla_grasp_v6/RESULTS.md) | 세 지표 모두 기준선 못 넘음 |
 | 잡기 v7 | 12-13 | `L/vla_grasp_v7.py` 3e774879, 시험 `L/test_vla_grasp_v7.py` | `SRC/artifacts/vla_grasp_v7/prereg.json`, 문서 `L/VLA_GRASP_V7_PREREG_20261213.md` | [`RESULTS.md`](../../../ros2_ws/src/artifacts/vla_grasp_v7/RESULTS.md) | 위치 p90 .061 m, 사전 기준 .010 m 불합격 |
-| v4 · v5 | 12-11 | `L/vla_v1_team_v5.py` b2f2b1fe | `SRC/artifacts/vla_v1_team_v4/prereg.json`, `SRC/artifacts/vla_v1_team_v5/prereg.json` | — | 사전 등록만, 미실행 |
+| v5 | 12-13 | `L/vla_v1_team_v5.py` b2f2b1fe | `SRC/artifacts/vla_v1_team_v5/prereg.json`(6f6b41b4) | [`RESULTS.md`](../../../ros2_ws/src/artifacts/vla_v1_team_v5/RESULTS.md)(4d38a063), `results.json`(4417b481) | 찾기 · 큰 접근 기준선 못 넘음, 수거함 찾기 · 운반 자료 부족 → **학습 시도 멈춤**(12-13 사용자 결정) |
+| v4 | 12-11 | — | `SRC/artifacts/vla_v1_team_v4/prereg.json` | — | 사전 등록만, v5로 대체 |
 
 - 특징 · 라벨 · 예측 파일(`feats.npy`, `labels.jsonl`, `frames.jsonl` 등)은 크기 때문에 올리지 않았다. 해시는 각 RESULTS.md에 있다.
 - v6 · v7의 holdout은 같은 6회차다. v7은 그 holdout의 두 번째 사용이라 독립 검증이 아니다(RESULTS에 명시).
+- v5 holdout 6회차 중 2회차(20261211T230059 ep_007 · ep_008)는 v6 · v7 holdout과 겹친다. v5 RESULTS에는 '처음 쓴다'고 적혀 있으나 Lv3 확인으로 정정한다(독립 검증 아님).
+- 다섯 판 모두 기준선 또는 계산을 넘지 못해 2026-12-13 학습 시도를 멈췄다(사용자 결정). 로봇은 계산 규칙 + YOLO 확인 + LLM 명령으로 움직인다.
 
 ## VLA 아닌 모델 (참고)
 

@@ -1,0 +1,489 @@
+{
+ "prereg_sha256": "6f6b41b4028aff0db99c79560b1371dc6627c24eff001401f1c9b897a693a280",
+ "wording": "offline teacher (search_spin 계산) imitation only; not a real VLA driving result",
+ "phases": {
+  "search": {
+   "groups": {
+    "search_spin|2": 25,
+    "search_spin|1": 3
+   },
+   "chosen": "search_spin|2",
+   "n_ep": 25,
+   "n_hold_ep": 6,
+   "n_rows": {
+    "train": 351,
+    "holdout": 15
+   },
+   "caps": [
+    0.1254917020828561,
+    0.4
+   ],
+   "alphas": [
+    10000.0,
+    1000.0,
+    1000.0,
+    10000.0,
+    10000.0,
+    1000.0,
+    10000.0,
+    10000.0,
+    100.0,
+    10000.0,
+    10000.0,
+    100.0,
+    10000.0,
+    10000.0,
+    100.0
+   ],
+   "b2_used": false,
+   "steps": {
+    "step1": {
+     "model": {
+      "n": 15,
+      "vx_mae": 0.0024,
+      "dwz_p90": 0.0852,
+      "wz_sign": null,
+      "n_sign": 0,
+      "done": {
+       "n_ep": 6,
+       "within1": 0.0,
+       "early": 0,
+       "never": 6
+      }
+     },
+     "b1": {
+      "n": 15,
+      "vx_mae": 0.0018,
+      "dwz_p90": 0.0779,
+      "wz_sign": null,
+      "n_sign": 0,
+      "done": {
+       "n_ep": 6,
+       "within1": 0.0,
+       "early": 0,
+       "never": 6
+      }
+     },
+     "b2": {
+      "n": 15,
+      "vx_mae": 0.0018,
+      "dwz_p90": 0.0779,
+      "wz_sign": null,
+      "n_sign": 0,
+      "done": {
+       "n_ep": 6,
+       "within1": 0.0,
+       "early": 0,
+       "never": 6
+      }
+     }
+    },
+    "step2": {
+     "model": {
+      "n": 15,
+      "vx_mae": 0.0022,
+      "dwz_p90": 0.085,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b1": {
+      "n": 15,
+      "vx_mae": 0.0018,
+      "dwz_p90": 0.0796,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b2": {
+      "n": 15,
+      "vx_mae": 0.0018,
+      "dwz_p90": 0.0796,
+      "wz_sign": null,
+      "n_sign": 0
+     }
+    },
+    "step3": {
+     "model": {
+      "n": 15,
+      "vx_mae": 0.002,
+      "dwz_p90": 0.0756,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b1": {
+      "n": 15,
+      "vx_mae": 0.0018,
+      "dwz_p90": 0.0709,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b2": {
+      "n": 15,
+      "vx_mae": 0.0018,
+      "dwz_p90": 0.0709,
+      "wz_sign": null,
+      "n_sign": 0
+     }
+    },
+    "step4": {
+     "model": {
+      "n": 15,
+      "vx_mae": 0.0018,
+      "dwz_p90": 0.0765,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b1": {
+      "n": 15,
+      "vx_mae": 0.0018,
+      "dwz_p90": 0.0705,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b2": {
+      "n": 15,
+      "vx_mae": 0.0018,
+      "dwz_p90": 0.0705,
+      "wz_sign": null,
+      "n_sign": 0
+     }
+    },
+    "step5": {
+     "model": {
+      "n": 15,
+      "vx_mae": 0.0017,
+      "dwz_p90": 0.0704,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b1": {
+      "n": 15,
+      "vx_mae": 0.0018,
+      "dwz_p90": 0.0593,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b2": {
+      "n": 15,
+      "vx_mae": 0.0018,
+      "dwz_p90": 0.0593,
+      "wz_sign": null,
+      "n_sign": 0
+     }
+    }
+   },
+   "verdict": {
+    "vx_mae": {
+     "model": 0.0024,
+     "best_baseline": 0.0018,
+     "better": false
+    },
+    "dwz_p90": {
+     "model": 0.0852,
+     "best_baseline": 0.0779,
+     "better": false
+    },
+    "wz_sign": {
+     "model": null,
+     "best_baseline": null,
+     "better": null
+    },
+    "done_within1": {
+     "model": 0.0,
+     "best_baseline": 0.0,
+     "better": false,
+     "early": 0
+    }
+   },
+   "safety_ref": {
+    "rows_front_lt_030": 0,
+    "model_vx_pos": 0,
+    "teacher_vx_pos": 0
+   },
+   "by_stratum_descriptive": {
+    "r23|coke250|standing": {
+     "n_ep": 6,
+     "model": {
+      "n": 15,
+      "vx_mae": 0.0024,
+      "dwz_p90": 0.0852,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b1": {
+      "n": 15,
+      "vx_mae": 0.0018,
+      "dwz_p90": 0.0779,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b2": {
+      "n": 15,
+      "vx_mae": 0.0018,
+      "dwz_p90": 0.0779,
+      "wz_sign": null,
+      "n_sign": 0
+     }
+    }
+   },
+   "train_strata": [
+    "r23|coke250|lying",
+    "r23|coke250|standing"
+   ]
+  },
+  "approach": {
+   "groups": {
+    "search_spin|2": 25,
+    "search_spin|1": 3
+   },
+   "chosen": "search_spin|2",
+   "n_ep": 25,
+   "n_hold_ep": 6,
+   "n_rows": {
+    "train": 351,
+    "holdout": 65
+   },
+   "caps": [
+    0.12,
+    0.4
+   ],
+   "alphas": [
+    1000.0,
+    1000.0,
+    1000.0,
+    100.0,
+    1000.0,
+    1000.0,
+    100.0,
+    10000.0,
+    1000.0,
+    1000.0,
+    10000.0,
+    1000.0,
+    1000.0,
+    10000.0,
+    1000.0
+   ],
+   "b2_used": true,
+   "steps": {
+    "step1": {
+     "model": {
+      "n": 65,
+      "vx_mae": 0.031,
+      "dwz_p90": 0.0605,
+      "wz_sign": null,
+      "n_sign": 0,
+      "done": {
+       "n_ep": 6,
+       "within1": 0.0,
+       "early": 0,
+       "never": 6
+      }
+     },
+     "b1": {
+      "n": 65,
+      "vx_mae": 0.0374,
+      "dwz_p90": 0.0161,
+      "wz_sign": null,
+      "n_sign": 0,
+      "done": {
+       "n_ep": 6,
+       "within1": 0.0,
+       "early": 0,
+       "never": 6
+      }
+     },
+     "b2": {
+      "n": 65,
+      "vx_mae": 0.0314,
+      "dwz_p90": 0.0527,
+      "wz_sign": null,
+      "n_sign": 0,
+      "done": {
+       "n_ep": 6,
+       "within1": 1.0,
+       "early": 0,
+       "never": 0
+      }
+     }
+    },
+    "step2": {
+     "model": {
+      "n": 65,
+      "vx_mae": 0.0213,
+      "dwz_p90": 0.0609,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b1": {
+      "n": 65,
+      "vx_mae": 0.0374,
+      "dwz_p90": 0.015,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b2": {
+      "n": 65,
+      "vx_mae": 0.0253,
+      "dwz_p90": 0.0617,
+      "wz_sign": null,
+      "n_sign": 0
+     }
+    },
+    "step3": {
+     "model": {
+      "n": 65,
+      "vx_mae": 0.0198,
+      "dwz_p90": 0.0142,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b1": {
+      "n": 65,
+      "vx_mae": 0.034,
+      "dwz_p90": 0.0081,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b2": {
+      "n": 65,
+      "vx_mae": 0.0162,
+      "dwz_p90": 0.0481,
+      "wz_sign": null,
+      "n_sign": 0
+     }
+    },
+    "step4": {
+     "model": {
+      "n": 65,
+      "vx_mae": 0.0196,
+      "dwz_p90": 0.007,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b1": {
+      "n": 65,
+      "vx_mae": 0.0315,
+      "dwz_p90": 0.0024,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b2": {
+      "n": 65,
+      "vx_mae": 0.0075,
+      "dwz_p90": 0.0357,
+      "wz_sign": null,
+      "n_sign": 0
+     }
+    },
+    "step5": {
+     "model": {
+      "n": 65,
+      "vx_mae": 0.0189,
+      "dwz_p90": 0.0052,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b1": {
+      "n": 65,
+      "vx_mae": 0.0311,
+      "dwz_p90": 0.0007,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b2": {
+      "n": 65,
+      "vx_mae": 0.0069,
+      "dwz_p90": 0.0326,
+      "wz_sign": null,
+      "n_sign": 0
+     }
+    }
+   },
+   "verdict": {
+    "vx_mae": {
+     "model": 0.031,
+     "best_baseline": 0.0314,
+     "better": false
+    },
+    "dwz_p90": {
+     "model": 0.0605,
+     "best_baseline": 0.0161,
+     "better": false
+    },
+    "wz_sign": {
+     "model": null,
+     "best_baseline": null,
+     "better": null
+    },
+    "done_within1": {
+     "model": 0.0,
+     "best_baseline": 1.0,
+     "better": false,
+     "early": 0
+    }
+   },
+   "safety_ref": {
+    "rows_front_lt_030": 0,
+    "model_vx_pos": 0,
+    "teacher_vx_pos": 0
+   },
+   "by_stratum_descriptive": {
+    "r23|coke250|standing": {
+     "n_ep": 6,
+     "model": {
+      "n": 65,
+      "vx_mae": 0.031,
+      "dwz_p90": 0.0605,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b1": {
+      "n": 65,
+      "vx_mae": 0.0374,
+      "dwz_p90": 0.0161,
+      "wz_sign": null,
+      "n_sign": 0
+     },
+     "b2": {
+      "n": 65,
+      "vx_mae": 0.0314,
+      "dwz_p90": 0.0527,
+      "wz_sign": null,
+      "n_sign": 0
+     }
+    }
+   },
+   "train_strata": [
+    "r23|coke250|lying",
+    "r23|coke250|standing"
+   ]
+  },
+  "bin_search": {
+   "groups": {
+    "search_spin|1": 3,
+    "search_spin|2": 4
+   },
+   "chosen": "search_spin|2",
+   "n_ep": 4,
+   "n_hold_ep": 0,
+   "verdict": "자료 부족(끝까지 간 회차 4 < 20 또는 holdout 0 < 4) — fit 안 함"
+  },
+  "carry": {
+   "groups": {
+    "search_spin_retrace|1": 2,
+    "search_spin_seen|2": 3
+   },
+   "chosen": "search_spin_seen|2",
+   "n_ep": 3,
+   "n_hold_ep": 0,
+   "verdict": "자료 부족(끝까지 간 회차 3 < 20 또는 holdout 0 < 4) — fit 안 함"
+  },
+  "drive": {
+   "groups": {},
+   "chosen": null,
+   "verdict": "자료 없음"
+  }
+ },
+ "generalization_note": "holdout 회차는 학습 회차와 같은 로봇에서 나옴 → 다른 로봇으로의 일반화는 평가하지 않음(Lv3 V5-01 Q2)",
+ "holdout_preds_sha256": "018e03dec07c6c241a8b2ff85822ce1927dd65a628799b2be3b3bed2fbeeeb37"
+}

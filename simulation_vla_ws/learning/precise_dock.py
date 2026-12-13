@@ -33,6 +33,8 @@ import warnings
 
 import numpy as np
 
+from pc_chime import ask   # chime on the PC, then input()
+
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent/'sim')]
 import floor_grasp as F       # noqa: E402
@@ -67,6 +69,12 @@ MIN_HEIGHT = .022                          # m: the lowest item (carton on its 2
 NEAR_VIEW = (0., .62, -.11, -.10)        # camera ~10 cm closer to an item 40 cm ahead (--camera-check)
 VIEW_NEAR, VIEW_FAR = .267, .84               # m ahead of base_footprint: floor in view at OBSERVE
 WIDE_RADIUS = .30                         # m: second, wider search when nothing is near the expected spot
+SOUND_TOPIC = '/opencr/sound'             # OpenCR buzzer, std_msgs/UInt8 (tools/opencr_sound.patch on the Pi)
+SOUND_OK = 6                              # short soft "OK" chirp when the item identity is sure (user 2026-12-13)
+HANDOVER_SHORT_MAX = .10                  # m: a hand-over drive blocked this short of its goal hands over from there
+CLOSER_FROM = .42                         # m item centre ahead of the front face: an unsure item farther than this
+CLOSER_LOOK = .35                         # is driven up to this and looked at again (patrol-1213-212456: a lying
+CLOSER_BEARING = math.radians(35.)        # carton 53 cm ahead read pack_lying 0.45, the same one 37 cm ahead 0.83)
 STEP_BACK = .12                           # m: reverse this far and look again when the item is only partly seen.
                                           # The fingers leave a wide no-depth band to their left (stereo shadow),
                                           # so an item lying close in front shows only a fragment.
@@ -373,6 +381,40 @@ def handover_short(pose, stop_short, stop_short_lying=None):
     return stop_short_lying if pose == 'lying' and stop_short_lying is not None else stop_short
 
 
+def closer_look_pose(scene, target, pose, near=CLOSER_FROM, look=CLOSER_LOOK, bearing=CLOSER_BEARING):
+    """Base pose (odom) that puts the one unsure candidate of the target's kind `look` ahead of the front face,
+    facing it; None if there is not exactly one, it is already within `near`, or it is more than `bearing` off the
+    heading (no long turns on a guess)."""
+    unsure = [c for c in scene if c['identity'] and not c['identity']['sure']
+              and (target is None or c['identity']['item'] == target.item)]
+    if len(unsure) != 1:
+        return None
+    c = np.asarray(unsure[0]['centre'], float)
+    forward, left, _ = relative((*c, 0.), pose)
+    if forward - FRONT_X <= near or abs(math.atan2(left, forward)) > bearing:
+        return None
+    heading = math.atan2(c[1] - pose[1], c[0] - pose[0])
+    back = FRONT_X + look
+    return (float(c[0] - back*math.cos(heading)), float(c[1] - back*math.sin(heading)), heading)
+
+
+def unsure_pick(scene, target):
+    """The one candidate of the target's kind when the first look could not make it sure (YOLO and the depth shape
+    disagree): the mission already found this item, so hand it to the VLA anyway (user 2026-12-13: VLA 전 접근이 너무
+    엄격함). None when there is not exactly one."""
+    same = [c for c in scene if c['identity'] and c['identity']['item'] == target.item]
+    return same[0] if len(same) == 1 else None
+
+
+def tracked_pick(scene, previous, target):
+    """At the re-look: the candidate of the target's kind nearest the first look's item within TRACK_RADIUS, sure or
+    not (the lenient run carries on with it), or None."""
+    old = previous['selected']['centre']
+    near = [c for c in scene if c['identity'] and c['identity']['item'] == target.item
+            and np.linalg.norm(c['centre'] - old) <= TRACK_RADIUS]
+    return min(near, key=lambda c: np.linalg.norm(c['centre'] - old)) if near else None
+
+
 def back_off(target, distance):
     x, y, h = target
     return x - distance*math.cos(h), y - distance*math.sin(h), h
@@ -557,6 +599,8 @@ def main():
                         help='Hand-over distance for an item the instruction calls lying (YOLO pose with --detector, '
                              'else the depth shape); --stop-short then applies to upright items only. v12: 0.05 '
                              '(it learned lying items from 3-8 cm short, upright ones from 10-25 cm)')
+    parser.add_argument('--no-fold-drive', dest='fold_drive', action='store_false',
+                        help='drive with the arm in the observe pose (default: fold it for every drive, unfold to look)')
     parser.add_argument('--rough-side', type=float, default=ROUGH_SIDE, metavar='M',
                         help='Sideways error (m) left alone instead of turning away to drive it out (0: exact, the old '
                              'spin-creep-spin correction)')
@@ -575,8 +619,12 @@ def main():
                         help='Extra correction looks at the verify pose (odometry of small moves is unreliable; default none)')
     parser.add_argument('--tolerance', type=float, nargs=2, default=(.02, 4.), metavar=('M', 'DEG'),
                         help='Second-look error below which no correction drive is made')
-    parser.add_argument('--max-move', type=float, default=.45, help='Refuse docking poses further away (m)')
+    parser.add_argument('--max-move', type=float, default=.75, help='Refuse docking poses further away (m). '
+                        '0.45 until 2026-12-13: lying items across the view need ~0.5-0.6 m with the turn (user: 덜 엄격하게)')
     parser.add_argument('--max-turn', type=float, default=100., help='Refuse docking poses needing more turn (deg)')
+    parser.add_argument('--strict', dest='lenient', action='store_false',
+                        help='Stop on an unsure first look or a blocked verify / hand-over drive (default: carry on, '
+                             'user 2026-12-13: 좀 틀어져도 VLA에 넘김)')
     parser.add_argument('--arm-time', type=float, default=3.)
     parser.add_argument('--arm-calibration', type=Path)
     parser.add_argument('--joint2-offset', type=float)
@@ -664,6 +712,8 @@ def main():
     node.create_subscription(JointTrajectoryControllerState, '/arm_controller/controller_state', on_controller,
                              qos_profile_sensor_data)
     base = node.create_publisher(TwistStamped, 'cmd_vel', 1)
+    from std_msgs.msg import UInt8
+    sound = node.create_publisher(UInt8, SOUND_TOPIC, 5)
     tf = Buffer()
     TransformListener(tf, node)
     guard = None
@@ -728,6 +778,9 @@ def main():
                 and abs(wrap(s['odom'][1][2] - b[2])) < .005)
 
     def look(expect_xy, radius, tag, previous=None):
+        if s.get('folded'):
+            move_arm(F.OBSERVE, args.arm_time, '관찰 자세')
+            s['folded'] = False
         for _ in range(30):
             if still():
                 break
@@ -793,7 +846,11 @@ def main():
 
     def go(target, label, timeout=DRIVE_TIMEOUT, item=None):
         """item: odom (x, y) of the item driven to; the lidar guard does not stop for it (an upright PET is taller
-        than the scan plane)."""
+        than the scan plane). With --arm the arm folds first (user 2026-12-13: the arm held out in the observe pose
+        could hit something while the base turns); the next look unfolds it."""
+        if args.arm and args.fold_drive and not s.get('folded'):
+            move_arm(F.STOW, args.arm_time, '접힌 자세 (주행)')
+            s['folded'] = True
         ctl = Drive(target, s['odom'][1], rough_side=ROUGH_SIDE)
         if ctl.side_left is not None:
             print(f'{label}: 옆 {ctl.side_left*1000:+.0f} mm는 그대로 두고 도킹 방향으로 곧게 갑니다 '
@@ -923,6 +980,25 @@ def main():
             print(f"YOLO 대상: {I.KOREAN[target.pose]} {I.KOREAN[target.item]}", flush=True)
         if target is not None:
             print(describe_scene(result['scene'], result.get('selected'), pose), flush=True)
+            closer = closer_look_pose(result.get('scene', []), target, pose) if 'error' in result and args.execute else None
+            if closer is not None:
+                # Unsure from afar: drive up and look again instead of giving up (user 2026-12-13).
+                f, l, _ = relative(closer, pose)
+                print(f'멀어서 판별이 불확실합니다: {math.hypot(f, l)*100:.0f} cm 더 다가가서 다시 봅니다.', flush=True)
+                go(closer, '가까이 다가가기')
+                expect = np.asarray(closer[:2]) + (FRONT_X + CLOSER_LOOK)*np.array([math.cos(closer[2]), math.sin(closer[2])])
+                result, pose = look(expect, args.search_radius, 'look0')
+                print(describe_scene(result['scene'], result.get('selected'), pose), flush=True)
+            pick = unsure_pick(result.get('scene', []), target) if 'error' in result and args.lenient else None
+            if pick is not None:
+                ident = pick['identity']
+                print(f"판별이 확실하진 않지만 ({ident.get('yolo', '')} {ident['p']:.2f}, 깊이 모양 "
+                      f"{I.KOREAN[ident.get('depth_pose', ident['pose'])]}) 보이는 {I.KOREAN[target.item]}이 하나뿐이라 "
+                      f"{I.KOREAN[ident['pose']]} 자세로 보고 그대로 진행합니다.", flush=True)
+                docks, grip_xy = dock_candidates(target.item, pick['est'], pose[2], (pose[0], pose[1]))
+                result = dict(level=result['level'], points=result['points'], scene=result['scene'], target=target,
+                              est=pick['est'], docks=docks, grip_xy=grip_xy, identity=ident, item=target.item,
+                              selected=pick)
             if 'error' in result:
                 raise RuntimeError(f"{result['error']} 기록: {args.log}")
             args.item = target.item
@@ -957,11 +1033,13 @@ def main():
                   f"(확률 {ident['p']:.2f}; 크기 " + ', '.join(f'{name[k]} {v:.2f}' for k, v in ident['size'].items())
                   + ('; 색 ' + ', '.join(f'{name[k]} {v:.2f}' for k, v in ident['colour'].items()) if ident['colour'] else '; 색 없음')
                   + f")\n지시문: {ident['instruction']}", flush=True)
+            if ident['sure'] and args.execute:
+                sound.publish(UInt8(data=SOUND_OK))
             if args.item == 'auto':
                 if not ident['sure'] and not args.yes:
                     picks = {'can': 'can_slim', 'pet': 'pet_bottle', 'paper': 'paper_pack'}
                     while True:
-                        answer = input('판별이 확실하지 않습니다. Enter=그대로, can/pet/paper 입력=바꾸기 > ').strip().lower()
+                        answer = ask('판별이 확실하지 않습니다. Enter=그대로, can/pet/paper 입력=바꾸기 > ').strip().lower()
                         if not answer or answer in picks:
                             break
                         print(f'"{answer}" 은(는) 알 수 없는 입력입니다. Enter, can, pet, paper 중 하나를 입력하세요.')
@@ -997,13 +1075,19 @@ def main():
         # A cancel exits non-zero so tools/real_v8.sh stops instead of starting the student on an older dock record.
         if not args.yes:
             try:
-                answer = input('주변을 비운 뒤 Enter=이동, 다른 입력=취소 > ')
+                answer = ask('주변을 비운 뒤 Enter=이동, 다른 입력=취소 > ')
             except EOFError:
                 answer = 'cancel'
             if answer.strip() != '':
                 print('취소했습니다. 차체는 움직이지 않았습니다.', flush=True)
                 return 3
-        go(verify_dock, '확인 위치', item=result.get('grip_xy'))
+        import drive_guard as DG
+        try:
+            go(verify_dock, '확인 위치', item=result.get('grip_xy'))
+        except DG.Blocked as exc:
+            if not args.lenient:
+                raise
+            print(f'확인 위치로 못 감 ({exc}): 여기서 다시 봅니다.', flush=True)
         for round_ in range(args.rounds + 1):
             seen, pose = look(result['grip_xy'], .15, f'look{round_ + 1}', previous=result if target is not None else None)
             if 'error' in seen:
@@ -1014,11 +1098,19 @@ def main():
                     print('재관찰에서 YOLO가 아무것도 못 찾았습니다 (그리퍼 손가락에 가렸을 수 있음). '
                           '다른 물품도 안 보여 첫 관찰 결과로 들어갑니다.', flush=True)
                     break
-                if target is not None:
+                pick = tracked_pick(seen.get('scene', []), result, target) if target is not None and args.lenient else None
+                if pick is not None:
+                    print(f"재관찰: {seen['error']} - 같은 자리의 {I.KOREAN[target.item]}으로 보고 이어 갑니다.", flush=True)
+                    docks, grip_xy = dock_candidates(target.item, pick['est'], pose[2], (pose[0], pose[1]))
+                    seen = dict(level=seen['level'], points=seen['points'], scene=seen['scene'], target=target,
+                                est=pick['est'], docks=docks, grip_xy=grip_xy, identity=pick['identity'],
+                                item=target.item, selected=pick)
+                elif target is not None:
                     print(describe_scene(seen['scene'], None, pose), flush=True)
                     raise RuntimeError(f"{seen['error']} 기록: {args.log}")
-                print('두 번째 관찰에서 물체를 찾지 못해 첫 관찰 결과로 들어갑니다.', flush=True)
-                break
+                else:
+                    print('두 번째 관찰에서 물체를 찾지 못해 첫 관찰 결과로 들어갑니다.', flush=True)
+                    break
             if target is not None:
                 history.append(result)
             result = seen
@@ -1033,7 +1125,13 @@ def main():
                 break
             if target is not None:
                 check_target_route(result, pose, (back_off(dock, VERIFY_BACK), dock), history)
-            go(back_off(dock, VERIFY_BACK), f'보정 {round_ + 1}', item=result.get('grip_xy'))
+            try:
+                go(back_off(dock, VERIFY_BACK), f'보정 {round_ + 1}', item=result.get('grip_xy'))
+            except DG.Blocked as exc:
+                if not args.lenient:
+                    raise
+                print(f'보정 {round_ + 1} 주행이 막힘 ({exc}): 마지막 관찰로 들어갑니다.', flush=True)
+                break
         # The base ends up right of where odometry puts it on the carpet: after the 3 deg camera yaw, look0 -> look1
         # still moved the item ~7-10 mm left per 10 cm driven (12 docks, 2026-12-04). Aim left by that much and
         # move the item the same way in the odom frame, so teacher_grasp (item - odom pose) stays right.
@@ -1060,11 +1158,17 @@ def main():
             if math.hypot(f, l) > args.max_move or abs(math.degrees(t)) > args.max_turn:
                 raise RuntimeError('재관찰한 도킹 위치가 너무 멀거나 차체 회전이 너무 큽니다.')
             check_target_route(result, pose, (dock,), history)
-        if short:
-            go(back_off(dock, short), f'도킹 위치 {short*100:.0f} cm 앞 (VLA 인계, {I.KOREAN[instruction_pose]})',
+        goal = back_off(dock, short) if short else dock
+        try:
+            go(goal, f'도킹 위치 {short*100:.0f} cm 앞 (VLA 인계, {I.KOREAN[instruction_pose]})' if short else '도킹 위치',
                item=result.get('grip_xy'))
-        else:
-            go(dock, '도킹 위치', item=result.get('grip_xy'))
+        except DG.Blocked as exc:
+            f, l, t = relative(goal, s['odom'][1])
+            if not args.lenient or not (-.02 < f <= HANDOVER_SHORT_MAX and abs(l) <= .05 and abs(math.degrees(t)) <= 10.):
+                raise
+            short += max(f, 0.)
+            print(f'인계 위치 {f*100:.0f} cm 전에서 막힘 ({exc}): 여기서 VLA에 넘깁니다 (도킹 위치 {short*100:.0f} cm 앞).',
+                  flush=True)
         if 'grip_xy' in result:
             result['grip_xy'] = np.asarray(result['grip_xy']) + shift
         est = result.get('est') or {}

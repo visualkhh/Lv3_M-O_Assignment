@@ -307,11 +307,11 @@ class Closer(unittest.TestCase):
     def test_straight_on_to_the_look_distance(self):
         turn, d = self.drive((1., .5, 1.4), (1., 1.41))
         self.assertAlmostEqual(turn, math.pi/2 - 1.4, places=6)
-        self.assertAlmostEqual(d, .21, places=6)
+        self.assertAlmostEqual(d, .91 - P.FAR_LOOK, places=6)
 
     def test_half_way_when_an_item_is_in_the_way_and_none_when_near_enough(self):
-        self.assertAlmostEqual(self.drive((1., .5, 1.4), (1., 1.41), others=[(1., .95)])[1], .105, places=6)
-        self.assertIsNone(self.drive((1., .5, 1.4), (1., 1.22)))          # 0.72 m: close enough already
+        self.assertAlmostEqual(self.drive((1., .5, 1.4), (1., 1.41), others=[(1., .95)])[1], (.91 - P.FAR_LOOK)/2, places=6)
+        self.assertIsNone(self.drive((1., .5, 1.4), (1., 1.07)))          # 0.57 m: close enough already
         self.assertIsNone(self.drive((1., .5, 1.4), (1., 1.41), others=[(1., .75)]))
 
     def test_real_far_looks_of_2026_12_10(self):
@@ -321,8 +321,38 @@ class Closer(unittest.TestCase):
             self.skipTest(f'{path} not on this machine')
         m = G.load_map(path)
         field, floor = G.distance_field(m), m['free'] if 'free' in m else ~m['occ']
-        for pose, can, d in (((-1.187, -.26, 1.91), (-1.229, .666), .227), ((-.542, .1, 2.889), (-1.252, .574), .154)):
+        # straight on to FAR_LOOK (0.927 / 0.854 m off): 0.377 / 0.304 m (0.227 / 0.154 with FAR_LOOK 0.70)
+        for pose, can, d in (((-1.187, -.26, 1.91), (-1.229, .666), .377), ((-.542, .1, 2.889), (-1.252, .574), .304)):
             turn, got = self.drive(pose, can, m, field, floor)
             self.assertAlmostEqual(got, d, delta=.005)
             self.assertLess(abs(turn), math.radians(25.))
 
+
+
+def test_scrape_plan_faces_the_wall_for_a_lying_item_along_it():
+    m = box_map()
+    field, floor = G.distance_field(m), m['free']
+    t = item((1., .04), axis=(1., 0.))
+    t['est']['height'] = .053
+    sp = P.scrape_plan(t, m, field, floor)
+    assert sp is not None
+    assert np.allclose(sp['normal'], (0., 1.), atol=1e-6)
+    assert abs(G.wrap(sp['stand'][2] + math.pi/2)) < 1e-6                     # facing the wall
+    press = np.asarray(sp['stand'][:2]) + (P.SCRAPE_R + G.JOINT1_X)*np.array([0., -1.])
+    assert np.allclose(press, (1., .04 - P.SCRAPE_PAST), atol=1e-6)            # just past the centre, wall side
+    assert sp['pre'][1] > sp['stand'][1] and abs(sp['top'] - .053) < 1e-9
+    assert P.footprint_gap(sp['stand'], m, field, floor) >= P.SCRAPE_STAND_GAP
+    assert P.scrape_plan(item((1., .04), axis=(0., 1.)), m, field, floor) is None          # across: dock head-first
+    assert P.scrape_plan(item((1., .30), axis=(1., 0.)), m, field, floor) is None          # off the wall
+    assert P.scrape_plan(item((1., .04), pose='upright'), m, field, floor) is None
+    assert P.scrape_plan(t, m, field, floor, at_bin=lambda xy: 'bin') is None
+    assert P.scrape_plan(dict(t, scraped=True), m, field, floor) is None
+
+
+def test_screen_lets_a_named_item_lie_against_the_wall():
+    m = box_map()
+    field, floor = G.distance_field(m), m['free']
+    named = dict(item((1., .02)), detector=dict(name='pack_lying'))
+    plain = item((1.2, .02))
+    kept, off = P.screen([named, plain], m, field, floor)
+    assert [k['centre'][0] for k in kept] == [1.] and len(off) == 1 and '붙음' in off[0]['reason']

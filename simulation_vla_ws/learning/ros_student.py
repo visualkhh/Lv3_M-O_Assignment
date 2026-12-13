@@ -44,6 +44,12 @@ from actions import JOINTS, NAMES            # noqa: E402
 READY = np.array([*F.ik(.295, .215 - F.SHOULDER_Z, .45), F.GRIP_OPEN])   # start pose of every demonstration
 
 
+SOUND_TOPIC = '/opencr/sound'   # std_msgs/UInt8 -> OpenCR buzzer (turtlebot3_manipulation_hardware with
+                                # tools/opencr_sound.patch): 0 descending, 1 ascending, 2 warning, 3 error,
+                                # 6 short soft "OK" chirp (tools/opencr_firmware)
+SOUND_VLA = 6                   # the VLA takes over the arm (user 2026-12-13)
+
+
 def dock_instruction(max_age=900., path=None):
     """Read a recent successful dock, restricting lookup to path when supplied."""
     if path is not None:
@@ -407,6 +413,8 @@ def main():
     grip = node.create_publisher(JointTrajectory, 'gripper_controller/joint_trajectory', 1)
     base = node.create_publisher(TwistStamped, 'cmd_vel', 1)
     shadow = node.create_publisher(JointState, 'learning/predicted_action', 1)
+    from std_msgs.msg import UInt8
+    sound = node.create_publisher(UInt8, SOUND_TOPIC, 5)
     trace = None
     if args.trace:
         args.trace.mkdir(parents=True, exist_ok=False)
@@ -572,6 +580,8 @@ def main():
             if fence is not None:
                 fence.start(base_pose)
             log.info('student control started')
+            if args.execute:
+                sound.publish(UInt8(data=SOUND_VLA))      # OpenCR buzzer (tools/opencr_sound.patch on the Pi)
             banner(f'[VLA 시작] 이제부터 {args.duration:.1f} s 동안 VLA가 카메라와 지시문을 보고 팔·그리퍼를 움직입니다'
                    + (' (명령은 보내지 않음, 예측만)' if not args.execute else ''))
             print('  코드는 안전장치만: 속도 제한, 관절 한계, 바닥 보호, 처짐 보정, 그리퍼 전류 감시'

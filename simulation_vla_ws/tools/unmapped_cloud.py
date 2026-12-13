@@ -11,9 +11,9 @@ unmapped returns are grown: walls and bins keep their size.
 /unmapped_cloud (PointCloud2 in the scan frame, scan stamp): every scan point within MAX_RANGE that is farther than
 SLACK from the map's occupied cells (drive_guard.unmapped, as the lidar guard), in clusters of MIN_CLUSTER or more,
 spread over a disc of GROW radius. The costmaps mark it as a second observation source (filtered_navigation.launch.py,
-profile:=mission). The planner then keeps 0.265 m (GROW + 0.135) off such a return and the BT octagon 0.25 m: the
-base can still turn in place there (its rear corners sweep 0.26 m). Returns are thinned to THIN apart before growing
-(a 13 cm disc is ~140 points). Every scan publishes a cloud, empty when nothing is off the map.
+profile:=mission). The planner then keeps 0.195 m (GROW + 0.135) off such a return and the BT octagon 0.18 m (the
+base turning in place sweeps 0.26 m, so it can still touch it there). Returns are thinned to THIN apart before growing
+(a 6 cm disc is ~30 points). Every scan publishes a cloud, empty when nothing is off the map.
 
   python3 tools/unmapped_cloud.py --map ~/waffle_mpx/maps/project3_arena_bins.yaml
 """
@@ -29,10 +29,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'learning'))
 import drive_guard as DG         # noqa: E402
 import mission_geometry as G     # noqa: E402
 
-GROW = .13           # m disc round each unmapped return. Nav2 keeps the base centre GROW + 0.135 = 0.265 m off it,
-                     # past the 0.26 m the rear corners sweep when the base turns in place (footprint x -0.205..0.125,
-                     # y +-0.16). With 6 cm (0.195 m) patrol 2026-12-11 13:00 stopped 20-26 cm from an upright PET,
-                     # 18 cm short of the bin pose: the turn and the spin / backup recoveries all hit it for 2 minutes.
+GROW = .06           # m disc round each unmapped return: Nav2 keeps the base centre GROW + 0.135 = 0.195 m off it.
+                     # 13 cm (0.265 m, past the 0.26 m the rear corners sweep turning in place) grew the walls too
+                     # whenever AMCL drifted past SLACK, so they swelled and shrank in the costmap (patrol-1213-212456;
+                     # user 2026-12-13: 5-6 cm). Known cost: with 6 cm patrol 2026-12-11 13:00 stopped 20-26 cm from an
+                     # upright PET and the turn and the spin / backup recoveries all hit it for 2 minutes.
 SLACK = DG.MAP_SLACK  # 0.07 m: returns this close to a mapped wall / bin are the map's (AMCL error)
 MIN_CLUSTER = 3      # unmapped returns within CLUSTER_GAP of each other (single returns are noise)
 CLUSTER_GAP = .05    # m

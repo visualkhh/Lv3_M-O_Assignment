@@ -162,6 +162,13 @@ def test_bin_contents_ignores_walls_and_sees_an_item():
     cloud = _bin_cloud(pose, ARENA['bin_size'], item=((.03, -.02), (.133, .053, .053)))
     full, info = G.item_in_bin(cloud, (pose[0] + .015, pose[1] - .01, pose[2]), ARENA['bin_size'])
     assert full and 45 < info['top_mm'] < 60, info
+    # empty real bin: floor plate and depth noise 16-31 mm above the floor (patrol-1213-230308) is not an item
+    rng = np.random.default_rng(3)
+    plate = _bin_cloud(pose, ARENA['bin_size'])
+    floor = np.abs(plate[:, 2] - G.BIN_WALL) < 1e-9
+    plate[floor, 2] = rng.uniform(.016, .031, floor.sum())
+    empty, info = G.item_in_bin(plate, pose, ARENA['bin_size'])
+    assert not empty, info
 
 
 def test_depth_points_inverts_projection():
@@ -190,8 +197,99 @@ def test_survey_sees_every_tag_before_grasping():
     stops = plan_survey(ARENA, real_arm.UrdfChain('camera_link'), ARENA['zones'])
     tags = {t for _, views in stops for t, *_ in views}
     assert tags == {b['tag'] for b in ARENA['bins']}
-    for base, _ in stops:
-        assert min(G.clearances(base, ARENA, ARENA['zones'], bins=False).values()) >= .05
+    for base, views in stops:
+        gap = G.clearances(base, ARENA, ARENA['zones'], bins=False)
+        assert gap['wall'] >= .15 and gap['zone'] >= .03
+        for tag, *_ in views:
+            b = next(bb for bb in ARENA['bins'] if bb['tag'] == tag)
+            from mission import tag_sight_clear
+            assert tag_sight_clear(ARENA, base[:2], G.tag_point(ARENA, b)[:2])
+
+
+def test_survey_retry_moves_at_least_10_cm_from_every_tried_stop():
+    import real_arm
+    from mission import plan_survey, survey_retry_base, REAL_K
+    chain = real_arm.UrdfChain('camera_link')
+    stops = plan_survey(ARENA, chain, [])          # patrol: no taped zones
+    assert len(stops) == len(ARENA['bins'])
+    for (base, views), b in zip(stops, ARENA['bins']):
+        assert views[0][0] == b['tag']
+        tried = [base]
+        for _ in range(2):
+            nxt = survey_retry_base(ARENA, chain, [], REAL_K, b, tried)
+            assert nxt is not None and nxt[1][0][0] == b['tag']
+            assert all(math.hypot(nxt[0][0] - t[0], nxt[0][1] - t[1]) >= .10 for t in tried)
+            tried.append(nxt[0])
+
+
+def test_survey_stop_moves_off_a_blocked_costmap_cell():
+    """A survey stop whose centre Nav2 marks high cost (an item close by) is swapped for the next free candidate."""
+    import real_arm
+    from mission import plan_survey, survey_retry_base, REAL_K
+    chain = real_arm.UrdfChain('camera_link')
+    base, views = plan_survey(ARENA, chain, [])[2]
+    b = next(bb for bb in ARENA['bins'] if bb['tag'] == views[0][0])
+    blocked = lambda p: math.hypot(p[0] - base[0], p[1] - base[1]) < .12     # noqa: E731
+    alt = survey_retry_base(ARENA, chain, [], REAL_K, b, [], apart=0., free=lambda p: not blocked(p))
+    assert alt is not None and not blocked(alt[0]) and alt[1][0][0] == b['tag']
+
+
+def test_robot_cost_at_reads_the_highest_cost_near_a_point():
+    from types import SimpleNamespace
+    from mission import Robot
+    data = np.zeros((40, 40), np.int8)
+    data[20, 25] = 99
+    info = SimpleNamespace(resolution=.025, width=40, height=40, origin=SimpleNamespace(position=SimpleNamespace(x=-.5, y=-.5)))
+    r = Robot.__new__(Robot)
+    r.s = dict(costmap=SimpleNamespace(info=info, data=data.ravel().tolist()))
+    assert r.cost_at((-.5 + 25.5*.025, -.5 + 20.5*.025)) == 99
+    assert r.cost_at((-.5 + 23.5*.025, -.5 + 20.5*.025), radius=.03) == 99      # 2 cells away
+    assert r.cost_at((-.5 + 10.5*.025, -.5 + 10.5*.025)) == 0
+    r.s = {}
+    assert r.cost_at((0., 0.)) is None
+
+
+def test_reach_drop_stretches_the_arm_from_a_base_short_of_the_bin():
+    b = next(bb for bb in ARENA['bins'] if bb['item'] == 'paper_pack')
+    final = G.bin_poses(ARENA, b)[1]
+    def rel(back):           # bin in base_footprint with the base `back` m short of the release pose
+        base = (final[0] + back*math.cos(final[2] + math.pi), final[1] + back*math.sin(final[2] + math.pi), final[2])
+        return G.SE2(base[2], base[0], base[1]).inverse().pose((*b['centre'], b['opening']))
+    r0, yaw0 = G.reach_drop(ARENA, rel(0.), 'paper_pack')
+    assert G.RELEASE_R_MIN - 1e-9 <= r0 <= G.RELEASE[0] + .01 and abs(yaw0) < .05
+    r6, _ = G.reach_drop(ARENA, rel(.06), 'paper_pack')
+    assert r0 + .04 < r6 <= G.REACH_MAX + 1e-9
+    assert G.reach_drop(ARENA, rel(.15), 'paper_pack') is None
+    # the drop point keeps the held carton inside the inner walls: nearest point, not the bin centre
+    centre = math.hypot(rel(.06)[0] - G.JOINT1_X, rel(.06)[1])
+    assert r6 < centre
+
+
+def test_release_joints_flatten_the_wrist_for_a_longer_reach():
+    import floor_grasp as F2
+    from mission import release_joints
+    near, far = release_joints(.30, .1), release_joints(.36, -.2)
+    assert near is not None and far is not None and F2.within_limits(near) and F2.within_limits(far)
+    assert abs(near[0] - .1) < 1e-9 and abs(far[0] + .2) < 1e-9
+    assert release_joints(.42, 0.) is None
+
+
+def test_guard_bins_adds_the_tag_bin_to_the_lidar_guard_map():
+    from types import SimpleNamespace
+    from mission import guard_bins
+    truth = G.SE2(math.radians(155.75), .828, .406)
+    m = _raster(ARENA, truth)
+    occ, _ = G.add_bins(m, ARENA, truth)
+    drawn = dict(m, occ=occ)
+    guard = SimpleNamespace(m=drawn, field=G.distance_field(drawn))
+    moved = [dict(b, centre=b['centre'] + (0., .15)) if b['item'] == 'paper_pack' else b for b in ARENA['bins']]
+    wall = truth.point(G.bin_wall_samples(dict(ARENA, bins=[moved[2]])))
+    c, r = G.map_to_pixel(drawn, wall)
+    assert (guard.field[r, c] > .07).sum() > 10          # the real side wall reads as an unmapped obstacle
+    guard_bins(SimpleNamespace(guard=guard), ARENA, truth, moved)
+    assert (guard.field[r, c] > .07).sum() == 0
+    guard_bins(SimpleNamespace(guard=guard), ARENA, truth, ARENA['bins'])     # starts again from the original map
+    assert (guard.field[r, c] > .07).sum() > 10
 
 
 def test_bins_drawn_into_the_map_where_the_drawing_puts_them():
@@ -494,6 +592,46 @@ def test_grasp_lifts_before_driving_and_does_not_fold_for_a_relook(monkeypatch, 
 K_640x360 = (455.96, 455.96, 320., 180.)     # wrist colour since 2026-12-09
 
 
+def test_survey_plan_on_the_640x360_wrist_colour():
+    import real_arm
+    from mission import plan_survey
+    stops = plan_survey(ARENA, real_arm.UrdfChain('camera_link'), ARENA['zones'], K_640x360)
+    assert {t for _, views in stops for t, *_ in views} == {b['tag'] for b in ARENA['bins']}
+
+
+def test_held_view_keeps_the_tag_left_of_the_held_item():
+    import real_arm
+    from mission import best_view, HELD_U
+    chain = real_arm.UrdfChain('camera_link')
+    for b in ARENA['bins']:
+        pre = G.choose_bin_approach(ARENA, b, b['item'], 'lying', zones=ARENA['zones'])['pre']
+        v = best_view(chain, ARENA, pre, b, K_640x360, held=True)
+        assert v is not None, b['item']
+        assert v[3][0] < HELD_U[1]*640, (b['item'], v[3])
+
+
+def test_place_or_stop_updates_the_bin_from_the_tag_and_stops_when_not_placed(monkeypatch):
+    import types
+    import mission as M
+    bins = {'can_slim': dict(pose=(1., 2., 0.), source='tag')}
+    args = types.SimpleNamespace(auto=True)
+    monkeypatch.setattr(M, 'mission_log', lambda *a, **k: None)
+    monkeypatch.setattr(M, 'place_in_bin', lambda *a, **k: dict(placed=True, complete=True, tag_pose=[1.05, 2., .1]))
+    res = M.place_or_stop(args, None, ARENA, 'can_slim', bins, [], None, None)
+    assert res['placed'] and bins['can_slim']['pose'] == (1.05, 2., .1) and bins['can_slim']['source'] == 'tag-after'
+    calls = []
+    monkeypatch.setattr(M, 'place_in_bin', lambda *a, **k: calls.append(1) or dict(placed=False, reason='nav'))
+    with pytest.raises(M.HeldItem):
+        M.place_or_stop(args, None, ARENA, 'can_slim', bins, [], None, None)
+    assert len(calls) == 1          # auto: no second try, no input()
+    args.auto = False
+    calls.clear()
+    monkeypatch.setattr('builtins.input', lambda prompt='': '')
+    with pytest.raises(M.HeldItem):
+        M.place_or_stop(args, None, ARENA, 'can_slim', bins, [], None, None)
+    assert len(calls) == 2          # interactive: Enter = one more try
+
+
 def test_each_bin_tag_is_in_view_from_its_own_pre_pose():
     """look_bin_tag: at the bin's pre pose (holding the item) one arm view shows that bin's tag above the gripper,
     on the 640 x 360 wrist colour."""
@@ -525,3 +663,11 @@ def test_bin_from_seen_own_tag_neighbour_tag_and_none():
     assert source == 'neighbour-tag' and tag == pet['tag']
     assert np.allclose(pose[:2], (c[0] + .10, c[1] - .04)) and math.isclose(G.wrap(pose[2] - c[2]), math.radians(5))
     assert bin_from_seen(ARENA, T, 'can_slim', {}) is None
+
+
+def test_tag_heading_keeps_the_estimate_heading_when_the_tag_yaw_is_far_off():
+    from mission import tag_heading
+    ref = (1., 2., math.radians(180.))
+    assert tag_heading((1.03, 2.01, math.radians(-156.)), ref) == ((1.03, 2.01, ref[2]), True)
+    pose, kept = tag_heading((1.03, 2.01, math.radians(175.)), ref)
+    assert not kept and pose[2] == math.radians(175.)

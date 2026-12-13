@@ -1,0 +1,29 @@
+diff -ru a/turtlebot3_ros2/src/turtlebot3/turtlebot3_sensor.cpp b/turtlebot3_ros2/src/turtlebot3/turtlebot3_sensor.cpp
+--- a/turtlebot3_ros2/src/turtlebot3/turtlebot3_sensor.cpp	2026-12-13 22:09:32.637727088 +0900
++++ b/turtlebot3_ros2/src/turtlebot3/turtlebot3_sensor.cpp	2026-12-13 22:09:32.651640923 +0900
+@@ -190,6 +190,7 @@
+   const uint8_t ERROR       = 3;
+   const uint8_t BUTTON1     = 4;
+   const uint8_t BUTTON2     = 5;
++  const uint8_t OK          = 6;   // short soft two-note chirp (Project 3 mission, 2026-12-13)
+ 
+   switch (index)
+   {
+@@ -237,6 +238,17 @@
+       melody_note_[7] = 500;       melody_duration_[7] = 3;
+      break;
+ 
++    case OK:
++      melody_note_[0] = 523;       melody_duration_[0] = 20;   // C5, 50 ms
++      melody_note_[1] = 784;       melody_duration_[1] = 10;   // G5, 100 ms
++      melody_note_[2] = 0;         melody_duration_[2] = 50;
++      melody_note_[3] = 0;         melody_duration_[3] = 50;
++      melody_note_[4] = 0;         melody_duration_[4] = 50;
++      melody_note_[5] = 0;         melody_duration_[5] = 50;
++      melody_note_[6] = 0;         melody_duration_[6] = 50;
++      melody_note_[7] = 0;         melody_duration_[7] = 50;
++     break;
++
+     case BUTTON1:
+     case BUTTON2:
+     default:

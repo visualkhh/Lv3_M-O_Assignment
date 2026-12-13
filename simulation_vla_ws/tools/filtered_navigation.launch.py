@@ -29,7 +29,7 @@ UNMAPPED_CLOUD = Path(__file__).with_name('unmapped_cloud.py')
 MISSION_VX = 0.20    # m/s forward limit of profile:=mission (controller and velocity smoother)
 MISSION_WZ = 0.30    # rad/s turn limit (controller, rotation shim, smoother; 0.5 until 2026-12-13, user: turn slower)
 SPIN_WZ = (0.10, 0.30)   # rad/s min / max of the recovery spin (stock 0.4 / 1.0 spun past the mission turn limit)
-# Second observation source of both costmaps in profile:=mission: lidar returns off the map grown 13 cm (see
+# Second observation source of both costmaps in profile:=mission: lidar returns off the map grown 6 cm (see
 # tools/unmapped_cloud.py). Marking only; the scan source still clears by raytracing.
 UNMAPPED_SOURCE = dict(topic='/unmapped_cloud', data_type='PointCloud2', marking=True, clearing=False,
                        min_obstacle_height=0.0, max_obstacle_height=2.0, obstacle_min_range=0.0,
@@ -103,7 +103,7 @@ def mission_profile(source, controller, zones=False):
         # The planner keeps a point 0.135 m off obstacles and the BT checks the path with a 0.12 m octagon, but the
         # base is 0.16 m to the side: 2026-12-10 21:40 the path ran 12-15 cm beside an upright PET (its top reaches the
         # scan plane), the collision monitor held the robot for 100 s and Nav2 never replanned. Returns off the map
-        # come in again grown 13 cm (tools/unmapped_cloud.py); walls and bins keep their size (a costmap-wide padding
+        # come in again grown 6 cm (tools/unmapped_cloud.py); walls and bins keep their size (a costmap-wide padding
         # closed the way to the bin survey pose).
         layer = cm['voxel_layer' if name == 'local_costmap' else 'obstacle_layer']
         layer['observation_sources'] = f"{layer['observation_sources']} unmapped"

@@ -348,3 +348,45 @@ class PreciseDockTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def test_closer_look_pose_drives_up_to_one_far_unsure_candidate():
+    import types
+    import math
+    import numpy as np
+    import precise_dock as PD
+    target = types.SimpleNamespace(item='paper_pack')
+    pose = (0., 0., 0.)
+    far = dict(identity=dict(item='paper_pack', sure=False), centre=np.array([PD.FRONT_X + .53, .12]))
+    goal = PD.closer_look_pose([far], target, pose)
+    assert goal is not None
+    f, l, _ = PD.relative((*far['centre'], 0.), goal)
+    assert abs(f - (PD.FRONT_X + PD.CLOSER_LOOK)) < 1e-6 and abs(l) < 1e-6
+    near = dict(far, centre=np.array([PD.FRONT_X + .38, 0.]))
+    assert PD.closer_look_pose([near], target, pose) is None                  # already close: no drive
+    sure = dict(far, identity=dict(item='paper_pack', sure=True))
+    assert PD.closer_look_pose([sure], target, pose) is None
+    assert PD.closer_look_pose([far, dict(far)], target, pose) is None        # two unsure: no guess
+    side = dict(far, centre=np.array([.3, .5]))
+    assert PD.closer_look_pose([side], target, pose) is None                  # far off the heading
+    other = dict(far, identity=dict(item='can_slim', sure=False))
+    assert PD.closer_look_pose([other], target, pose) is None
+
+
+def test_lenient_picks_hand_the_one_item_of_its_kind_on():
+    """User 2026-12-13: an unsure look (YOLO and depth shape disagree) still goes on to the VLA when only one item of
+    the kind is in view, and the re-look keeps the one at the same spot."""
+    import types
+    import numpy as np
+    import precise_dock as PD
+    target = types.SimpleNamespace(item='paper_pack')
+    pack = dict(identity=dict(item='paper_pack', sure=False, pose='lying'), centre=np.array([.45, 0.]))
+    can = dict(identity=dict(item='can_slim', sure=True, pose='lying'), centre=np.array([.45, .2]))
+    assert PD.unsure_pick([pack, can], target) is pack
+    assert PD.unsure_pick([pack, dict(pack, centre=np.array([.5, -.2])), can], target) is None   # two: no guess
+    assert PD.unsure_pick([can], target) is None
+    previous = dict(selected=dict(centre=np.array([.45, 0.])))
+    moved = dict(pack, centre=np.array([.45 + PD.TRACK_RADIUS*.5, 0.]))
+    assert PD.tracked_pick([moved, can], previous, target) is moved
+    gone = dict(pack, centre=np.array([.45 + PD.TRACK_RADIUS*1.5, 0.]))
+    assert PD.tracked_pick([gone, can], previous, target) is None

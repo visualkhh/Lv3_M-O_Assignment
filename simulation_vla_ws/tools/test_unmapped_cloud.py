@@ -60,13 +60,13 @@ class Grown(unittest.TestCase):
 
     def test_the_planner_then_keeps_the_base_off_the_pet(self):
         """A path 12.5 cm beside the PET (it passed the 0.12 m BT octagon, 2026-12-10 21:40) now crosses the grown
-        disc, and Nav2's inscribed band (0.135 m) round it keeps the base centre 0.265 m off: the base can turn in
-        place there, its rear corners (x -0.205, y +-0.16) sweep 0.26 m (patrol 2026-12-11 13:00 stuck at 0.195 m)."""
+        disc, and Nav2's inscribed band (0.135 m) round it keeps the base centre GROW + 0.135 m off (0.195 m with
+        6 cm since 2026-12-13; turning in place there its rear corners, sweeping 0.26 m, can still touch it)."""
         pts = self.T.point(U.grown(self.pet, self.T, self.m, self.field))
         pet = self.T.point(self.pet[1])
         beside = np.c_[np.linspace(pet[0] - .3, pet[0] + .3, 61), np.full(61, pet[1] + .125)]
         self.assertLess(np.linalg.norm(beside[:, None, :] - pts[None], axis=2).min(), .12)    # octagon hits it
-        self.assertGreaterEqual(U.GROW + .135, np.hypot(.205, .16))
+        self.assertGreaterEqual(U.GROW + .135, .125 + .06)     # the base front stays off the PET
 
     def test_thinning_keeps_the_reach_of_a_dense_run(self):
         """Returns 5 mm apart along 20 cm thin to >= THIN apart with both ends kept; the union of the grown discs

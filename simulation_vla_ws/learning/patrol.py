@@ -56,6 +56,9 @@ LYING_FILL = .7             # lying items stand at least 60 % of their height al
                              # cans / PET / cartons .88-1.00, a tape measure with its tape out .31 (104 real frames)
 MAX_SPAN, JAW_OPEN = .24, .0715   # bigger than any item / wider than the open jaw: box, wall, bin
 WALL_GAP = .08               # m: items closer to an occupied cell cannot be approached (or are wall fragments)
+WALL_GAP_DET = .02           # m: the same for a detector-named item (YOLO or a Pi track): only a centre on a wall / bin
+                             # cell is dropped. 0.08 dropped a carton lying against the wall at 'contact (2 cm)' every
+                             # look (patrol-1213-232436; user: 벽에 붙어 있어도 시도); approach_poses decides if there is room
 MERGE_RADIUS = .12           # m: sightings this close are one item
 APPROACH_GAP = .35           # m bumper -> item centre at the Nav2 approach pose (precise_dock wants 30-40 cm)
 APPROACH = G.FRONT_X + APPROACH_GAP     # m base_footprint -> item centre
@@ -91,11 +94,15 @@ MASK_ERODE = 3               # px the mask is shrunk by first (its edge picks up
 DET_MIN_POINTS = 30          # mask depth points (2 px grid) for a size
 # A sure detection farther than VIEW_FAR (same patrol: PET lying 0.88 at 1.25 m) is a place to go and look again.
 DET_FAR_MAX = 2.5            # m: farther detections are not followed up
-FAR_LOOK = .70               # m base_footprint -> item for the second look (middle of the VIEW_NEAR..VIEW_FAR ring)
+FAR_LOOK = .55               # m base_footprint -> item for the second look, 10 cm inside VIEW_NEAR. 0.70 (middle of
+                             # the ring) left the follow-up drives at 10-12 cm and the item still 'far' at 0.73-0.84
+                             # (patrol-1213-232436; user: 거리에 비례해서 많이 접근): now the drive is dist - 0.55
 # Nav2 counts a goal up to STOP_TOL short as reached: the far look of 2026-12-10 18:25 stood 0.91 m from the can (0.84
 # at 18:28), still beyond VIEW_FAR, so it stayed a far detection and was never collected. Still far after the look:
 # turn to it and drive straight on to FAR_LOOK, then look again.
 CLOSER_MAX = 2              # such drives per far detection
+FAR_NEAR = .47               # m: a far detection already about FAR_LOOK away is driven up to this instead (real
+                            # 12-13 22:27: a can 0.73 m off stayed 'far', its mask took in the box behind)
 FAR_SAME = .30              # m: a far detection this close to the one looked at is the same thing
 FAR_MAX = 3                  # far detections followed up per stop
 # Scan turn blocked both ways (same patrol: start corner, 7 of 9 views): drive straight this much (m, negative =
@@ -607,7 +614,8 @@ def bin_refusal(arena, bins, xy, margin=.05):
 
 
 def screen(items, m, field, floor, refuse=None):
-    """Split view candidates (map frame) into (kept, ignored) by where they lie."""
+    """Split view candidates (map frame) into (kept, ignored) by where they lie. A detector-named item (key
+    'detector' or 'name') may lie closer to a wall (WALL_GAP_DET) than an unnamed depth cluster (WALL_GAP)."""
     kept, ignored = [], []
     for it in items:
         col, row = G.map_to_pixel(m, it['centre'])
@@ -615,7 +623,7 @@ def screen(items, m, field, floor, refuse=None):
         reason = None
         if not (0 <= row < m['shape'][0] and 0 <= col < m['shape'][1]) or not floor[row, col]:
             reason = '경기장 바닥 밖'
-        elif field[row, col] < WALL_GAP:
+        elif field[row, col] < (WALL_GAP_DET if it.get('detector') or it.get('name') else WALL_GAP):
             reason = f'벽·수거함에 붙음 ({field[row, col]*100:.0f} cm)'
         elif refuse is not None:
             reason = refuse(it['centre'])
@@ -722,6 +730,58 @@ def approach_poses(target, robot_xy, m, field, floor, others=(), distance=APPROA
         if gap >= margin and not any(abs(G.wrap(hd - p[2])) < math.radians(5) for p, _ in out):
             out.append((pose, gap))
     return out
+
+
+# Dragging a lying item off a wall (user 2026-12-13: 벽에 붙은 건 긁어 오기). The base faces the wall, the closed
+# fingers press on the item's top just past its centre (wall side) and the base backs off with the arm held, so the
+# item comes with it; then the normal approach and dock run on the new spot.
+SCRAPE_GAP = .08             # m item centre -> wall cell (WALL_GAP): lying items this close are dragged out first
+SCRAPE_PARALLEL = math.radians(45.)    # axis within this of the wall: across it (head-first) the dock reaches it
+SCRAPE_R = .30               # m joint1 -> press point (the R6 limits allow wrist pitch 0.6-0.9 rad at 2.5-9 cm up)
+SCRAPE_PAST = .015           # m press point past the item centre, towards the wall
+SCRAPE_PRESS = .015          # m finger ends below the item's top
+SCRAPE_PULL = .15            # m base reverse while pressing
+SCRAPE_PRE = .20             # m the Nav2 goal stands this much farther back; odometry drives the rest
+SCRAPE_STAND_GAP = .03       # m footprint -> walls / items at the press pose
+
+
+def wall_normal(m, xy, band=.04):
+    """(distance m, unit vector) from the nearest occupied cells of m to map point xy: the mean direction away from
+    the occupied cells within `band` of the nearest one."""
+    rows, cols = np.nonzero(m['occ'])
+    pts = G.pixel_to_map(m, cols, rows)
+    v = np.asarray(xy, float) - pts
+    d = np.linalg.norm(v, axis=1)
+    near = d <= d.min() + band
+    n = (v[near]/np.maximum(d[near], 1e-6)[:, None]).sum(axis=0)
+    return float(d.min()), n/max(np.linalg.norm(n), 1e-9)
+
+
+def scrape_plan(t, m, field, floor, others=(), at_bin=None):
+    """For a lying item t whose centre is within SCRAPE_GAP of a wall and lies along it: dict(pre, stand, normal,
+    top, wall) (map frame; normal points away from the wall), else None. at_bin(xy): reason the nearest occupied cell
+    is a bin (no dragging there: the item may be in it)."""
+    if t.get('pose') != 'lying' or t.get('scraped'):
+        return None
+    c = np.asarray(t['centre'], float)
+    col, row = G.map_to_pixel(m, c)
+    if not (0 <= row[0] < m['shape'][0] and 0 <= col[0] < m['shape'][1]) or field[row[0], col[0]] >= SCRAPE_GAP:
+        return None
+    dist, n = wall_normal(m, c)
+    if at_bin is not None and at_bin(c - n*dist):
+        return None
+    axis = np.asarray((t.get('est') or {}).get('axis', (0., 0.)), float)
+    if np.linalg.norm(axis) > 1e-6 and abs(axis @ n)/np.linalg.norm(axis) > math.sin(SCRAPE_PARALLEL):
+        return None
+    heading = math.atan2(-n[1], -n[0])
+    press = c - n*SCRAPE_PAST
+    stand = press + n*(SCRAPE_R + G.JOINT1_X)
+    pre = stand + n*SCRAPE_PRE
+    stand, pre = (float(stand[0]), float(stand[1]), heading), (float(pre[0]), float(pre[1]), heading)
+    if footprint_gap(stand, m, field, floor, others) < SCRAPE_STAND_GAP or footprint_gap(pre, m, field, floor, others) < FOOT_MARGIN:
+        return None
+    top = float((t.get('est') or {}).get('height', .05))
+    return dict(pre=pre, stand=stand, normal=n, top=top, wall=dist)
 
 
 def keepout_points(known, tracks=()):

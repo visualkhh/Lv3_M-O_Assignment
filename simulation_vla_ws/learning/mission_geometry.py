@@ -254,6 +254,34 @@ def bin_drop(arena, side, item, pose=None, reach=RELEASE[0], step=.005):
     return best
 
 
+REACH_MAX = .36          # m joint1 -> finger ends for a release from wherever the base stopped (reach_drop). The R6
+                         # limits allow 0.385 at 0.15 m up with the wrist 0.2-0.3 rad down; 2.5 cm kept for the sag
+
+
+def reach_drop(arena, bin_rel, item, pose=None, reach=REACH_MAX, step=.005):
+    """Release for the base where it stands, the bin at bin_rel = (x, y, opening) in base_footprint: (r, yaw) of the
+    drop point nearest joint1 that keeps the held item (HELD_HALF / UPRIGHT_HALF by pose, lying along the arm)
+    DROP_MARGIN inside the inner walls with r in [RELEASE_R_MIN, reach], or None (user 2026-12-13: stop near the
+    bin and stretch the arm instead of driving all the way in)."""
+    D, W = arena['bin_size']
+    hx, hy = D/2 - BIN_WALL - DROP_MARGIN, W/2 - BIN_WALL - DROP_MARGIN
+    along, across = (UPRIGHT_HALF if pose == 'upright' else HELD_HALF)[item]
+    bx, by, op = bin_rel
+    c, s_ = math.cos(op), math.sin(op)
+    best = None
+    for u in np.arange(-hx, hx + 1e-9, step):
+        for v in np.arange(-hy, hy + 1e-9, step):
+            dx, dy = bx + u*c - v*s_ - JOINT1_X, by + u*s_ + v*c
+            r, yaw = math.hypot(dx, dy), math.atan2(dy, dx)
+            if not RELEASE_R_MIN - 1e-9 <= r <= reach + 1e-9 or (best is not None and r >= best[0]):
+                continue
+            a = yaw - op
+            ca, sa = abs(math.cos(a)), abs(math.sin(a))
+            if abs(u) + along*ca + across*sa <= hx and abs(v) + along*sa + across*ca <= hy:
+                best = (r, yaw)
+    return best
+
+
 def choose_bin_approach(arena, b, item=None, pose=None, margin=.05, step=.01, zones=(), longest=BIN_PRE):
     """choose_bin_pre, also trying the base beside the centre line (bin_drop; pose: the held item's 'upright' /
     'lying', None = lying) when the straight approach leaves less than GOOD_GAP: the smallest side offset reaching
@@ -639,9 +667,14 @@ def bin_contents(points, bin_pose, bin_size, margin=.02, min_height=.015, max_he
     return local[inside]
 
 
+ITEM_MIN_HEIGHT = .035   # m above the floor for the done check. 15 mm passed an empty bin: its floor plate read
+                         # 16-31 mm (patrol-1213-230308, PET on the floor outside); every real item gave 670+ points
+                         # above 35 mm (12 checks 12-07..12-13)
+
+
 def item_in_bin(points, bin_pose, bin_size, min_points=120):
-    """(verdict, details): something at least min_height tall covering min_points depth samples inside the bin."""
-    inside = bin_contents(points, bin_pose, bin_size)
+    """(verdict, details): something at least ITEM_MIN_HEIGHT tall covering min_points depth samples inside the bin."""
+    inside = bin_contents(points, bin_pose, bin_size, min_height=ITEM_MIN_HEIGHT)
     details = dict(points=int(len(inside)))
     if len(inside):
         details.update(top_mm=round(float(np.percentile(inside[:, 2], 95))*1000, 1),

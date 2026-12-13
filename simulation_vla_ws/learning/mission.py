@@ -32,6 +32,8 @@ import warnings
 
 import numpy as np
 
+from pc_chime import ask   # chime on the PC, then input()
+
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent/'sim'), str(HERE.parent/'tools')]
 import floor_grasp as F                 # noqa: E402
@@ -213,6 +215,9 @@ class Robot:
         self.base = n.create_publisher(TwistStamped, 'cmd_vel', 1)
         self.grip = n.create_publisher(JointTrajectory, 'gripper_controller/joint_trajectory', 1)
         self.initial = n.create_publisher(PoseWithCovarianceStamped, 'initialpose', 1)
+        from std_msgs.msg import UInt8
+        self.UInt8 = UInt8
+        self.sound_pub = n.create_publisher(UInt8, SOUND_TOPIC, 5)
         self.arm = ActionClient(n, FollowJointTrajectory, '/arm_controller/follow_joint_trajectory')
         self.nav = ActionClient(n, NavigateToPose, 'navigate_to_pose')
         from nav2_msgs.srv import LoadMap
@@ -220,6 +225,8 @@ class Robot:
         self.LoadMap = LoadMap
         self.tf = Buffer()
         TransformListener(self.tf, n)
+        from nav_msgs.msg import OccupancyGrid
+        n.create_subscription(OccupancyGrid, '/global_costmap/costmap', lambda m: self.s.update(costmap=m), 1)
         self.msgs = dict(TwistStamped=TwistStamped, JointTrajectory=JointTrajectory, NavigateToPose=NavigateToPose,
                          PoseWithCovarianceStamped=PoseWithCovarianceStamped, FollowJointTrajectory=FollowJointTrajectory)
         self.d2 = 0.
@@ -290,6 +297,24 @@ class Robot:
         self.node.create_subscription(String, topic, lambda m: self.s.update(
             tracks=(time.monotonic(), json.loads(m.data)['tracks'], json.loads(m.data)['frame'])), 10)
 
+    def cost_at(self, xy, radius=.03):
+        """Highest Nav2 global costmap value (0-100, 99 = robot centre inside the inscribed radius) within radius of
+        map point xy, or None before the first costmap."""
+        m = self.s.get('costmap')
+        if m is None:
+            return None
+        info = m.info
+        res, w, h = info.resolution, info.width, info.height
+        j = (xy[0] - info.origin.position.x)/res
+        i = (xy[1] - info.origin.position.y)/res
+        r = max(1, int(math.ceil(radius/res)))
+        i0, i1 = max(0, int(i) - r), min(h, int(i) + r + 1)
+        j0, j1 = max(0, int(j) - r), min(w, int(j) + r + 1)
+        if i0 >= i1 or j0 >= j1:
+            return None
+        d = np.asarray(m.data, dtype=np.int16).reshape(h, w)[i0:i1, j0:j1]
+        return int(d.max())
+
     def map_pose(self, frame='base_footprint'):
         from rclpy.time import Time
         t = self.tf.lookup_transform('map', frame, Time())
@@ -344,6 +369,11 @@ class Robot:
         msg.header.stamp = self.node.get_clock().now().to_msg()
         msg.twist.linear.x, msg.twist.angular.z = float(v), float(w)
         self.base.publish(msg)
+
+    def sound(self, value):
+        """OpenCR buzzer (/opencr/sound; nothing happens on a bringup without tools/opencr_sound.patch)."""
+        self.sound_pub.publish(self.UInt8(data=int(value)))
+        self.spin(.05)
 
     def go_odom(self, target, label, timeout=40., quiet=False, trail=None, **drive):
         """Odometry drive to target (PD.Drive; drive: its v_max / pos_tol / yaw_tol). trail: odometry poses
@@ -634,6 +664,7 @@ class Robot:
         yaw = abs(G.wrap(pose[2] - pose_map[2]))
         text = f'상태 {status}, 위치 오차 {err*100:.1f} cm, 방향 오차 {math.degrees(yaw):.1f}도'
         ok = bool(status == GoalStatus.STATUS_SUCCEEDED and err <= tolerance[0] and yaw <= tolerance[1])
+        self.nav_last = dict(succeeded=status == GoalStatus.STATUS_SUCCEEDED, err=float(err), yaw=float(yaw))
         return ok, text
 
     def close(self):
@@ -890,7 +921,7 @@ def grasp_at(args, robot, arena, centre_map, relook_map, name, item_dir, events,
         held, pos, cur = holding(robot)
         print(f'  집기 확인: 그리퍼 {pos*1000:+.1f} mm, 전류 {cur:.2f} A -> {"잡음" if held else "빈 손"}', flush=True)
         if args.ask_hold:
-            answer = input('  물품을 들고 있나요? Enter=판정대로, y=들고 있음, n=못 잡음 > ').strip().lower()
+            answer = ask('  물품을 들고 있나요? Enter=판정대로, y=들고 있음, n=못 잡음 > ').strip().lower()
             held = held if not answer else answer.startswith('y')
         mission_log(events, step='grasp', zone=name, attempt=attempt, student=args.student, code=code,
                     gripper_mm=round(pos*1000, 1), current_a=None if not math.isfinite(cur) else round(cur, 3), held=held)
@@ -916,7 +947,21 @@ REAL_K = (607.94, 607.75, 327.5, 241.7)     # wrist D435 colour 640 x 480 (camer
 # 2026-12-07): from STOW the tags land at v 410-480 behind it, from OBSERVE above the top edge. SURVEY is 70 % of
 # the way from STOW to OBSERVE (camera ~ 30 deg down): from the survey stop all three tags sit at v 110-185.
 SURVEY = (0., -0.256, 0.088, 0.265)
-SURVEY_ARMS = (('survey', SURVEY), ('observe', F.OBSERVE), ('stow', F.STOW))
+# SURVEY_FAR: the wrist tilted up 0.115 rad from SURVEY, for the far survey stop (tags ~1 m away sit near the top
+# edge in SURVEY).
+SURVEY_FAR = (0., -0.256, 0.088, 0.15)
+SURVEY_ARMS = (('survey', SURVEY), ('survey-far', SURVEY_FAR), ('observe', F.OBSERVE), ('stow', F.STOW))
+# Survey stops: one per bin, in front of it (user 2026-12-13: look from 80-100 cm). One stop panning to all three
+# saw the side bins 35-45 deg off and their side walls hid the tags (real 12-13 21:58, 22:24, 22:31).
+SURVEY_DIST = (.45, 1.10, .90)    # m base_footprint -> bin tag: range searched, wanted (the can bin behind the stub: ~0.5)
+SURVEY_BEARINGS = tuple(math.radians(d) for d in range(-20, 21, 5))
+SURVEY_RETRIES = 2           # more stops, each moved, for a bin tag not read; then the drawing (user 2026-12-13)
+SURVEY_RETRY_APART = .10     # m between those stops
+SURVEY_WALL = .15            # m footprint -> walls at a survey stop: 5 cm put a stop 26 cm off the I1 stub's end
+                             # where Nav2 could not turn ('RotationShimController detected collision ahead', 12-13 22:43)
+SURVEY_COST = 90             # Nav2 global cost (0-100) at a survey stop's centre: this high and the stop is moved to the
+                             # next candidate. Stop 3 sat 26 cm from an item in zone2 (cost 99) and Nav2 circled there
+                             # for a minute, ending 28.6 / 13.5 cm off (patrol-1213-231046)
 SURVEY_PANS = tuple(math.radians(d) for d in range(-60, 61, 5))
 VIEW_U, VIEW_V = (70, 570), (60, 225)      # whole tag visible and above the gripper
 
@@ -931,13 +976,23 @@ def tag_in_view(chain, q, base_pose, point, K=REAL_K):
     return K[0]*P[0]/P[2] + K[2], K[1]*P[1]/P[2] + K[3], K[0]*G.TAG_SIZE/float(np.linalg.norm(P[:3]))
 
 
-def best_view(chain, arena, base, b, K=REAL_K):
+HELD_U = (.10, .45, .27)   # image width fractions (min, max, aim) for the tag while an item is held: a lying can in
+                           # the fingers covered u > 350 of 640 and the tag at u 300-350 next to it was not read
+                           # (patrol-1213-204721); the bin check without the item read it at once
+
+
+def best_view(chain, arena, base, b, K=REAL_K, held=False):
     """(score, arm name, joints, (u, v, px)) of the arm view that puts bin b's tag nearest the middle of the
     unblocked image area (above the gripper), seen from base (drawing pose); None if no view shows it.
     K: colour intrinsics (fx, fy, cx, cy); the view window scales with the image height 2 cy (VIEW_* are for
-    640 x 480; the wrist colour is 640 x 360 since 2026-12-09)."""
+    640 x 480; the wrist colour is 640 x 360 since 2026-12-09). held: an item in the fingers hides the right half,
+    so keep the tag in the left part (HELD_U)."""
     scale = 2*K[3]/480.
+    width = 2*K[2]
     vu, vv = VIEW_U, (VIEW_V[0]*scale, VIEW_V[1]*scale)
+    aim_u = K[2]
+    if held:
+        vu, aim_u = (HELD_U[0]*width, HELD_U[1]*width), HELD_U[2]*width
     best = None
     for k, (name, q) in enumerate(SURVEY_ARMS):
         for pan in SURVEY_PANS:
@@ -947,20 +1002,81 @@ def best_view(chain, arena, base, b, K=REAL_K):
                 continue
             u, v, side = seen
             if vu[0] < u < vu[1] and vv[0] < v < vv[1] and side >= 22:
-                score = -abs(u - K[2]) - abs(v - 150*scale) - 40*k
+                score = -abs(u - aim_u) - abs(v - 150*scale) - 40*k
                 if best is None or score > best[0]:
                     best = (score, name, qq, (round(u), round(v), round(side)))
     return best
 
 
-def plan_survey(arena, chain, zones):
+def tag_sight_clear(arena, xy, tag, margin=.10):
+    """True when the sight line xy -> tag (drawing frame) keeps margin off every arena wall: the can bin stands behind
+    the I1 stub, and a stop beside it saw only the stub (real 12-13 22:38). With 10 cm the can bin is seen from
+    farther back on a diagonal past the stub's end (user 2026-12-13), not from right beside it."""
+    a, b = np.asarray(xy, float), np.asarray(tag, float)
+    end = max(0., 1. - .15/max(np.linalg.norm(b - a), 1e-6))   # the tag is on the bin's back wall, by the arena wall
+    pts = a + np.linspace(0., end, 41)[:, None]*(b - a)
+    for p, q in arena['walls']:
+        p, q = np.asarray(p, float), np.asarray(q, float)
+        d = q - p
+        t = np.clip(((pts - p) @ d)/max(d @ d, 1e-12), 0., 1.)
+        if np.min(np.linalg.norm(pts - (p + t[:, None]*d), axis=1)) < arena['thickness']/2 + margin:
+            return False
+    return True
+
+
+def far_survey_candidates(arena, b, view, zones):
+    """[(score, base, [(tag, arm, joints, px)])] in front of bin b, best first: nearest SURVEY_DIST and the bin axis
+    (within SURVEY_BEARINGS), SURVEY_WALL off the walls. Past ~26 deg off the axis the bin's side wall hides the tag on its back wall (0.246 m
+    wide, 0.196 m deep), so each bin gets its own stop instead of one stop panning to all three (real 12-13 22:24
+    and 22:31). The taped zones are kept 3 cm off (they sit in front of the bins)."""
+    tag = np.asarray(G.tag_point(arena, b)[:2], float)
+    out = []
+    for dist in np.arange(SURVEY_DIST[0], SURVEY_DIST[1] + 1e-6, .05):
+        for off in SURVEY_BEARINGS:
+            xy = tag + dist*G.unit(b['opening'] + off)
+            base = (float(xy[0]), float(xy[1]), math.atan2(tag[1] - xy[1], tag[0] - xy[0]))
+            gap = G.clearances(base, arena, zones, bins=False)
+            if gap['wall'] < SURVEY_WALL or gap.get('zone', 1.) < .03 or not tag_sight_clear(arena, xy, tag):
+                continue
+            v = view(base, b)
+            if v is not None:
+                score = abs(dist - SURVEY_DIST[2]) + abs(off)*.6     # 10 deg off ~ 10 cm off the wanted distance
+                out.append((score, base, [(b['tag'], v[1], v[2], v[3])]))
+    return sorted(out, key=lambda c: c[0])
+
+
+def far_survey_stop(arena, b, view, zones):
+    """The best far_survey_candidates entry as (base, views), or None."""
+    c = far_survey_candidates(arena, b, view, zones)
+    return c[0][1:] if c else None
+
+
+def survey_retry_base(arena, chain, zones, K, b, tried, apart=SURVEY_RETRY_APART, free=None):
+    """Next survey stop for bin b at least `apart` from every base already tried (drawing frame) and, with free,
+    one free(base) accepts, or None."""
+    for _, base, views in far_survey_candidates(arena, b, lambda bb, bin_: best_view(chain, arena, bb, bin_, K), zones):
+        if all(math.hypot(base[0] - t[0], base[1] - t[1]) >= apart for t in tried) and (free is None or free(base)):
+            return base, views
+    return None
+
+
+def plan_survey(arena, chain, zones, K=REAL_K):
     """Where to stand and which arm views (pose, joint1 pan) show each bin tag, before anything is held.
-    One stop that sees all three tags is preferred (bins on one wall, the camera panned with joint1)."""
+    One stop in front of each bin (far_survey_stop); if one does not fit, the old near stops."""
     def best_view_(base, b):
-        return best_view(chain, arena, base, b)
+        return best_view(chain, arena, base, b, K)
 
     middle = np.mean([b['centre'] for b in arena['bins']], axis=0)
     order = sorted(arena['bins'], key=lambda b: np.linalg.norm(b['centre'] - middle))
+    stops = []
+    for b in arena['bins']:
+        stop = far_survey_stop(arena, b, best_view_, zones)
+        if stop is None:
+            stops = None
+            break
+        stops.append(stop)
+    if stops:
+        return stops
     for host in order:
         base, _, _ = G.choose_bin_pre(arena, host, zones=zones)
         views = [(b, best_view_(base, b)) for b in arena['bins']]
@@ -976,39 +1092,120 @@ def plan_survey(arena, chain, zones):
     return stops
 
 
-def survey_bins(args, robot, arena, zones, log):
-    """Find every bin by its tag before grasping (a held item can hide it). {tag: (x, y, opening) in map}."""
+TAG_SETTLE = 1.0     # s after an arm move before the tag picture (the arm sways; a blurred tag is not read)
+TAG_FRAMES = 3       # pictures per view until a wanted tag is read
+
+
+def read_tags(robot, arena, K, path, want=None):
+    """Settle, then up to TAG_FRAMES colour frames until tag `want` (or any bin tag) is read. Saves the last frame
+    to path. Returns {id: map pose of that bin (x, y, opening)} and the frame's detections {id: det}."""
     import cv2
     from PIL import Image
+    robot.spin(TAG_SETTLE)
+    ids = {b['tag'] for b in arena['bins']}
+    seen, found, rgb = {}, {}, None
+    for _ in range(TAG_FRAMES):
+        rgb = robot.grab_color()
+        found = G.detect_tags(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), K, ids=ids)
+        if (want in found) if want is not None else found:
+            break
+        robot.spin(.3)
+    if rgb is not None:
+        Image.fromarray(rgb).save(path, quality=90)
+    pose = robot.map_pose()
+    map_from_base = G.SE2(pose[2], pose[0], pose[1])
+    for i, det in found.items():
+        bx, by, opening, _ = G.bin_from_tag(robot.camera_T() @ det['T'], arena['bin_size'][0])
+        seen[i] = map_from_base.pose((bx, by, opening))
+    return seen, found
+
+
+SOUND_TOPIC = '/opencr/sound'   # OpenCR buzzer, std_msgs/UInt8 (tools/opencr_sound.patch on the Pi)
+SOUND_OK = 6                    # short soft "OK" chirp (OpenCR firmware from tools/opencr_firmware): a bin tag was
+                                # read and used, or the item was checked in its bin (user 2026-12-13)
+
+
+def tee_console(log):
+    """Copy everything printed to the terminal, by this process and by the precise_dock / ros_student / detector
+    children it starts, to log/console.log (fd-level tee, so child output is caught too)."""
+    if getattr(tee_console, 'proc', None) is not None:
+        return
+    os.environ['PYTHONUNBUFFERED'] = '1'               # children write to a pipe now: keep their lines in order
+    os.environ.setdefault('RCUTILS_LOGGING_BUFFERED_STREAM', '0')
+    sys.stdout.flush()
+    sys.stderr.flush()
+    # -i: Ctrl-C reaches the whole process group; tee must outlive it, or the summary printed after the interrupt
+    # hits a closed pipe and is lost (patrol-1213-212456 ended without its 'end' record).
+    tee = subprocess.Popen(['tee', '-i', '-a', str(log/'console.log')], stdin=subprocess.PIPE)
+    os.dup2(tee.stdin.fileno(), 1)
+    os.dup2(tee.stdin.fileno(), 2)
+    sys.stdout.reconfigure(line_buffering=True)
+    sys.stderr.reconfigure(line_buffering=True)
+    tee_console.proc = tee
+
+
+def survey_bins(args, robot, arena, zones, log):
+    """Find every bin by its tag before grasping (a held item can hide it). {tag: (x, y, opening) in map}."""
     T = args.T
+    K = robot.s['color_info'] or REAL_K
     found = {}
-    for k, (base, views) in enumerate(plan_survey(arena, robot.chain, zones)):
-        ok, text = robot.navigate(T.pose(base), f'수거함 확인 위치 {k + 1}')
+    def visit(base, views, label, stem):
+        # The survey arm poses reach ~9 cm past the bumper, outside Nav2's footprint: fold for every drive.
+        fold = getattr(robot, 'fold_arm', None)
+        if fold is not None:
+            fold('접힌 자세 (주행)')
+        ok, text = robot.navigate(T.pose(base), label)
         print(f'  {text}', flush=True)
         if not ok:
-            ok, text = robot.navigate(T.pose(base), f'수거함 확인 위치 {k + 1} (다시)')
+            ok, text = robot.navigate(T.pose(base), f'{label} (다시)')
             print(f'  {text}', flush=True)
+        last = getattr(robot, 'nav_last', None) or {}
+        if not ok and last.get('succeeded') and last['err'] <= BIN_NEAR[0]:
+            # The views are re-aimed from where the base really stands, so a stop short of the survey pose still
+            # sees the tags (patrol-1213-212456 stopped 13.2 cm off and skipped every tag).
+            print(f"  확인 위치에서 {last['err']*100:.0f} cm 떨어진 자리지만 여기서 팔을 다시 겨눠 태그를 봅니다", flush=True)
+            ok = True
         if not ok:
-            continue
+            print(f'  {label}에 못 가서 태그를 안 봅니다', flush=True)
+            return
         # Re-aim from where the robot really stopped (Nav2 leaves up to 5 cm / 6 deg).
         here = T.inverse().pose(robot.map_pose())
-        aimed = []
         for tag, arm_name, q, uv in views:
             b = next(bb for bb in arena['bins'] if bb['tag'] == tag)
-            v = best_view(robot.chain, arena, here, b)
-            aimed.append((tag, *v[1:]) if v else (tag, arm_name, q, uv))
-        for tag, arm_name, q, uv in aimed:
+            v = best_view(robot.chain, arena, here, b, K)
+            tag, arm_name, q, uv = (tag, *v[1:]) if v else (tag, arm_name, q, uv)
             robot.move_arm(q, 2.5, f'태그 {tag} 보기 ({arm_name}, 팔 회전 {math.degrees(q[0]):+.0f}도, 예상 화면 {uv})')
-            robot.spin(.5)
-            rgb = robot.grab_color()
-            Image.fromarray(rgb).save(log/f'survey-{k + 1}-tag{tag}.jpg', quality=90)
-            seen = G.detect_tags(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), robot.s['color_info'] or REAL_K,
-                                 ids={b['tag'] for b in arena['bins']})
-            pose = robot.map_pose()
-            map_from_base = G.SE2(pose[2], pose[0], pose[1])
-            for i, det in seen.items():
-                bx, by, opening, z = G.bin_from_tag(robot.camera_T() @ det['T'], arena['bin_size'][0])
-                found.setdefault(i, []).append((*map_from_base.pose((bx, by, opening)), z, det['side_px']))
+            seen, dets = read_tags(robot, arena, K, log/f'{stem}-tag{tag}.jpg', want=tag)
+            for i, pose in seen.items():
+                found.setdefault(i, []).append((*pose, 0., dets[i]['side_px']))
+
+    cost_at = getattr(robot, 'cost_at', None)
+
+    def free(base):
+        c = cost_at(T.pose(base)[:2]) if cost_at is not None else None
+        return c is None or c < SURVEY_COST
+
+    for k, (base, views) in enumerate(plan_survey(arena, robot.chain, zones, K)):
+        if not free(base) and len(views) == 1:
+            b = next(bb for bb in arena['bins'] if bb['tag'] == views[0][0])
+            alt = survey_retry_base(arena, robot.chain, zones, K, b, [], apart=0., free=free)
+            if alt is not None:
+                print(f"  수거함 확인 위치 {k + 1}이 Nav2 비용지도에서 막혀 있어 (비용 {cost_at(T.pose(base)[:2])}, 물품이나 "
+                      f"장애물 가까이) 도면 ({alt[0][0]*1000:.0f}, {alt[0][1]*1000:.0f}) mm로 옮깁니다", flush=True)
+                base, views = alt
+        visit(base, views, f'수거함 확인 위치 {k + 1}', f'survey-{k + 1}')
+        tried = [base]
+        for tag, *_ in views:
+            b = next(bb for bb in arena['bins'] if bb['tag'] == tag)
+            for r in range(SURVEY_RETRIES):
+                if tag in found:
+                    break
+                nxt = survey_retry_base(arena, robot.chain, zones, K, b, tried, free=free)
+                if nxt is None:
+                    break
+                print(f"  태그 {tag}를 못 봐서 자리를 옮겨 다시 봅니다 ({r + 1}/{SURVEY_RETRIES})", flush=True)
+                tried.append(nxt[0])
+                visit(*nxt, f'수거함 확인 위치 {k + 1}-{r + 2}', f'survey-{k + 1}-{r + 2}')
     robot.move_arm(F.STOW, 3., '접힌 자세')
     bins = {}
     for b in arena['bins']:
@@ -1020,9 +1217,16 @@ def survey_bins(args, robot, arena, zones, log):
                     float(math.atan2(np.median(np.sin(o[:, 2])), np.median(np.cos(o[:, 2])))))
             off = math.hypot(pose[0] - drawn[0], pose[1] - drawn[1])
             print(f"  태그 {b['tag']} ({b['item']} 수거함): 도면 위치와 {off*100:.0f} cm, "
-                  f"{math.degrees(G.wrap(pose[2] - drawn[2])):+.0f}도 차이, 태그 높이 {np.median(o[:, 3])*1000:.0f} mm "
-                  f"({len(obs)}번 봄)", flush=True)
+                  f"{math.degrees(G.wrap(pose[2] - drawn[2])):+.0f}도 차이 ({len(obs)}번 봄)", flush=True)
+            if off > BIN_TAG_MAX:
+                print(f"    {BIN_TAG_MAX*100:.0f} cm 넘게 달라서 안 씁니다: 도면 위치를 씁니다.", flush=True)
+                bins[b['item']] = dict(pose=drawn, source='drawing', tag_off_cm=round(off*100, 1))
+                continue
+            pose, kept = tag_heading(pose, drawn)
+            if kept:
+                print(f"    방향은 {math.degrees(BIN_TAG_YAW):.0f}도 넘게 달라서 도면 방향을 씁니다.", flush=True)
             bins[b['item']] = dict(pose=pose, source='tag', seen=len(obs), off_cm=round(off*100, 1))
+            robot.sound(SOUND_OK)
         else:
             print(f"  태그 {b['tag']} ({b['item']} 수거함)를 못 봤습니다: 도면 위치를 씁니다.", flush=True)
             bins[b['item']] = dict(pose=drawn, source='drawing')
@@ -1030,9 +1234,21 @@ def survey_bins(args, robot, arena, zones, log):
     return bins
 
 
-BIN_TAG_MAX = .80      # m: a tag fix further than this from the estimate is refused (12-10 real bins sat 54-60 cm off
-                       # the drawing, a read of the wrong tag or a bad pose lands further)
+BIN_TAG_MAX = .25      # m: a tag fix further than this from the estimate is refused. Was .80 for '12-10 real bins sat
+                       # 54-60 cm off the drawing', but the panned survey views put the tags 55-80 cm off on 12-10 and
+                       # 12-13 alike while the can bin at its drawing pose read tag 30 straight on at the release
+                       # (patrol-1213-204721): far tag fixes come from the panned views, not from moved bins
 BIN_TAG_RENAV = (.08, math.radians(10.))   # new pre pose this far from where the base stands -> Nav2 again
+BIN_TAG_YAW = math.radians(8.)    # a tag heading further than this from the estimate keeps the estimate's heading:
+                                  # from ~1 m and 30 deg off the tag yaw is noisy (real 12-13 22:24: +24 deg at 4 cm)
+
+
+def tag_heading(pose, ref):
+    """pose with ref's heading when the tag heading is off by more than BIN_TAG_YAW (the bins stand against the
+    wall; the position from the tag is still used)."""
+    if abs(G.wrap(pose[2] - ref[2])) > BIN_TAG_YAW:
+        return (pose[0], pose[1], ref[2]), True
+    return tuple(pose), False
 
 
 def bin_from_seen(arena, T, item, seen):
@@ -1055,33 +1271,28 @@ def bin_from_seen(arena, T, item, seen):
 
 def look_bin_tag(args, robot, arena, item, bin_map, zone_dir, events):
     """At the bin's pre pose, holding the item: turn the wrist camera to the bin's tag (best_view from where the base
-    really stands), read every bin tag in view and return the corrected bin pose in map (bin_from_seen) or None.
-    The arm goes back to the pose it carried the item in."""
-    import cv2
-    from PIL import Image
+    really stands, the tag kept left of the held item), read every bin tag in view and return the corrected bin pose
+    in map (bin_from_seen) or None. Done before every release (place_in_bin). The arm goes back to the pose it
+    carried the item in."""
     T = args.T
     K = robot.s['color_info'] or REAL_K
     here = T.inverse().pose(robot.map_pose())
     b = dict(G.bin_for(arena, item))
     b.update(centre=T.inverse().point(bin_map['pose'][:2]), opening=G.wrap(bin_map['pose'][2] - T.theta))
-    v = best_view(robot.chain, arena, here, b, K)
-    views = [v[1:3]] if v else []
+    v = best_view(robot.chain, arena, here, b, K, held=True)
+    views = []
+    if v:
+        q = v[2]
+        views = [(v[1], q), (v[1] + ' 왼쪽', (q[0] + .12, *q[1:])), (v[1] + ' 오른쪽', (q[0] - .12, *q[1:]))]
     # No planned view (the bin is not where it was thought): look straight ahead from the survey pose.
     views.append(('survey', SURVEY))
     carry = real_arm.to_sim(np.asarray(robot.s['joints'][1], float), robot.d2)[:4]
     seen, used = {}, None
     try:
-        for name, q in views:
+        for k, (name, q) in enumerate(views):
             robot.move_arm(q, 2., f'{item} 수거함 태그 {b["tag"]} 보기 ({name}, 팔 회전 {math.degrees(q[0]):+.0f}도)')
-            robot.spin(.5)
-            rgb = robot.grab_color()
-            Image.fromarray(rgb).save(zone_dir/f'bin-tag-{name}.jpg', quality=90)
-            found = G.detect_tags(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), K, ids={bb['tag'] for bb in arena['bins']})
-            pose = robot.map_pose()
-            map_from_base = G.SE2(pose[2], pose[0], pose[1])
-            for i, det in found.items():
-                bx, by, opening, _ = G.bin_from_tag(robot.camera_T() @ det['T'], arena['bin_size'][0])
-                seen[i] = map_from_base.pose((bx, by, opening))
+            got, _ = read_tags(robot, arena, K, zone_dir/f'bin-tag-{k + 1}.jpg', want=b['tag'])
+            seen.update(got)
             used = name
             if b['tag'] in seen:
                 break
@@ -1101,7 +1312,47 @@ def look_bin_tag(args, robot, arena, item, bin_map, zone_dir, events):
           f"{turn:+.0f}도 차이 -> {'고쳐서 넣습니다' if ok else f'{BIN_TAG_MAX*100:.0f} cm 넘어서 안 씁니다'}", flush=True)
     mission_log(events, **entry, used=ok, source=source, tag=tag, off_cm=round(off*100, 1), turn_deg=round(turn, 1),
                 pose=[round(x, 3) for x in pose])
+    if ok:
+        pose, _ = tag_heading(pose, bin_map['pose'])
+        robot.sound(SOUND_OK)
     return dict(pose=pose, source=source) if ok else None
+
+
+RELEASE_PITCHES = (.6, .5, .4, .3, .2)    # rad wrist down, steepest first: the reach release flattens the wrist
+
+
+def release_joints(r, yaw):
+    """Arm joints putting the finger ends r from joint1 at the RELEASE height, turned yaw, with the steepest wrist
+    pitch the R6 limits allow there (0.6 reaches 0.335 m, 0.3 reaches 0.385 m), or None."""
+    from arm_pose import tip_target
+    for pitch in RELEASE_PITCHES:
+        q = tip_target(r, G.RELEASE[1], pitch)
+        if q is not None and F.within_limits(q):
+            q = np.array(q, float)
+            q[0] = yaw
+            return q
+    return None
+
+
+def guard_bins(robot, arena, T, bins_drawing):
+    """Add the bins where the tags put them (drawing frame) to the lidar guard's map, next to the drawn ones: the
+    real paper bin stood 15 cm off the drawing and its side wall blocked the release drive twice (patrol-1213-231046)."""
+    g = getattr(robot, 'guard', None)
+    if g is None or g.m is None:
+        return
+    base = getattr(g, 'm0', None) or g.m
+    g.m0 = base
+    occ, added = G.add_bins(base, dict(arena, bins=bins_drawing), T)
+    g.m = dict(base, occ=occ)
+    g.field = G.distance_field(g.m)
+    print(f'  라이다 보호 지도에 태그로 찾은 수거함 위치를 더했습니다 (+{added} 칸)', flush=True)
+
+
+BIN_NEAR = (.35, math.radians(30.))  # Nav2 'succeeded' this close to the bin pre pose: drive the rest with odometry.
+BIN_START_BACKS = (.20, .15, .10)   # m straight back before Nav2 to a bin (each attempt), first that fits
+                                     # NavFn (tolerance 0.5) plans to the nearest free cell when the goal is blocked;
+                                     # patrol-1213-204721 stopped 20.5 cm short of the carton bin twice and the item
+                                     # was carried on
 
 
 def place_in_bin(args, robot, arena, item, bin_map, zones, zone_dir, events, room_map=None, held=None):
@@ -1118,18 +1369,32 @@ def place_in_bin(args, robot, arena, item, bin_map, zones, zone_dir, events, roo
     if approach['side']:
         print(f"  수거함 옆에서 투입: 중심선에서 {approach['side']*100:+.0f} cm 비켜 서서 팔 {math.degrees(approach['yaw']):+.0f}도, "
               f"{approach['r']*100:.1f} cm 뻗기 (앞 자세 간격 {approach['gap']*100:.0f} cm, 물품 {held})", flush=True)
-    ok, text = False, ''
+    ok, text, near = False, '', False
     trail = []
-    for _ in (1, 2):
+    for attempt in (1, 2):
+        # Back straight out first: after a grasp the robot stands over the item's spot, often facing a wall or a box,
+        # and Nav2 spun / waited there for minutes without reversing (real 12-13 22:03 and 22:35; user: 후진하면 됨).
+        back = back_off(robot, getattr(args, 'room', None), BIN_START_BACKS, f'{item} 수거함으로 가기 전')
+        if back:
+            mission_log(events, step='bin-back', item=item, attempt=attempt, back=round(back, 3))
         ok, text = robot.navigate(T.pose(pre), f'{item} 수거함 앞', trail=trail)
         print(f'  {text}', flush=True)
         if ok:
             break
-    mission_log(events, step='nav-bin', item=item, ok=ok, detail=text, bin=bin_map, held=held,
+        last = getattr(robot, 'nav_last', None) or {}
+        if last.get('succeeded') and last['err'] <= BIN_NEAR[0] and last['yaw'] <= BIN_NEAR[1]:
+            print(f"  Nav2가 수거함 앞 {last['err']*100:.0f} cm 전에서 멈췄습니다 (목표 자리가 막혔을 수 있음): "
+                  '남은 거리는 코드 주행(라이다 보호)으로 갑니다', flush=True)
+            ok = near = True
+            break
+    mission_log(events, step='nav-bin', item=item, ok=ok, near=near, detail=text, bin=bin_map, held=held,
                 side=round(approach['side'], 3), gap=round(approach['gap'], 3), arm_yaw=round(approach['yaw'], 3))
     if not ok:
         return dict(placed=False, reason='nav')
     robot.wait_data()
+    # Always read the tag again here, even when the bin pose came from a tag: that pose holds the AMCL error of the
+    # moment it was read (survey ~1 m away), the release drive the AMCL error of now, and the two differed by ~12 cm
+    # at the PET bin (patrol-1213-230308: released past the bin's side wall). Read from here both errors are the same.
     if getattr(args, 'bin_tag', True):
         fix = look_bin_tag(args, robot, arena, item, bin_map, zone_dir, events)
         if fix is not None:
@@ -1141,6 +1406,10 @@ def place_in_bin(args, robot, arena, item, bin_map, zones, zone_dir, events, roo
                 b.update(centre=Ti.point(bin_map['pose'][:2]), opening=G.wrap(bin_map['pose'][2] - T.theta))
             else:
                 bin_map = dict(bin_map, pose=tuple(fix['pose']), source=fix['source'])
+                if getattr(args, 'bins_drawing', None):
+                    args.bins_drawing = [dict(bb, centre=b['centre'], opening=b['opening']) if bb['item'] == item else bb
+                                         for bb in args.bins_drawing]
+                    guard_bins(robot, arena, T, args.bins_drawing)
                 pre, final = approach['pre'], approach['final']
                 import precise_dock as PD
                 f_, l_, t_ = PD.relative(T.pose(pre), robot.map_pose())
@@ -1152,13 +1421,32 @@ def place_in_bin(args, robot, arena, item, bin_map, zones, zone_dir, events, roo
                     robot.wait_data()
     G.trail_add(trail, robot.s['odom'][1], step=0.)
     keep = len(trail) - 1                     # the Nav2 arrival: reverse at least back to here
+    bin_odom = robot.odom_from_map(bin_map['pose'])   # kept for the reach release and the check look
+    release = None
     # The last stretch is a straight odometry drive to the release pose (AMCL map pose -> odom), arm still folded.
-    robot.go_odom(robot.odom_from_map(T.pose(final)), '수거함 투입 위치', trail=trail)
+    try:
+        robot.go_odom(robot.odom_from_map(T.pose(final)), '수거함 투입 위치', trail=trail)
+    except RuntimeError as exc:     # lidar guard (Blocked) or a drive timeout: not at the bin, the item is still held
+        # Stretch the arm from where the base stopped (user 2026-12-13: 대충 접근해서 팔을 쭉 뻗어 넣기).
+        odom = robot.s['odom'][1]
+        rel = G.SE2(odom[2], odom[0], odom[1]).inverse().pose(bin_odom)
+        drop = G.reach_drop(arena, rel, item, held)
+        release = release_joints(*drop) if drop else None
+        if release is None:
+            print(f'  수거함 투입 위치로 못 감 ({exc}): 여기서는 팔이 수거함 안에 안 닿습니다 '
+                  f'(수거함 중심이 1번 관절에서 {math.hypot(rel[0] - G.JOINT1_X, rel[1])*100:.0f} cm)', flush=True)
+            mission_log(events, step='bin-final', item=item, ok=False, detail=str(exc))
+            leave_bin(args, robot, trail, keep, room_map, item, events)
+            return dict(placed=False, reason='blocked')
+        print(f'  수거함 투입 위치로 못 감 ({exc}): 여기서 팔을 {drop[0]*100:.0f} cm 뻗어 '
+              f'({math.degrees(drop[1]):+.0f}도) 넣습니다', flush=True)
+        mission_log(events, step='bin-final', item=item, ok=False, reach=True, detail=str(exc),
+                    r=round(drop[0], 3), yaw=round(drop[1], 3))
     G.trail_add(trail, robot.s['odom'][1], step=0.)
-    bin_odom = robot.odom_from_map(bin_map['pose'])   # kept for the check look after the base has moved
-    from arm_pose import tip_target
-    release = tip_target(approach['r'], G.RELEASE[1], G.RELEASE[2])
-    release[0] = approach['yaw']
+    if release is None:
+        from arm_pose import tip_target
+        release = tip_target(approach['r'], G.RELEASE[1], G.RELEASE[2])
+        release[0] = approach['yaw']
     robot.move_arm(release, 4., '수거함 위 놓기 자세')
     robot.open_gripper('놓기')
     robot.spin(1.)
@@ -1177,9 +1465,17 @@ def place_in_bin(args, robot, arena, item, bin_map, zones, zone_dir, events, roo
     import cv2
     from PIL import Image
     found = G.detect_tags(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), robot.s['color_info'], ids={b['tag']})
+    tag_pose = None
     if b['tag'] in found:
         bx, by, opening, _ = G.bin_from_tag(T_cam @ found[b['tag']]['T'], arena['bin_size'][0])
         check_bin, check_src = (bx, by, opening), 'tag'
+        # Second tag read (after the survey at the start): the bin pose for the next item of this kind.
+        pose = robot.map_pose()
+        tag_pose = G.SE2(pose[2], pose[0], pose[1]).pose(check_bin)
+        if math.hypot(tag_pose[0] - bin_map['pose'][0], tag_pose[1] - bin_map['pose'][1]) > BIN_TAG_MAX:
+            tag_pose = None
+        else:
+            tag_pose, _ = tag_heading(tag_pose, bin_map['pose'])
     else:
         odom = robot.s['odom'][1]
         check_bin, check_src = G.SE2(odom[2], odom[0], odom[1]).inverse().pose(bin_odom), 'odom'
@@ -1195,9 +1491,47 @@ def place_in_bin(args, robot, arena, item, bin_map, zones, zone_dir, events, roo
           f"{'완료' if verdict else '확인 실패'}  사진 {zone_dir/'bin-check.jpg'}", flush=True)
     mission_log(events, step='bin', item=item, check_source=check_src, inside=info,
                 gripper_mm=round(gpos*1000, 1), complete=verdict)
+    if verdict:
+        robot.sound(SOUND_OK)
     robot.move_arm(F.STOW, 3., '접힌 자세')
     leave_bin(args, robot, trail, keep, room_map, item, events)
-    return dict(placed=True, complete=verdict, inside=info, check_source=check_src)
+    out = dict(placed=True, complete=verdict, inside=info, check_source=check_src)
+    if tag_pose is not None:
+        out['tag_pose'] = [round(float(v), 4) for v in tag_pose]
+    return out
+
+
+def place_or_stop(args, robot, arena, item, bins, zones, zone_dir, events, room_map=None, held=None):
+    """place_in_bin, then keep bins[item] at the pose the tag check read. When the item could not be brought to its
+    bin: interactive, ask to try again (once); otherwise stop the mission (KeyboardInterrupt) instead of searching on
+    with the item in the fingers (patrol-1213-204721). Returns place_in_bin's result."""
+    for attempt in (1, 2):
+        res = place_in_bin(args, robot, arena, item, bins[item], zones, zone_dir, events, room_map=room_map, held=held)
+        if res.get('tag_pose'):
+            old = bins[item]['pose']
+            bins[item] = dict(bins[item], pose=tuple(res['tag_pose']), source='tag-after')
+            print(f"  {item} 수거함 위치를 넣은 뒤 본 태그로 갱신 ({math.hypot(res['tag_pose'][0] - old[0], res['tag_pose'][1] - old[1])*100:.0f} cm 이동)",
+                  flush=True)
+            mission_log(events, step='bin-update', item=item, pose=res['tag_pose'], source='tag-after')
+        if res.get('placed'):
+            return res
+        print(f"  {item}을(를) 수거함에 못 넣었습니다 ({res.get('reason')}). 물품을 들고 있습니다.", flush=True)
+        if attempt == 2 or args.auto:
+            break
+        answer = ask('Enter=수거함에 다시 가기, q=끝내기 > ').strip().lower()
+        if answer == 'q':
+            break
+    mission_log(events, step='bin-failed', item=item, reason=res.get('reason'))
+    print('  물품을 든 채로 다른 물품을 찾지 않도록 미션을 멈춥니다. 물품을 손으로 수거함에 넣어 주세요.', flush=True)
+    raise HeldItem(item, res)
+
+
+class HeldItem(KeyboardInterrupt):
+    """The item could not be placed and is still in the fingers: ends the mission like Ctrl-C (summary kept)."""
+
+    def __init__(self, item, result):
+        super().__init__(f'{item} held')
+        self.item, self.result = item, result
 
 
 def leave_bin(args, robot, trail, keep, room_map, item, events):
@@ -1240,6 +1574,7 @@ def cmd_run(args):
         raise SystemExit(f'모르는 구역: {unknown} (arena: {list(zones)})')
     log = args.log or RUNS/('mission-' + datetime.now().strftime('%m%d-%H%M%S'))
     log.mkdir(parents=True, exist_ok=False)
+    tee_console(log)
     print(f'기록: {log}\n도면 -> 지도: {args.T} (calibrate {meta["when"]}, 벽 겹침 {meta["wall_coverage"]*100:.0f} %)')
     mission_log(log, step='start', student=args.student, checkpoint=str(args.checkpoint), zones=order, frame=meta)
     robot = Robot(args)
@@ -1271,6 +1606,7 @@ def cmd_run(args):
         Ti = args.T.inverse()      # bins where they really are (drawing frame), for the "never pick from a bin" check
         args.bins_drawing = [dict(b, centre=Ti.point(bins[b['item']]['pose'][:2]),
                                   opening=G.wrap(bins[b['item']]['pose'][2] - args.T.theta)) for b in arena['bins']]
+        guard_bins(robot, arena, args.T, args.bins_drawing)
         # Search after a zone fails twice (zone_search): patrol stops, items found, Nav2 keepout discs on them.
         import patrol as P
         from types import SimpleNamespace
@@ -1305,7 +1641,7 @@ def cmd_run(args):
             print(f"\n== {name}: 관찰 위치 도면 ({look[0]*1000:.0f}, {look[1]*1000:.0f}) mm {math.degrees(look[2]):+.0f}도, "
                   'gaps ' + ', '.join(f'{k} {v*100:.0f} cm' for k, v in gaps.items()), flush=True)
             if not args.auto:
-                if input('Enter=진행, s=이 구역 건너뛰기, q=끝내기 > ').strip().lower() in ('s', 'q'):
+                if ask('Enter=진행, s=이 구역 건너뛰기, q=끝내기 > ').strip().lower() in ('s', 'q'):
                     results[name] = dict(skipped=True)
                     continue
             current['zone'] = zones[name]
@@ -1334,9 +1670,13 @@ def cmd_run(args):
                     remaining.remove(zones[name])
                 continue
             remaining.remove(zones[name])
-            results[name] = dict(item=record['item'], **place_in_bin(args, robot, arena, record['item'], bins[record['item']],
-                                                                     remaining, zone_dir, log, room_map=nav_grid,
-                                                                     held=(record.get('est') or {}).get('pose')))
+            try:
+                res = place_or_stop(args, robot, arena, record['item'], bins, remaining, zone_dir, log,
+                                    room_map=nav_grid, held=(record.get('est') or {}).get('pose'))
+            except HeldItem as exc:
+                results[name] = dict(item=record['item'], **exc.result)
+                raise
+            results[name] = dict(item=record['item'], **res)
         if args.return_home:
             ok, text = robot.navigate(args.T.pose(arena['start']), '출발점')
             print(f'  {text}', flush=True)
@@ -1372,7 +1712,7 @@ def ask_item(t):
     """Ask about an item the moment the look round sees it (user, 2026-12-10: not after all nine headings).
     'now': collect it now, then back to the round for the headings left; 'later': after the round; 'skip'."""
     import patrol as P
-    answer = input(f"  -> 새 물품 #{t['id']} {P.label(t)} {t['dist']:.2f} m: "
+    answer = ask(f"  -> 새 물품 #{t['id']} {P.label(t)} {t['dist']:.2f} m: "
                    'Enter=지금 집으러 가기, l=다 둘러본 뒤에, s=건너뛰기, q=끝내기 > ').strip().lower()
     if answer == 'q':
         raise KeyboardInterrupt
@@ -1407,7 +1747,7 @@ def scan_round(scan, collect_now, back, where, known):
 
 
 def scan_stop(robot, m, plan, known, refuse, out_dir, events, where, detector=None, focus=None, far_out=None,
-              ask=None, progress=None):
+              ask=None, progress=None, far_now=None):
     """Scan pose, turn on the spot in SCAN_HEADINGS steps, one colour + depth frame each; fold what is seen into
     `known`. Every turn is checked first against what the camera saw standing next to the robot (boxes, walls): a
     blocked turn to the left sends the scan back round to the right. Candidates seen only in part (image edge,
@@ -1416,7 +1756,9 @@ def scan_stop(robot, m, plan, known, refuse, out_dir, events, where, detector=No
     item the Pi camera spotted while driving): one look turned to it instead of the full round. far_out: list that
     gets the sure detections beyond the size range (patrol.scan_view 'far', on the floor and off the walls / bins).
     ask(entry) -> 'now' / 'later' / 'skip': asked for each new item right after the look that found it; 'now' stops the
-    round (progress['done'] False) with what it needs to go on later from the same progress dict (scan_round)."""
+    round (progress['done'] False) with what it needs to go on later from the same progress dict (scan_round).
+    far_now(far detections) -> True: a far detection worth a look stops the round the same way (user 2026-12-13:
+    go to what is found at once, not after the nine headings)."""
     import patrol as P
     import precise_dock as PD
     from PIL import Image
@@ -1478,7 +1820,9 @@ def scan_stop(robot, m, plan, known, refuse, out_dir, events, where, detector=No
         far_kept, far_off = P.screen(view['far'], m, plan['field'], plan['floor'], refuse)
         if far_out is not None:
             far_out.extend(far_kept)
-        lines += [f"멀리 탐지 {f['name']} {f['conf']:.2f} {f['dist']:.2f} m" + (' (나중에 가까이 가서 봄)' if far_out is not None else '')
+        go_far = bool(far_kept) and far_now is not None and progress is not None and far_now(far_kept)
+        lines += [f"멀리 탐지 {f['name']} {f['conf']:.2f} {f['dist']:.2f} m"
+                  + ((' (지금 가까이 가서 봄)' if go_far else ' (나중에 가까이 가서 봄)') if far_out is not None else '')
                   for f in far_kept]
         ignored = view['ignored'] + off + [dict(f, reason=f"멀리 탐지 {f['name']}: {f['reason']}") for f in far_off]
         partial.extend(ig for ig in view['ignored'] if ig.get('partial'))
@@ -1503,6 +1847,8 @@ def scan_stop(robot, m, plan, known, refuse, out_dir, events, where, detector=No
                         answers=[dict(id=t['id'], answer=a) for t, a in zip(fresh_here, answers)])
             if 'now' in answers:
                 raise CollectNow
+        if go_far:
+            raise CollectNow
 
     def turn(angle, label):
         """Turn on the spot unless that sweeps the robot into something seen. True if it turned."""
@@ -1641,7 +1987,8 @@ def far_look(robot, m, plan, known, refuse, out_dir, events, where, detector, xy
         f = min(still, key=lambda e: e['dist'])
         xy = np.asarray(f['centre'], float)
         others = [t['centre'] for t in known if t['state'] != 'collected' and np.linalg.norm(t['centre'] - xy) > P.FAR_SAME]
-        move = P.closer_drive(robot.map_pose(), xy, m, plan['field'], plan['floor'], others)
+        look = P.FAR_LOOK if f['dist'] > P.FAR_LOOK + .05 else P.FAR_NEAR
+        move = P.closer_drive(robot.map_pose(), xy, m, plan['field'], plan['floor'], others, distance=look)
         mission_log(events, step='far-closer', where=where, name=f['name'], dist=round(f['dist'], 3),
                     xy=[round(float(v), 3) for v in xy], move=None if move is None else [round(float(v), 3) for v in move])
         if move is None:
@@ -1659,6 +2006,72 @@ def far_look(robot, m, plan, known, refuse, out_dir, events, where, detector, xy
     return new
 
 
+def scrape_joints(z):
+    """Arm joints for the finger ends P.SCRAPE_R ahead of joint1 at z, steepest wrist pitch the limits allow."""
+    import patrol as P
+    from arm_pose import tip_target
+    for pitch in (.9, .8, .7, .6):
+        q = tip_target(P.SCRAPE_R, z, pitch)
+        if q is not None and F.within_limits(q):
+            return np.array(q, float)
+    return None
+
+
+def scrape_plan_for(args, arena, m, plan, t, others):
+    """patrol.scrape_plan with the bins where the tags put them (no dragging next to a bin)."""
+    import patrol as P
+    Ti = args.T.inverse()
+    bins = getattr(args, 'bins_drawing', None) or (arena or {}).get('bins') or []
+    at_bin = (lambda xy: P.bin_refusal(arena, bins, Ti.point(xy))) if arena is not None and bins else None
+    return P.scrape_plan(t, m, plan['field'], plan['floor'], others, at_bin=at_bin)
+
+
+def scrape_item(args, robot, arena, m, plan, t, others, log, sp=None):
+    """Drag lying item t off the wall it lies along (patrol.scrape_plan): Nav2 to the pre pose facing the wall,
+    odometry to the press pose, closed fingers on the item's top past its centre, back off SCRAPE_PULL with the arm
+    held, lift and fold. Moves t['centre'] out by the pull. Returns True when it was dragged."""
+    import patrol as P
+    sp = sp or scrape_plan_for(args, arena, m, plan, t, others)
+    if sp is None:
+        return False
+    hover = scrape_joints(min(sp['top'] + .04, .09))
+    press = scrape_joints(max(sp['top'] - P.SCRAPE_PRESS, .02))
+    if hover is None or press is None:
+        return False
+    t['scraped'] = True
+    print(f"  벽에 붙어 있어 (벽에서 {sp['wall']*100:.0f} cm) 먼저 긁어 옵니다: 위에서 누르고 {P.SCRAPE_PULL*100:.0f} cm 뒤로",
+          flush=True)
+    robot.fold_arm('접힌 자세 (주행)')
+    ok, text = robot.navigate(sp['pre'], f"물품 #{t['id']} 긁기 앞")
+    print(f'  {text}', flush=True)
+    if not ok:
+        mission_log(log, step='scrape', id=t['id'], ok=False, detail=text)
+        return False
+    reached = False
+    try:
+        robot.go_odom(robot.odom_from_map(sp['stand']), '긁기 자리')
+        robot.gripper(F.GRIP_CLOSE, 1.)
+        reached = True
+        robot.move_arm(hover, 3., f"긁기: 물품 위 ({sp['top']*100:.0f} cm 높이 물품)")
+        robot.move_arm(press, 2., '긁기: 누르기')
+        odom = robot.s['odom'][1]
+        back = (odom[0] - P.SCRAPE_PULL*math.cos(odom[2]), odom[1] - P.SCRAPE_PULL*math.sin(odom[2]), odom[2])
+        robot.go_odom(back, f'긁기: 당기기 ({P.SCRAPE_PULL*100:.0f} cm 뒤로)')
+    except RuntimeError as exc:      # lidar guard or a drive timeout
+        print(f'  긁기 중 멈춤 ({exc})', flush=True)
+        mission_log(log, step='scrape', id=t['id'], ok=False, detail=str(exc))
+        return False
+    finally:
+        if reached:
+            robot.move_arm(hover, 2., '긁기: 들기')
+            robot.open_gripper()
+        robot.fold_arm('접힌 자세 (주행)')
+    t['centre'] = np.asarray(t['centre'], float) + sp['normal']*P.SCRAPE_PULL*.8
+    mission_log(log, step='scrape', id=t['id'], ok=True, wall=round(sp['wall'], 3),
+                centre=[round(float(v), 3) for v in t['centre']])
+    return True
+
+
 def collect_item(args, robot, arena, m, plan, t, known, bins, log):
     """Approach item t with Nav2, dock, grasp with the VLA, put it in its bin. Updates t['state']."""
     import patrol as P
@@ -1669,22 +2082,30 @@ def collect_item(args, robot, arena, m, plan, t, known, bins, log):
     item_dir.mkdir()
     here = robot.map_pose()
     others = [k['centre'] for k in known if k is not t and k['state'] != 'collected']
-    poses = P.approach_poses(t, here[:2], m, plan['field'], plan['floor'], others)
     d = args.T.inverse().point(t['centre'])
     print(f"\n== 물품 #{t['id']}: {P.label(t)}, 지도 ({t['centre'][0]:+.2f}, {t['centre'][1]:+.2f}) m = 도면 "
           f"({d[0]*1000:.0f}, {d[1]*1000:.0f}) mm, {t['seen']}번 봄, 시도 {t['attempts']}/{P.MAX_ATTEMPTS}", flush=True)
-    if not poses:
+    poses = P.approach_poses(t, here[:2], m, plan['field'], plan['floor'], others)
+    sp = scrape_plan_for(args, arena, m, plan, t, others)
+    if not poses and sp is None:
         t['state'] = 'unreachable'
         print('  다가갈 자리가 없습니다 (벽, 수거함, 다른 물품에 막힘). 건너뜁니다.', flush=True)
         mission_log(log, step='approach', id=t['id'], ok=False, reason='no pose')
         return
     if not args.auto and not approved:
-        answer = input('Enter=집으러 가기, s=이 물품 건너뛰기, q=끝내기 > ').strip().lower()
+        answer = ask('Enter=집으러 가기, s=이 물품 건너뛰기, q=끝내기 > ').strip().lower()
         if answer == 'q':
             raise KeyboardInterrupt
         if answer == 's':
             t['state'] = 'skipped'
             return
+    if sp is not None and scrape_item(args, robot, arena, m, plan, t, others, log, sp):
+        poses = P.approach_poses(t, robot.map_pose()[:2], m, plan['field'], plan['floor'], others)
+    if not poses:
+        t['state'] = 'unreachable'
+        print('  다가갈 자리가 없습니다 (벽, 수거함, 다른 물품에 막힘). 건너뜁니다.', flush=True)
+        mission_log(log, step='approach', id=t['id'], ok=False, reason='no pose')
+        return
     ok, text, pose = False, '', None
     for pose, gap in poses[:2]:
         ok, text = robot.navigate(pose, f"물품 #{t['id']} 접근 (물품이 범퍼 {P.APPROACH_GAP*100:.0f} cm 앞, "
@@ -1703,14 +2124,18 @@ def collect_item(args, robot, arena, m, plan, t, known, bins, log):
         t['state'] = 'failed' if t['attempts'] >= P.MAX_ATTEMPTS else 'pending'
         robot.fold_arm('접힌 자세')
         return
-    t['state'] = 'collected'
+    t['state'] = 'held'      # 'collected' once it is in the bin: a Ctrl-C on the way showed it as binned (12-13 22:37)
     grip = robot.map_from_odom(record['grip_xy']) if record.get('grip_xy') is not None else t['centre']
     for k in known:      # the same item seen twice, a little apart
         if k is not t and k['state'] == 'pending' and np.linalg.norm(k['centre'] - grip) < P.MERGE_RADIUS:
             k['state'] = 'collected'
-    t['result'] = dict(item=record['item'], **place_in_bin(args, robot, arena, record['item'], bins[record['item']], [],
-                                                            item_dir, log, room_map=m,
-                                                            held=(record.get('est') or {}).get('pose')))
+    try:
+        res = place_or_stop(args, robot, arena, record['item'], bins, [], item_dir, log, room_map=m,
+                            held=(record.get('est') or {}).get('pose'))
+    except HeldItem as exc:
+        t['state'], t['result'] = 'held', dict(item=record['item'], **exc.result)
+        raise
+    t['state'], t['result'] = 'collected', dict(item=record['item'], **res)
 
 
 def zone_search(s, name, zone_dir):
@@ -1832,6 +2257,7 @@ def cmd_patrol(args):
     start = args.T.pose(arena['start'])
     log = args.log or RUNS/('patrol-' + datetime.now().strftime('%m%d-%H%M%S'))
     log.mkdir(parents=True, exist_ok=False)
+    tee_console(log)
     plan = P.plan_stops(m, start[:2], avoid=[args.T.point(z['centre']) for z in arena['zones']])
     P.draw_patrol(m, plan, log/'patrol-plan.png', start=start)
     print(f"기록: {log}\n지도: {map_yaml}\n정지점 {len(plan['stops'])}곳 (1 = 출발점), 바닥의 {plan['coverage']*100:.0f} %를 봄 "
@@ -1884,6 +2310,7 @@ def cmd_patrol(args):
         Ti = args.T.inverse()
         args.bins_drawing = [dict(b, centre=Ti.point(bins[b['item']]['pose'][:2]),
                                   opening=G.wrap(bins[b['item']]['pose'][2] - args.T.theta)) for b in arena['bins']]
+        guard_bins(robot, arena, args.T, args.bins_drawing)
         refuse = lambda xy: P.bin_refusal(arena, args.bins_drawing, Ti.point(xy))   # noqa: E731
 
         keep_last = [None]
@@ -1933,7 +2360,7 @@ def cmd_patrol(args):
                 xy = np.asarray(t['xy'], float)
                 if any(np.linalg.norm(xy - k['centre']) < SPOT_KNOWN for k in known):
                     continue
-                kept, _ = P.screen([dict(centre=xy)], m, plan['field'], plan['floor'], refuse)
+                kept, _ = P.screen([dict(centre=xy, name='track')], m, plan['field'], plan['floor'], refuse)
                 if not kept:
                     handled.add(t['id'])     # off the floor, at a wall or a bin: never worth a stop
                     continue
@@ -2042,12 +2469,17 @@ def cmd_patrol(args):
                     return go(goal, f'정지점 {k + 1} (이어서 둘러보기)', where, out_dir)[0]
 
                 # Items are asked about the moment a look sees them (user, 2026-12-10), not after the nine headings
+                def collect_now(far=far, where=where, out_dir=out_dir):
+                    collect_pending(lambda t: t.get('now'))
+                    look_far(far, where, out_dir)        # a far detection that stopped the round: look now
+
                 new = scan_round(
                     lambda progress: scan_stop(robot, m, plan, known, refuse, out_dir, log, where, detector=detector,
                                                far_out=far if detector is not None else None,
                                                ask=None if args.auto or args.look_only else ask_item,
-                                               progress=progress),
-                    lambda: collect_pending(lambda t: t.get('now')), back, where, known)
+                                               progress=progress,
+                                               far_now=lambda fs: bool(P.far_targets(fs, known, looked_far))),
+                    collect_now, back, where, known)
                 count['found'] += len(new)
                 collect_pending()
                 look_far(far, where, log/f'r{rnd}-stop{k + 1}')
@@ -2079,7 +2511,7 @@ def cmd_patrol(args):
     rows = [P.summary(k) for k in known]
     done = sum(1 for r in rows if (r['result'] or {}).get('complete'))
     states = {'collected': '수거함에 넣음', 'pending': '남음', 'failed': '실패', 'unreachable': '다가갈 수 없음',
-              'skipped': '건너뜀', 'seen': '찾기만 함'}
+              'skipped': '건너뜀', 'seen': '찾기만 함', 'held': '집었지만 수거함에 못 넣음 (들고 있음)'}
     print(f"\n== 결과 ({(time.monotonic() - t0)/60:.1f}분): 찾은 물품 {len(rows)}개, 수거 완료 {done}개  "
           f"(지도 {log/'patrol-map.png'})")
     for r in rows:
@@ -2145,7 +2577,10 @@ def main():
     pa.add_argument('--student', choices=['v8', 'v9', 'v11', 'v12'], default='v9',
                     help='v9 (default): best real result so far (11/23, lying cans 5/7, docs/v9-mission.md); v12: lying items handed over 5 cm short (turn fence 8 deg), upright at the docking pose (forward fence 5 cm; see run --student)')
     pa.add_argument('--checkpoint', type=Path)
-    pa.add_argument('--survey', action='store_true', help='find the bins by their tags first (default: drawing positions)')
+    pa.add_argument('--survey', action='store_true', default=True,
+                    help='find the bins by their tags first (default since 2026-12-13; a tag pose more than BIN_TAG_MAX '
+                         'from the drawing is refused; the tag is read again after each release)')
+    pa.add_argument('--no-survey', dest='survey', action='store_false', help='use the drawing positions of the bins')
     pa.add_argument('--no-bin-tag', dest='bin_tag', action='store_false',
                     help='do not read the bin tag at the bin before releasing (default: read it and correct the bin pose)')
     pa.add_argument('--map', type=Path, default=None, help='map Nav2 runs on (default: the bins map)')

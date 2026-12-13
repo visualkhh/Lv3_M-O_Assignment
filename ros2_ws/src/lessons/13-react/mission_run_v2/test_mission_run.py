@@ -10,12 +10,12 @@ import sys
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[2]
+ROOT = HERE.__class__('/home/pa4/waffle-mpx-lyrical')   # MISSION-FIX2 후보 폴더(artifacts/bin_tags_v1/cand5/mission)에서 돌림
 sys.path.insert(0, str(HERE))
 import mission_run as M  # noqa: E402
 
 FAILS = []
-SS = ROOT / 'lessons/13-react/demo_nav_pick_test_20261207/pi/search_spin.py'   # d18e124a = 7bf135f7(J1) + ROAM-SEARCH-02(4, Lv3 승인·Pi 설치)
+SS = ROOT / 'artifacts/bin_tags_v1/cand5/search_spin.py'   # 98d913fa MISSION-FIX2-01+NEAR-SEE-01(12-12 Pi 임시 폴더 설치본). 앞 cand3 37c65740 MISSION-FIX-ALL-01(Pi 임시 폴더 설치본). 앞: codex_v3 362b9b57(12-11 19시 합침): 미션 BASE = Pi ~/p3_firstview_test_362b9b57(Codex 검토 판, 공유 pi/는 48d45f2a 그대로)
 PI = ROOT / 'lessons/13-react/demo_nav_pick_test_20261207/pi'
 
 
@@ -129,10 +129,12 @@ check('search_spin load_bin_tags가 미션 표를 받고, 콜라→30·포켓볼
 check('물품 명령에 --bin-tags bin_tags_mission.json, search_spin에 --bin-tags 인자 있음',
       ' --bin-tags bin_tags_mission.json' in M.pi_command('coke250', 'standing', 1.5) and "'--bin-tags'" in src
       and 'cat bin_tags_mission.json' in M.PI_STATE_CMD)
-for fn in ('nav_seen.py', 'lying_grasp.py', 'lying_pick.py', 'yolo_check.py', 'gripper_tip_table_v1.json', 'lying_j1.py'):
+for fn in ('nav_seen.py', 'lying_grasp.py', 'yolo_check.py', 'gripper_tip_table_v1.json', 'lying_j1.py', 'slip_guard.py'):
     check(f'승인표 {fn} = PC 공유 판', __import__('hashlib').sha256((PI / fn).read_bytes()).hexdigest() == M.APPROVED_PI_SHA[fn])
-_rm = PI / 'roam_mem.py'   # ROAM-02 설치 뒤: 공유 판
-check('승인표 roam_mem.py = PC 공유 판(설치 전엔 승인 후보)', __import__('hashlib').sha256(_rm.read_bytes()).hexdigest() == M.APPROVED_PI_SHA['roam_mem.py'], str(_rm))
+for _f in ('roam_mem.py', 'lying_pick.py'):   # MISSION-FIX-ALL-01: 임시 폴더 설치본 = cand3(공유 pi/는 그대로, Lv3)
+    check(f'승인표 {_f} = 임시 폴더 설치본(cand5)', __import__('hashlib').sha256((SS.parent / _f).read_bytes()).hexdigest() == M.APPROVED_PI_SHA[_f])
+_rm = SS.parent / 'roam_mem.py'
+check('승인표 roam_mem.py = 설치본(cand5)', __import__('hashlib').sha256(_rm.read_bytes()).hexdigest() == M.APPROVED_PI_SHA['roam_mem.py'], str(_rm))
 check('search_spin 후보가 roam_mem을 import(승인표에 있어야 Pi 대조됨)', 'import roam_mem as RM' in SS.read_text())
 for fn in ('orbit_auto_roi.py', 'camera_scale.py'):
     check(f'승인표 {fn} = PC 판', __import__('hashlib').sha256((ROOT / 'lessons/13-react' / fn).read_bytes()).hexdigest() == M.APPROVED_PI_SHA[fn])
@@ -148,6 +150,17 @@ check('3·8 skip', M.classify(3)[0] == 'skip' and M.classify(8)[0] == 'skip')
 check('14 세움 skip / 누움 stop', M.classify(14, 'standing')[0] == 'skip' and M.classify(14, 'lying')[0] == 'stop')
 check('9·11·12·13·4·5·7·130 stop', all(M.classify(c)[0] == 'stop' for c in (9, 11, 12, 13, 4, 5, 7, 130)))
 check('255 unknown, 모르는 코드 stop', M.classify(255)[0] == 'unknown' and M.classify(77)[0] == 'stop')
+check('15(SLIP-GUARD-01) stop·설명 있음(물품 든 채일 수 있음)', M.classify(15)[0] == 'stop' and '든 채' in M.classify(15)[1] and 'done(15)' in SS.read_text())
+for _ori in ('standing', 'lying'):   # Lv3 SLIP-GUARD: 15면 미션 전체 정지(다음 물품 안 함, skip 아님) — 세움·누움 모두
+    run, calls = fake([15, 0, 0])
+    _its = [('coke250', _ori), ('pokeball_soda220_label', 'standing'), ('chocoemong190_choco', 'standing')]
+    s15 = M.run_mission(_its, run, lambda r: None, max_items=3, yolo=True)
+    check(f'15({_ori}) → 첫 물품 뒤 미션 정지: 실행 1번, 남은 둘 not_run, skip·placed 없음',
+          len(calls) == 1 and s15['results'][0]['status'] == 'stop' and s15['skipped'] == [] and s15['placed'] == []
+          and s15['not_run'] == ['pokeball_soda220_label', 'chocoemong190_choco'] and (s15['stopped'] or '').startswith('종료 15'), s15)
+run, calls = fake([0, 0])
+_fv = M.run_mission([('coke250', 'standing')], lambda c, capture=False: (15, '') if capture else 0, lambda r: None, max_items=1, yolo=True, first_view=True)
+check('15가 처음 보기 이동에서 나도 미션 정지(물품 실행 0)', _fv['not_run'] == ['coke250'] and '15' in (_fv['stopped'] or ''), _fv)
 # search_spin 후보의 모든 숫자 종료 코드가 표(POLICY·POLICY_BY_ORI·STOP_NOTES)에 있음
 codes = {int(x) for x in re.findall(r'return (?:done\()?(\d+)\)?\b', src)} | {int(x) for x in re.findall(r"put_back\([^)]*, (\d+)\)", src)} | {14, 5, 4, 130}
 codes -= {1}   # 'return 1'은 보조 함수 값(종료 코드 아님) — 아래에서 확인
@@ -266,23 +279,23 @@ plan = R['maps']['A']['plan']
 check('FIRST_VIEW = firstbin_view 결과(세 지도 같은 값)', all(R['maps'][k]['plan']['turn1_deg'] == M.FIRST_VIEW['turn1_deg'] and
       R['maps'][k]['plan']['move_m'] == M.FIRST_VIEW['move_m'] and R['maps'][k]['plan']['all_ok'] for k in 'ABC'), M.FIRST_VIEW)
 cmds = M.first_view_cmds()
-check('처음 보기 명령 = --turn θ, --move d, --turn −θ (search_spin 단독 명령)',
-      cmds[0].endswith(f"--turn {M.FIRST_VIEW['turn1_deg']:g}") and cmds[1].endswith(f"--move {M.FIRST_VIEW['move_m']:g}")
+check('처음 보기 명령 = --turn θ, --move d --move-alt .3(FIRSTVIEW-DETOUR-01), --turn −θ (search_spin 단독 명령)',
+      cmds[0].endswith(f"--turn {M.FIRST_VIEW['turn1_deg']:g}") and cmds[1].endswith(f"--move {M.FIRST_VIEW['move_m']:g} --move-alt {M.FIRST_VIEW_ALT:g}")
       and cmds[2].endswith(f"--turn {-M.FIRST_VIEW['turn1_deg']:g}") and all('--pick' not in c and '--bin' not in c for c in cmds))
 # SEEN-MOVE-01 Lv3 Q1 조건(12-11): 처음 보기 전진의 카메라 낮은 장애물 검사는 search_spin LOWOBS가 켜졌을 때만 돎 → 미션은 --no-lowobs를 절대 넘기지 않음
 _seen = [c for c in cmds] + [M.pi_command(i, o, 1.5, yolo=y) for i in ('coke250', 'chocoemong190_choco', 'pokeball_soda220_label') for o in ('standing', 'lying') for y in (True, False)]
 check('SEEN-MOVE Q1: 미션이 만드는 모든 Pi 명령(처음 보기 3개·물품 12개)에 --no-lowobs 없음, mission_run.py 원문에도 no-lowobs·no_lowobs 없음',
       all('--no-lowobs' not in c for c in _seen) and 'no-lowobs' not in (HERE / 'mission_run.py').read_text() and 'no_lowobs' not in (HERE / 'mission_run.py').read_text(), len(_seen))
-check('SEEN-MOVE: search_spin 후보의 --move 전진은 LOWOBS 켜짐일 때 카메라 띠 검사(mv_cam)', "mv_cam = a.move > 0 and LOWOBS['on']" in src and "lowobs_blocked(hits, lambda: mv_tgt" in src)
+check('SEEN-MOVE: search_spin 후보의 --move 전진은 LOWOBS 켜짐일 때 카메라 띠 검사(mv_cam)', "mv_cam = a.move > 0 and LOWOBS['on']" in src and "lowobs_blocked(hits, lambda: MV_STATE[0]['target']" in src)
 for flag in ("'--turn', type=float", "'--move', type=float"):
     check(f'search_spin 후보 판에 {flag.split(",")[0]} 있음', flag in src)
-run, calls = fake([0, 0, 0, 0, 0, 0])
+run, calls = fake([0, 0, 0, 0, 0, 0, 0])
 s = M.run_mission(ORDER, run, lambda r: None, max_items=3, yolo=True, first_view=True)
-check('first_view: 세 명령 뒤 물품 셋', len(calls) == 6 and calls[3].find('--pick') > 0 and s['placed'] == [C, P, K])
+check('first_view: 네 명령(MISSION-FIX2 .40 전진 추가) 뒤 물품 셋', len(calls) == 7 and calls[4].find('--pick') > 0 and s['placed'] == [C, P, K])
 run, calls = fake([0, 5])
 s = M.run_mission(ORDER, run, lambda r: None, max_items=3, yolo=True, first_view=True)
 check('first_view 직진 5(막힘) → 미션 정지, 물품 실행 0', len(calls) == 2 and s['not_run'] == [C, P, K] and '종료 5' in s['stopped'])
-run, calls = fake([0, 0, 0])
+run, calls = fake([0, 0, 0, 0])
 s = M.run_mission(ORDER[:1], run, lambda r: None, state_reader=state(True, {'search_spin.py': 'c' * 64}), max_items=1, first_view=True)
 check('first_view 전 Pi SHA 불일치면 바퀴 0', len(calls) == 0 and s['stopped'])
 check('종료 10(회전·이동 시간 초과, 1의 다음 판) = stop, 처음 보기 이동 중이면 미션 정지',
@@ -295,7 +308,7 @@ check('first_view 직진 10 → 미션 정지, 물품 실행 0', len(calls) == 2
 check('출력 읽기: 회전 끝·이동 끝', M.parse_first_view_out('제자리 +31° 회전 — ...\n회전 끝: 29.2° (명령 +31°)\n') == dict(actual_deg=29.2, actual_m=None)
       and M.parse_first_view_out('이동 끝: 0.541 m\n') == dict(actual_deg=None, actual_m=0.541)
       and M.parse_first_view_out('') == dict(actual_deg=None, actual_m=None))
-outs = iter([(0, '회전 끝: 29.2° (명령 +31°)\n'), (0, '이동 끝: 0.401 m\n'), (0, '회전 끝: -30.9° (명령 -31°)\n')])
+outs = iter([(0, '회전 끝: 29.2° (명령 +31°)\n'), (0, '이동 끝: 0.401 m\n'), (0, '회전 끝: -30.9° (명령 -31°)\n'), (0, '이동 끝: 0.395 m\n')])
 seen = []
 
 
@@ -308,8 +321,8 @@ logs = []
 why = M.run_first_view(cap_run, logs.append)
 ends = [r for r in logs if r['event'] == 'first_view_end']
 check('first_view: capture=True로 부르고 실제 값 기록, 덜 가도(.401<.583) 멈추지 않음(기준 없음)',
-      why is None and seen == [True] * 3 and [e['actual_deg'] for e in ends] == [29.2, None, -30.9]
-      and [e['actual_m'] for e in ends] == [None, 0.401, None], ends)
+      why is None and seen == [True] * 4 and [e['actual_deg'] for e in ends] == [29.2, None, -30.9, None]
+      and [e['actual_m'] for e in ends] == [None, 0.401, None, 0.395], ends)   # MISSION-FIX2: .40 전진 다리
 check('물품 실행은 capture 안 씀(v1과 같음)', 'rc = runner(cmd)\n' in Path(M.__file__).read_text(encoding='utf-8'))
 
 # 7. dry·main
@@ -367,5 +380,20 @@ with contextlib.redirect_stdout(buf):
     M.main(['--items', 'coke250', '--no-mem'])
 rows = [json.loads(x) for x in buf.getvalue().splitlines() if x.startswith('{')]
 check('ROAM: --no-mem이면 --mem 없음(전과 같음)', len(rows) == 1 and '--mem' not in rows[0]['cmd'], rows)
+def _raises(fn):
+    try:
+        fn()
+    except ValueError:
+        return True
+    return False
+
+
+# MK1~MK3: 기억 파일 키 = (대화 stamp, launch) — Lv3 MISSION-FIX-ALL-01 조건 1
+p1 = M.mem_path('20261211T140000', 'launch_261211094214'); p2 = M.mem_path('20261211T140000', 'launch_261211101500')
+check('MK1 같은 대화라도 launch가 다르면 다른 기억 파일', p1 != p2 and p1.endswith('_launch261211094214.json'), (p1, p2))
+check('MK2 같은 대화·같은 launch면 같은 파일', p1 == M.mem_path('20261211T140000', 'launch_261211094214'))
+ok_cmd = M.pi_command('coke250', 'standing', 1.5, yolo=True, mem=p1)
+check('MK3 launch 붙은 기억 경로도 Pi 명령 검사 통과, 다른 모양은 거부', '--mem ' + p1 in ok_cmd and
+      _raises(lambda: M.pi_command('coke250', 'standing', 1.5, yolo=True, mem='~/p3_demo_search/mem/mission_1;rm.json')))
 print('결과:', 'ALL PASS' if not FAILS else f'{len(FAILS)} FAIL {FAILS}')
 sys.exit(1 if FAILS else 0)

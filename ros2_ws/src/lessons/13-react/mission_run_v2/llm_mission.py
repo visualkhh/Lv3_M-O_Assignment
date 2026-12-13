@@ -245,6 +245,7 @@ class Robot:
     """Pi 쪽 실행(주입 가능 — 시험은 가짜)."""
     def __init__(self, pi, runner=None, state_reader=None, pose_reader=None):
         self.pi = pi
+        self.fresh_start, self.so = False, None   # START-ZONE-01 Lv3 A1: ▶ 확인 직후(그 뒤 로봇 명령 없음)
         self.runner = runner or M.ssh_runner(pi)
         self.state_reader = state_reader or M.ssh_reader(pi, M.PI_STATE_CMD)
         self.pose_reader = pose_reader or M.ssh_reader(pi, 'bash -lc ' + shlex.quote(POSE_CMD))   # search_spin 실행과 같은 login 셸 환경
@@ -269,12 +270,21 @@ class Robot:
         rows = []
         result = M.get_start_odom(M.ssh_reader(self.pi, M.START_CMD), ask, log=rows.append)
         self.start_launch = rows[-1].get('launch') if rows else None
+        self.so = result[0]
+        self.fresh_start = bool(result[0] is not None and rows and rows[-1].get('at_start'))
         return result
+
+    def take_fresh(self):
+        """START-ZONE-01 Lv3 A1: ▶ 확인 직후 첫 로봇 명령이면 True(한 번만) — 그 명령만 출발 구역을 새로 계산(--start-here)."""
+        f, self.fresh_start = self.fresh_start and self.so is not None, False
+        return f
 
     def leg(self, kind, val, move_alt=None):
         cmd = f'{M.BASE} --{kind} {val:g}'
         if kind == 'move' and val > 0 and move_alt is not None:
             cmd += f' --move-alt {move_alt:g}'
+        if self.take_fresh():   # START-ZONE-01 Lv3 A1: ▶ 확인 직후 첫 명령이 이동이면 여기서 출발 구역을 계산해 지도에 저장
+            cmd += f' --start-odom={M.fmt_start(self.so)} --start-here'
         try:
             res = self.runner(cmd, capture=True)
             rc, out = res if isinstance(res, tuple) else (res, '')
@@ -347,6 +357,30 @@ EMPTY_WORDS = ('비었', '비어', '빈 ', '없어', '없음', '비웠')
 
 def said_empty(text):
     return has_any(text, EMPTY_WORDS) and not has_any(text, ('안 비', '안비', '아니', '들고', '쥐고', '잡고'))
+
+
+YES_WORDS = ('어', '응', '웅', '네', '넹', '네네', '예', 'ㅇ', 'ㅇㅇ', '맞아', '그래', 'yes', 'y')
+
+
+def said_yes_empty(ans):
+    """HELD-WORDS-01(12-13 4회차 T173535: '그리퍼가 비었나요?'에 '어'로 답했는데 거부). 로봇이 물은 말에는 '비었어' 말고 '네' 계열 답(답 전체)도 비었음."""
+    t = (ans or '').strip().strip('.!~?, ').lower()
+    return said_empty(ans) or t in YES_WORDS
+
+
+def held_empty_utterance(text):
+    """HELD-WORDS-01(12-13 4회차 T173535: 든 채 표시 중 '비었어'를 LLM이 '주변에 쓰레기 없음'으로 받음). 든 채 표시 중
+    그리퍼 빈손만 말한 말 — '그리퍼·집게·손'이 있거나, '비었어'처럼 짧은(공백 빼고 6자 이하) 비었음 말. LLM보다 먼저 처리."""
+    t = (text or '').replace(' ', '')
+    if asked_question(text):   # Lv3: "비었어?"는 묻는 말 → 해제 안 함
+        return False
+    return said_empty(text) and (has_any(text, ('그리퍼', '집게', '손')) or (len(t) <= 6 and has_any(text, ('비었', '비어', '비웠'))))
+
+
+def asked_question(text):
+    """HELD-WORDS-01 Lv3: 끝이 '?'이거나 질문 어미(나요·니·냐·까·지)면 묻는 말."""
+    t = (text or '').strip().rstrip('.!~ ')
+    return t.endswith('?') or t.endswith(('나요', '나', '니', '냐', '까', '까요', '지', '죠', '는지'))
 
 
 def last_mission_end(t0, root=None):
@@ -474,6 +508,20 @@ def main(argv=None, llm=ask_llm, run_mission_main=None, read=input, robot=None, 
                 break
             if not text:
                 continue
+            if held[0] and asked_question(text) and said_empty(text.rstrip('?')):   # HELD-WORDS-01 Lv3: "비었어?"는 해제 안 하고 지금 상태를 알림
+                print(f'로봇> 지금은 물품을 든 채일 수 있다고 보고 있어요(직전 미션 종료 {held[1]}). 그리퍼가 비었으면 "그리퍼 비었어"라고 입력해 주세요.')
+                log(dict(event='held_query', user=text))
+                continue
+            if held[0] and held_empty_utterance(text):   # HELD-WORDS-01: LLM보다 먼저(인식 줄·장면 규칙이 붙어 엉뚱한 답이 되지 않게)
+                if by_voice():   # Lv3 (b): 묻지 않은 말로 든 채 이동 금지 해제는 키보드만
+                    print('  (그리퍼 비었음은 묻지 않은 말로 받지 않아요 — 키보드로 "그리퍼 비었어"를 입력하거나, 로봇이 물을 때 답해 주세요)')
+                    log(dict(event='held_clear_refused', how='voice', user=text))
+                else:
+                    held[:] = [False, None]
+                    print('로봇> 그리퍼가 비었다고 확인했어요. 이제 움직일 수 있어요.')
+                    log(dict(event='held_clear', how='user_said_pre', user=text))
+                if len(text.replace(' ', '')) <= 10:   # 빈손만 말한 짧은 말이면 LLM에 안 보냄, 길면(다른 지시가 붙음) 이어서 LLM
+                    continue
             messages.append(dict(role='user', content=text))
             t0 = time.time()
             try:
@@ -500,7 +548,7 @@ def main(argv=None, llm=ask_llm, run_mission_main=None, read=input, robot=None, 
                     # 12-11 밤 사용자 "그리퍼 비었는지 물어봤을때는 말로도 풀 수있게 해": 로봇이 물었을 때 답은 말·키보드 둘 다(묻지 않은 말 해제는 키보드만, Lv3 (b))
                     ans = read(f'로봇> {q}\n나> ').strip()
                     log(dict(event='ask', ask=q, answer=ans))
-                    if not said_empty(ans):
+                    if not said_yes_empty(ans):   # HELD-WORDS-01: 물은 말엔 '어·응·네'도 비었음
                         print('로봇> 물품을 든 채로는 움직이지 않을게요. 내려놓은 뒤 "그리퍼 비었어"라고 말해 주세요.')
                         log(dict(event='held_refuse', action=act)); continue
                     held[:] = [False, None]; log(dict(event='held_clear', how='answer'))
@@ -567,7 +615,9 @@ def main(argv=None, llm=ask_llm, run_mission_main=None, read=input, robot=None, 
                         else:
                             print(f'로봇> 수거함을 먼저 봐야 하는데 출발 위치를 몰라 처음 보기 자리로 갈 수 없어요({why_so}). '
                                   f'이 자리에서 돌며 수거함부터 찾고 {names}을(를) 치울게요.')
+                    fresh = bool(getattr(robot, 'take_fresh', lambda: False)()) and so is not None   # START-ZONE-01 Lv3 A1(가짜 로봇은 없음)
                     args = (['--items', spec, '--run', '--pi', a.pi] + (['--no-mem'] if so is None else ['--start-odom=' + M.fmt_start(so), '--start-launch', robot.start_launch, '--mem-stamp', conv_stamp])
+                            + (['--start-here'] if fresh else [])
                             + (['--first-view'] if fv_ready else [])
                             + (['--tag-survey'] if so is not None and not fv_ready and at_view and not surveyed else []))   # TAG-SURVEY-01
                     print(f'  [미션] mission_run.py {" ".join(args)}' + (f'   (뺀 물품: {", ".join(dropped)})' if dropped else ''))

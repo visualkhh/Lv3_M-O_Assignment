@@ -15,7 +15,7 @@ sys.path.insert(0, str(HERE))
 import mission_run as M  # noqa: E402
 
 FAILS = []
-SS = ROOT / 'artifacts/bin_tags_v1/cand5/search_spin.py'   # 98d913fa MISSION-FIX2-01+NEAR-SEE-01(12-12 Pi 임시 폴더 설치본). 앞 cand3 37c65740 MISSION-FIX-ALL-01(Pi 임시 폴더 설치본). 앞: codex_v3 362b9b57(12-11 19시 합침): 미션 BASE = Pi ~/p3_firstview_test_362b9b57(Codex 검토 판, 공유 pi/는 48d45f2a 그대로)
+SS = ROOT / 'artifacts/bin_tags_v1/cand5/search_spin.py'   # 06747257 SETASIDE-NEAR-01(12-13, 앞 98d913fa = artifacts/setaside_near_v1/search_spin.98d913fa.py) · 98d913fa MISSION-FIX2-01+NEAR-SEE-01(12-12 Pi 임시 폴더 설치본). 앞 cand3 37c65740 MISSION-FIX-ALL-01(Pi 임시 폴더 설치본). 앞: codex_v3 362b9b57(12-11 19시 합침): 미션 BASE = Pi ~/p3_firstview_test_362b9b57(Codex 검토 판, 공유 pi/는 48d45f2a 그대로)
 PI = ROOT / 'lessons/13-react/demo_nav_pick_test_20261207/pi'
 
 

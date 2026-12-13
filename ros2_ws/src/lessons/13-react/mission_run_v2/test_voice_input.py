@@ -110,7 +110,7 @@ def talk(fv, replies, mission_rc, argv=()):
 C = dict(reply='', action='mission', items=[dict(kind='can', variant=None, orientation='standing')])
 # (b-1) 말로 "그리퍼 비었어"(묻지 않은 말) → 풀리지 않음 → 이동 때 물음 → 말로 "아니 들고 있어" → 이동 0
 fv = FakeVoice([('콜라 서 있는 거 치워', 'voice'), ('그리퍼 비었어', 'voice'), ('앞으로 40cm', 'voice'), ('아니 들고 있어', 'voice')])
-out, robot, tk = talk(fv, [C, dict(action='none'), dict(action='move', m=0.4)], mission_rc=lambda t0: 13)
+out, robot, tk = talk(fv, [C, dict(action='move', m=0.4)], mission_rc=lambda t0: 13)   # HELD-WORDS-01: 짧은 빈손 말은 LLM에 안 감
 ok(robot.legs == [] and '말로 받지 않아요' in out and any(r.get('event') == 'held_clear_refused' for r in tk)
    and '그리퍼가 비었나요' in out and not fv.kb_prompts, 'V11 (b) 묻지 않은 말 "그리퍼 비었어"는 해제 안 함, 이동 전 물음에 "아니"면 이동 0')
 # (b-2) 사용자 12-11 밤: 로봇이 물었을 때는 말로 "비었어"면 이동
@@ -120,7 +120,7 @@ ok(robot.legs == [('move', 0.4)] and any(r.get('event') == 'held_clear' and r.ge
    'V12 로봇이 물었을 때 말 "비었어" 답이면 이동(사용자 12-11 밤)')
 # (b-3) 키보드로 친 "그리퍼 비었어"는 지금처럼 풀림
 fv = FakeVoice([('콜라 서 있는 거 치워', 'voice'), ('그리퍼 비었어', 'keyboard'), ('앞으로 40cm', 'voice')])
-out, robot, tk = talk(fv, [C, dict(action='none'), dict(action='move', m=0.4)], mission_rc=lambda t0: 13)
+out, robot, tk = talk(fv, [C, dict(action='move', m=0.4)], mission_rc=lambda t0: 13)   # HELD-WORDS-01
 ok(robot.legs == [('move', 0.4)] and not fv.kb_prompts, 'V13 (b) 키보드 "그리퍼 비었어"는 풀림(묻지 않고 이동)')
 # (a) --voice면 on_heard → talk.jsonl event voice
 import types

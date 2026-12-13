@@ -175,7 +175,7 @@ for last in (4, 5, 9, 13, 15, 130, 255, None):
 calls, out, robot, *_ = run(['콜라 서 있는 거 치워', '오른쪽으로 90도', '응 비었어'], [C, dict(action='turn', deg=-90)], rcs=[1],
                             robot=FakeRobot(), mission_rc=lambda t0: 15)
 check('H2 "비었어" 답이면 이동', robot.legs == [('turn', -90.0)], robot.legs)
-calls, out, robot, *_ = run(['콜라 서 있는 거 치워', '그리퍼 비어 있어', '출발 지점으로 가'], [C, dict(action='none'), dict(action='goto_start')],
+calls, out, robot, *_ = run(['콜라 서 있는 거 치워', '그리퍼 비어 있어', '출발 지점으로 가'], [C, dict(action='goto_start')],   # HELD-WORDS-01: 짧은 빈손 말은 LLM에 안 감
                             rcs=[1], robot=FakeRobot(pose=[0.5, 0.0, 0.0]), mission_rc=lambda t0: 13)
 check('H3 대화 중 "그리퍼 비어 있어"라고 말하면 풀림(묻지 않고 이동)', robot.legs and '그리퍼가 비었나요' not in out, (robot.legs, out[-300:]))
 for last, rcm in ((6, 1), (7, 1), (None, 2), (0, 0)):
@@ -186,6 +186,23 @@ calls, out, robot, *_ = run(['콜라 서 있는 거 치워', '앞으로 40cm', '
                             robot=FakeRobot(), mission_rc=lambda t0: 3)
 check('H5 미션 중 Ctrl+C면 마지막 코드와 상관없이 든 채로 봄', '그리퍼가 비었나요' in out and robot.legs == [('move', 0.4)], out[-300:])
 check('H6 HELD_RC에 4·5·9·13·15·130·255, 6·7·3·8·0·2 없음', {4, 5, 9, 13, 15, 130, 255} <= L.HELD_RC and not ({0, 2, 3, 6, 7, 8} & L.HELD_RC), L.HELD_RC)
+# HELD-WORDS-01(12-13 4회차 T173535): 물은 말에 '어' → 비었음 / 든 채 표시 중 '비었어'는 LLM보다 먼저 빈손 처리(엉뚱한 장면 답 없음)
+calls, out, robot, *_ = run(['콜라 서 있는 거 치워', '뒤로 30cm', '어'], [C, dict(action='move', m=-0.3)], rcs=[1], robot=FakeRobot(), mission_rc=lambda t0: None)
+check('HW1 "그리퍼가 비었나요?"에 "어" → 이동', robot.legs == [('move', -0.3)] and '그리퍼가 비었나요' in out, (robot.legs, out[-300:]))
+calls, out, robot, *_ = run(['콜라 서 있는 거 치워', '뒤로 30cm', '어 아니'], [C, dict(action='move', m=-0.3)], rcs=[1], robot=FakeRobot(), mission_rc=lambda t0: None)
+check('HW2 "어 아니" → 이동 0', robot.legs == [] and '든 채로는 움직이지 않을게요' in out, robot.legs)
+calls, out, robot, *_ = run(['콜라 서 있는 거 치워', '뒤로 30cm', '음', '비었어', '뒤로 30cm'], [C, dict(action='move', m=-0.3), dict(action='move', m=-0.3)],
+                            rcs=[1], robot=FakeRobot(), mission_rc=lambda t0: None)
+check('HW3 4회차 그대로: 물음에 모호한 답 뒤 "비었어"(LLM 안 감) → 다음 "뒤로 30cm" 이동', robot.legs == [('move', -0.3)] and '그리퍼가 비었다고 확인' in out
+      and '주변에 쓰레기' not in out, (robot.legs, out[-400:]))
+calls, out, robot, *_ = run(['콜라 서 있는 거 치워', '비었어'], [C, dict(action='none', reply='주변에 쓰레기가 보이지 않습니다.')], rcs=[0], robot=FakeRobot(), mission_rc=lambda t0: 0)
+check('HW4 든 채 표시 없으면 "비었어"는 그대로 LLM', '주변에 쓰레기가 보이지 않습니다' in out, out[-200:])
+check('HW5 낱말: said_yes_empty·held_empty_utterance', L.said_yes_empty('어') and L.said_yes_empty('네.') and L.said_yes_empty('비었어') and not L.said_yes_empty('어 아직')
+      and not L.said_yes_empty('아니') and L.held_empty_utterance('비었어') and L.held_empty_utterance('그리퍼 비었어') and not L.held_empty_utterance('쓰레기 없어')
+      and not L.held_empty_utterance('안 비었어'))
+calls, out, robot, *_ = run(['콜라 서 있는 거 치워', '비었어?', '그리퍼 비었니', '뒤로 30cm', '아니'], [C, dict(action='move', m=-0.3)], rcs=[1], robot=FakeRobot(), mission_rc=lambda t0: None)
+check('HW6 "비었어?"·"그리퍼 비었니"(묻는 말) → 해제 0, 지금 상태 알림, 이동 때 다시 물음', robot.legs == [] and out.count('든 채일 수 있다고 보고') == 2
+      and '그리퍼가 비었나요' in out and not L.held_empty_utterance('비었어?') and not L.held_empty_utterance('그리퍼 비었나요'), (robot.legs, out[-400:]))
 check('H7 비었음 낱말', L.said_empty('비었어') and L.said_empty('그리퍼 비어 있어') and L.said_empty('물품 없어')
       and not L.said_empty('아니 들고 있어') and not L.said_empty('안 비었어'))
 calls, out, robot, *_ = run(['뒤로 50cm'], [dict(action='move', m=-0.5)])
@@ -246,8 +263,8 @@ with tempfile.TemporaryDirectory() as td:
 # --- 구조 ---
 _mr = pathlib.Path(M.__file__).resolve()
 _MR_SHA = hashlib.sha256((HERE / 'mission_run.py').read_bytes()).hexdigest()[:8]
-check(f'S1 import한 mission_run = 같은 폴더 mission_run.py({_MR_SHA}, MISSION-FIX2 후보)',
-      _mr == (HERE / 'mission_run.py').resolve() and _MR_SHA == 'a1695546', _mr)
+check(f'S1 import한 mission_run = 같은 폴더 mission_run.py({_MR_SHA})',   # 12-13: 옛 a1695546 고정을 뺌(판은 승인표·test_mission_run이 봄)
+      _mr == (HERE / 'mission_run.py').resolve(), _mr)
 src = (HERE / 'llm_mission.py').read_text(encoding='utf-8')
 check('S2 바퀴는 M.BASE --turn/--move만(/cmd_vel·/robot_task·발행·subprocess 없음), Pi 읽기는 /odom 구독 1번',
       not re.search(r"/cmd_vel|/robot_task|create_publisher|subprocess|search_spin\.py", src) and src.count('create_subscription') == 1

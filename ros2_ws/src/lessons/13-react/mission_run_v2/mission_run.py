@@ -73,7 +73,7 @@ LYING_OPEN = True          # 12-11 사용자 "누운물품 집는거 아까 성�
 RUN_MAX_ITEMS_UNCONFIRMED = 1   # Lv3 M3: 미션 태그 표 confirmed=false면 물품 1개
 # Lv3 M1: Pi 미션 임시 폴더 ~/p3_firstview_test_362b9b57 파일이 모두 이 값과 같을 때만 실행(PI_STATE_CMD, 운영 ~/p3_demo_search search_spin은 대조 안 함 — 12-11 밤 확인). 옛 기록: 12-11 09:09 Pi 설치 뒤 4가 pi_state로 9개 모두 일치 확인.
 APPROVED_PI_SHA = {
-    'search_spin.py': '98d913fab6f24472b738b4b6b5d25cba1ed04833044338ecf3f9b21a3ccd73a9',   # MISSION-FIX2-01+NEAR-SEE-01(12-12 Lv3 조건부 승인·임시 폴더 설치 00:35, 앞 37c65740) · MISSION-FIX-ALL-01(12-11 Lv3 승인·임시 폴더 설치 21:40): 362b9b57 + NEAR-ALT·SIDE-STEP·CAP-Z·TAGS·SET-ASIDE·LYING DOGLEG/BACK·GRASP-RETRY 2·Lv3 조건 1~4. 앞 판: 362b9b57 후보: FIRSTVIEW-DETOUR-01·LOWOBS-TRASH-01·START-ODOM-01(4) = 48d45f2a + 처음 보기 우회·쓰레기 후보·--start-odom. 앞 판: ASTAR-LIMIT-01(12-11, 3, Lv3 조건부 승인·Pi 설치 c08e9cfb): 44b2cf60 + 누운 물품 go_spot 길찾기 max_s·--lying-j1-look-only(기본 꺼짐), 새 종료 코드 없음
+    'search_spin.py': '397ad23d68246418822b934a76e35f2e278fef0315449c63e7139588cb1183ad',   # START-ZONE-01+REAR-EDGE-01(12-13 4회차 뒤, 사용자 '출발지역은 빈손 여부 상관없이 지나갈 수 있도록', 뒤 검사 끝선 .04 안쪽, Lv3 승인). 이전 f31211c0 SEEN-CLEAR-01(12-13 사용자 '지금 만들어서 올려', 다시 본 빈 바닥 연속 2장이면 장애물 표시 지움, Lv3 승인). 이전 8098e4ed SEEN-KEEP-01(12-13 4회차 첫 시도 뒤, 같은 launch 앞 실행 지도 이어 쓰기·회전 검사에 기억 장애물 칸, Lv3 승인). 이전 d517c3e7 SETASIDE-REMEASURE-01:   # SETASIDE-REMEASURE-01(12-13 평가 3회차 뒤, 사용자 '다시 재고 치우기', Lv3 조건부 승인·17:02 설치, 앞 53238558): 길 막은 물체 꼭대기를 못 쟀으면 setaside_see로 물러서·돌아 새 깊이 3 s(Claude 제안값) 다시 잼 → 잡을 크기면 치움, 아니면 되돌아 돌고 대기 · CARRY-SELF-01(12-13 평가 3회차 다시 하기 뒤, Lv3 조건부 승인·16:50 설치, 앞 4d66e8bf): 운반 앞 통로 검사에서 든 물품·그리퍼가 라이다에 찍힌 점(base x ≤ .152·|y| ≤ .035, Claude 제안값) 뺌 · ROT-BACK-01(12-13 평가 3회차 뒤: 빈손 제자리 회전이 3 s 막히면 .05~.30 m 후진 1번 뒤 다시 돎, 3 s·.30 Claude 제안값, 앞 5b3d8c36) · TF-START-01(12-13 평가 2회차 뒤: 라이다 TF 늦으면 stop 뒤 5 s 기다림, 5b3d8c36 = febe03ee에서 정상 경로 mono 호출 뺌, 앞 06747257) · SETASIDE-NEAR-01(12-13 평가 1회차 뒤, Lv3 조건부 승인·사용자 '바로 올려' 15:10 설치, 앞 98d913fa): 치우기 전 막은 물체 base<.42면 본 빈 칸+뒤 라이다로 최대 .25 물러서 −14° 돌아 confirm(.42·.25 Claude 제안값) · 앞 판 MISSION-FIX2-01+NEAR-SEE-01(12-12 Lv3 조건부 승인·임시 폴더 설치 00:35, 앞 37c65740) · MISSION-FIX-ALL-01(12-11 Lv3 승인·임시 폴더 설치 21:40): 362b9b57 + NEAR-ALT·SIDE-STEP·CAP-Z·TAGS·SET-ASIDE·LYING DOGLEG/BACK·GRASP-RETRY 2·Lv3 조건 1~4. 앞 판: 362b9b57 후보: FIRSTVIEW-DETOUR-01·LOWOBS-TRASH-01·START-ODOM-01(4) = 48d45f2a + 처음 보기 우회·쓰레기 후보·--start-odom. 앞 판: ASTAR-LIMIT-01(12-11, 3, Lv3 조건부 승인·Pi 설치 c08e9cfb): 44b2cf60 + 누운 물품 go_spot 길찾기 max_s·--lying-j1-look-only(기본 꺼짐), 새 종료 코드 없음
     'roam_mem.py': '33da99bdedfcd2b2372934933b51ff628e37c56d52096bd469c5669efee29a1c',   # MISSION-FIX2-01(12-12, 앞 02b82460) · MISSION-FIX-ALL-01 태그 추론·조사(앞 d8a6e0d0) · ROAM-SEARCH-02 v2(v1 기억 파일도 읽음): search_spin이 import
     'slip_guard.py': 'e1ba30271f0a676949df74068d260b7966e9b675f50a2184c985c09fb223fad1',   # SLIP-GUARD-01(3): search_spin이 import(빠지면 시작 안 됨)
     'lying_j1.py': 'f4abbcd6233eca4ed3c686a5c204ded832481b4f2d0424098ba898c9305b3138',   # J1-ENTRY-01→ASTAR-LIMIT-01(3): search_spin이 import(빠지면 시작 실패)
@@ -229,7 +229,8 @@ def first_view_cmds(mem=None, mem_kinds=None, start_odom=None):
             mv += ' --mem-kinds ' + ','.join(f'{k}:{o}' for k, o in mem_kinds)
         if start_odom is not None:
             mv += f' --start-odom={fmt_start(start_odom)}'
-    out = [f'{BASE} --turn {t:g}', mv, f'{BASE} --turn {-t:g}']
+    so = f' --start-odom={fmt_start(start_odom)}' if start_odom is not None else ''   # START-ZONE-01(12-13): 회전 실행도 출발 구역 칸을 알게
+    out = [f'{BASE} --turn {t:g}{so}', mv, f'{BASE} --turn {-t:g}{so}']
     if FIRST_VIEW_FWD:   # FIRSTVIEW-FWD-01
         out.append(mv.replace(f' --move {d:g} ', f' --move {FIRST_VIEW_FWD:g} ', 1))
     if mem:   # TAG-SURVEY-01(12-11 사용자): 처음 보기 자리에서 태그 30·31·32를 보고 기억(두 개면 나머지 자리 추론)
@@ -467,8 +468,9 @@ def read_end_grip(grip_reader, before):
 
 
 def run_mission(items, runner, log, max_carry=1.5, clock=time.time, state_reader=None, report_reader=None, grip_reader=None,
-                ask=None, yolo=False, max_items=None, first_view=False, mem=None, start_odom=None, tag_survey=False):
+                ask=None, yolo=False, max_items=None, first_view=False, mem=None, start_odom=None, tag_survey=False, start_here=False):
     """runner(cmd) -> 종료 코드. 한 번에 하나, stop/unknown이면 남은 물품은 실행하지 않는다.
+    start_here: 사람이 출발 ▶를 확인한 직후(그 뒤 로봇 명령 없음) — 첫 search_spin 명령에만 --start-here(START-ZONE-01 Lv3 A1).
     state_reader가 있으면 매 물품 전에 Pi SHA·bin_tags를 읽어(Lv3 M1) 불일치면 정지. 첫 읽기의 confirmed가 false면
     물품 1개만(Lv3 M3). max_items는 시험용 상한(없으면 위 규칙). ask(prompt)->문자열: 물품 사이 사람 확인."""
     if state_reader is not None and max_items is None:
@@ -479,6 +481,16 @@ def run_mission(items, runner, log, max_carry=1.5, clock=time.time, state_reader
         max_items = len(items) if conf else RUN_MAX_ITEMS_UNCONFIRMED
     if max_items is not None and len(items) > max_items:
         raise ValueError(f'물품 {len(items)}개 > {max_items}개(미션 태그 표 confirmed=false — 수거함 식별 전, Lv3 M3)')
+    if start_here and start_odom is not None:   # START-ZONE-01 Lv3 A1: 출발 구역 새로 계산은 ▶ 확인 직후 첫 명령만
+        _run0, _first = runner, [True]
+
+        def runner(cmd, *aa, **kw):
+            if _first[0]:
+                _first[0] = False
+                if ' --start-odom=' in cmd:
+                    cmd += ' --start-here'
+                    log(dict(event='start_here', cmd=cmd))
+            return _run0(cmd, *aa, **kw)
     results = []
     stopped = None
     placed = set()
@@ -657,7 +669,7 @@ def dry_plan(items, max_carry, yolo, mem=None):
 def main(argv=None, ask=input):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--items', required=True, help='item:orientation,... (orientation 생략 = standing). 바닥에 있는 물품 그대로, 넣을 순서대로')
-    p.add_argument('--bin-max-carry', type=float, default=1.5)
+    p.add_argument('--bin-max-carry', type=float, default=2.5)   # CARRY-2.5(12-13 평가 2회차 152055: 콜라 잡고 운반 길 1.60 m > 1.5라 내려놓음) — 2.5는 Claude 제안값(경기장 안 되짚기+정렬점 길이)
     p.add_argument('--yolo', dest='yolo', action='store_true', default=True,
                    help='search_spin --yolo(찾기 확인) — 기본 켬(사용자 12-11). PC에서 yolo_item/run_node.sh가 떠 있어야 함')
     p.add_argument('--no-yolo', dest='yolo', action='store_false', help='YOLO 끔 — 그때 높이가 겹치는 물품은 헷갈림 거절(바퀴·팔 0)')
@@ -667,6 +679,8 @@ def main(argv=None, ask=input):
     p.add_argument('--tag-survey', action='store_true', help='TAG-SURVEY-01: 첫 물품 전 그 자리에서 태그 조사만(이미 처음 보기 자리에 있을 때, 기억 켬일 때만)')
     p.add_argument('--start-launch', default=None, help='출발 좌표를 확인한 launch 식별자. 좌표만 넘겨 이전 launch를 재사용하지 않음')
     p.add_argument('--start-odom', default=None, help='START-ODOM-01: 출발 ▶ odom "x,y,yaw"(llm_mission이 줌). 없고 --run·기억 켬이면 시작 때 ▶ 확인 질문')
+    p.add_argument('--start-here', action='store_true',
+                   help='START-ZONE-01 Lv3 A1: --start-odom이 지금 막 ▶에서 사람이 확인한 값이고 그 뒤 로봇이 안 움직였음(llm_mission이 줌) → 첫 search_spin 명령에 --start-here')
     p.add_argument('--run', action='store_true', help='실제 Pi 실행(없으면 dry: 명령만 출력)')
     p.add_argument('--pi', default=os.environ.get('P3_PI', PI_DEFAULT))
     a = p.parse_args(argv)
@@ -705,8 +719,10 @@ def main(argv=None, ask=input):
         mem_stamp = stamp
     pre = []
     origin_launch = a.start_launch
+    start_here = bool(a.start_here and so is not None)
     if so is None and (not a.no_mem or a.first_view):   # 기억을 꺼도 first_view는 출발 기준 확인 필요
         so, why = get_start_odom(ssh_reader(a.pi, START_CMD), ask, log=pre.append)
+        start_here = bool(so is not None and any(r.get('event') == 'start_odom' and r.get('at_start') for r in pre[-1:]))
         origin_launch = next((r.get('launch') for r in reversed(pre) if r.get('event') == 'start_odom'), None)
         print(f'[출발] {why}', flush=True)
         if so is None:
@@ -753,7 +769,7 @@ def main(argv=None, ask=input):
                         report_reader=ssh_reader(a.pi, PI_LAST_REPORT_CMD), grip_reader=ssh_reader(a.pi, PI_LAST_GRIP_CMD), ask=ask, yolo=a.yolo,
                         max_items=len(items) if conf else RUN_MAX_ITEMS_UNCONFIRMED, first_view=a.first_view,
                         mem=None if a.no_mem else mem_m, start_odom=None if a.no_mem else so,
-                        tag_survey=a.tag_survey and not a.first_view)
+                        tag_survey=a.tag_survey and not a.first_view, start_here=start_here)
     finally:
         f.close()
     return 0 if not s['stopped'] else 1

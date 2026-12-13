@@ -1,0 +1,20 @@
+{"t": 1797147212.45, "event": "start_odom", "start_odom": [1.008, 0.1124, 0.222], "why": "출발 ▶ 확인·odom (1.008, 0.112, 0.222) 저장(launch /home/pa23/p3_demo_search/photos/launch_261213163255)"}
+{"t": 1797147257.82, "user": "콜라 누워 있고, 라벨있는 포켓볼 페트 세워져 있고, 초코맛 초코에몽 세워져 있고 다 치워", "llm": {"reply": "주변에 있는 쓰레기를 수거하겠습니다.", "action": "mission", "items": [{"kind": "can", "variant": "null", "orientation": "lying"}, {"kind": "pet", "variant": "label", "orientation": "standing"}, {"kind": "pack", "variant": "choco", "orientation": "standing"}], "deg": null, "m": null}}
+{"t": 1797147264.97, "event": "mission", "args": ["--items", "coke250:lying,pokeball_soda220_label:standing,chocoemong190_choco:standing", "--run", "--pi", "pa23@pa23.local", "--start-odom=1.0080,0.1124,0.22200", "--start-launch", "/home/pa23/p3_demo_search/photos/launch_261213163255", "--mem-stamp", "20261213T163321", "--first-view"], "dropped": []}
+{"t": 1797147416.33, "event": "held_clear", "how": "end_gripper_open", "last_rc": 130, "end_gripper": {"pos": 0.018, "open": true, "thr": 0.016}}
+{"t": 1797147416.33, "event": "done", "action": "mission", "rc": 1}
+{"t": 1797147423.05, "user": "뒤로 30cm 가", "llm": {"reply": "뒤로 30cm 이동합니다.", "action": "move", "items": [], "deg": null, "m": -0.3}}
+{"t": 1797147440.56, "event": "leg", "label": "직진", "cmd": "source ~/p3_capture_runtime_v13l/capture_env_v2t.bash && cd ~/p3_firstview_test_362b9b57 && ROS_LOG_DIR=/dev/shm/ros_log python3 search_spin.py --move -0.3", "rc": 0, "actual_deg": null, "actual_m": 0.302}
+{"t": 1797147440.56, "event": "done", "action": "move", "rc": 0}
+{"t": 1797147442.35, "user": "콜라 누워 있고, 라벨있는 포켓볼 페트 세워져 있고, 초코맛 초코에몽 세워져 있고 다 치워", "llm": {"reply": "주변에 있는 쓰레기를 수거하겠습니다.", "action": "mission", "items": [{"kind": "can", "variant": "null", "orientation": "lying"}, {"kind": "pet", "variant": "label", "orientation": "standing"}, {"kind": "pack", "variant": "choco", "orientation": "standing"}], "deg": null, "m": null}}
+{"t": 1797147442.35, "event": "mission", "args": ["--items", "coke250:lying,pokeball_soda220_label:standing,chocoemong190_choco:standing", "--run", "--pi", "pa23@pa23.local", "--start-odom=1.0080,0.1124,0.22200", "--start-launch", "/home/pa23/p3_demo_search/photos/launch_261213163255", "--mem-stamp", "20261213T163321"], "dropped": []}
+{"t": 1797147589.46, "event": "held_clear", "how": "end_gripper_open", "last_rc": 130, "end_gripper": {"pos": 0.018, "open": true, "thr": 0.016}}
+{"t": 1797147589.46, "event": "done", "action": "mission", "rc": 1}
+{"t": 1797147599.98, "user": "앞에 낮은 장애물없어 전진해도 돼 콜라치워", "llm": {"reply": "콜라 캔을 수거하겠습니다.", "action": "mission", "items": [{"kind": "can", "variant": "null", "orientation": "null"}], "deg": null, "m": null}}
+{"t": 1797147607.26, "event": "ask", "ask": "콜라은 서 있나요, 누워 있나요? ", "answer": "누워"}
+{"t": 1797147607.26, "event": "mission", "args": ["--items", "coke250:lying", "--run", "--pi", "pa23@pa23.local", "--start-odom=1.0080,0.1124,0.22200", "--start-launch", "/home/pa23/p3_demo_search/photos/launch_261213163255", "--mem-stamp", "20261213T163321"], "dropped": []}
+{"t": 1797147879.32, "event": "done", "action": "mission", "rc": 1}
+{"t": 1797147887.96, "user": "콜라 지금 들고 있고 수거함에 넣어", "llm": {"reply": "콜라 캔을 수거함에 넣겠습니다.", "action": "mission", "items": [{"kind": "can", "variant": "null", "orientation": "null"}], "deg": null, "m": null}}
+{"t": 1797147894.26, "event": "ask", "ask": "콜라은 서 있나요, 누워 있나요? ", "answer": "들고있고 누워있어"}
+{"t": 1797147894.26, "event": "mission", "args": ["--items", "coke250:lying", "--run", "--pi", "pa23@pa23.local", "--start-odom=1.0080,0.1124,0.22200", "--start-launch", "/home/pa23/p3_demo_search/photos/launch_261213163255", "--mem-stamp", "20261213T163321"], "dropped": []}
+{"t": 1797147922.24, "event": "done", "action": "mission", "rc": 1}

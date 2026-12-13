@@ -1,0 +1,305 @@
+{
+ "t": "2026-12-13T16:35:07",
+ "run": "20261213T163454",
+ "argv": [
+  "--move",
+  "0.583",
+  "--move-alt",
+  "0.3",
+  "--mem",
+  "/home/pa23/p3_demo_search/mem/mission_20261213T163321_photoslaunch261213163255.json",
+  "--mem-kinds",
+  "coke250:lying,pokeball_soda220_label:standing,chocoemong190_choco:standing",
+  "--start-odom=1.0080,0.1124,0.22200"
+ ],
+ "exit_code": 0,
+ "effort_available": true,
+ "console_log": "/home/pa23/p3_demo_search/reports/console_20261213T163454.log",
+ "steps": [
+  {
+   "speed": {
+    "factor": 2.0,
+    "vx": 0.12,
+    "wz": 0.4,
+    "search_wz": 0.3,
+    "carry_wz": 0.3
+   }
+  },
+  {
+   "camera": {
+    "ok": true,
+    "why": "640x360 fx 454.4 배율 0.750",
+    "width": 640,
+    "height": 360,
+    "fx": 454.39
+   }
+  },
+  {
+   "roam_load": {
+    "path": "/home/pa23/p3_demo_search/mem/mission_20261213T163321_photoslaunch261213163255.json",
+    "launch": "/home/pa23/p3_demo_search/photos/launch_261213163255",
+    "why": "기억 파일 없음 → 빈 표로 시작",
+    "items": 0,
+    "hints": 0,
+    "tags": {},
+    "tag_infer": null,
+    "chk_E": 0,
+    "chk_J": 0,
+    "chk_frames": 0,
+    "not_for": 0,
+    "arena_excl": {}
+   }
+  },
+  {
+   "photo": "itemstart_2612131634_2",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213163255",
+   "save_s": 0.191
+  },
+  {
+   "move_cam": {
+    "frames_before": 3,
+    "hits_before": 0,
+    "move_m": 0.583,
+    "band_half_w": 0.185,
+    "wait_s": 1.0
+   }
+  },
+  {
+   "lo": [
+    -0.22,
+    -1.88,
+    0.0069,
+    1.0,
+    true,
+    0.05,
+    {
+     "seg": 1,
+     "mode": "t+",
+     "D": [
+      0.106,
+      -0.0
+     ],
+     "T": [
+      0.1,
+      -0.011
+     ]
+    }
+   ]
+  },
+  {
+   "lo": [
+    0.24,
+    -0.68,
+    0.0071,
+    1.0,
+    true,
+    0.1,
+    {
+     "seg": 1,
+     "mode": "t+",
+     "D": [
+      0.106,
+      0.0
+     ],
+     "T": [
+      0.103,
+      -0.011
+     ]
+    }
+   ]
+  },
+  {
+   "lo": [
+    -0.28,
+    -0.49,
+    0.0071,
+    1.0,
+    true,
+    0.07,
+    {
+     "seg": 1,
+     "mode": "t+",
+     "D": [
+      0.107,
+      -0.0
+     ],
+     "T": [
+      0.102,
+      -0.013
+     ]
+    }
+   ]
+  },
+  {
+   "lo": [
+    0.29,
+    -0.43,
+    0.0071,
+    1.0,
+    true,
+    0.05,
+    {
+     "seg": 1,
+     "mode": "t+",
+     "D": [
+      0.106,
+      0.0
+     ],
+     "T": [
+      0.102,
+      -0.012
+     ]
+    }
+   ]
+  },
+  {
+   "lo": [
+    -0.29,
+    -0.48,
+    0.007,
+    1.0,
+    true,
+    0.06,
+    {
+     "seg": 1,
+     "mode": "t+",
+     "D": [
+      0.103,
+      -0.0
+     ],
+     "T": [
+      0.1,
+      -0.011
+     ]
+    }
+   ]
+  },
+  {
+   "move_cam_end": {
+    "frames": 23,
+    "blocks": 0,
+    "got_m": 0.582
+   }
+  },
+  {
+   "end_gripper": {
+    "pos": 0.018,
+    "open": true,
+    "thr": 0.016
+   }
+  },
+  {
+   "seenmap": "seenmap_20261213T163454",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213163255"
+  },
+  {
+   "roam": {
+    "bin_frames": 0,
+    "bin_item_frames": 0,
+    "visits": [],
+    "tag_turn": null,
+    "v2": {
+     "views": 0,
+     "explore": [],
+     "not_target": [],
+     "undecided": [],
+     "chk_calls": 0,
+     "chk_ms": 0.0,
+     "kinds": [
+      "coke250:lying",
+      "pokeball_soda220_label:standing",
+      "chocoemong190_choco:standing"
+     ],
+     "union_top": [
+      0.02,
+      0.20500000000000002
+     ],
+     "chk_cyl": [
+      0.0665,
+      0.17
+     ],
+     "run_cyl": null,
+     "arena": "출발 ▶ 설치도 (0.55, 0.55, 0.0) = odom (1.008, 0.112, 0.222) 가정",
+     "roam_views": 4,
+     "d_not": 0.8,
+     "step": 0.3,
+     "start_odom": [
+      1.008,
+      0.1124,
+      0.222
+     ]
+    },
+    "saved": true,
+    "items": 0,
+    "hints": 0,
+    "tags": {},
+    "tag_infer": null,
+    "chk_E": 0,
+    "chk_J": 0,
+    "chk_frames": 0,
+    "not_for": 0,
+    "arena_excl": {}
+   }
+  },
+  {
+   "thin_lidar": {
+    "calls": 0,
+    "dropped": 0,
+    "max_dropped": 0,
+    "dropped_near": 0,
+    "max_dropped_near": 0,
+    "calls_with_near": 0,
+    "dropped_close": 0,
+    "min_pts": 3,
+    "link_d": 0.03,
+    "near_r": 1.5,
+    "close_r": 0.6,
+    "near_closest": []
+   }
+  },
+  {
+   "lo_summary": {
+    "ok": 5,
+    "bad": 0,
+    "odom_excess_deg": 3.7,
+    "icp_s_max": 0.1
+   }
+  },
+  {
+   "slip_guard": {
+    "add": 5,
+    "bad": 0,
+    "skip": 0,
+    "segs": 1,
+    "unjudged_moves": 0,
+    "hit": null,
+    "worst_rot": null,
+    "trans_record_only": [],
+    "values": {
+     "rot_min_deg": 30.0,
+     "rot_abs_deg": 6.0,
+     "rot_rel": 0.25,
+     "rot_win_deg": 60.0,
+     "tr_min": 0.08,
+     "tr_frac": 0.5,
+     "rms_max": 0.02,
+     "frac_min": 0.8,
+     "lag_s": 0.15,
+     "stop_rot": true,
+     "stop_trans": false,
+     "who": "Claude 제안값"
+    },
+    "judge_only": false,
+    "icp_n": 5,
+    "icp_s_med": 0.06,
+    "icp_s_max": 0.102
+   }
+  },
+  {
+   "photo": "itemend_2612131635",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213163255",
+   "save_s": 0.17
+  }
+ ],
+ "photos": 2
+}

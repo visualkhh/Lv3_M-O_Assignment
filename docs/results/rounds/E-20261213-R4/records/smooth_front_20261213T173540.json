@@ -1,0 +1,179 @@
+{
+ "status": "reached",
+ "error": null,
+ "to": "front",
+ "vel": 12,
+ "acc": 4,
+ "mode": "sequential",
+ "lead": 60,
+ "soft_ma": 700.0,
+ "min_start_v": 12.0,
+ "battery_check": false,
+ "battery_v_opencr": [
+  {
+   "t": 764.094,
+   "kind": "battery",
+   "volt": 12.15,
+   "raw": 1215
+  }
+ ],
+ "free_mb_at_start": 1767,
+ "drive_mode": "joints 1-4 velocity_based",
+ "fold_ref": null,
+ "fold_evidence": null,
+ "events": [
+  {
+   "t": 763.936,
+   "kind": "battery_check_disabled",
+   "basis": "사용자 12-10 밤 결정: \"unfold only 배터리 조건 없애\"",
+   "run_hold_v_ignored": 11.5
+  },
+  {
+   "t": 764.094,
+   "kind": "battery",
+   "volt": 12.15,
+   "raw": 1215
+  },
+  {
+   "t": 764.094,
+   "kind": "battery_check_off",
+   "volt": 12.15,
+   "raw": 1215,
+   "note": "시작 거부·이동 중 hold 없음, 기록만"
+  },
+  {
+   "t": 764.542,
+   "kind": "gripper",
+   "present_tick": 1838,
+   "present_m": 0.0048
+  },
+  {
+   "t": 764.542,
+   "kind": "start",
+   "present": [
+    2620,
+    1104,
+    3142,
+    2448
+   ],
+   "held_goal": [
+    2621,
+    1105,
+    3134,
+    2446
+   ],
+   "target": [
+    2541,
+    1886,
+    3178,
+    1540
+   ],
+   "phases": [
+    [
+     4,
+     1540
+    ],
+    [
+     3,
+     3178
+    ],
+    [
+     2,
+     1886
+    ],
+    [
+     1,
+     2541
+    ]
+   ]
+  },
+  {
+   "t": 765.517,
+   "kind": "block_read",
+   "result": "ok"
+  },
+  {
+   "t": 766.017,
+   "kind": "phase",
+   "n": 1,
+   "joint": 4,
+   "frm": 2448,
+   "to": 1540,
+   "first_goal": 2388
+  },
+  {
+   "t": 773.324,
+   "kind": "phase",
+   "n": 2,
+   "joint": 3,
+   "frm": 3142,
+   "to": 3178,
+   "first_goal": 3178
+  },
+  {
+   "t": 773.799,
+   "kind": "phase",
+   "n": 3,
+   "joint": 2,
+   "frm": 1103,
+   "to": 1886,
+   "first_goal": 1163
+  },
+  {
+   "t": 779.861,
+   "kind": "phase",
+   "n": 4,
+   "joint": 1,
+   "frm": 2622,
+   "to": 2541,
+   "first_goal": 2562
+  },
+  {
+   "t": 781.072,
+   "kind": "done",
+   "present": [
+    2541,
+    1891,
+    3182,
+    1542
+   ],
+   "err": [
+    0,
+    -5,
+    -4,
+    -2
+   ],
+   "battery_min_v": 12.13,
+   "peak_current_ma": [
+    8,
+    148,
+    137,
+    83
+   ],
+   "lead_commits": 63,
+   "commits": {
+    "n": 67,
+    "median_ms": 187.9,
+    "max_ms": 499.9,
+    "soft_cum_s": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "logical": [
+    -0.0,
+    -0.2653,
+    1.1152,
+    -0.8038
+   ],
+   "current_ma": [
+    -5,
+    -89,
+    -65,
+    0
+   ]
+  }
+ ]
+}

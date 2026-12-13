@@ -1,0 +1,21 @@
+{"t": 1797150962.34, "event": "start_odom", "start_odom": [0.023, -0.0124, -0.9887], "why": "출발 ▶ 확인·odom (0.023, -0.012, -0.989) 저장(launch /home/pa23/p3_demo_search/photos/launch_261213173548)"}
+{"t": 1797150976.96, "user": "콜라 세워져 있고, 포켓볼 페트 세워져 있고, 초코에몽 세워져 있고 다 치워", "llm": {"reply": "콜라 캔, 포켓볼 페트병, 초코에몽 우유팩을 수거합니다.", "action": "mission", "items": [{"kind": "can", "variant": "null", "orientation": "standing"}, {"kind": "pet", "variant": "null", "orientation": "standing"}, {"kind": "pack", "variant": "choco", "orientation": "standing"}], "deg": null, "m": null}}
+{"t": 1797150981.78, "event": "ask", "ask": "페트병에 라벨이 있나요, 없나요? ", "answer": "있어"}
+{"t": 1797150982.87, "event": "ask", "ask": "초코에몽은 무슨 맛인가요(초코/말차)? ", "answer": "초코"}
+{"t": 1797150989.53, "event": "mission", "args": ["--items", "coke250:standing,pokeball_soda220_label:standing,chocoemong190_choco:standing", "--run", "--pi", "pa23@pa23.local", "--start-odom=0.0230,-0.0124,-0.98870", "--start-launch", "/home/pa23/p3_demo_search/photos/launch_261213173548", "--mem-stamp", "20261213T173549", "--first-view"], "dropped": []}
+{"t": 1797151102.04, "event": "held_maybe", "last_rc": null, "rc": 1}
+{"t": 1797151102.04, "event": "done", "action": "mission", "rc": 1}
+{"t": 1797151116.72, "user": "뒤로 30 cm", "llm": {"reply": "뒤로 30cm 이동합니다.", "action": "move", "items": [], "deg": null, "m": -0.3}}
+{"t": 1797151128.44, "event": "ask", "ask": "직전 미션이 종료 1(물품을 든 채일 수 있음)로 끝났어요. 그리퍼가 비었나요? ", "answer": "어"}
+{"t": 1797151128.44, "event": "held_refuse", "action": "move"}
+{"t": 1797151140.91, "user": "비었어", "llm": {"reply": "주변에 쓰레기가 보이지 않습니다.", "action": "none", "items": [], "deg": null, "m": null}}
+{"t": 1797151159.22, "user": "그리퍼 비었어", "llm": {"reply": "그리퍼가 비어 있습니다.", "action": "none", "items": [], "deg": null, "m": null}}
+{"t": 1797151159.22, "event": "held_clear", "how": "user_said"}
+{"t": 1797151170.95, "user": "뒤로 30cm", "llm": {"reply": "뒤로 30cm 이동합니다.", "action": "move", "items": [], "deg": null, "m": -0.3}}
+{"t": 1797151205.0, "event": "leg", "label": "직진", "cmd": "source ~/p3_capture_runtime_v13l/capture_env_v2t.bash && cd ~/p3_firstview_test_362b9b57 && ROS_LOG_DIR=/dev/shm/ros_log python3 search_spin.py --move -0.3", "rc": 0, "actual_deg": null, "actual_m": 0.299}
+{"t": 1797151205.0, "event": "done", "action": "move", "rc": 0}
+{"t": 1797151210.94, "user": "라 세워져 있고, 포켓볼 페트 세워져 있고, 초코에몽 세워져 있고 다 치워", "llm": {"reply": "콜라 캔, 포켓볼 페트병, 초코에몽 우유팩을 수거합니다.", "action": "mission", "items": [{"kind": "can", "variant": "null", "orientation": "lying"}, {"kind": "pet", "variant": "null", "orientation": "standing"}, {"kind": "pack", "variant": "choco", "orientation": "standing"}], "deg": null, "m": null}}
+{"t": 1797151223.2, "event": "ask", "ask": "페트병에 라벨이 있나요, 없나요? ", "answer": "있어"}
+{"t": 1797151227.97, "event": "ask", "ask": "초코에몽은 무슨 맛인가요(초코/말차)? ", "answer": "초코"}
+{"t": 1797151227.97, "event": "mission", "args": ["--items", "coke250:lying,pokeball_soda220_label:standing,chocoemong190_choco:standing", "--run", "--pi", "pa23@pa23.local", "--start-odom=0.0230,-0.0124,-0.98870", "--start-launch", "/home/pa23/p3_demo_search/photos/launch_261213173548", "--mem-stamp", "20261213T173549"], "dropped": []}
+{"t": 1797151303.99, "event": "done", "action": "mission", "rc": 1}

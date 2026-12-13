@@ -151,7 +151,7 @@
 - PC 미션 실행기 `mission_run_v2/mission_run.py`, YOLO 물품 확인(`yolo_item/`)
 - LLM 미션 대화 `mission_run_v2/llm_mission.py`(로컬 gemma4:e4b, 되묻기 · 이동 · 회전 · 출발점 / 처음 보기 자리 가기)와 미션 bag 녹화 `mission_all.sh bag`. 평가 회차도 이 대화로 실행([이슈 #9](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/9))
 - 평가 회차 사이 코드 수정: SETASIDE-NEAR-01 · TF-START-01 · CARRY-2.5, 3회차 뒤 ROT-BACK-01([docs/01 §8-1](docs/01_mission_map.md#8-1-평가-회차-중-바뀐-코드))
-- 평가 시험 실행(김현하 담당분 포함, 2026-12-13): 전체 미션, 찾기 위치 · 대상 판단 단위 시험, 포켓몬 소다 집기(미수행)
+- 평가 시험 실행(김현하 담당분 포함, 2026-12-13): 전체 미션, 찾기 위치 · 대상 판단 단위 시험, 포켓몬 소다 집기(기록은 [팀 노션](https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47) 첨부)
 - 평가 회차 실제 기록 정리 · 업로드: 전체 미션 R1 ~ R4 + 무효 R3V · R3V2 · R4V, 찾기 단위 시험 U01 ~ U16, bag 정보([docs/results/rounds/](docs/results/rounds/README.md), [docs/results/bags/](docs/results/bags/README.md))
 - 원주 촬영 · 학습 자료, 자동 교사(`auto_teach.py`), VLA v5 1회 학습 · 평가(기준선 못 넘음 → 학습 시도 멈춤, 2026-12-13 결정)
 - VLA 오프라인 시험판(고정 SmolVLM2 특징 + ridge): V0 다가가기(12-10), 탐색판(12-11), 잡기 v6(12-12) · v7(12-13), v5(12-13). 결과 모음 [docs/results/vla_ocb/](docs/results/vla_ocb/README.md). 모두 오프라인, 실물 0회
@@ -196,7 +196,7 @@
 | E-20261213-R4 | 전체 미션 3품(콜라 · 포켓볼 · 초코에몽 모두 세움) | 3품 넣기 | 넣기 0/3, fail. 처음 보기 회전이 기억 장애물(세운 콜라)로 멈춘 뒤 물러서기 불가로 무한 대기 → Ctrl+C, 다시 미션에서 YOLO 응답 없음(2) | [links.md](docs/results/rounds/E-20261213-R4/links.md) |
 | E-20261213-U01 ~ U07 | 찾기 위치(세운 콜라, 테이프 7곳) | 찾음(종료 0) | 4/7, 위치 오차 14.6 ~ 101.9 mm | [find_check_20261213.csv](docs/results/find_check_20261213.csv) |
 | E-20261213-U08 ~ U16 | 대상 판단(정상 · 모호 · 부재 각 3) | 정상 찾음 · 모호 보류 · 부재 못 찾음 | 정상 3/3 · 모호 0/3 · 부재 2/3 | [find_check_20261213.csv](docs/results/find_check_20261213.csv) |
-| — | 포켓몬 소다 집기(라벨 있음 · 없음, 세움 · 누움 각 5) | 집기 성공 | 미수행 | [docs/03 §4](docs/03_tests_metrics.md#4-시험-계획-11차-회의-2026-12-11-결정-항목마다-최소-5회) |
+| — | 포켓몬 소다 집기(라벨 있음 · 없음, 세움 · 누움 각 5) | 집기 성공 | [팀 노션](https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47) 첨부 | [docs/03 §4](docs/03_tests_metrics.md#4-시험-계획-11차-회의-2026-12-11-결정-항목마다-최소-5회) |
 
 ### 타인 코드 리뷰
 | PR | 리뷰한 코드 위치 | 의견 / 검증 결과 |

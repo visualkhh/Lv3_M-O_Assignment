@@ -101,12 +101,12 @@
 - "집기 성공" = 잡음 판정 통과 후 들기까지(종료 코드로는 `--pick`에서 0).
 - "회수 성공" = `--bin` 종료 0 + 넣은 뒤 사진 확인.
 - 아래 "실측" 칸은 12-13 실제 평가 기록이다. 회차별 원본(회차 ID · 종료 코드 · 사진 · bag)은 [results/rounds/](results/rounds/)에 있다.
-- 12-13 기록에 포켓몬 소다 집기 단위 시험은 없다. 전체 미션에서도 첫 물품(콜라)에서 멈춰 포켓볼은 시작하지 못했다.
+- 포켓몬 소다 집기 단위 시험 기록은 [팀 노션](https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47)에 첨부했다. 전체 미션에서는 첫 물품(콜라)에서 멈춰 포켓볼은 시작하지 못했다.
 
 | 구분 | 조건 | 횟수(세움 / 누움) | 실측 세움 | 실측 누움 | 담당 | 비고 · 원인 |
 |---|---|---|---|---|---|---|
-| 집기 | 포켓몬 소다 — 라벨 있음 | 5 / 5 | 미수행 | 미수행 | 온창범 | 누움은 집기 창이 0.32 m 한 점이라 거의 늘 종료 14([이슈 #4](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/4)) |
-| 집기 | 포켓몬 소다 — 라벨 없음 | 5 / 5 | 미수행 | 미수행 | 온창범 | 투명 페트는 깊이가 거의 안 잡혀 후보 단계에서 불리(보류) |
+| 집기 | 포켓몬 소다 — 라벨 있음 | 5 / 5 | [팀 노션](https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47) 첨부 | [팀 노션](https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47) 첨부 | 온창범 | 누움은 집기 창이 0.32 m 한 점이라 거의 늘 종료 14([이슈 #4](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/4)) |
+| 집기 | 포켓몬 소다 — 라벨 없음 | 5 / 5 | [팀 노션](https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47) 첨부 | [팀 노션](https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47) 첨부 | 온창범 | 투명 페트는 깊이가 거의 안 잡혀 후보 단계에서 불리(보류) |
 | 전체 미션 | 한 번에 3품 | 4 / — | **4회, 넣기 0/3 ×4** — [R1](results/rounds/E-20261213-R1/links.md) · [R2](results/rounds/E-20261213-R2/links.md) · [R3](results/rounds/E-20261213-R3/links.md) · [R4](results/rounds/E-20261213-R4/links.md). 무효 3([R3V](results/rounds/E-20261213-R3V/links.md) 배터리 소진 · [R3V2](results/rounds/E-20261213-R3V2/links.md) 회차 중 손으로 옮김 · [R4V](results/rounds/E-20261213-R4V/links.md) 배터리) | — | 전원 | 평가용 전체 공정 시험(자율 성공률 · 사이클 타임 · 처리량). 회차 사이 코드 변경은 [01 §8-1](01_mission_map.md#8-1-평가-회차-중-바뀐-코드) |
 
 **우리 연습 실측(평가 아님 — 위 "실측" 칸에 옮겨 적지 않는다, 원자료 §2)**

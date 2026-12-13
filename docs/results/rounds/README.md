@@ -1,6 +1,6 @@
 # docs/results/rounds — 평가 회차 원본
 
-평가 회차 하나 = 폴더 하나: `docs/results/rounds/<회차 ID>/` (예: `E-20261213-01/`, 실제 기록만). 같은 줄을 [../eval_rounds.csv](../eval_rounds.csv)에도 적는다.
+평가 회차 하나 = 폴더 하나: `docs/results/rounds/<회차 ID>/` (예: `E-20261213-R1/`, 실제 기록만). 같은 줄을 [../eval_rounds.csv](../eval_rounds.csv)에도 적는다.
 
 | 파일 | 어디서 | 비고 |
 |---|---|---|

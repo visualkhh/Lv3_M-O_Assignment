@@ -163,18 +163,20 @@
 
 ### 8-1. 평가 회차 중 바뀐 코드
 
-전체 미션 평가 회차 사이에 고친 것이다(결과 뒤 변경, [이슈 #9](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/9) §3). 실제 회차 기록이 올라오면 회차 ID와 연결하고, 어느 판으로 돌았는지 [eval_rounds.csv](results/eval_rounds.csv)의 `commit`에 적는다.
+전체 미션 평가 회차 사이에 고친 것이다(결과 뒤 변경, [이슈 #9](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/9) §3). 회차마다 돈 판은 [eval_rounds.csv](results/eval_rounds.csv)의 `commit`에 있다.
 
 | 전체 미션 회차 | Pi `search_spin` | PC `mission_run` | 바뀐 이유 |
 |---|---|---|---|
-| 1회차 | 98d913fa | a1695546 계열 | 평가 시작 판 |
-| 2회차 | 06747257 | ef5d483b | **SETASIDE-NEAR-01**: 1회차에서 길을 막은 세운 초코에몽이 0.24 m로 너무 가까워 확인을 못 하고 무한 대기 → 막은 물체가 0.42 m보다 가까우면 본 빈 바닥 · 뒤 라이다를 확인하며 최대 0.25 m 물러서서 본다 |
-| 3회차부터 | 5b3d8c36 | fa0c366c | **TF-START-01**: 2회차 처음 보기 회전이 launch 직후 라이다 TF가 없어 종료 1 → 멈춘 채 최대 5 s 기다림. **CARRY-2.5**: 2회차 콜라를 잡았는데 운반 길 1.60 m > 상한 1.5 m라 내려놓음 → `--bin-max-carry` 기본 2.5 m |
+| 1회차 [R1](results/rounds/E-20261213-R1/links.md) | 98d913fa | a1695546 계열 | 평가 시작 판 |
+| 2회차 [R2](results/rounds/E-20261213-R2/links.md) | 06747257 | ef5d483b | **SETASIDE-NEAR-01**: 1회차에서 길을 막은 세운 초코에몽이 0.24 m로 너무 가까워 확인을 못 하고 무한 대기 → 막은 물체가 0.42 m보다 가까우면 본 빈 바닥 · 뒤 라이다를 확인하며 최대 0.25 m 물러서서 본다 |
+| 3회차 [R3V](results/rounds/E-20261213-R3V/links.md)(무효) · [R3](results/rounds/E-20261213-R3/links.md) | 5b3d8c36 | fa0c366c | **TF-START-01**: 2회차 처음 보기 회전이 launch 직후 라이다 TF가 없어 종료 1 → 멈춘 채 최대 5 s 기다림. **CARRY-2.5**: 2회차 콜라를 잡았는데 운반 길 1.60 m > 상한 1.5 m라 내려놓음 → `--bin-max-carry` 기본 2.5 m |
 
 - 0.42 m · 0.25 m · 5 s · 2.5 m는 Claude 제안값이다. 모두 Lv3 검토 승인을 받았고, 복사 트리 회귀는 기준선과 실패 이름이 같다.
-- 3회차 첫 시도는 배터리 소진으로 무효 처리했다(bag 삭제, 같은 배치로 다시 함).
+| 3회차 뒤(평가 회차에 안 씀) | 4d66e8bf | fa0c366c | **ROT-BACK-01**: R3 콜라 찾기 회전이 오른앞 .30 m에 세운 페트에 막혀 무한 대기 |
+
+- 3회차 첫 시도(R3V)는 배터리 소진으로 무효 처리했다(bag 삭제, 같은 배치로 다시 함).
 - 3회차부터 대화 입력은 `vla_skill_v2.py --scene`(e7bea14b)이다. 사용자 말마다 카메라 1장을 PC YOLO로 본 결과를 LLM 입력 앞에 붙인다. 미션 실행은 같다(`mission_run`).
-- 평가가 끝나면 마지막 판(`search_spin` 5b3d8c36 · `mission_run` fa0c366c)을 main에 올린다.
+- 평가가 끝나면 마지막 판을 main에 올린다. 평가 회차를 돈 마지막 판은 `search_spin` 5b3d8c36 · `mission_run` fa0c366c다.
 - 알려진 문제(이번에 안 고침):
   - 실행 사이 odom 회전 누적(실행당 +40 ~ 84°) 때문에 기억해 둔 수거함 태그 자리가 틀어진다. launch를 다시 켜면 처음부터 센다.
   - 세운 초코에몽 치우기 집기가 얕게 잡혀 빈손(2회차). 집기 직전 odom이 0.118 m 움직였다.

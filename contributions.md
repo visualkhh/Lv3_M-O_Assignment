@@ -42,7 +42,7 @@
 | PR | https://github.com/visualkhh/Lv3_M-O_Assignment/pull/7 | 산출물 문서(README · docs · contributions) 전면 재작성(`feature/docs-rewrite`) — 리뷰어 온창범 · 김민식 |
 
 ### 직접 수행한 시험
-평가 회차(포켓몬 소다 집기 · 대상 판단 · 전체 미션)는 실제 기록이 올라온 뒤 채운다([docs/03 §5](docs/03_tests_metrics.md#5-평가용-회차-기록-양식)).
+평가 회차 실행 기록은 온창범이 올렸다(아래 온창범 칸). 김현하는 그 기록으로 지표(자율 성공률 0/3 · 사이클 타임 · 처리량 · 물품 넣기 0/9 · 대상 판단 5/9)를 계산해 [docs/03 §3 · §4](docs/03_tests_metrics.md#3-지표-평가용-회차-기준)에 적었다. 포켓몬 소다 집기 단위 시험은 12-13 기록에 없다(미수행).
 
 ### 타인 코드 리뷰
 | PR | 리뷰한 코드 위치 | 의견 / 검증 결과 |
@@ -147,7 +147,8 @@
 - Pi 런타임 `search_spin.py`: 찾기 · 3D 위치 · 다가가기 · 집기 · 운반 · 넣기
 - PC 미션 실행기 `mission_run_v2/mission_run.py`, YOLO 물품 확인(`yolo_item/`)
 - LLM 미션 대화 `mission_run_v2/llm_mission.py`(로컬 gemma4:e4b, 되묻기 · 이동 · 회전 · 출발점 / 처음 보기 자리 가기)와 미션 bag 녹화 `mission_all.sh bag`. 평가 회차도 이 대화로 실행([이슈 #9](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/9))
-- 평가 회차 사이 코드 수정: SETASIDE-NEAR-01 · TF-START-01 · CARRY-2.5([docs/01 §8-1](docs/01_mission_map.md#8-1-평가-회차-중-바뀐-코드))
+- 평가 회차 사이 코드 수정: SETASIDE-NEAR-01 · TF-START-01 · CARRY-2.5, 3회차 뒤 ROT-BACK-01([docs/01 §8-1](docs/01_mission_map.md#8-1-평가-회차-중-바뀐-코드))
+- 평가 회차 실제 기록 정리 · 업로드: 전체 미션 R1 ~ R3 + 무효 R3V, 찾기 단위 시험 U01 ~ U16, bag 정보([docs/results/rounds/](docs/results/rounds/README.md), [docs/results/bags/](docs/results/bags/README.md))
 - 원주 촬영 · 학습 자료, 자동 교사(`auto_teach.py`), VLA 계획 v5
 - VLA 오프라인 시험판(고정 SmolVLM2 특징 + ridge): V0 다가가기(12-10), 탐색판(12-11), 잡기 v6(12-12) · v7(12-13). 결과 모음 [docs/results/vla_ocb/](docs/results/vla_ocb/README.md). 모두 오프라인, 실물 0회
 - VLA 비교 문서 보완: [docs/05_vla_benchmark.md](docs/05_vla_benchmark.md) §1 온창범 열 · §2-2 · §2-4 · §6(이슈 #6)
@@ -163,6 +164,7 @@
 | Issue(작성) | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/9 | 미션 지시 해석: 헤드 파일 → 로컬 LLM(gemma4) 변경 내용과 평가 중 코드 변경 — 문서 반영 요청 → [docs/01 §3 · §8-1](docs/01_mission_map.md#3-작업-지시--대상-판단), [docs/02](docs/02_system_design.md) |
 | 커밋 | `bbb07e9`, `541d6e9`, `0b0e420`, `e0ce9f3`, `c27a759` 등 | main 직접 커밋(PR 없음) — 워크스페이스 교체, VLA v5, 영점 정정, 팀원 Pi 준비, 펌웨어 |
 | 커밋(`feature/docs-rewrite`, 이슈 #6) | [c9e4ab7](https://github.com/visualkhh/Lv3_M-O_Assignment/commit/c9e4ab7) · [d523801](https://github.com/visualkhh/Lv3_M-O_Assignment/commit/d523801) | VLA 탐색판 · 잡기 v6 · v7 코드 · 사전 등록 · 결과 원본 → VLA 비교 문서에 온창범 VLA 결과(V0 · 탐색 · v6 · v7) · 참고 모델 · 의견 보완 |
+| 커밋(`feature/docs-rewrite`) | [1f999ab](https://github.com/visualkhh/Lv3_M-O_Assignment/commit/1f999ab) | 실제 기록으로 평가 회차 1 ~ 3(+무효 1) · 찾기 단위 시험 16 추가(Pi `pick_*.json` · `console_*.log`, PC bag `records/` · `bag_info`, 로봇 단계 사진, 배치, `find_check.csv`) |
 
 ### 직접 수행한 시험 (실물 · 오프라인, 연습 — 평가 집계 아님)
 | 회차 ID | 시험 종류 | 기대값 | 실제 결과 | 증거 |
@@ -176,12 +178,23 @@
 | VLA 잡기 v6 (12-12, 오프라인) | 팔 목표 + vx, 검증 6/29회차 | 기준선보다 나음 | 세 지표 모두 기준선 못 넘음 | [RESULTS.md](ros2_ws/src/artifacts/vla_grasp_v6/RESULTS.md) |
 | VLA 잡기 v7 (12-13, 오프라인) | 사진 → 물품 위치(팔은 IK), v6와 같은 6회차 | 위치 p90 ≤ .010 m | p90 .061 m(평균 기준선 .111 m) → 불합격. 같은 holdout 두 번째 사용이라 독립 검증 아님 | [RESULTS.md](ros2_ws/src/artifacts/vla_grasp_v7/RESULTS.md) |
 
+### 평가 회차 기록 (실물, 2026-12-13 — 평가 집계)
+| 회차 ID | 시험 종류 | 기대값 | 실제 결과 | 증거 |
+|---|---|---|---|---|
+| E-20261213-R1 | 전체 미션 3품(콜라 누움 · 포켓볼 누움 · 초코에몽 세움) | 3품 넣기 | 넣기 0/3, fail. 콜라 접근이 세운 초코에몽(.24 m)에 막혀 무한 대기 → Ctrl+C | [links.md](docs/results/rounds/E-20261213-R1/links.md) |
+| E-20261213-R2 | 전체 미션 3품(콜라 세움 · 포켓볼 누움 · 초코에몽 세움) | 3품 넣기 | 넣기 0/3, fail. 초코 집기 빈손 → Ctrl+C, 다시 명령 뒤 운반 길 상한(12) · 수거함 못 찾음(3 ×2) | [links.md](docs/results/rounds/E-20261213-R2/links.md) |
+| E-20261213-R3V | 전체 미션 3품(R3과 같은 배치) | 3품 넣기 | 무효(배터리 소진) | [links.md](docs/results/rounds/E-20261213-R3V/links.md) |
+| E-20261213-R3 | 전체 미션 3품(콜라 누움 · 포켓볼 세움 · 초코에몽 세움) | 3품 넣기 | 넣기 0/3, fail. 찾기 회전이 세운 페트에 막힘 → Ctrl+C, 다시 명령 뒤 물러서기 불가로 무한 대기 → Ctrl+C | [links.md](docs/results/rounds/E-20261213-R3/links.md) |
+| E-20261213-U01 ~ U07 | 찾기 위치(세운 콜라, 테이프 7곳) | 찾음(종료 0) | 4/7, 위치 오차 14.6 ~ 101.9 mm | [find_check_20261213.csv](docs/results/find_check_20261213.csv) |
+| E-20261213-U08 ~ U16 | 대상 판단(정상 · 모호 · 부재 각 3) | 정상 찾음 · 모호 보류 · 부재 못 찾음 | 정상 3/3 · 모호 0/3 · 부재 2/3 | [find_check_20261213.csv](docs/results/find_check_20261213.csv) |
+
 ### 타인 코드 리뷰
 | PR | 리뷰한 코드 위치 | 의견 / 검증 결과 |
 |---|---|---|
 | [#7](https://github.com/visualkhh/Lv3_M-O_Assignment/pull/7) 산출물 문서 | `docs/04 §3` 녹화 명령 | 위치 인자 토픽은 ROS 2 Lyrical `ros2 bag record`에서 `unrecognized arguments`로 실패 → `--topics` 추가(PC에서 재현). 미션과 같이 녹화하는 `mission_all.sh bag` 절(§3-1) 추가 |
 | #7 | `docs/03 §2 · §3` | 저장소에 없다던 3품 미션 `mission.jsonl` 원본 추가, PC 미션 기록 32 물품 회차 표(`practice_missions.csv`, 생성기 `docs/tools/mission_runs.py`)와 지표별 연습 실측 칸 추가(평가 실측 칸은 그대로 비움) |
 | #7 | `docs/01 §8` · 기준 SHA | v1이 기준으로 삼은 `search_spin` d18e124a · `mission_run` 3171ab53 뒤에 코드가 바뀌었다(98d913fa · a1695546) → 변경 이력 줄 추가, 평가 회차에 판을 적도록 함 |
+| [#7 변경 요청](https://github.com/visualkhh/Lv3_M-O_Assignment/pull/7) | `docs/results/eval_rounds.csv` · `rounds/` · `docs/03` 실측 | 문서의 평가 회차가 Pi 실제 기록(시각 · run id)과 맞지 않음 → 삭제 요청. 실제 기록으로 다시 올림(1f999ab) |
 
 ### 시스템 설명
 - **설명에 사용한 회차**: 20261211T132049(3품 미션 중 포켓볼 넣기, 종료 0)

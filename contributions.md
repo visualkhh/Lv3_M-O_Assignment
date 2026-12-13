@@ -67,11 +67,11 @@
   - 입력: 작업 지시 `--items chocoemong190_choco,pokeball_soda220_label,coke250:lying`, `--first-view`, `--run`(Pi 회차 순서로 복원한 값, 원 명령 기록은 저장소에 없음)
   - 출력: 물품마다 Pi로 보내는 ssh 명령(`search_spin.py --pick --bin …`), 종료 코드 판정(done / skip / stop / unknown), `mission.jsonl`
 - **앞 단계 → 내 단계 → 다음 단계 연결**
-  1. 시작 전: Pi 파일 11개 SHA를 대조했다(다르면 종료 2).
+  1. 시작 전과 물품마다: Pi 파일 SHA를 승인표와 대조했다. 4번 모두 "Pi SHA 일치"(다르면 종료 2).
   2. 처음 보기 3이동(종료 0 ×3)을 했다.
   3. 초코: 종료 3 → skip으로 판정하고 다음 물품으로 넘어갔다.
-  4. 포켓볼: 종료 0 → done으로 판정했다. 사람이 Enter를 쳤다.
-  5. 누운 콜라: 종료 3 → skip으로 판정했다.
+  4. 포켓볼 전: 사람이 Enter를 쳤다(`human_check`). 포켓볼: 종료 0 → done으로 판정했다.
+  5. 누운 콜라 전: 사람이 Enter를 쳤다(`human_check`). 누운 콜라: 종료 3 → skip으로 판정했다.
   6. 결과: 넣기 1/3이다.
 - **확인하지 못한 한계**
   - 이 회차의 `mission.jsonl` 원본: [docs/results/practice/20261211T131748/mission.jsonl](docs/results/practice/20261211T131748/mission.jsonl)(2026-12-12 추가, 물품별 Pi 명령·종료 코드·사람 확인 포함).

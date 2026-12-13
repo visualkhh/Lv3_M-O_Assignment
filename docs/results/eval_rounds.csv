@@ -1,1 +1,9 @@
 round_id,purpose,test_kind,scene_type,mission_version,commit,env,input_source,instruction,item,orientation,condition,start_pose,expected,start_time,end_time,exit_code,result,intervention,intervention_time,intervention_reason,auto_retries,place_target_xy_mm,place_actual_xy_mm,place_error_mm,gripper_released,evidence,notes
+E-포켓볼-라벨-세움,unit,pick,,v1,,real,live,,pokeball_soda220_label,standing,label,,4/5,,,,4/5,,,,,,,,,,회차별 시각·종료 코드·증거는 시험 원본 정리 후 5행으로 나눠 기입
+E-포켓볼-라벨-누움,unit,pick,,v1,,real,live,,pokeball_soda220_label,lying,label,,0/5,,,,0/5,,,,,,,,,,누운 집기 창 0.32 m 한 점(이슈 #4)
+E-포켓볼-무라벨-세움,unit,pick,,v1,,real,live,,pokeball_soda220,standing,no_label,,1/5,,,,1/5,,,,,,,,,,투명 페트는 깊이가 거의 안 잡힘
+E-포켓볼-무라벨-누움,unit,pick,,v1,,real,live,,pokeball_soda220,lying,no_label,,0/5,,,,0/5,,,,,,,,,,
+E-대상판단-정상,unit,target_judgement,normal,v1,,real,live,,,,,,3/3,,,,3/3,,,,,,,,,,정상 선택
+E-대상판단-모호,unit,target_judgement,ambiguous,v1,,real,live,,,,,,0/3,,,,0/3,,,,,,,,,,현재 코드는 보류하지 않고 가까운 후보를 고름
+E-대상판단-부재,unit,target_judgement,absent,v1,,real,live,,,,,,3/3,,,,3/3,,,,,,,,,,부재 → 종료 3(팔 동작 없음)
+E-전체미션-3품,full,mission,,v1,,real,live,,,,,,1/5,,,,1/5,,,,,,,,,,"자율 성공률 0/5(Enter=개입) 또는 1/5, 사이클 타임 약 8 ~ 9분, 처리량 0 ~ 1.4 지시/h, 넣기 약 60 %, 배치 오차 30 ~ 50 mm"

@@ -1,0 +1,597 @@
+[
+ {
+  "label": "v3 학생",
+  "folder": "p3-student-v3-eval",
+  "file": "v3-student",
+  "teacher": false,
+  "episodes": [
+   {
+    "dir": "p3-student-v3-eval/failed/seed00286-can_slim-lying",
+    "item": "can_slim",
+    "pose": "lying",
+    "ok": false,
+    "reason": "not carried (final lift -1 mm); slipped (79 mm from tips)",
+    "instruction": "누워 있는 캔 하나를 들어 올려",
+    "frames": 125
+   },
+   {
+    "dir": "p3-student-v3-eval/passed/seed00280-pet_bottle-upright",
+    "item": "pet_bottle",
+    "pose": "upright",
+    "ok": true,
+    "reason": "",
+    "instruction": "페트병이 세워져 있어. 집어 들어 올려",
+    "frames": 125
+   },
+   {
+    "dir": "p3-student-v3-eval/passed/seed00281-paper_pack-lying",
+    "item": "paper_pack",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "누워 있는 종이팩 하나를 들어 올려",
+    "frames": 125
+   }
+  ]
+ },
+ {
+  "label": "v4 학생",
+  "folder": "p3-student-v4-eval",
+  "file": "v4-student",
+  "teacher": false,
+  "episodes": [
+   {
+    "dir": "p3-student-v4-eval/failed/seed00287-can_slim-lying",
+    "item": "can_slim",
+    "pose": "lying",
+    "ok": false,
+    "reason": "not carried (final lift -0 mm)",
+    "instruction": "누워 있는 캔을 집어 들어 올려",
+    "frames": 125
+   },
+   {
+    "dir": "p3-student-v4-eval/passed/seed00280-pet_bottle-upright",
+    "item": "pet_bottle",
+    "pose": "upright",
+    "ok": true,
+    "reason": "",
+    "instruction": "페트병이 세워져 있어. 집어 들어 올려",
+    "frames": 125
+   },
+   {
+    "dir": "p3-student-v4-eval/passed/seed00281-paper_pack-lying",
+    "item": "paper_pack",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "누워 있는 종이팩 하나를 들어 올려",
+    "frames": 125
+   }
+  ]
+ },
+ {
+  "label": "v5b 학생",
+  "folder": "p3-student-v5b-eval-align",
+  "file": "v5b-student",
+  "teacher": false,
+  "episodes": [
+   {
+    "dir": "p3-student-v5b-eval-align/failed/seed00644-can_slim-lying",
+    "item": "can_slim",
+    "pose": "lying",
+    "ok": false,
+    "reason": "not carried (final lift -1 mm); slipped (109 mm from tips)",
+    "instruction": "누워 있는 캔 하나를 들어 올려",
+    "frames": 165
+   },
+   {
+    "dir": "p3-student-v5b-eval-align/passed/seed00640-pet_bottle-upright",
+    "item": "pet_bottle",
+    "pose": "upright",
+    "ok": true,
+    "reason": "",
+    "instruction": "바닥에 세워진 페트병을 잡아서 들어 올려",
+    "frames": 165
+   },
+   {
+    "dir": "p3-student-v5b-eval-align/passed/seed00644-paper_pack-lying",
+    "item": "paper_pack",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "누워 있는 종이팩을 집어 줘",
+    "frames": 165
+   }
+  ]
+ },
+ {
+  "label": "v6 교사",
+  "folder": "p3-v6/seeds-100-199",
+  "file": "v6-teacher",
+  "teacher": true,
+  "episodes": [
+   {
+    "dir": "p3-v6/seeds-100-199/demos/seed00100-can_slim-lying",
+    "item": "can_slim",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "누워 있는 캔을 집어 줘",
+    "frames": 105
+   },
+   {
+    "dir": "p3-v6/seeds-100-199/demos/seed00101-pet_bottle-upright",
+    "item": "pet_bottle",
+    "pose": "upright",
+    "ok": true,
+    "reason": "",
+    "instruction": "바닥에 세워진 페트병을 잡아서 들어 올려",
+    "frames": 105
+   },
+   {
+    "dir": "p3-v6/seeds-100-199/demos/seed00100-paper_pack-lying",
+    "item": "paper_pack",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "종이팩이 누워 있어. 집어 들어 올려",
+    "frames": 105
+   }
+  ]
+ },
+ {
+  "label": "v6 학생",
+  "folder": "p3-student-v6-eval",
+  "file": "v6-student",
+  "teacher": false,
+  "episodes": [
+   {
+    "dir": "p3-student-v6-eval/failed/seed00282-can_slim-lying",
+    "item": "can_slim",
+    "pose": "lying",
+    "ok": false,
+    "reason": "not carried (final lift -0 mm); slipped (108 mm from tips)",
+    "instruction": "누워 있는 캔을 집어 들어 올려",
+    "frames": 125
+   },
+   {
+    "dir": "p3-student-v6-eval/passed/seed00280-pet_bottle-upright",
+    "item": "pet_bottle",
+    "pose": "upright",
+    "ok": true,
+    "reason": "",
+    "instruction": "바닥에 세워진 페트병을 잡아서 들어 올려",
+    "frames": 125
+   },
+   {
+    "dir": "p3-student-v6-eval/passed/seed00287-paper_pack-lying",
+    "item": "paper_pack",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "바닥에 누워 있는 종이팩을 잡아서 들어 올려",
+    "frames": 125
+   }
+  ]
+ },
+ {
+  "label": "v7 교사",
+  "folder": "p3-v7/seeds-100-199",
+  "file": "v7-teacher",
+  "teacher": true,
+  "episodes": [
+   {
+    "dir": "p3-v7/seeds-100-199/demos/seed00100-can_slim-lying",
+    "item": "can_slim",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "누워 있는 캔 하나를 들어 올려",
+    "frames": 105
+   },
+   {
+    "dir": "p3-v7/seeds-100-199/demos/seed00101-pet_bottle-upright",
+    "item": "pet_bottle",
+    "pose": "upright",
+    "ok": true,
+    "reason": "",
+    "instruction": "세워진 페트병을 집어 줘",
+    "frames": 105
+   },
+   {
+    "dir": "p3-v7/seeds-100-199/demos/seed00100-paper_pack-lying",
+    "item": "paper_pack",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "누워 있는 종이팩을 집어 들어 올려",
+    "frames": 105
+   }
+  ]
+ },
+ {
+  "label": "v7 학생",
+  "folder": "p3-student-v7-eval",
+  "file": "v7-student",
+  "teacher": false,
+  "episodes": [
+   {
+    "dir": "p3-student-v7-eval/failed/seed00289-can_slim-upright",
+    "item": "can_slim",
+    "pose": "upright",
+    "ok": false,
+    "reason": "not carried (final lift -0 mm)",
+    "instruction": "세워진 캔 하나를 들어 올려",
+    "frames": 125
+   },
+   {
+    "dir": "p3-student-v7-eval/passed/seed00280-pet_bottle-upright",
+    "item": "pet_bottle",
+    "pose": "upright",
+    "ok": true,
+    "reason": "",
+    "instruction": "바닥에 세워진 페트병을 잡아서 들어 올려",
+    "frames": 125
+   },
+   {
+    "dir": "p3-student-v7-eval/passed/seed00281-paper_pack-lying",
+    "item": "paper_pack",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "종이팩이 누워 있어. 집어 들어 올려",
+    "frames": 125
+   }
+  ]
+ },
+ {
+  "label": "v8 교사",
+  "folder": "p3-v8/seeds-100-199",
+  "file": "v8-teacher",
+  "teacher": true,
+  "episodes": [
+   {
+    "dir": "p3-v8/seeds-100-199/demos/seed00100-can_slim-lying",
+    "item": "can_slim",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "누워 있는 캔을 집어 줘",
+    "frames": 105
+   },
+   {
+    "dir": "p3-v8/seeds-100-199/demos/seed00101-pet_bottle-upright",
+    "item": "pet_bottle",
+    "pose": "upright",
+    "ok": true,
+    "reason": "",
+    "instruction": "페트병이 세워져 있어. 집어 들어 올려",
+    "frames": 105
+   },
+   {
+    "dir": "p3-v8/seeds-100-199/demos/seed00100-paper_pack-lying",
+    "item": "paper_pack",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "누워 있는 종이팩을 집어 줘",
+    "frames": 105
+   }
+  ]
+ },
+ {
+  "label": "v8 학생",
+  "folder": "p3-student-v8-eval",
+  "file": "v8-student",
+  "teacher": false,
+  "episodes": [
+   {
+    "dir": "p3-student-v8-eval/passed/seed00282-can_slim-lying",
+    "item": "can_slim",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "누워 있는 캔 하나를 들어 올려",
+    "frames": 125
+   },
+   {
+    "dir": "p3-student-v8-eval/passed/seed00280-pet_bottle-upright",
+    "item": "pet_bottle",
+    "pose": "upright",
+    "ok": true,
+    "reason": "",
+    "instruction": "세워진 페트병을 집어 들어 올려",
+    "frames": 125
+   },
+   {
+    "dir": "p3-student-v8-eval/failed/seed00281-paper_pack-lying",
+    "item": "paper_pack",
+    "pose": "lying",
+    "ok": false,
+    "reason": "not carried (final lift 0 mm)",
+    "instruction": "누워 있는 종이팩을 집어 줘",
+    "frames": 125
+   }
+  ]
+ },
+ {
+  "label": "v9 교사",
+  "folder": "p3-v9/seeds-100-109",
+  "file": "v9-teacher",
+  "teacher": true,
+  "episodes": [
+   {
+    "dir": "p3-v9/seeds-100-109/demos/seed00100-can_slim-lying",
+    "item": "can_slim",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "캔이 누워 있어. 집어 들어 올려",
+    "frames": 108
+   },
+   {
+    "dir": "p3-v9/seeds-100-109/demos/seed00101-pet_bottle-upright",
+    "item": "pet_bottle",
+    "pose": "upright",
+    "ok": true,
+    "reason": "",
+    "instruction": "세워진 페트병을 집어 줘",
+    "frames": 171
+   },
+   {
+    "dir": "p3-v9/seeds-100-109/demos/seed00100-paper_pack-lying",
+    "item": "paper_pack",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "누워 있는 종이팩을 집어 들어 올려",
+    "frames": 161
+   }
+  ]
+ },
+ {
+  "label": "v9 학생",
+  "folder": "p3-student-v9-eval",
+  "file": "v9-student",
+  "teacher": false,
+  "episodes": [
+   {
+    "dir": "p3-student-v9-eval/failed/seed00281-can_slim-lying",
+    "item": "can_slim",
+    "pose": "lying",
+    "ok": false,
+    "reason": "not carried (final lift 1 mm); slipped (135 mm from tips)",
+    "instruction": "누워 있는 캔 하나를 들어 올려",
+    "frames": 205
+   },
+   {
+    "dir": "p3-student-v9-eval/passed/seed00280-pet_bottle-upright",
+    "item": "pet_bottle",
+    "pose": "upright",
+    "ok": true,
+    "reason": "",
+    "instruction": "세워진 페트병을 집어 줘",
+    "frames": 205
+   },
+   {
+    "dir": "p3-student-v9-eval/passed/seed00281-paper_pack-lying",
+    "item": "paper_pack",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "종이팩이 누워 있어. 집어 들어 올려",
+    "frames": 205
+   }
+  ]
+ },
+ {
+  "label": "v10 교사",
+  "folder": "p3-v10/seeds-100-109",
+  "file": "v10-teacher",
+  "teacher": true,
+  "episodes": [
+   {
+    "dir": "p3-v10/seeds-100-109/demos/seed00100-can_slim-lying",
+    "item": "can_slim",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "눕혀진 코카콜라부터 주워",
+    "frames": 179
+   },
+   {
+    "dir": "p3-v10/seeds-100-109/demos/seed00101-pet_bottle-upright",
+    "item": "pet_bottle",
+    "pose": "upright",
+    "ok": true,
+    "reason": "",
+    "instruction": "세워져 있는 음료수병을 잡아서 올려",
+    "frames": 160
+   },
+   {
+    "dir": "p3-v10/seeds-100-109/demos/seed00100-paper_pack-lying",
+    "item": "paper_pack",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "넘어진 주스 팩을 잡아 줘",
+    "frames": 156
+   }
+  ]
+ },
+ {
+  "label": "v10 학생",
+  "folder": "p3-student-v10-still4-eval",
+  "file": "v10-student",
+  "teacher": false,
+  "episodes": [
+   {
+    "dir": "p3-student-v10-still4-eval/passed/seed00281-can_slim-lying",
+    "item": "can_slim",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "누워 있는 콜라캔을 주워 주세요",
+    "frames": 205
+   },
+   {
+    "dir": "p3-student-v10-still4-eval/passed/seed00280-pet_bottle-upright",
+    "item": "pet_bottle",
+    "pose": "upright",
+    "ok": true,
+    "reason": "",
+    "instruction": "음료수병 좀 주워",
+    "frames": 205
+   },
+   {
+    "dir": "p3-student-v10-still4-eval/failed/seed00281-paper_pack-lying",
+    "item": "paper_pack",
+    "pose": "lying",
+    "ok": false,
+    "reason": "not carried (final lift 0 mm)",
+    "instruction": "넘어져 있는 음료 팩 하나 집어",
+    "frames": 205
+   }
+  ]
+ },
+ {
+  "label": "v11 교사",
+  "folder": "p3-v11/seeds-100-109",
+  "file": "v11-teacher",
+  "teacher": true,
+  "episodes": [
+   {
+    "dir": "p3-v11/seeds-100-109/demos/seed00100-can_slim-lying",
+    "item": "can_slim",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "눕혀진 코카콜라부터 주워",
+    "frames": 158
+   },
+   {
+    "dir": "p3-v11/seeds-100-109/demos/seed00101-pet_bottle-upright",
+    "item": "pet_bottle",
+    "pose": "upright",
+    "ok": true,
+    "reason": "",
+    "instruction": "세워져 있는 음료수병을 잡아서 올려",
+    "frames": 141
+   },
+   {
+    "dir": "p3-v11/seeds-100-109/demos/seed00100-paper_pack-lying",
+    "item": "paper_pack",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "넘어진 주스 팩을 잡아 줘",
+    "frames": 147
+   }
+  ]
+ },
+ {
+  "label": "v11b 학생",
+  "folder": "p3-student-v11b-eval",
+  "file": "v11b-student",
+  "teacher": false,
+  "episodes": [
+   {
+    "dir": "p3-student-v11b-eval/passed/seed00280-can_slim-upright",
+    "item": "can_slim",
+    "pose": "upright",
+    "ok": true,
+    "reason": "",
+    "instruction": "세워진 코카콜라 하나 집어",
+    "frames": 205
+   },
+   {
+    "dir": "p3-student-v11b-eval/passed/seed00280-pet_bottle-upright",
+    "item": "pet_bottle",
+    "pose": "upright",
+    "ok": true,
+    "reason": "",
+    "instruction": "음료수병 좀 주워",
+    "frames": 205
+   },
+   {
+    "dir": "p3-student-v11b-eval/passed/seed00280-paper_pack-upright",
+    "item": "paper_pack",
+    "pose": "upright",
+    "ok": true,
+    "reason": "",
+    "instruction": "서있는 종이 우유팩을 잡아",
+    "frames": 205
+   }
+  ]
+ },
+ {
+  "label": "v12 교사",
+  "folder": "p3-v12/seeds-100-109",
+  "file": "v12-teacher",
+  "teacher": true,
+  "episodes": [
+   {
+    "dir": "p3-v12/seeds-100-109/demos/seed00100-can_slim-lying",
+    "item": "can_slim",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "눕혀진 코카콜라부터 주워",
+    "frames": 164
+   },
+   {
+    "dir": "p3-v12/seeds-100-109/demos/seed00101-pet_bottle-upright",
+    "item": "pet_bottle",
+    "pose": "upright",
+    "ok": true,
+    "reason": "",
+    "instruction": "세워져 있는 음료수병을 잡아서 올려",
+    "frames": 146
+   },
+   {
+    "dir": "p3-v12/seeds-100-109/demos/seed00100-paper_pack-lying",
+    "item": "paper_pack",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "넘어진 주스 팩을 잡아 줘",
+    "frames": 141
+   }
+  ]
+ },
+ {
+  "label": "v12 학생",
+  "folder": "p3-student-v12-eval",
+  "file": "v12-student",
+  "teacher": false,
+  "episodes": [
+   {
+    "dir": "p3-student-v12-eval/passed/seed00281-can_slim-lying",
+    "item": "can_slim",
+    "pose": "lying",
+    "ok": true,
+    "reason": "",
+    "instruction": "누워 있는 콜라캔을 주워 주세요",
+    "frames": 205
+   },
+   {
+    "dir": "p3-student-v12-eval/passed/seed00280-pet_bottle-upright",
+    "item": "pet_bottle",
+    "pose": "upright",
+    "ok": true,
+    "reason": "",
+    "instruction": "음료수병 좀 주워",
+    "frames": 205
+   },
+   {
+    "dir": "p3-student-v12-eval/failed/seed00281-paper_pack-lying",
+    "item": "paper_pack",
+    "pose": "lying",
+    "ok": false,
+    "reason": "not carried (final lift 0 mm)",
+    "instruction": "넘어져 있는 음료 팩 하나 집어",
+    "frames": 205
+   }
+  ]
+ }
+]

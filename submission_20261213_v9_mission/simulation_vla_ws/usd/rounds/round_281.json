@@ -1,0 +1,38 @@
+{
+  "seed": 281,
+  "items": [
+    {
+      "item": "can_slim",
+      "space": "Space3",
+      "pose": "lying",
+      "x_m": 1.395648335490938,
+      "y_m": 0.8351199064579552,
+      "z_m": 0.02625,
+      "yaw_deg": -137.8534454076372,
+      "pitch_deg": 90.0,
+      "roll_deg": 0.0
+    },
+    {
+      "item": "pet_bottle",
+      "space": "Space2",
+      "pose": "upright",
+      "x_m": 1.0845700332072907,
+      "y_m": 1.4385308092638935,
+      "z_m": 0.0,
+      "yaw_deg": 93.64353674630735,
+      "pitch_deg": 0.0,
+      "roll_deg": 0.0
+    },
+    {
+      "item": "paper_pack",
+      "space": "Space1",
+      "pose": "lying",
+      "x_m": 0.777457584485467,
+      "y_m": 0.9293862861255364,
+      "z_m": 0.0185,
+      "yaw_deg": 10.074216554442557,
+      "pitch_deg": 90.0,
+      "roll_deg": 90.0
+    }
+  ]
+}

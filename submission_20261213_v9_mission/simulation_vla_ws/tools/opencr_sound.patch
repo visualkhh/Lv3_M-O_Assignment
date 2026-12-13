@@ -1,0 +1,102 @@
+diff -ru a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt	2026-12-13 21:52:35.903401474 +0900
++++ b/CMakeLists.txt	2026-12-13 21:52:54.761827324 +0900
+@@ -21,6 +21,7 @@
+ find_package(hardware_interface REQUIRED)
+ find_package(pluginlib REQUIRED)
+ find_package(rclcpp REQUIRED)
++find_package(std_msgs REQUIRED)
+ 
+ add_library(${PROJECT_NAME} SHARED
+   src/dynamixel_sdk_wrapper.cpp
+@@ -28,7 +29,7 @@
+   src/turtlebot3_manipulation_system.cpp
+ )
+ 
+-target_link_libraries(${PROJECT_NAME} PUBLIC dynamixel_sdk::dynamixel_sdk hardware_interface::hardware_interface pluginlib::pluginlib rclcpp::rclcpp)
++target_link_libraries(${PROJECT_NAME} PUBLIC dynamixel_sdk::dynamixel_sdk hardware_interface::hardware_interface pluginlib::pluginlib rclcpp::rclcpp ${std_msgs_TARGETS})
+ 
+ target_include_directories(${PROJECT_NAME}
+   PUBLIC
+diff -ru a/include/turtlebot3_manipulation_hardware/turtlebot3_manipulation_system.hpp b/include/turtlebot3_manipulation_hardware/turtlebot3_manipulation_system.hpp
+--- a/include/turtlebot3_manipulation_hardware/turtlebot3_manipulation_system.hpp	2026-12-13 21:52:36.523398069 +0900
++++ b/include/turtlebot3_manipulation_hardware/turtlebot3_manipulation_system.hpp	2026-12-13 22:08:56.016682117 +0900
+@@ -17,6 +17,7 @@
+ #ifndef TURTLEBOT3_MANIPULATION_HARDWARE__TURTLEBOT3_MANIPULATION_SYSTEM_HPP_
+ #define TURTLEBOT3_MANIPULATION_HARDWARE__TURTLEBOT3_MANIPULATION_SYSTEM_HPP_
+ 
++#include <atomic>
+ #include <chrono>
+ #include <memory>
+ #include <string>
+@@ -32,6 +33,7 @@
+ #include "rclcpp/time.hpp"
+ #include "rclcpp_lifecycle/node_interfaces/lifecycle_node_interface.hpp"
+ #include "rclcpp_lifecycle/state.hpp"
++#include "std_msgs/msg/u_int8.hpp"
+ 
+ #include "turtlebot3_manipulation_hardware/opencr.hpp"
+ #include "turtlebot3_manipulation_hardware/visibility_control.h"
+@@ -104,6 +106,11 @@
+ 
+   std::unique_ptr<OpenCR> opencr_;
+ 
++  // Buzzer: /opencr/sound (std_msgs/UInt8, the firmware melody number) is played on the next write() cycle, so the
++  // serial port is only touched from the control loop.
++  rclcpp::Subscription<std_msgs::msg::UInt8>::SharedPtr sound_sub_;
++  std::atomic<int> pending_sound_{-1};
++
+   std::vector<double> dxl_wheel_commands_;
+   std::vector<double> dxl_joint_commands_;
+   std::vector<double> dxl_gripper_commands_;
+diff -ru a/package.xml b/package.xml
+--- a/package.xml	2026-12-13 21:52:36.688397163 +0900
++++ b/package.xml	2026-12-13 21:52:54.761860072 +0900
+@@ -18,6 +18,7 @@
+   <depend>hardware_interface</depend>
+   <depend>pluginlib</depend>
+   <depend>rclcpp</depend>
++  <depend>std_msgs</depend>
+   <export>
+     <build_type>ament_cmake</build_type>
+   </export>
+diff -ru a/src/turtlebot3_manipulation_system.cpp b/src/turtlebot3_manipulation_system.cpp
+--- a/src/turtlebot3_manipulation_system.cpp	2026-12-13 21:52:35.860401710 +0900
++++ b/src/turtlebot3_manipulation_system.cpp	2026-12-13 22:08:56.016587376 +0900
+@@ -247,6 +247,16 @@
+   RCLCPP_INFO(logger, "System starting");
+   opencr_->play_sound(opencr::SOUND::ASCENDING);
+ 
++  auto node = get_node();
++  if (node) {
++    sound_sub_ = node->create_subscription<std_msgs::msg::UInt8>(
++      "/opencr/sound", rclcpp::QoS(5),
++      [this](const std_msgs::msg::UInt8 & msg) {pending_sound_.store(msg.data);});
++    RCLCPP_INFO(logger, "Buzzer on /opencr/sound (0 descending, 1 ascending, 2 warning, 3 error)");
++  } else {
++    RCLCPP_WARN(logger, "No hardware component node: /opencr/sound is not available");
++  }
++
+   return hardware_interface::CallbackReturn::SUCCESS;
+ }
+ 
+@@ -261,6 +271,7 @@
+   opencr_->wheels_torque(opencr::OFF);
+   opencr_->joints_torque(opencr::OFF);
+   opencr_->play_sound(opencr::SOUND::DESCENDING);
++  sound_sub_.reset();
+ 
+   active_ = false;
+   RCLCPP_INFO(logger, "System stopped");
+@@ -366,6 +377,11 @@
+     }
+   }
+ 
++  const int sound = pending_sound_.exchange(-1);
++  if (sound >= 0) {  // any melody number: the stock firmware plays 0-3 and ignores the rest, ours adds 6
++    opencr_->play_sound(static_cast<uint8_t>(sound));
++  }
++
+   if (wheels_ok && arm_ok) {
+     write_failures_ = 0;
+     return hardware_interface::return_type::OK;

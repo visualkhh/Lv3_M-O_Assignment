@@ -12,7 +12,7 @@
 | 녹화 도구 | 있음: `dataset_rec_v1/rec_bag.py`. 시작 전 검사 → `ros2 bag record -s mcap` → 끝난 뒤 검사(개수 · 간격 · 시각 역행) | `dataset_rec_v1/README.md` |
 | 도구 시험 | 모의 도메인 78에서 58/58 PASS, D2 뒤 60/60 | `../../artifacts/dataset_rec_v1/test_runs/` |
 | **실물 녹화** | **0회.** 미션 · 자동 교사는 bag을 녹화하지 않고, 2 Hz jpg · png · json을 따로 저장한다 | `DATASET_REC_V1_REPORT_20261210.md`, `AUTO_TEACH2_REQUEST_20261210.md` §9 |
-| 미션 bag 녹화 (2026-12-12 추가) | `mission_run_v2/mission_all.sh bag` — 미션과 같이 5번 탭에서 녹화. 모의 도메인 78 시험 PASS. 실물 평가 회차 R1 ~ R3 녹화 3회(카메라 영상 0장, [results/bags/](results/bags/README.md)) | `mission_run_v2/test_mission_bag.sh`, `MISSION_BAG_REQUEST_20261212.md` |
+| 미션 bag 녹화 (2026-12-12 추가) | `mission_run_v2/mission_all.sh bag` — 미션과 같이 5번 탭에서 녹화. 모의 도메인 78 시험 PASS. 실물 평가 회차 R1 ~ R4와 무효 R3V2 · R4V 녹화 6회(카메라 영상 0장, [results/bags/](results/bags/README.md)) | `mission_run_v2/test_mission_bag.sh`, `MISSION_BAG_REQUEST_20261212.md` |
 | 재생 재계산 스크립트 | **없음.** 지금 있는 "재생" 회귀는 bag이 아니라 사진 메타 JSON을 search_spin 함수에 다시 넣는 방식이다 | `../../artifacts/bin_tag_v1/tag_replay.py`, `../../artifacts/*/replay_*.py` |
 
 ## 2. 녹화 도구가 담는 토픽
@@ -112,6 +112,6 @@ ros2 bag play <bag> --clock        # 재생
 
 | 원 회차 ID | bag 링크 | 재생한 사람 | 항목 | 원 결과 | 재계산 결과 | 일치 | 단순 재생 / 재계산 | 한계 |
 |---|---|---|---|---|---|---|---|---|
-| E-20261213-R1 ~ R3 | bag 본체 링크 기입 전 | 김민식 | 대상 선택 · 보류 | `pick_<RUN>.json`의 `yolo.verdict` | 재현 전 | — | 재계산 | 깊이 후보 생성은 재실행하지 않음(3D 결과 재생). 받은 시각은 PC 녹화 시각이라 Pi가 받은 시각과 조금 다르다 → 2.0 s 경계 근처 장은 따로 표시 |
-| E-20261213-R1 ~ R3 | bag 본체 링크 기입 전 | 김민식 | 명령 전송 · 거부 · 전송값 | Pi 로그 정지 · 막힘(종료 5 등) | 재현 전 | — | 재계산 | `/scan` 15 Hz 녹화면 정지 시점이 1프레임(약 0.07 s) 어긋날 수 있음. Pi 20 Hz 루프 시각은 bag에 없어 샘플 단위로는 맞추지 않는다 |
-| E-20261213-R1 ~ R3 | — | 김민식 | 배치 · 그리퍼 분리 판정 | 넣은 물품 0 | **대상 없음** | — | — | tf 보간 차이, 분리 자동 판정 코드 없음, 수거함 위치는 Pi 기록(`bin_reloc_used`)을 그대로 씀 |
+| E-20261213-R1 ~ R4 | bag 본체 링크 기입 전 | 김민식 | 대상 선택 · 보류 | `pick_<RUN>.json`의 `yolo.verdict` | 재현 전 | — | 재계산 | 깊이 후보 생성은 재실행하지 않음(3D 결과 재생). 받은 시각은 PC 녹화 시각이라 Pi가 받은 시각과 조금 다르다 → 2.0 s 경계 근처 장은 따로 표시 |
+| E-20261213-R1 ~ R4 | bag 본체 링크 기입 전 | 김민식 | 명령 전송 · 거부 · 전송값 | Pi 로그 정지 · 막힘(종료 5 등) | 재현 전 | — | 재계산 | `/scan` 15 Hz 녹화면 정지 시점이 1프레임(약 0.07 s) 어긋날 수 있음. Pi 20 Hz 루프 시각은 bag에 없어 샘플 단위로는 맞추지 않는다 |
+| E-20261213-R1 ~ R4 | — | 김민식 | 배치 · 그리퍼 분리 판정 | 넣은 물품 0 | **대상 없음** | — | — | tf 보간 차이, 분리 자동 판정 코드 없음, 수거함 위치는 Pi 기록(`bin_reloc_used`)을 그대로 씀 |

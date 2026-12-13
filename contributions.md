@@ -18,7 +18,7 @@
 
 | 팀원 | 구현 | 직접 시험 | 타인 리뷰 | 시스템 설명 |
 |---|---|---|---|---|
-| 김현하 | 개인 구현 `srf-recycling-ws`(시뮬레이터 · SLAM/Nav2/MoveIt · SmolVLA), 팀 저장소 초기 구조 · 시뮬레이션 미션(12-05), 브랜치 2개(ROS 2 변환, 페트 자동 교사), 산출물 문서 | 시뮬레이션 통합 시험(11-29), 실기 SmolVLA 집기(12-11). 평가: 페트 집기 · 대상 판단 · 전체 미션 기록 | PR #1 병합. 리뷰 예정: 김민식 `simulation-vla` | PC 미션 실행기 · 판정(회차 20261211T132049) |
+| 김현하 | 개인 구현 `srf-recycling-ws`(시뮬레이터 · SLAM/Nav2/MoveIt · SmolVLA), 팀 저장소 초기 구조 · 시뮬레이션 미션(12-05), 브랜치 2개(ROS 2 변환, 페트 자동 교사), 산출물 문서 | 시뮬레이션 통합 시험(11-29), 실기 SmolVLA 집기(12-11). 평가: 페트 집기 · 대상 판단 · 전체 미션 기록 | PR #1 병합, PR #7 추가 커밋 검토(이슈 #8 댓글) | PC 미션 실행기 · 판정(회차 20261211T132049) |
 | 김민식 | `feature/simulation-vla`: Isaac 교사-학생 VLA(v1 ~ v12), 실물 학생 실행기, 정밀 도킹, 물품 검출기, Nav2 미션 · 순찰 실행기, VLA 입출력 설계안, VLA 비교 문서([06](docs/06_vla_benchmark.md)) | 실물 학생 집기 7개 버전 126판 중 49(+5?), 수거함 투입 7(연습). 평가: bag 재현 | PR #7 `docs/04` 재계산 규칙을 원 코드와 대조 | v9 순찰 `patrol-1207-191909` 세운 캔 수거 |
 | 온창범 | `ros2_ws/src` 전체(팀 기준 구현), `firmware/` | 실물 개발 회차 67(연습). 평가: 전체 미션 실행 · bag 녹화 | 리뷰 예정: 산출물 문서 PR | 회차 20261211T132049로 작성 |
 
@@ -45,7 +45,7 @@
 | Issue(작성) | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/6 | 모델 벤치마크(김민식 모델 대 온창범 VLA) 비교 문서 요청 → 담당 김민식 |
 | 브랜치 | https://github.com/visualkhh/Lv3_M-O_Assignment/tree/feature/pet-auto-teach | 페트 자동 교사 PC · Pi 실행 스크립트(`ros2_ws/lessons-pc-auto-teach.sh`, `lessons-pi-auto-teach.sh`). PR 없음 |
 | 브랜치 | https://github.com/visualkhh/Lv3_M-O_Assignment/tree/feature/convert-srf-to-ros2 | srf 미션의 ROS 2 변환, HIL 시뮬레이션, 3품 미션 검증. PR 없음 |
-| PR | 브랜치 `feature/docs-rewrite` | 산출물 문서(README · docs · contributions) 전면 재작성 — 리뷰어 온창범 · 김민식 |
+| PR | https://github.com/visualkhh/Lv3_M-O_Assignment/pull/7 | 산출물 문서(README · docs · contributions) 전면 재작성(`feature/docs-rewrite`) — 리뷰어 온창범 · 김민식 |
 
 ### 직접 수행한 시험 (평가 회차 아님)
 | 회차 ID | 시험 종류 | 기대값 | 실제 결과 | 증거 |
@@ -59,7 +59,7 @@
 ### 타인 코드 리뷰
 | PR | 리뷰한 코드 위치 | 의견 / 검증 결과 |
 |---|---|---|
-| (예정) `feature/simulation-vla` PR | `learning/ros_student.py` 전송 전 검사(속도 · 관절 한계 · 지연 0.3 s / 0.45 s) | 리뷰할 점: 범위 밖 후보를 "자르기"가 아니라 "거부 · 미전송"으로 기록하는지(발제문 VLA ⑤) |
+| [#7](https://github.com/visualkhh/Lv3_M-O_Assignment/pull/7) 온창범 · 김민식 추가 커밋([이슈 #8 검토 댓글](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/8#issuecomment-7666315661)) | `docs/01` §8 · `docs/03` · `docs/04` §3-1이 가리키는 `mission_all.sh` · `llm_mission.py` · `mission_run` a1695546 · `search_spin` 98d913fa | 문서가 가리키는 코드가 main · 원격 브랜치 어디에도 없음 → 마감 전 main 반영 요청. `49(+5?)` 표기 설명 누락, `docs/tools/mission_runs.py` 인자 없을 때 Traceback 지적 |
 
 ### 시스템 설명
 - **설명에 사용한 회차**: 20261211T132049가 들어 있는 3품 미션(launch 261211131718)

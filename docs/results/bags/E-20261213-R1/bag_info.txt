@@ -1,0 +1,27 @@
+
+Files:             0_mission_20261213T145123_2026_12_13-14_51_25.mcap
+Bag size:          21.0 MiB
+Storage id:        mcap
+ROS Distro:        lyrical
+Duration:          280.792129161s
+Start:             Dec 13 2026 14:51:25.609093758 (1797141085.609093758)
+End:               Dec 13 2026 14:56:06.401222919 (1797141366.401222919)
+Messages:          32010
+Topic information: Topic: /arm_controller/joint_trajectory | Type: trajectory_msgs/msg/JointTrajectory | Count: 6 | Serialization Format: cdr
+                   Topic: /camera/color/camera_info | Type: sensor_msgs/msg/CameraInfo | Count: 8387 | Serialization Format: cdr
+                   Topic: /cmd_vel | Type: geometry_msgs/msg/TwistStamped | Count: 5513 | Serialization Format: cdr
+                   Topic: /gripper_controller/joint_trajectory | Type: trajectory_msgs/msg/JointTrajectory | Count: 0 | Serialization Format: cdr
+                   Topic: /joint_states | Type: sensor_msgs/msg/JointState | Count: 3777 | Serialization Format: cdr
+                   Topic: /mission/event | Type: std_msgs/msg/String | Count: 30 | Serialization Format: cdr
+                   Topic: /mission_bag/color/image_raw/compressed | Type: sensor_msgs/msg/CompressedImage | Count: 0 | Serialization Format: cdr
+                   Topic: /odom | Type: nav_msgs/msg/Odometry | Count: 3777 | Serialization Format: cdr
+                   Topic: /robot_task | Type: std_msgs/msg/String | Count: 254 | Serialization Format: cdr
+                   Topic: /scan | Type: sensor_msgs/msg/LaserScan | Count: 2798 | Serialization Format: cdr
+                   Topic: /tf | Type: tf2_msgs/msg/TFMessage | Count: 7458 | Serialization Format: cdr
+                   Topic: /tf_static | Type: tf2_msgs/msg/TFMessage | Count: 2 | Serialization Format: cdr
+                   Topic: /yolo_item/request | Type: sensor_msgs/msg/CompressedImage | Count: 4 | Serialization Format: cdr
+                   Topic: /yolo_item/result | Type: std_msgs/msg/String | Count: 4 | Serialization Format: cdr
+Services:          0
+Service information: 
+Actions:           0
+Action information: 

@@ -1,0 +1,41 @@
+{
+ "seed": 2,
+ "rev": "ffa6f9ab3a2bd797bad5812c34010c6e3e187ac7",
+ "draw_round_sha256": "e6a0173753534f2731ff5d5fb8b9a7adb4c6e90bc9001d323584c5113ae6ce43",
+ "tool": "feature/simulation-vla:simulation_vla_ws/tools/draw_round.py",
+ "items": [
+  {
+   "item": "can_slim",
+   "space": "Space2",
+   "pose": "upright",
+   "x_m": 1.101520749694255,
+   "y_m": 1.4752629395396673,
+   "z_m": 0.0,
+   "yaw_deg": -50.01930936590139,
+   "pitch_deg": 0.0,
+   "roll_deg": 0.0
+  },
+  {
+   "item": "pet_bottle",
+   "space": "Space3",
+   "pose": "lying",
+   "x_m": 1.3090710282951117,
+   "y_m": 0.8523678891774822,
+   "z_m": 0.024390419658297968,
+   "yaw_deg": -46.058293611528455,
+   "pitch_deg": 90.0,
+   "roll_deg": 0.0
+  },
+  {
+   "item": "paper_pack",
+   "space": "Space1",
+   "pose": "upright",
+   "x_m": 0.7807876890907646,
+   "y_m": 1.0107990413790982,
+   "z_m": 0.0,
+   "yaw_deg": 133.57186861246936,
+   "pitch_deg": 0.0,
+   "roll_deg": 0.0
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+[기록] run 20261213T154524: 화면 글 → /home/pa23/p3_demo_search/reports/console_20261213T154524.log, 실행 기록 → reports/pick_20261213T154524.json, 사진 → photos/<launch 폴더>/
+[기록] argv: --pick --item coke250 --orientation lying --bin --bin-max-carry 2.5 --bin-tags bin_tags_mission.json --shape measured --yolo --mem /home/pa23/p3_demo_search/mem/mission_20261213T154241_photoslaunch261213154222.json --mem-kinds coke250:lying,pokeball_soda220_label:standing,chocoemong190_choco:standing --start-odom=-0.0120,0.0017,-0.27733
+[카메라] 640x360 fx 454.4 배율 0.750
+[YOLO] 시작 확인: 응답 맞음(검출 1)
+[기억] 같은 launch 기억 읽음(덩어리 1, 태그 [30, 31], 물품 없음 칸 0·판정 칸 0)
+[기억] 물품 ['coke250:lying', 'pokeball_soda220_label:standing', 'chocoemong190_choco:standing'] 꼭대기 합집합 (0.02, 0.20500000000000002), 보기 자리 상한 4, 대상 아님 거리 0.8 m
+[미끄러짐] 감시 켬(LO 위치 보정+판정): 회전 30° 넘게 돌 때 라이다와 차 > max(6°, 25%) → 정지·종료 15, 직선은 기록만(Claude 제안값)
+[사진] binstart_2612131545
+[태그 표] bin_tags_mission.json: 태그 대응 확인됨: 물품 coke250 = can → 태그 [30]만 수거함으로 받음
+  팔 수거함 보기 자세(정면에서 j4 −0.20): 논리 [0.0, -0.273, 1.11, -1.008] (1.5s, joint_states 주기 0.073 s)
+    도착 오차 최대 0.033 rad, 현재 [0.001, -0.244, 1.143, -1.0]
+[사진] binbinlook_2612131545
+[bin] 1바퀴째: 계속 돌며 찾기(+0.3 rad/s, left)
+[사진] cokeblockrot_2612131545
+[막힘] 제자리 회전 중 +0°에서 멈춤(남은 +400°) → 종료 코드 5
+  감지 수단: 라이다(/scan) 남은 회전 궤적 검사(0.3 s마다) — 남은 +111° 지점에서 차체·팔과 라이다 점 0.00 m(< 0.04 m)
+  장애물 방향: 차체 기준 오른앞(방위 -32°, 0°=앞 +90°=왼), 점 x +0.22 y -0.14 m, 차체 중심에서 0.26 m, 차체·팔과 간격 0.00 m
+  D435(감지에는 안 씀, 참고 사진): 카메라 방위 +0°·가로 ±35° → 장애물 화면 밖 — 사진에는 안 보일 수 있음
+  D435 사진: /home/pa23/p3_demo_search/photos/launch_261213154222/cokeblockrot_2612131545.jpg (깊이 /home/pa23/p3_demo_search/photos/launch_261213154222/cokeblockrot_2612131545_depth.png)
+  라이다 위에서 본 그림: /home/pa23/p3_demo_search/photos/launch_261213154222/cokeblockrot_2612131545_scan.png (점 목록 /home/pa23/p3_demo_search/photos/launch_261213154222/cokeblockrot_2612131545_scan.json)
+  콘솔 로그: /home/pa23/p3_demo_search/reports/console_20261213T154524.log, 보고서: ~/p3_demo_search/reports/pick_20261213T154524.json
+[막힘] 회전 +0°에서 남은 궤적에 라이다 점(차체 기준 x +0.22, y -0.14 m) — 비킬 때까지 정지해서 기다림(무한 대기, 멈추려면 Ctrl+C)
+[센서 끊김] odom 안 옴(받은 지 {'odom': 0.81, 'js': 0.81, 'scan': 0.04}) → 바퀴 정지, 5 s 안에 다시 오면 계속
+Ctrl+C·연결 끊김·SIGTERM → 정지(바퀴 stop, 팔은 그 자리)
+[끝 상태] 그리퍼 열림 → 빈손(관절 0.0180)
+[본 바닥] seenmap_20261213T154524 (바닥 0·장애물 0·지나간 140칸)
+[기억] 덩어리 1개(힌트 0)·태그 [30, 31] 저장, 힌트 보러 0번
+[라이다] 가늘어서 장애물로 안 본 점: 0.6 m 안 3개·1.5 m 안 615개(검사 43번, 한 번 최대 19개) — 위치는 실행 기록 thin_lidar.near_closest(가까운 순)
+[LO] 정합 프로세스 끝남(EOFError('Ran out of input'), 종료 코드 -2) → 이후 odom 그대로(재고정은 실패 처리)
+[LO] 정합 0번(실패 0), odom이 실제보다 더 돈 양 합 +0.0°
+[미끄러짐] 판정 0번·판정 불가 0(품질)·0(LO 쉼 중 움직임), 걸림 없음, 직선 기록 0건, 정합 0번 중앙 None s·최대 None s
+[사진] binend_2612131545
+실행 기록 /home/pa23/p3_demo_search/reports/pick_20261213T154524.json (팔 전류 받음; 배터리 전압 토픽 없음 → 실행 중 11.5 V 감시 불가)

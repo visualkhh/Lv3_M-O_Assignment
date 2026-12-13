@@ -1,0 +1,16 @@
+[기록] run 20261213T154355: 화면 글 → /home/pa23/p3_demo_search/reports/console_20261213T154355.log, 실행 기록 → reports/pick_20261213T154355.json, 사진 → photos/<launch 폴더>/
+[기록] argv: --move 0.583 --move-alt 0.3 --mem /home/pa23/p3_demo_search/mem/mission_20261213T154241_photoslaunch261213154222.json --mem-kinds coke250:lying,pokeball_soda220_label:standing,chocoemong190_choco:standing --start-odom=-0.0120,0.0017,-0.27733
+[카메라] 640x360 fx 454.4 배율 0.750
+[기억] 기억 파일 없음 → 빈 표로 시작
+[기억] 물품 ['coke250:lying', 'pokeball_soda220_label:standing', 'chocoemong190_choco:standing'] 꼭대기 합집합 (0.02, 0.20500000000000002), 보기 자리 상한 4, 대상 아님 거리 0.8 m
+[미끄러짐] 감시 켬(LO 위치 보정+판정): 회전 30° 넘게 돌 때 라이다와 차 > max(6°, 25%) → 정지·종료 15, 직선은 기록만(Claude 제안값)
+[사진] itemstart_2612131543_2
+[이동 길] 손목 카메라 깊이 3장으로 앞 0.58 m 띠(폭 ±0.185 m)를 봄 — 낮은 장애물 칸 0개(범퍼 앞 ~.10 m 안·왼쪽 앞 ~.20 m 안은 카메라 사각)
+이동 끝: 0.583 m
+[끝 상태] 그리퍼 열림 → 빈손(관절 0.0180)
+[본 바닥] seenmap_20261213T154355 (바닥 2874·장애물 278·지나간 449칸)
+[기억] 덩어리 0개(힌트 0)·태그 [] 저장, 힌트 보러 0번
+[LO] 정합 5번(실패 0), odom이 실제보다 더 돈 양 합 +5.0°, 정합 최대 0.48 s
+[미끄러짐] 판정 5번·판정 불가 0(품질)·0(LO 쉼 중 움직임), 걸림 없음, 직선 기록 0건, 정합 5번 중앙 0.06 s·최대 0.481 s
+[사진] itemend_2612131544
+실행 기록 /home/pa23/p3_demo_search/reports/pick_20261213T154355.json (팔 전류 받음; 배터리 전압 토픽 없음 → 실행 중 11.5 V 감시 불가)

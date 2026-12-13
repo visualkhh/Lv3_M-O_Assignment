@@ -1,0 +1,10 @@
+{"t": 1797145910.62, "event": "start_odom", "start_odom": [0.0575, -0.0225, -0.74543], "why": "출발 ▶ 확인·odom (0.058, -0.022, -0.745) 저장(launch /home/pa23/p3_demo_search/photos/launch_261213161032)"}
+{"t": 1797145948.58, "user": "콜라 누워 있고, 라벨있는 포켓볼 페트 세워져 있고, 초코맛 초코에몽 세워져 있고 다 치워", "llm": {"reply": "물품을 수거하겠습니다.", "action": "mission", "items": [{"kind": "can", "variant": null, "orientation": "lying"}, {"kind": "pet", "variant": "label", "orientation": "standing"}, {"kind": "pack", "variant": "choco", "orientation": "standing"}], "deg": null, "m": null}}
+{"t": 1797145957.3, "event": "mission", "args": ["--items", "coke250:lying,pokeball_soda220_label:standing,chocoemong190_choco:standing", "--run", "--pi", "pa23@pa23.local", "--start-odom=0.0575,-0.0225,-0.74543", "--start-launch", "/home/pa23/p3_demo_search/photos/launch_261213161032", "--mem-stamp", "20261213T161142", "--first-view"], "dropped": []}
+{"t": 1797146034.7, "event": "held_maybe", "last_rc": null, "rc": 1}
+{"t": 1797146034.7, "event": "done", "action": "mission", "rc": 1}
+{"t": 1797146171.85, "user": "콜라 누워 있고, 라벨있는 포켓볼 페트 세워져 있고, 초코맛 초코에몽 세워져 있고 다 치워", "llm": {"reply": "물품을 수거하겠습니다.", "action": "mission", "items": [{"kind": "can", "variant": null, "orientation": "lying"}, {"kind": "pet", "variant": "label", "orientation": "standing"}, {"kind": "pack", "variant": "choco", "orientation": "standing"}], "deg": null, "m": null}}
+{"t": 1797146171.85, "event": "mission", "args": ["--items", "coke250:lying,pokeball_soda220_label:standing,chocoemong190_choco:standing", "--run", "--pi", "pa23@pa23.local", "--start-odom=0.0575,-0.0225,-0.74543", "--start-launch", "/home/pa23/p3_demo_search/photos/launch_261213161032", "--mem-stamp", "20261213T161142"], "dropped": []}
+{"t": 1797146287.47, "event": "held_clear", "how": "end_gripper_open", "last_rc": 130, "end_gripper": {"pos": 0.018, "open": true, "thr": 0.016}}
+{"t": 1797146287.47, "event": "done", "action": "mission", "rc": 1}
+{"t": 1797146299.14, "user": "지금 앞에 뭐있어?", "llm": {"reply": "콜라 캔이 보입니다.", "action": "none", "items": [], "deg": null, "m": null}}

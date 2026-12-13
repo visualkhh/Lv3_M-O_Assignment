@@ -1,0 +1,27 @@
+
+Files:             0_mission_20261213T151215_2026_12_13-15_12_17.mcap
+Bag size:          64.9 MiB
+Storage id:        mcap
+ROS Distro:        lyrical
+Duration:          988.747940385s
+Start:             Dec 13 2026 15:12:17.847632689 (1797142337.847632689)
+End:               Dec 13 2026 15:28:46.595573074 (1797143326.595573074)
+Messages:          101615
+Topic information: Topic: /arm_controller/joint_trajectory | Type: trajectory_msgs/msg/JointTrajectory | Count: 45 | Serialization Format: cdr
+                   Topic: /camera/color/camera_info | Type: sensor_msgs/msg/CameraInfo | Count: 29642 | Serialization Format: cdr
+                   Topic: /cmd_vel | Type: geometry_msgs/msg/TwistStamped | Count: 19816 | Serialization Format: cdr
+                   Topic: /gripper_controller/joint_trajectory | Type: trajectory_msgs/msg/JointTrajectory | Count: 5 | Serialization Format: cdr
+                   Topic: /joint_states | Type: sensor_msgs/msg/JointState | Count: 13038 | Serialization Format: cdr
+                   Topic: /mission/event | Type: std_msgs/msg/String | Count: 57 | Serialization Format: cdr
+                   Topic: /mission_bag/color/image_raw/compressed | Type: sensor_msgs/msg/CompressedImage | Count: 0 | Serialization Format: cdr
+                   Topic: /odom | Type: nav_msgs/msg/Odometry | Count: 13038 | Serialization Format: cdr
+                   Topic: /robot_task | Type: std_msgs/msg/String | Count: 2960 | Serialization Format: cdr
+                   Topic: /scan | Type: sensor_msgs/msg/LaserScan | Count: 9918 | Serialization Format: cdr
+                   Topic: /tf | Type: tf2_msgs/msg/TFMessage | Count: 13038 | Serialization Format: cdr
+                   Topic: /tf_static | Type: tf2_msgs/msg/TFMessage | Count: 2 | Serialization Format: cdr
+                   Topic: /yolo_item/request | Type: sensor_msgs/msg/CompressedImage | Count: 28 | Serialization Format: cdr
+                   Topic: /yolo_item/result | Type: std_msgs/msg/String | Count: 28 | Serialization Format: cdr
+Services:          0
+Service information: 
+Actions:           0
+Action information: 

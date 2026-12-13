@@ -689,6 +689,10 @@ def corridor_len(d, full=CORR_AHEAD, margin=CORR_MARGIN):
 # 가운데 5/6·가운데 오른쪽 .06 3/6·왼쪽 .12 1/6, .09 m 이하는 대부분 못 봄. 왼쪽이 약한 까닭: 깊이(D435 스테레오)는 가까운 그리퍼 손가락의
 # 왼쪽에 그림자(깊이 0)가 생김 — 컬러로는 바닥이 보여도 깊이가 없음(why_left_ep001.jpg). 사각 = 범퍼 앞 ~.10 m 안·왼쪽 앞 ~.20 m 안·
 # 가운데 오른쪽 일부. 높이 3 cm 미만(nav_seen OBST_H)도 못 봄.
+CARRY_SELF_BOX = (0.152, 0.035)   # CARRY-SELF-01(12-13 평가 3회차 163305 운반): 운반 앞 통로 raw 점 세기에서 뺄 차체 고정 점 자리 — base_footprint x ≤ .152·|y| ≤ .035.
+                                 # bag /scan: 운반 중(16:42~16:45)에만 base x .092~.146·y −.018~0에 점 1~2개가 계속 깜빡임(빈손 구간 0/5,333장) → 든 물품·그리퍼가 라이다 높이를 가로지름(B1).
+                                 # 이 상자는 이번 운반 자세(물품 link1 앞 .28·바닥 위 +.06·도구 각 .90) 기준 — 운반 자세가 바뀌면 맞지 않을 수 있음. 값은 Claude 제안값.
+                                 # 위험: 범퍼 앞 .075 안 가운데 7 cm 안 진짜 물체는 이 검사에서 안 셈(다가오는 동안 front()·.35 통로가 먼저 잡음)
 LOWOBS_CROP_FRAC = 0.0375   # 깊이 좌우 가장자리 버림(화면 폭 비율, 폭 640이면 24 px) — 재생 거짓 막힘 2/6의 원인(222416 왼쪽 아래 모서리·211023 오른쪽 끝 잡음)
 LOWOBS_NEED = 2         # 장애물 칸 확인 = 연속으로 장애물을 본 장 수 ≥ 이것(가장자리 버림과 함께 재생 6/6 거짓 막힘 0)
 LOWOBS_MARGIN = 0.03    # 접근 띠 반폭 = 차체 반폭 .155 + 이것
@@ -1023,7 +1027,23 @@ LOWLOOK_R = (0.25, 0.40)   # LOWLOOK-01: 그 자세 base 거리 한계(m) = 누�
 REGRASP_LINK1 = dict(lying=0.42, standing=0.46)   # REGRASP-LOOK-01: 다시 볼 link1 거리(낮은 보기 .35~.49 / 정면 세운 콜라 .42~.64 안) — Claude 제안값
 REGRASP_BACK_MAX = 0.25    # REGRASP-LOOK-01: 그 거리까지 물러서는 최대(m) — Claude 제안값
 ROT_WAIT_CLEAR_S = 1.0     # ROT-WAIT-01: 비고 이만큼 지나야 다시 돎(s) — Claude 제안값
+ROT_BACK_WAIT_S = 3.0      # ROT-BACK-01(12-13 평가 3회차): 회전 막힘이 이만큼 그대로면 사람이 아니라 물체로 보고 물러섬(s) — Claude 제안값
+ROT_BACK_MAX = 0.30        # ROT-BACK-01: 회전 막힘 때 물러서는 최대(m) — Claude 제안값
 GRIP_OPEN_SEEN = 0.016     # END-STATE-01: 그리퍼 관절 ≥ 이면 열림(열기 명령 .018) — Claude 제안값
+TF_WAIT_S = 5.0   # TF-START-01: 라이다 TF를 기다리는 최대(s) — Claude 제안값
+SETASIDE_SEE_D = 0.42      # SETASIDE-NEAR-01(12-13 평가 1회차): 막은 물체가 base에서 이보다 가까우면 여기까지 물러서 confirm(인식 OAR.R_MIN .35 + 여유) — Claude 제안값
+SETASIDE_BACK_MAX = 0.25   # SETASIDE-NEAR-01: 물러서는 최대(m) — Claude 제안값(REGRASP_BACK_MAX와 같음)
+SEEN_KEEP_TOL = (0.03, 3.0)   # SEEN-KEEP-01 Lv3 조건 1: 앞 지도 저장 때 pose와 지금 pose가 이보다(m, °) 다르면 안 읽음(손으로 옮김·launch 다시 켬·odom 끊김) — Claude 제안값
+SEEN_KEEP_R = 0.60
+START_ZONE_LAYOUT = (0.100, 0.750, 0.100, 0.900)   # START-ZONE-01(12-13 사용자 "보지않아도 지나갈 수 있는 안전한 공간으로 출발지역 만들어 놓으라니까", "빈손 여부 상관없이"; 12-07 결정 (D)·설치도 그림대로 확정):
+START_ZONE_START = (0.550, 0.550, 0.0)             # 설치도 출발 ▶ 자세(roam_mem START_LAYOUT·firstbin_view와 같음) — --start-odom이 이 자리라고 둠
+START_ZONE_UNC = (0.05, 5.0, 0.005)                # 출발 놓기 오차 ±.05 m·±5°(Lv3 Q5 ROAM 값)·설치도 읽기 2 px — 구역을 점마다 .055+5°×(출발점 거리)만큼 줄임(L3-50 D2 방식)
+REAR_TOL = 0.04   # REAR-EDGE-01(12-13 4회차 173755·3회차 163623·162321: 물러서기가 '뒤 옆 −.15가 본 빈 칸 아님'으로 거부):
+                  # 지나간 칸 띠가 LO 보정·칸 크기 때문에 차체 옆 끝선과 1~3 cm 어긋남(차체 폭 .31 ≈ 띠 폭 .325) → 뒤 길 검사의 '본 빈 칸' 선을
+                  # 옆 끝에서 안쪽으로 이만큼 들이고, 바깥 끝선은 '장애물 칸 아님'만 봄(뒤 라이다 검사는 그대로) — Claude 제안값
+SEEN_CLEAR = (3, 2)   # SEEN-CLEAR-01(12-13 사용자 "지금 만들어서 올려"): 장애물 칸을 한 장에서 바닥 점 ≥3개·장애물 점 0개로 본 것이 연속 2장이면 장애물 표시 지움 — Claude 제안값.
+                      # 깊이 최소 거리(.25 m) 안 칸은 깊이가 없어 못 지움(바로 앞 물체는 계속 기억 = 의도).   # SEEN-KEEP-01(12-13 평가 4회차 첫 시도 171039·171116): 제자리 회전 궤적 검사에 넣는 기억 장애물 칸 거리(base에서, m) — Claude 제안값(THIN-NEAR close_r와 같음)
+SETASIDE_REMEASURE_S = 3.0   # SETASIDE-REMEASURE-01(12-13 평가 3회차 163740): 꼭대기를 못 잰 막은 물체를 물러서·돌아 다시 잴 때 새 깊이를 기다리는 최대 시간(s) — Claude 제안값
 REMEASURE_SIDE_DEG = 14.0   # REMEASURE-SIDE-01: 정면 다시 재기 실패 시 오른쪽으로 돌 각(도) — Claude 제안값(fx 605에서 약 150 px, 손가락 왼쪽으로)
 ASIDE_TURN = 90.0       # SET-ASIDE-01: 든 채 서서 돌 각(도, +왼쪽 먼저) — Claude 제안값
 ASIDE_CLEAR = 0.05      # SET-ASIDE-01: 놓을 자리 둘레 본 바닥 빈 칸 여유(m) — Claude 제안값
@@ -1288,6 +1308,9 @@ def main():
     ap.add_argument('--start-odom', default=None,
                     help='START-ODOM-01(Lv3 ROAM odom 원점 (1) (d)): 로봇이 출발 ▶에 있을 때 사람이 확인하고 읽은 odom "x,y,yaw(rad)". '
                          '주면 기억 표 경기장(Arena)을 이 값으로 만듦. 기본 없음 = 경기장을 새로 만들지 않음 → 경기장 탐색(roam_explore) 꺼짐')
+    ap.add_argument('--start-here', action='store_true',
+                    help='START-ZONE-01 Lv3 A1: 사람이 출발 ▶를 확인한 직후의 첫 실행(미션이 첫 명령에만 넘김). 이때만 --start-odom으로 출발 구역을 새로 계산. '
+                         '그 밖에는 앞 지도에 저장된 구역만 쓰고, 앞 지도가 없으면 구역 없음(odom 누적·손으로 옮김 때 어긋난 구역을 막음)')
     ap.add_argument('--sweep-margin', type=float, default=0.05, help='제자리 회전 때 차체·팔 끝과 라이다 점 최소 여유(m)')
     ap.add_argument('--search-wz', type=float, default=0.15, help='찾으며 계속 돌 때 회전 속도(rad/s, 재방문 기준 .15) — 실제는 ×--speed')
     ap.add_argument('--grasp-retry', type=int, default=2, help='GRASP-RETRY-01(12-11 사용자 "최대 두번으로 하자"): --bin에서 들어 올린 뒤 빈손 판정이면 '
@@ -1429,6 +1452,7 @@ def main():
     def mono():
         return time.monotonic() - GUARD['paused_s']
     SEEN = [None]       # --bin: NS.SeenFloor
+    SEEN_PREV = [None]  # SEEN-KEEP-01: 같은 launch 앞 실행이 끝에 남긴 본 바닥 지도(seenmap_*.npz) — 회전 검사·새 지도 씨앗
     MV_STATE = [None]  # --move 시작점·목표·방향(lo_apply에서 갱신)
     MV_SEEN = [False]   # FIRSTVIEW-DETOUR-01: --move 전진이 본 바닥 지도를 쌓는 중(우회 길찾기용, 다른 실행 동작은 그대로)
     START_ODOM = [None]  # START-ODOM-01: --start-odom (x, y, yaw)
@@ -1546,6 +1570,8 @@ def main():
             GUARD['map'].drift(G)
         if SEEN[0] is not None:
             SEEN[0].drift(G)
+        elif SEEN_PREV[0] is not None:   # SEEN-KEEP-01: 지도 없는 실행은 이어받은 지도를 같은 G로(이어 저장할 때 어긋나지 않게)
+            SEEN_PREV[0].drift(G)
         if getattr(a, 'mem', None) and MEM[0] is not None:   # ROAM-SEARCH-01 (a) Lv3 Q4: 기억 위치도 같은 G로(--mem 없으면 새 이름을 안 거침)
             MEM[0].drift(lambda p: NS.apply_pt(G, p))
             if MEM[0].chk is not None:   # ROAM-SEARCH-02: 물품 없음 칸도 같은 G
@@ -3048,7 +3074,19 @@ def main():
         r = np.asarray(s.ranges, float)
         ang = s.angle_min + np.arange(len(r)) * s.angle_increment
         ok = np.isfinite(r) & (r > s.range_min) & (r <= s.range_max)
-        T = tf_to_mat(buf.lookup_transform('base_footprint', s.header.frame_id, Time(), timeout=Duration(seconds=0.3)))
+        T = None
+        t_tf = None; tf_stopped = False   # TF 실패 때만 시각을 잼(정상 경로는 예전과 같은 호출만)
+        while T is None:   # TF-START-01(12-13 평가 2회차 151348: launch 직후 --turn 31에서 base_scan TF가 아직 없어 tf2 LookupException → 종료 1)
+            try:
+                T = tf_to_mat(buf.lookup_transform('base_footprint', s.header.frame_id, Time(), timeout=Duration(seconds=0.3)))
+            except (tf2_ros.LookupException, tf2_ros.ConnectivityException, tf2_ros.ExtrapolationException) as e:
+                if t_tf is None:
+                    t_tf = mono()
+                if not tf_stopped:   # Lv3: 회전 중 sweep_gap에서 불려도 라이다 검사 없이 바퀴가 돌지 않게 먼저 멈춤
+                    stop(); tf_stopped = True
+                if mono() - t_tf > TF_WAIT_S:
+                    raise Abort(f'라이다 TF({s.header.frame_id}→base_footprint) {TF_WAIT_S:.0f} s 동안 안 옴({type(e).__name__}) → 회전 안 함')
+                spin(0.1)   # TransformListener가 따로 돌지 않으므로 여기서 받음
         x, y = r[ok] * np.cos(ang[ok]), r[ok] * np.sin(ang[ok])
         X, Y = T[0][0] * x + T[0][1] * y + T[0][3], T[1][0] * x + T[1][1] * y + T[1][3]
         if raw:
@@ -3088,10 +3126,208 @@ def main():
             out.append((p[0], p[1], rad))
         return out
 
+    def seen_prev_load():
+        """SEEN-KEEP-01(12-13 평가 4회차 첫 시도: 처음 보기 이동 170948에서 카메라로 본 콜라를, 다음 실행 171022·171039·171116이 새 빈 지도로
+        시작해 잊음 → 콜라가 깊이 최소 거리 안·라이다 가는 점이라 둘 다 못 봐 제자리 회전 중 차체·팔로 침). 같은 launch 사진 폴더의
+        가장 최근 seenmap_*.npz를 읽음(같은 launch = odom 이어짐). 사진 끔·자동 교사 회차 폴더(--photo-dir)·파일 없음이면 안 읽음."""
+        if a.no_photo or a.photo_dir:
+            start_zone_only(); return
+        try:
+            import glob
+            fs = sorted(glob.glob(os.path.join(photo_dir(), 'seenmap_*.npz')), key=os.path.getmtime)
+            if not fs:
+                print('[본 바닥 기억] 같은 launch 앞 지도 없음 → 빈 지도로 시작', flush=True); start_zone_only(); return
+            z = np.load(fs[-1])
+            name = os.path.basename(fs[-1])[:-4]
+            if 'pose' not in z.files:   # Lv3 조건 1: 저장 자세 없는 옛 파일은 안 읽음
+                RUNLOG.append(dict(seen_prev=dict(name=name, loaded=False, why='저장 자세 없음')))
+                print(f'[본 바닥 기억] 앞 지도 {name}에 저장 자세가 없음 → 안 읽고 빈 지도로 시작', flush=True); start_zone_only(); return
+            p0, p1 = [float(v) for v in z['pose']], pose()
+            dxy = math.hypot(p1[0] - p0[0], p1[1] - p0[1]); dyaw = abs(math.degrees(math.remainder(p1[2] - p0[2], 2 * math.pi)))
+            if dxy > SEEN_KEEP_TOL[0] or dyaw > SEEN_KEEP_TOL[1]:
+                RUNLOG.append(dict(seen_prev=dict(name=name, loaded=False, dxy=round(dxy, 3), dyaw=round(dyaw, 1), why='자세 차이')))
+                print(f'[본 바닥 기억] 앞 지도 {name} 저장 때 자세와 지금이 {dxy:.3f} m·{dyaw:.1f}° 다름(> {SEEN_KEEP_TOL[0]} m·{SEEN_KEEP_TOL[1]}°, '
+                      '손으로 옮김·launch 다시 켬·odom 끊김) → 안 읽고 빈 지도로 시작', flush=True); start_zone_only(); return
+            sf = NS.SeenFloor()
+            if abs(float(z['cell']) - sf.cell) > 1e-9:
+                print(f'[본 바닥 기억] 칸 크기 다름 → 안 읽음', flush=True); return
+            for k in ('F', 'O', 'R'):
+                arr = np.asarray(z[k]).reshape(-1, 2) if np.asarray(z[k]).size else np.zeros((0, 2), int)
+                setattr(sf, k, set(map(tuple, arr.astype(int).tolist())))
+            sf.M = np.asarray(z['M'], float)
+            start_zone_on(sf, np.asarray(z['Z']).reshape(-1, 2).astype(int).tolist() if 'Z' in z.files and np.asarray(z['Z']).size else None)
+            SEEN_PREV[0] = sf
+            RUNLOG.append(dict(seen_prev=dict(name=name, loaded=True, F=len(sf.F), O=len(sf.O), R=len(sf.R), dxy=round(dxy, 3), dyaw=round(dyaw, 1))))
+            print(f'[본 바닥 기억] 같은 launch 앞 실행 지도 {name} 읽음(바닥 {len(sf.F)}·장애물 {len(sf.O)}·지나간 {len(sf.R)}칸) '
+                  f'→ 제자리 회전 검사에 {SEEN_KEEP_R:.2f} m 안 장애물 칸을 넣고, 새 지도는 이것에서 시작', flush=True)
+        except Exception as e:   # noqa: BLE001  기억은 덤 — 못 읽으면 예전처럼 빈 지도
+            print(f'[본 바닥 기억] 읽기 실패 {e!r} → 빈 지도로 시작', flush=True)
+            SEEN_PREV[0] = None; start_zone_only()
+
+    ZONE_FRESH = [None]
+
+    def zone_fresh_ok():
+        """START-ZONE-01 Lv3 A1: 출발 구역을 --start-odom으로 새로 계산해도 되나. --start-here(▶ 확인 직후 첫 실행)이고 지금 odom이 그 값과
+        SEEN_KEEP_TOL 안일 때만. 한 번 판정해 기록."""
+        if ZONE_FRESH[0] is None:
+            if START_ODOM[0] is None:
+                ZONE_FRESH[0] = (False, '--start-odom 없음')
+                return False
+            if not getattr(a, 'start_here', False):
+                ok_, why = False, '▶ 확인 직후 첫 실행 아님(--start-here 없음) → 앞 지도에 저장된 구역만 씀'
+            else:
+                try:
+                    p1, so = pose(), START_ODOM[0]
+                    dxy = math.hypot(p1[0] - so[0], p1[1] - so[1]); dyaw = abs(math.degrees(math.remainder(p1[2] - so[2], 2 * math.pi)))
+                except Exception as e_:   # noqa: BLE001
+                    ok_, why = False, f'지금 odom 못 읽음({e_!r}) → 새로 계산 안 함'
+                else:
+                    if dxy <= SEEN_KEEP_TOL[0] and dyaw <= SEEN_KEEP_TOL[1]:
+                        ok_, why = True, f'▶ 확인 직후 첫 실행(odom 차이 {dxy:.3f} m·{dyaw:.1f}°) → 출발 구역 새로 계산'
+                    else:
+                        ok_, why = False, f'▶ 확인 odom과 지금이 {dxy:.3f} m·{dyaw:.1f}° 다름 → 새로 계산 안 함'
+            ZONE_FRESH[0] = (ok_, why)
+            RUNLOG.append(dict(start_zone_fresh=dict(ok=ok_, why=why)))
+            print(f'[출발 구역] {why}', flush=True)
+        return ZONE_FRESH[0][0]
+
+    def start_zone_only():
+        """START-ZONE-01: 앞 지도가 없어도 ▶ 확인 직후 첫 실행이면 출발 구역만 든 지도를 SEEN_PREV로(지도 없는 실행의 회전 물러서기·이어 저장).
+        Lv3 A1: 그 밖(저장값 재사용·앞 지도 못 읽음)이면 구역 없음(fail-closed)."""
+        if START_ODOM[0] is None or SEEN_PREV[0] is not None or not zone_fresh_ok():
+            return
+        sf = start_zone_on(NS.SeenFloor())
+        if getattr(sf, 'Z', None):
+            SEEN_PREV[0] = sf
+
+    def seen_clear_on(sf):
+        """SEEN-CLEAR-01: 이 지도의 add_points를 감싸, 카메라가 다시 빈 바닥으로 본 장애물 칸을 지움.
+        한 장에서 그 칸에 바닥 점 ≥ SEEN_CLEAR[0]·장애물 점 0이면 1장 확인, 확인이 끊기면(안 보임·장애물 점) 0부터. 연속 SEEN_CLEAR[1]장이면 O에서 뺌.
+        그 칸에 물체가 있으면 장애물 점이 같은 장에 잡히거나 바닥이 가려 바닥 점이 없음 → 안 지움."""
+        if getattr(sf, '_clear_on', False):
+            return sf
+        orig = sf.add_points
+        sf.clear_cnt, sf.cleared = {}, 0
+
+        def add_points(P_odom, h):
+            if h is None:
+                return orig(P_odom, h)
+            try:
+                O0 = set(sf.O)
+                xy = sf._to_map(P_odom[:, :2])
+                f = np.abs(h) <= NS.FLOOR_H
+                o = (h >= NS.OBST_H[0]) & (h <= NS.OBST_H[1])
+                kf = np.floor(xy[f] / sf.cell).astype(int)
+                ko = sf._cells(xy[o])
+                ok = set()
+                if len(kf) and O0:
+                    u, c = np.unique(kf, axis=0, return_counts=True)
+                    ok = {k for k, n in zip(map(tuple, u.tolist()), c.tolist()) if n >= SEEN_CLEAR[0]} & O0
+                    ok -= ko
+            except Exception:   # noqa: BLE001  지우기는 덤 — 실패하면 예전처럼(안 지움)
+                return orig(P_odom, h)
+            ret = orig(P_odom, h)
+            cnt = {k: sf.clear_cnt.get(k, 0) + 1 for k in ok}
+            gone = {k for k, n in cnt.items() if n >= SEEN_CLEAR[1]}
+            if gone:
+                sf.O -= gone
+                sf.cleared += len(gone)
+            sf.clear_cnt = {k: n for k, n in cnt.items() if k not in gone}
+            return ret
+        sf.add_points = add_points
+        sf._clear_on = True
+        return sf
+
+    def start_zone_cells(sf):
+        """START-ZONE-01: 출발 구역(설치도 START_ZONE_LAYOUT)을 --start-odom 기준으로 이 지도(map 칸)에 옮김.
+        칸 네 꼭짓점이 모두 줄인 구역 안일 때만(L3-50 Z2). --start-odom 없으면 빈 집합."""
+        so = START_ODOM[0]
+        if so is None:
+            return set()
+        sx, sy, sth = so; c0, s0 = math.cos(sth), math.sin(sth)
+        lx0, ly0, _ = START_ZONE_START
+        x0, x1, y0, y1 = START_ZONE_LAYOUT
+        pu, yu, px = START_ZONE_UNC
+
+        def l2o(lx, ly):
+            bx, by = lx - lx0, ly - ly0
+            return sx + c0 * bx - s0 * by, sy + s0 * bx + c0 * by
+
+        def inside(ox, oy):
+            dx, dy = ox - sx, oy - sy
+            lx, ly = c0 * dx + s0 * dy + lx0, -s0 * dx + c0 * dy + ly0
+            m = pu + px + math.radians(yu) * math.hypot(lx - lx0, ly - ly0)
+            return x0 + m <= lx <= x1 - m and y0 + m <= ly <= y1 - m
+        Cm = sf._to_map([l2o(x, y) for x in (x0, x1) for y in (y0, y1)])
+        out = set()
+        for i in range(math.floor(Cm[:, 0].min() / sf.cell), math.floor(Cm[:, 0].max() / sf.cell) + 1):
+            for j in range(math.floor(Cm[:, 1].min() / sf.cell), math.floor(Cm[:, 1].max() / sf.cell) + 1):
+                cs = sf.to_odom([(i * sf.cell, j * sf.cell), ((i + 1) * sf.cell, j * sf.cell), (i * sf.cell, (j + 1) * sf.cell), ((i + 1) * sf.cell, (j + 1) * sf.cell)])
+                if all(inside(x, y) for x, y in cs):
+                    out.add((i, j))
+        return out
+
+    def start_zone_on(sf, Z=None):
+        """START-ZONE-01: 출발 구역 칸 Z를 이 지도의 '지나갈 수 있는 칸'으로(빈 손·든 채 모두 — 12-13 사용자, 장애물 칸 O는 그대로 못 지남 = L3-50 Z4).
+        Z가 없으면 ▶ 확인 직후 첫 실행일 때만 --start-odom으로 새로 계산, 아니면 구역 없음(Lv3 A1). 사용자 전제: 출발 구역 안에는 아무것도 두지 않음 — 라이다(.132) 아래 낮은 물체는 이것으로 못 막음(L3-50 D3)."""
+        if Z is None:
+            Z = start_zone_cells(sf) if zone_fresh_ok() else set()
+        Z = set(map(tuple, Z))
+        if not Z:
+            return sf
+        sf.Z = Z
+        if not getattr(sf, '_zone_on', False):
+            base = sf.free
+            sf.free = lambda k: base(k) or (k in sf.Z and k not in sf.O)   # 12-13 사용자 "출발지역은 빈손 여부 상관없이 지나갈 수 있도록" → 들고 있어도(12-07 빈 손만 결정을 바꿈)
+            sf._zone_on = True
+        return sf
+
+    def new_seen():
+        """SEEN-KEEP-01: 새 본 바닥 지도 = 앞 실행 지도(있으면)에서 시작. SEEN-CLEAR-01: 다시 본 빈 바닥은 장애물 표시 지움.
+        START-ZONE-01: 출발 구역 칸(앞 지도에 있으면 그것, 없으면 --start-odom으로 계산)."""
+        sf = seen_clear_on(NS.SeenFloor())
+        p = SEEN_PREV[0]
+        if p is not None:
+            sf.F, sf.O, sf.R, sf.M = set(p.F), set(p.O), set(p.R), np.array(p.M, float)
+        return start_zone_on(sf, getattr(p, 'Z', None) or None)
+
+    def rear_seen_ok(sf, x, y, c_, s_, b):
+        """REAR-EDGE-01: 뒤로 b m 물러설 길(차체 뒤 끝에서). 가운데·옆 끝에서 REAR_TOL 안쪽 선 = 본 빈 칸(F·지나간 칸·출발 구역), 옆 끝선 = 장애물 칸 아님. → (통과, 걸린 옆 오프셋)."""
+        for oy, need_free in ((FOOT[2] + REAR_TOL, True), (0.0, True), (FOOT[3] - REAR_TOL, True), (FOOT[2], False), (FOOT[3], False)):
+            p0 = (x + c_ * FOOT[0] - s_ * oy, y + s_ * FOOT[0] + c_ * oy)
+            p1 = (p0[0] - c_ * b, p0[1] - s_ * b)
+            if need_free:
+                if not sf.path_free(p0, p1):
+                    return False, oy
+            else:
+                n = max(1, int(b / (sf.cell / 2)))
+                pts = [(p0[0] + (p1[0] - p0[0]) * i / n, p0[1] + (p1[1] - p0[1]) * i / n) for i in range(n + 1)]
+                if sf._cells(sf._to_map(pts)) & sf.O:
+                    return False, oy
+        return True, None
+
+    def seen_obst_xy():
+        """SEEN-KEEP-01: 기억·지금 지도의 장애물 칸(지나간 칸 R은 뺌 — 차체가 지나간 자리) 중 base에서 SEEN_KEEP_R 안 칸 중심 → base 점 (X, Y)."""
+        sf = SEEN[0] if SEEN[0] is not None else SEEN_PREV[0]
+        if sf is None or not sf.O:
+            return np.zeros(0), np.zeros(0)
+        ks = np.array(sorted(sf.O - sf.R), float).reshape(-1, 2)
+        if not len(ks):
+            return np.zeros(0), np.zeros(0)
+        C = sf.to_odom((ks + 0.5) * sf.cell)
+        x, y, yaw = pose()
+        dx, dy = C[:, 0] - x, C[:, 1] - y
+        c, s_ = math.cos(yaw), math.sin(yaw)
+        X, Y = c * dx + s_ * dy, -s_ * dx + c * dy
+        m = np.hypot(X, Y) <= SEEN_KEEP_R
+        return X[m], Y[m]
+
     def sweep_gap(deg, detail=False, shift=0.0):
         """차체 바닥 사각형과 팔 끝(반지름 4 cm)이 0→deg 회전하는 동안 라이다 점까지 최소 거리 (m, 그때 각도°).
         처음부터 사각형 안에 있는 점은 차체·팔 자신이 잡힌 것으로 보고 뺌. shift>0: shift m 후진한 자리에서 돈다고 보고 셈(12-10)."""
         X, Y = scan_xy()
+        mX, mY = seen_obst_xy()   # SEEN-KEEP-01: 카메라로 본 장애물 칸(라이다 .132 아래·깊이 최소 거리 안이라 지금 못 보는 물체)도 궤적 검사에
+        X, Y = np.concatenate([X, mX]), np.concatenate([Y, mY])
         own = (X > FOOT[0] - .01) & (X < FOOT[1] + .01) & (Y > FOOT[2] - .01) & (Y < FOOT[3] + .01)
         arms = arm_xy()
         if CARRY[0]:   # --bin 운반 중: 든 물품(손끝 아래) 둘레 반폭+.03 안 점은 물품 자신 → 뺌(팔 끝 점 반지름 .04가 물품을 덮음)
@@ -3168,11 +3404,38 @@ def main():
 
     GWAIT = [0.0]   # ROT-WAIT-01: 기다린 시간 합(회전 시간 한도에서 뺌)
 
+    def rot_back(remain_deg):
+        """ROT-BACK-01(12-13 평가 3회차 161627: 콜라 찾기 회전이 오른앞 .30 m 세운 페트에 막혀 무한 대기 — 출발점에서 다시 해도 같은 자리).
+        ROT_BACK_WAIT_S 동안 그대로 막혀 있으면(빈손일 때만) 남은 회전이 비는 가장 짧은 후진 b(.05 m씩, ≤ ROT_BACK_MAX)를 sweep_gap(shift=b)로 찾고,
+        setaside_see와 같은 확인(본 빈 칸 세 줄 + forward_back 뒤 라이다)으로 물러섬. 못 하면 지금처럼 기다림. → 기록 dict."""
+        rec = dict(remain_deg=round(remain_deg, 1))
+        b = None
+        for k in range(1, int(round(ROT_BACK_MAX / 0.05)) + 1):
+            if sweep_gap(remain_deg, shift=0.05 * k)[0] >= a.sweep_margin + 0.01:
+                b = 0.05 * k; break
+        if b is None:
+            rec.update(backed=False, why=f'{ROT_BACK_MAX:.2f} m 물러서도 회전 궤적이 안 빔')
+        else:
+            x, y, yaw = pose(); c_, s_ = math.cos(yaw), math.sin(yaw)
+            ok_b, why_b = True, ''
+            sf = SEEN[0] if SEEN[0] is not None else SEEN_PREV[0]   # SEEN-KEEP-01: 지도 없는 실행(--turn·태그 조사)은 같은 launch 앞 지도로 뒤를 봄
+            if sf is None:
+                ok_b, why_b = False, '본 바닥 지도 없음'
+            else:
+                okr, oy = rear_seen_ok(sf, x, y, c_, s_, b)   # REAR-EDGE-01
+                if not okr:
+                    ok_b, why_b = False, f'뒤 {b:.2f} m(옆 {oy:+.2f})가 본 빈 칸 아님'
+            if ok_b:
+                ok_b = bool(forward_back(b)); why_b = '' if ok_b else '뒤 라이다에 물체'
+            rec.update(back=round(b, 2), backed=ok_b, why=why_b)
+        print('[막힘] 물체로 보고 ' + (f"{rec['back']:.2f} m 물러섬 → 다시 돎" if rec.get('backed') else f"물러서기 못 함({rec['why']}) — 계속 기다림"), flush=True)
+        return rec
+
     def rot_wait(remain_deg, what):
         """ROT-WAIT-01(12-11 밤 실물 7회 종료 5 — 몸 옆 .29~.31 m 작은 점, 어댑터 선·사람으로 보임): 정지해서 회전 궤적이 빌 때까지
         기다림(12-10 사용자 '평소 막힘은 우회/없으면 무한 대기'). 비고 ROT_WAIT_CLEAR_S 지나면 True. --guard(자동 교사)는 a.guard_wait 넘으면 False."""
         stop()
-        t0 = mono(); last_p = 0.0; clear = None
+        t0 = mono(); last_p = 0.0; clear = None; tried_back = False
         print(f'[막힘] {what} — 비킬 때까지 정지해서 기다림(무한 대기, 멈추려면 Ctrl+C)', flush=True)
         while True:
             spin(0.1); check()
@@ -3186,6 +3449,11 @@ def main():
             else:
                 clear = None
             el = mono() - t0
+            if not tried_back and not CARRY[0] and el >= ROT_BACK_WAIT_S and clear is None:
+                tried_back = True
+                rb = rot_back(remain_deg)
+                RUNLOG.append(dict(rot_back=rb))
+                continue
             if a.guard and el > a.guard_wait:
                 RUNLOG.append(dict(rot_wait=dict(what=what, s=round(el, 1), cleared=False)))
                 return False
@@ -4149,11 +4417,9 @@ def main():
                     if dist < 0.02:
                         return False, f'물러서면 잰 뒤 이동이 {FINAL_MOVE_MAX} m를 넘음(물품 link1 {p1x:.3f} m) → 안 물러섬'
             x, y, yaw = pose(); c_, s_ = math.cos(yaw), math.sin(yaw)
-            for oy in (FOOT[2], 0.0, FOOT[3]):
-                p0 = (x + c_ * FOOT[0] - s_ * oy, y + s_ * FOOT[0] + c_ * oy)
-                p1 = (p0[0] - c_ * dist, p0[1] - s_ * dist)
-                if not SEEN[0].path_free(p0, p1):
-                    return False, f'뒤 {dist} m(옆 {oy:+.2f})가 본 빈 칸 아님 → 안 물러섬'
+            okr, oy = rear_seen_ok(SEEN[0], x, y, c_, s_, dist)   # REAR-EDGE-01
+            if not okr:
+                return False, f'뒤 {dist} m(옆 {oy:+.2f})가 본 빈 칸 아님 → 안 물러섬'
             return bool(forward_back(dist)), dist
 
         def lying_near_see(centre):
@@ -4717,6 +4983,7 @@ def main():
         LIDAR-CLUSTER-01(12-11)의 덩어리 거르기는 여기 안 씀(raw) — 바꿀지는 사용자 결정."""
         X, Y = scan_xy(raw=True)
         m = (X > FOOT[1]) & (X < FOOT[1] + ahead) & (np.abs(Y) < FOOT[3] + side)
+        m &= ~((X <= CARRY_SELF_BOX[0]) & (np.abs(Y) <= CARRY_SELF_BOX[1]))   # CARRY-SELF-01: 운반 중 로봇에 붙은 점(B1) 뺌
         if CARRY[0]:
             ex, ey, _ = tf_pt('base_footprint', 'end_effector_link', (0.0, 0.0, 0.0))
             m &= np.hypot(X - ex, Y - ey) >= CARRY[0] + 0.03
@@ -5047,19 +5314,21 @@ def main():
 
     def seen_save(tag, extra=()):
         """본 바닥 격자 기록(PNG·npz). 실패해도 동작은 계속."""
-        if SEEN[0] is None or a.no_photo:
+        sf = SEEN[0] if SEEN[0] is not None else SEEN_PREV[0]   # SEEN-KEEP-01: 지도 없는 실행(--turn·태그 조사)도 앞 지도를 다음 실행으로 넘김
+        if sf is None or a.no_photo:
             return
         try:
             import cv2
-            img = SEEN[0].image(extra)
+            img = sf.image(extra)
             d = photo_dir()
             name = f'{tag}_{RUN_ID[0]}'
             if img is not None:
                 cv2.imwrite(os.path.join(d, name + '.png'), np.ascontiguousarray(img[:, :, ::-1]))
-            np.savez_compressed(os.path.join(d, name + '.npz'), F=np.array(sorted(SEEN[0].F)), O=np.array(sorted(SEEN[0].O)),
-                                R=np.array(sorted(SEEN[0].R)), M=SEEN[0].M, cell=SEEN[0].cell)
-            RUNLOG.append(dict(seenmap=name, dir=d))
-            print(f'[본 바닥] {name} (바닥 {len(SEEN[0].F)}·장애물 {len(SEEN[0].O)}·지나간 {len(SEEN[0].R)}칸)', flush=True)
+            np.savez_compressed(os.path.join(d, name + '.npz'), F=np.array(sorted(sf.F)), O=np.array(sorted(sf.O)),
+                                R=np.array(sorted(sf.R)), M=sf.M, cell=sf.cell, pose=np.array(pose(), float),
+                                Z=np.array(sorted(getattr(sf, 'Z', set())), int).reshape(-1, 2))   # START-ZONE-01
+            RUNLOG.append(dict(seenmap=name, dir=d, carried=sf is not SEEN[0], cleared=getattr(sf, 'cleared', 0), start_zone=len(getattr(sf, 'Z', ()))))
+            print(f'[본 바닥] {name} (바닥 {len(sf.F)}·장애물 {len(sf.O)}·지나간 {len(sf.R)}칸·다시 본 빈 바닥으로 지운 장애물 {getattr(sf, "cleared", 0)}칸' + (', 앞 실행 지도 그대로' if sf is not SEEN[0] else '') + ')', flush=True)
         except Exception as e:   # noqa: BLE001
             print(f'[본 바닥] 기록 실패 {e!r}', flush=True)
 
@@ -5754,7 +6023,18 @@ def main():
             why = '팔이 정면 자세가 아님'
         trash = [tb for tb in (LOWOBS.get('trash_last') or []) if tb.get('trash') and tb.get('top') is not None]
         if why is None and not trash:
-            why = '막은 물체가 쓰레기 후보가 아님(크기·높이)'
+            unk = [tb for tb in (LOWOBS.get('trash_last') or []) if tb.get('top') is None]
+            if not unk:
+                why = '막은 물체가 쓰레기 후보가 아님(크기·높이)'
+            else:   # SETASIDE-REMEASURE-01(12-13 사용자 "그리퍼로 잡을 수 있는지 다시 재고 치우는 거"): 꼭대기를 못 잰 물체는 다시 잼
+                tb_r, rec_r = setaside_remeasure(unk)
+                RUNLOG.append(dict(setaside_remeasure=rec_r))
+                if tb_r is not None and tb_r['trash']:
+                    trash = [tb_r]
+                else:
+                    why = ('다시 재도 꼭대기를 못 잼' if tb_r is None else
+                           f'다시 재 보니 꼭대기 {tb_r["top"]:.3f} m·폭 {tb_r["width"]:.2f} m(> {TRASH_TOP_MAX}·{TRASH_W_MAX}) — 그리퍼로 잡을 물품 크기 아님')
+                    setaside_unturn(rec_r.get('see') or {})
         if why is not None:
             print(f'[치우기] 안 함: {why}', flush=True)
             RUNLOG.append(dict(set_aside=dict(label=label, done=False, why=why))); return None
@@ -5766,6 +6046,7 @@ def main():
         if not cand:
             print(f'[치우기] 막은 물체 꼭대기 {tb["top"]:.3f} m가 미션 물품 {[f"{k}:{o}" for k, o in kinds]} 높이와 안 맞음 → 안 함', flush=True)
             rec.update(done=False, why='물품 높이와 안 맞음'); RUNLOG.append(dict(set_aside=rec)); return None
+        rec['see'] = setaside_see(tb['xy'])   # SETASIDE-NEAR-01: 너무 가까우면 물러서서 보이게(못 물러서도 지금 자리에서 봄)
         saved = dict(item=a.item, orientation=a.orientation, shape=a.shape)
         saved_t, saved_p, saved_goal = ITEM_T[0], PICKED[0], TEACH.get('goal')   # 바깥 집기(진짜 대상)의 목표가 덮이지 않게
         ok = False
@@ -5795,6 +6076,84 @@ def main():
         if not ok:
             print('[치우기] 못 치움 → 지금처럼 기다림', flush=True)
         return 'cleared' if ok else None
+
+    def setaside_remeasure(unk):
+        """SETASIDE-REMEASURE-01(12-13 평가 3회차 163740: 길을 막은 세운 초코에몽이 막힌 때 왼쪽 앞 사각(~.20)에 들어 꼭대기를 못 잼 →
+        '쓰레기 후보 아님' → 무한 대기). 가장 가까운 못 잰 덩어리 쪽으로 setaside_see(본 빈 칸으로 최대 .25 물러서 물체가 손가락 왼쪽에 오게 돎)
+        뒤, 새 깊이(lowobs_tick)를 SETASIDE_REMEASURE_S까지 받아 막힌 때 칸(trash_hits)으로 lowobs_trash를 다시 잼. → (덩어리 dict 또는 None, 기록)."""
+        x, y, _ = pose()
+        u = min(unk, key=lambda b: math.dist(b['xy'], (x, y)))
+        rec = dict(xy=u['xy'])
+        print(f'[치우기] 막은 물체 odom ({u["xy"][0]:.2f}, {u["xy"][1]:.2f}) 꼭대기를 못 잼 → 물러서·돌아 보이게 한 뒤 그리퍼로 잡을 수 있는지 다시 잼', flush=True)
+        rec['see'] = setaside_see(u['xy'])
+        hits = LOWOBS.get('trash_hits') or []
+        LOWOBS['last'] = None
+        t_end = mono() + SETASIDE_REMEASURE_S
+        got, frames = None, 0
+        while mono() < t_end and hits:
+            spin(0.1); lowobs_tick()
+            last = LOWOBS.get('last')
+            if last is None:
+                continue
+            LOWOBS['last'] = None; frames += 1
+            dep_t, K_t, T_t = last
+            P_t = NS.depth_to_odom(dep_t, K_t, T_t, 4, drop=NS.finger_mask(dep_t, 4))
+            h_t = NS.floor_heights(P_t) if len(P_t) >= 200 else None
+            if h_t is None:
+                continue
+            x, y, _ = pose()
+            blobs = [b for b in lowobs_trash(hits, P_t, h_t, here=(x, y)) if b['top'] is not None and math.dist(b['xy'], u['xy']) <= 0.10]
+            if blobs:
+                got = min(blobs, key=lambda b: math.dist(b['xy'], u['xy'])); break
+        rec.update(frames=frames, blob=got)
+        print('[치우기] 다시 잼: ' + ('못 잼(새 깊이에 그 물체 점 3개 미만)' if got is None else
+              f'꼭대기 {got["top"]:.3f} m·폭 {got["width"]:.2f} m → ' + ('쓰레기 후보' if got['trash'] else '그리퍼로 잡을 크기 아님')), flush=True)
+        if got is not None:
+            LOWOBS['trash_last'] = [got]
+        return got, rec
+
+    def setaside_unturn(see):
+        """SETASIDE-REMEASURE-01: 다시 재기에서 물러서 돈 만큼 되돌아 돎(같은 자리 회전 원 — setaside_see가 물러선 뒤에만 돌았음). 물러선 거리는 그대로."""
+        if see.get('backed') and see.get('bear_deg') is not None:
+            try:
+                rotate(-(see['bear_deg'] - REMEASURE_SIDE_DEG))
+            except Blocked as e:
+                print(f'[치우기] 되돌아 돌기 막힘({e}) — 이 방향에서 기다림', flush=True)
+
+    def setaside_see(t):
+        """SETASIDE-NEAR-01(12-13 평가 1회차 145410: 길을 막은 세운 초코에몽 base .243 m → 인식 거리 OAR.R_MIN .35 밖이라 confirm 0/10 → 무한 대기).
+        막은 물체가 base에서 SETASIDE_SEE_D보다 가까우면 regrasp_look과 같은 방법(본 빈 칸 세 줄 + forward_back 뒤 라이다)으로 최대 SETASIDE_BACK_MAX
+        물러선 뒤, 물체가 손가락 왼쪽에 오게 돈다(REMEASURE_SIDE_DEG). 못 물러서면 그 자리에서 봄. 팔은 정면 그대로. → 기록 dict."""
+        x, y, yaw = pose()
+        d = math.hypot(t[0] - x, t[1] - y)
+        rec = dict(dist_before=round(d, 3))
+        back = min(SETASIDE_BACK_MAX, SETASIDE_SEE_D - d)
+        if back <= 0.02:
+            return rec
+        try:
+            ok_b, why_b = True, ''
+            if SEEN[0] is None:
+                ok_b, why_b = False, '본 바닥 지도 없음'
+            else:
+                c_, s_ = math.cos(yaw), math.sin(yaw)
+                okr, oy = rear_seen_ok(SEEN[0], x, y, c_, s_, back)   # REAR-EDGE-01
+                if not okr:
+                    ok_b, why_b = False, f'뒤 {back:.2f} m(옆 {oy:+.2f})가 본 빈 칸 아님'
+            if ok_b:
+                ok_b = bool(forward_back(back)); why_b = '' if ok_b else '뒤 라이다에 물체'
+            print(f'[치우기] 막은 물체가 {d:.2f} m로 너무 가까워(인식 {OAR.R_MIN:.2f} m부터) {back:.2f} m 물러섬: '
+                  + ('함' if ok_b else f'못 함({why_b}) — 이 자리에서 봄'), flush=True)
+            x, y, yaw = pose()
+            bear = math.degrees(math.remainder(math.atan2(t[1] - y, t[0] - x) - yaw, 2 * math.pi))
+            if ok_b:   # 못 물러섰으면 돌지 않음(막은 물체가 회전 원 안일 수 있음 — side_step이 이미 '회전 원 안 장애물'로 거른 자리)
+                rotate(bear - REMEASURE_SIDE_DEG)   # 물체가 화면에서 손가락 왼쪽에 오게(regrasp_look과 같음)
+            x, y, _ = pose()
+            rec.update(back=round(back, 3), backed=ok_b, back_why=why_b, bear_deg=round(bear, 1),
+                       dist_after=round(math.hypot(t[0] - x, t[1] - y), 3))
+        except Blocked as e:
+            rec.update(back=round(back, 3), backed=False, back_why=f'막힘({e})')
+            print(f'[치우기] 물러서기·돌기 막힘({e}) — 이 자리에서 봄', flush=True)
+        return rec
 
     def aside_place(gx, gy, gz, phi, jg, jp, q0, held):
         """SET-ASIDE-01 grasp_tail 뒤(들어 올림 판정 뒤): 서서 ±ASIDE_TURN 돌아 본 바닥 빈 칸·원래 접근 띠 밖에 내려놓음. → 종료 코드."""
@@ -5977,6 +6336,7 @@ def main():
                 h_t = NS.floor_heights(P_t) if len(P_t) >= 200 else None
             trash = lowobs_trash(hits, P_t, h_t, here=(x, y))
             LOWOBS['trash_last'] = trash   # SET-ASIDE-01
+            LOWOBS['trash_hits'] = list(hits)   # SETASIDE-REMEASURE-01: 다시 잴 때 같은 칸으로 덩어리를 다시 묶음
             RUNLOG.append(dict(lowobs_trash=dict(label=label, blobs=trash)))
             for tb in trash:
                 if tb['trash']:
@@ -6124,10 +6484,9 @@ def main():
                     ok_b, why_b = False, '본 바닥 지도 없음'
                 else:
                     x, y, yaw = pose(); c_, s_ = math.cos(yaw), math.sin(yaw)
-                    for oy in (FOOT[2], 0.0, FOOT[3]):
-                        p0 = (x + c_ * FOOT[0] - s_ * oy, y + s_ * FOOT[0] + c_ * oy)
-                        if not SEEN[0].path_free(p0, (p0[0] - c_ * back, p0[1] - s_ * back)):
-                            ok_b, why_b = False, f'뒤 {back:.2f} m(옆 {oy:+.2f})가 본 빈 칸 아님'; break
+                    okr, oy = rear_seen_ok(SEEN[0], x, y, c_, s_, back)   # REAR-EDGE-01
+                    if not okr:
+                        ok_b, why_b = False, f'뒤 {back:.2f} m(옆 {oy:+.2f})가 본 빈 칸 아님'
                 if ok_b:
                     ok_b = bool(forward_back(back)); why_b = '' if ok_b else '뒤 라이다에 물체'
                 rec.update(back=round(back, 3), backed=ok_b, back_why=why_b)
@@ -6346,8 +6705,9 @@ def main():
             GUARD['map'] = NS.GuardMap(a.guard_r, learn_s=1.0, learn_near=a.guard_learn_near and not a.guard_freeze)
             print(f'[가까운 물체] 감시 켬: 라이다 {a.guard_r:.2f} m 안 처음 보는 물체 → 바퀴 정지, {a.guard_wait:.0f} s 안에 비키면 계속', flush=True)
             guard_map_load()
+        seen_prev_load()   # SEEN-KEEP-01
         if a.bin or (a.shape == 'measured' and a.orientation == 'lying'):   # O4-STRAIGHT-01(12-11 사용자): 누운 물품 실행도 본 바닥 지도
-            SEEN[0] = NS.SeenFloor()
+            SEEN[0] = new_seen()
         LOWOBS['on'] = not a.no_lowobs   # APPROACH-LOWOBS-01(기본 켬)
         LOWOBS['item_r'] = lowobs_item_r(a.item, a.orientation)
         if effort_ma() is None and a.bin:   # Lv3 K1: --bin은 운반 전류 감시가 필요
@@ -6389,7 +6749,7 @@ def main():
                 mv_tgt = (x0 + a.move * math.cos(yaw0), y0 + a.move * math.sin(yaw0))
                 MV_STATE[0] = dict(start=(x0, y0), target=mv_tgt, yaw=yaw0)
                 if SEEN[0] is None:   # FIRSTVIEW-DETOUR-01(12-11 사용자 "낮은 장애물이 있으면 경로를 바꾸게"): 전진 길 깊이로 본 바닥 지도 → 막히면 우회
-                    SEEN[0] = NS.SeenFloor()
+                    SEEN[0] = new_seen()
                 MV_SEEN[0] = True
                 seen_mark()
 

@@ -57,6 +57,7 @@
 | 12-12 | 문서 재작성 | 이전 문서 · 자산(scaffold README · docs · ai · docker · scripts)을 지우고, 산출물을 온창범 코드 기준으로 처음부터 다시 썼다. 이슈 [#5](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/5)(bag), [#6](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/6)(모델 벤치마크)을 등록했다 |
 | 12-13 | [이슈 #9](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/9) (온창범) | 미션 지시 해석을 로컬 LLM(gemma4:e4b) 대화로 바꿈. 평가 회차도 LLM 대화로 실행. 평가 회차 사이 코드 변경(SETASIDE-NEAR-01 · TF-START-01 · CARRY-2.5)은 [01 §8-1](docs/01_mission_map.md#8-1-평가-회차-중-바뀐-코드) |
 | 12-13 | 평가 회차(실물) | 전체 미션 4회(+무효 3) 넣기 0/3 ×4 → 자율 성공률 0/4. 찾기 단위 시험 16: 찾기 위치 4/7, 대상 판단 정상 3/3 · 모호 0/3 · 부재 2/3. 원본 [docs/results/rounds/](docs/results/rounds/), 지표 [docs/03 §3](docs/03_tests_metrics.md#3-지표-평가용-회차-기준) |
+| 12-13 | 평가 뒤 코드(main) | 온창범: 5 ~ 11회차(평가 집계 아님)에서 나온 문제를 고친 최종 판 `search_spin` 44c0d263 · `mission_run` 8edee0ea → [docs/01 §8-1](docs/01_mission_map.md#8-1-평가-회차-중-바뀐-코드). 김민식: v9 학생 순찰 미션 스냅샷 [submission_20261213_v9_mission/](submission_20261213_v9_mission/README.md) |
 
 - 기준을 하나로 정한 뒤에도 팀원은 같은 코드로 자기 로봇에서 시험한다. 절차: `team_pi_setup.sh`, `AUTO_TEACH_COMMANDS_TEAM.md`, 로봇별 영점 `~/arm_poses.json`.
 - 팀원 로봇의 자동 교사 자료는 VLA v5 학습에 합친다([이슈 #2](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/2)).

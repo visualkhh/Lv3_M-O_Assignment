@@ -8,7 +8,7 @@
 | `pick_<RUN>.json`, `console_<RUN>.log` | Pi `~/p3_demo_search/reports/` | 물품마다 |
 | 사진 메타 `*.json` | Pi `~/p3_demo_search/photos/launch_*/` (`pull_photos.sh`) | jpg는 크면 외부 링크 |
 | `start.jpg` | 시작 배치 사진(무작위 위치 · 세움/눕힘) | 발제문: 회차 ID로 시작 사진 연결 |
-| `links.md` | 영상 링크 + 장면 시각, bag 링크 | 평가자가 열 수 있는 링크 |
+| `links.md` | 영상 링크 + 장면 시각 | 평가자가 열 수 있는 링크 |
 
 - 시험 전에 회차 ID · 용도(practice / unit / full) · 기대값을 먼저 정해 csv에 적는다.
 - 실패 · 중단 · 미확인 · 개입 회차도 폴더를 만든다(지우지 않음).

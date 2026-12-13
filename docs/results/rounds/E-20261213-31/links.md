@@ -25,4 +25,3 @@
 | 로그 | [mission.jsonl](mission.jsonl) · [pick_20261213T151850.json](pick_20261213T151850.json) · [pick_20261213T152141.json](pick_20261213T152141.json) · [pick_20261213T152320.json](pick_20261213T152320.json) |
 | 시작 배치 사진 | `start.jpg` → 이 폴더에 올림 |
 | 영상 | (링크 + 장면 시각) |
-| bag | (`mission_all.sh bag` 녹화 시 링크) |

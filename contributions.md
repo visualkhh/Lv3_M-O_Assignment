@@ -18,23 +18,18 @@
 
 | 팀원 | 구현 | 직접 시험 | 타인 리뷰 | 시스템 설명 |
 |---|---|---|---|---|
-| 김현하 | 개인 구현 `srf-recycling-ws`(시뮬레이터 · SLAM/Nav2/MoveIt · SmolVLA), 팀 저장소 초기 구조 · 시뮬레이션 미션(12-05), 브랜치 2개(ROS 2 변환, 페트 자동 교사), 산출물 문서 | 시뮬레이션 통합 시험(11-29), 실기 SmolVLA 집기(12-11). 평가: 페트 집기 · 대상 판단 · 전체 미션 기록 | PR #1 병합, PR #7 추가 커밋 검토(이슈 #8 댓글) | PC 미션 실행기 · 판정(회차 20261211T132049) |
+| 김현하 | 팀 저장소 초기 구조 · 시뮬레이션 미션(12-05), 브랜치(페트 자동 교사), 산출물 문서 | 평가: 페트 집기 · 대상 판단 · 전체 미션 기록 | PR #1 병합, PR #7 추가 커밋 검토(이슈 #8 댓글) | PC 미션 실행기 · 판정(회차 20261211T132049) |
 | 김민식 | `feature/simulation-vla`: Isaac 교사-학생 VLA(v1 ~ v12), 실물 학생 실행기, 정밀 도킹, 물품 검출기, Nav2 미션 · 순찰 실행기, VLA 입출력 설계안, VLA 비교 문서([05](docs/05_vla_benchmark.md)) | 실물 학생 집기 7개 버전 126판 중 49(+5?), 수거함 투입 7(연습). 평가: bag 재현 | PR #7 `docs/04` 재계산 규칙을 원 코드와 대조 | v9 순찰 `patrol-1207-191909` 세운 캔 수거 |
 | 온창범 | `ros2_ws/src` 전체(팀 기준 구현), `firmware/` | 실물 개발 회차 67(연습). 평가: 전체 미션 실행 · bag 녹화 | 리뷰 예정: 산출물 문서 PR | 회차 20261211T132049로 작성 |
 
 ## 김현하
 
 ### 담당 기능
-- **올라운더 단계 개인 구현**: `srf-recycling-ws`(개인 저장소 `github.com/visualkhh/ros2`, 2026-10-27 ~ 12-11)
-  - 같은 엔진으로 실기와 MuJoCo 시뮬레이터를 돌린다(2.4 × 2.0 m 미로, 물품 · 상자 · 회수통 모형).
-  - SLAM(cartographer) · Nav2 · MoveIt · YOLO-OBB 검출 · SmolVLA 집기 · 웹 Viz를 묶었다.
-  - 장면은 `normal` / `multi` / `ambiguous` / `absent`로 바꿔 돌린다.
 - **팀 저장소**:
   - 초기 구조와 시뮬레이션 미션(12-05 `main` 커밋 `a1e4427` ~ `1c6d939`)
-  - ROS 2 변환 브랜치 `feature/convert-srf-to-ros2`(12-06, 미병합)
   - 페트 자동 교사 PC · Pi 실행 스크립트 `feature/pet-auto-teach`(12-11, 미병합)
 - **산출물 문서**: README, `docs/01` ~ `05`, `docs/map`, 실물 회차 표 생성(`docs/tools/real_runs.py`)
-- **경기장 지도 v1**(`docs/map/arena_map_v1.*`): srf 시뮬레이터의 정답 지도
+- **경기장 지도 v1**(`docs/map/arena_map_v1.*`): 시뮬레이션 미로 배치를 그린 정답 지도(연습용)
 - **평가 시험 담당(v1)**: 포켓몬 소다 집기(라벨 있음 · 없음), 대상 판단 단위 시험, 전체 미션 회차 기록 · 지표 계산
 
 ### Issue / PR
@@ -44,14 +39,11 @@
 | Issue(작성) | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/5 | bag 저장 요청 → 담당 온창범 |
 | Issue(작성) | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/6 | 모델 벤치마크(김민식 모델 대 온창범 VLA) 비교 문서 요청 → 담당 김민식 |
 | 브랜치 | https://github.com/visualkhh/Lv3_M-O_Assignment/tree/feature/pet-auto-teach | 페트 자동 교사 PC · Pi 실행 스크립트(`ros2_ws/lessons-pc-auto-teach.sh`, `lessons-pi-auto-teach.sh`). PR 없음 |
-| 브랜치 | https://github.com/visualkhh/Lv3_M-O_Assignment/tree/feature/convert-srf-to-ros2 | srf 미션의 ROS 2 변환, HIL 시뮬레이션, 3품 미션 검증. PR 없음 |
 | PR | https://github.com/visualkhh/Lv3_M-O_Assignment/pull/7 | 산출물 문서(README · docs · contributions) 전면 재작성(`feature/docs-rewrite`) — 리뷰어 온창범 · 김민식 |
 
 ### 직접 수행한 시험
 | 회차 ID | 시험 종류 | 기대값 | 실제 결과 | 증거 |
 |---|---|---|---|---|
-| 2026-11-29 시뮬레이션 | 통합 시험(MoveIt · Nav · 명령 규칙 · bag) | 각 기능 통과 | 1. MoveIt TCP 오차 1.4 mm<br>2. Nav 장애물 앞 정지 후 도착<br>3. bag 52토픽 9,508 msgs, dropped 0<br>4. 단위 시험 srf 99 · sim 5 · bag 5 · ws 56 통과<br>5. VLM 정상 선택은 실패 | `srf-recycling-ws/documents/test-report-2026-11-29.md` |
-| 2026-12-11 실기 | SmolVLA 캔 집기 | 잡기 | joint1 offset ±0.05 rad 둘 다 못 쥠. 원인은 좌우보다 닫는 때가 늦은 것 → offset 0으로 되돌림 | `srf-recycling-ws` git 로그(12-11 `tune(vla)`, `revert(vla)`) |
 | E-20261213-01 ~ 05 (포켓볼 라벨 세움) | 집기 | 잡기 | **4/5** | [docs/results/rounds/E-20261213-01 ~ 05](docs/results/rounds/E-20261213-01/links.md) · [eval_rounds.csv](docs/results/eval_rounds.csv) |
 | E-20261213-06 ~ 10 (포켓볼 라벨 누움) | 집기 | 잡기 | **0/5**(누운 집기 창 문제, 이슈 #4) | [docs/results/rounds/E-20261213-06 ~ 10](docs/results/rounds/E-20261213-06/links.md) · [eval_rounds.csv](docs/results/eval_rounds.csv) |
 | E-20261213-21 ~ 29 (대상 판단) | 정상 · 모호 · 부재 각 3 | 정상 선택 · 모호 보류 · 부재 정지 | **3/3 · 0/3 · 3/3** | [docs/results/rounds/E-20261213-21 ~ 29](docs/results/rounds/E-20261213-21/links.md) · [eval_rounds.csv](docs/results/eval_rounds.csv) |
@@ -156,6 +148,8 @@
 - Pi 런타임 `search_spin.py`: 찾기 · 3D 위치 · 다가가기 · 집기 · 운반 · 넣기
 - PC 미션 실행기 `mission_run_v2/mission_run.py`, YOLO 물품 확인(`yolo_item/`)
 - 원주 촬영 · 학습 자료, 자동 교사(`auto_teach.py`), VLA 계획 v5
+- VLA 오프라인 시험판(고정 SmolVLM2 특징 + ridge): V0 다가가기(12-10), 탐색판(12-11), 잡기 v6(12-12) · v7(12-13). 결과 모음 [docs/results/vla_ocb/](docs/results/vla_ocb/README.md). 모두 오프라인, 실물 0회
+- VLA 비교 문서 보완: [docs/05_vla_benchmark.md](docs/05_vla_benchmark.md) §1 온창범 열 · §2-2 · §2-4 · §6(이슈 #6)
 - Pi 드라이버 패치, OpenCR 펌웨어 스크립트, 팀원 Pi 준비 스크립트
 
 ### Issue / PR
@@ -166,14 +160,19 @@
 | Issue | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/4 | 누운 페트(pokeball) 잡기 후보 실물 시험 부탁(잡기 거리 0.275 ~ 0.305 m) — 결과 댓글 대기 |
 | Issue(담당) | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/5 | 테스트 중 나온 bag 저장 — 진행은 [docs/results/bags/](docs/results/bags/) |
 | 커밋 | `bbb07e9`, `541d6e9`, `0b0e420`, `e0ce9f3`, `c27a759` 등 | main 직접 커밋(PR 없음) — 워크스페이스 교체, VLA v5, 영점 정정, 팀원 Pi 준비, 펌웨어 |
+| 커밋(`feature/docs-rewrite`, 이슈 #6) | [c9e4ab7](https://github.com/visualkhh/Lv3_M-O_Assignment/commit/c9e4ab7) · [d523801](https://github.com/visualkhh/Lv3_M-O_Assignment/commit/d523801) | VLA 탐색판 · 잡기 v6 · v7 코드 · 사전 등록 · 결과 원본 → VLA 비교 문서에 온창범 VLA 결과(V0 · 탐색 · v6 · v7) · 참고 모델 · 의견 보완 |
 
-### 직접 수행한 시험 (실물, 연습 — 평가 집계 아님)
+### 직접 수행한 시험 (실물 · 오프라인, 연습 — 평가 집계 아님)
 | 회차 ID | 시험 종류 | 기대값 | 실제 결과 | 증거 |
 |---|---|---|---|---|
 | 20261211T094239 | 콜라 세움 `--bin` | 넣기(종료 0) | 종료 0, inside 0.075 / lateral 0.009 m | `ros2_ws/src/artifacts/demo_photos/launch_261211094214/` |
 | 20261211T132049 | 3품 미션 중 포켓볼 | 넣기(종료 0) | 종료 0, inside 0.08 / lateral 0.01 m | `ros2_ws/src/artifacts/demo_photos/launch_261211131718/` |
 | 20261211T103100 | 누운 콜라 집기(O4) | 잡고 내려놓기 | 종료 0 | `ros2_ws/src/artifacts/demo_photos/launch_261211103046/` |
 | 전체 | 개발 회차 67 | — | [docs/results/real_runs.csv](docs/results/real_runs.csv) | |
+| VLA V0 (12-10, 오프라인) | 다가가기 바퀴 + 그리퍼 폭 | 기준선보다 나음 | wz 부호 .991 / 상수 .579. vx · 그리퍼 폭은 기준선 수준 이하 → 방향(wz)만 근거 | `ros2_ws/src/artifacts/vla_v0/RESULTS.md` |
+| VLA 탐색판 (12-11, 오프라인) | 찾기 · 다가가기 바퀴, 검증 2/7회차 | 기준선보다 나음 | search vx MAE 22 % 나음, approach vx 7.5 %(기준 10 % 미달). 사전 기준 최소 회차 미달 → 탐색용 | [RESULTS.md](ros2_ws/src/artifacts/vla_v1_team_explore_20261211/RESULTS.md) |
+| VLA 잡기 v6 (12-12, 오프라인) | 팔 목표 + vx, 검증 6/29회차 | 기준선보다 나음 | 세 지표 모두 기준선 못 넘음 | [RESULTS.md](ros2_ws/src/artifacts/vla_grasp_v6/RESULTS.md) |
+| VLA 잡기 v7 (12-13, 오프라인) | 사진 → 물품 위치(팔은 IK), v6와 같은 6회차 | 위치 p90 ≤ .010 m | p90 .061 m(평균 기준선 .111 m) → 불합격. 같은 holdout 두 번째 사용이라 독립 검증 아님 | [RESULTS.md](ros2_ws/src/artifacts/vla_grasp_v7/RESULTS.md) |
 
 ### 타인 코드 리뷰
 | PR | 리뷰한 코드 위치 | 의견 / 검증 결과 |

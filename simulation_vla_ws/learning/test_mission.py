@@ -370,3 +370,122 @@ def test_bin_side_release_only_where_needed():
         b = G.bin_for(ARENA, item)
         a = G.choose_bin_approach(ARENA, b, item, 'upright', zones=ARENA['zones'])
         assert a['side'] == 0 and a['gap'] == pytest.approx(G.choose_bin_pre(ARENA, b, zones=ARENA['zones'])[2])
+
+
+def test_v12_hands_over_by_the_named_pose(monkeypatch, tmp_path):
+    """v12 learned lying items from 3-8 cm short and upright ones from 10-25 cm: precise_dock gets both distances and
+    a lying hand-over keeps the base turn within 8 deg (combo 2026-12-11 12:27 turned 22 deg and lost the PET)."""
+    from argparse import Namespace
+    import mission as M
+    calls = []
+    monkeypatch.setattr(M.subprocess, 'call', lambda cmd, **kw: calls.append(cmd) or 0)
+
+    def opt(cmd, name):
+        return cmd[cmd.index(name) + 1] if name in cmd else None
+    v12 = Namespace(student='v12', checkpoint=tmp_path/'p.pt', joint_speed=.6)
+    v11 = Namespace(student='v11', checkpoint=tmp_path/'p.pt', joint_speed=.6)
+    M.run_precise_dock(v12, tmp_path, .4)
+    M.run_precise_dock(v11, tmp_path, .4)
+    assert (opt(calls[0], '--stop-short'), opt(calls[0], '--stop-short-lying')) == ('0.00', '0.05')
+    assert (opt(calls[1], '--stop-short'), opt(calls[1], '--stop-short-lying')) == ('0.20', None)
+    calls.clear()
+    lying = dict(instruction='누워 있는 페트병을 집어 들어 올려', stop_short=.05, handover_pose='lying')
+    upright = dict(instruction='세워진 페트병을 집어 들어 올려', stop_short=0., handover_pose='upright')
+    for args, record in ((v12, lying), (v12, upright), (v11, dict(lying, stop_short=.20))):
+        M.run_student(args, tmp_path/'trace', tmp_path, record)
+    assert [(opt(c, '--max-forward'), opt(c, '--max-turn')) for c in calls] == \
+        [('0.150', '8'), ('0.050', '20'), ('0.300', '20')]
+    assert all(opt(c, '--stow-after') == '0' for c in calls)       # the mission folds the arm itself (grasp_at)
+
+
+def test_move_arm_tells_no_answer_from_a_refusal():
+    """2026-12-11 13:13 / 13:23: the patrol said the arm server refused the stow while the goal had only gone unanswered
+    for 5 s in a Wi-Fi jam. No answer now says so, and the first command of run / patrol waits START_WAIT."""
+    pytest.importorskip('trajectory_msgs')
+    import mission as M
+
+    class Future:
+        def __init__(self, handle):
+            self.handle = handle
+
+        def done(self):
+            return self.handle is not None
+
+        def result(self):
+            return self.handle
+
+    class Arm:
+        def __init__(self, handle):
+            self.handle, self.server_wait = handle, None
+
+        def wait_for_server(self, timeout_sec):
+            self.server_wait = timeout_sec
+            return True
+
+        def send_goal_async(self, goal):
+            return Future(self.handle)
+
+    def robot(handle):
+        r = object.__new__(M.Robot)
+        r.arm, r.d2, r.sag, r.waits = Arm(handle), 0., dict(k2=0., k3=0.), []
+        r.s = dict(reference=None, joints=(0., np.zeros(4)))
+        r.msgs = dict(FollowJointTrajectory=type('FJT', (), {'Goal': lambda self=None, **k: k}))
+        r.spin = lambda seconds: None
+        r.fresh = lambda key, age=.8: False
+        r.spin_until = lambda future, seconds: (r.waits.append(seconds), future.done())[1]
+        return r
+
+    r = robot(None)
+    with pytest.raises(RuntimeError, match='30초 동안 응답하지 않았습니다'):
+        r.move_arm(F.STOW, 3., '접힌 자세 (주행)', answer=M.START_WAIT)
+    assert r.waits == [30.] and r.arm.server_wait == 30.
+    r = robot(type('Handle', (), {'accepted': False})())
+    with pytest.raises(RuntimeError, match='거부했습니다'):
+        r.move_arm(F.STOW, 3., '접힌 자세')
+    assert r.waits == [5.] and r.arm.server_wait == 8.
+
+
+def test_grasp_lifts_before_driving_and_does_not_fold_for_a_relook(monkeypatch, tmp_path):
+    """2026-12-11 15:14: the grasped PET stayed down in the gripper and Nav2 backed the robot up with it. A held item
+    is now carried to READY and folded before grasp_at returns; a miss only lifts the fingers to READY (no STOW, then
+    OBSERVE again) before the back-off and the second look."""
+    import mission as M
+    moves, backs = [], []
+
+    class R(M.Robot):
+        def __init__(self, joints):
+            self.s, self.d2, self.sag = dict(joints=(0., np.asarray(joints, float))), 0., dict(k2=0., k3=0.)
+
+        def map_pose(self):
+            return np.array([0., 0., 0.])
+
+        def wait_data(self):
+            pass
+
+        def open_gripper(self, *a):
+            moves.append('open')
+
+        def move_arm(self, q, seconds, label, answer=5.):
+            moves.append(label)
+            self.s['joints'] = (0., M.real_arm.to_real(np.asarray(q, float), 0.))
+
+    held = iter([False, True])
+    record = dict(item='pet_bottle', instruction='세워진 페트병을 집어 들어 올려', stop_short=0., handover_pose='upright')
+    monkeypatch.setattr(M, 'run_precise_dock', lambda *a, **k: 0)
+    monkeypatch.setattr(M, 'docked_record', lambda d: record)
+    low = np.array([0., 1.0, -.2, -.6])                      # where the VLA closed the gripper
+    robot = R(M.real_arm.to_real(low, 0.))
+
+    def student(*a, **k):                                    # each VLA run ends with the arm down
+        robot.s['joints'] = (0., M.real_arm.to_real(low, 0.))
+        return 0
+    monkeypatch.setattr(M, 'run_student', student)
+    monkeypatch.setattr(M, 'holding', lambda robot: (next(held), .005, .3))
+    monkeypatch.setattr(M, 'relook_back', lambda *a, **k: backs.append(list(moves)))
+    monkeypatch.setattr(M, 'mission_log', lambda *a, **k: None)
+    args = type('A', (), dict(student='v12', ask_hold=False, T=None))()
+    got = M.grasp_at(args, robot, None, (.3, 0.), (0., 0., 0.), 'item2', tmp_path, [],
+                     refuse=lambda xy: None)
+    assert got is record
+    assert backs == [['open', '준비 자세 (다시 보기 전)']]       # miss: fingers up, not folded, then the back-off
+    assert moves[2:] == ['준비 자세 (물품 들기)', '접힌 자세 (물품 들고 주행)']

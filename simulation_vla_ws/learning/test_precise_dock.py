@@ -290,6 +290,12 @@ class PreciseDockTests(unittest.TestCase):
         self.assertNotIn('error', result)
         self.assertLess(np.linalg.norm(result['est']['origin'] - [.42, .03]), .012)
 
+    def test_handover_short_follows_the_named_pose(self):
+        self.assertEqual(D.handover_short('lying', .20, .05), .05)
+        self.assertEqual(D.handover_short('upright', .20, .05), .20)
+        self.assertEqual(D.handover_short('lying', .20), .20)        # no lying distance: one for all (v9, v11)
+        self.assertEqual(D.handover_short('upright', 0., .05), 0.)
+
     def test_back_off_keeps_heading(self):
         x, y, h = D.back_off((1., 2., math.pi/2), .1)
         self.assertAlmostEqual(x, 1.); self.assertAlmostEqual(y, 1.9); self.assertAlmostEqual(h, math.pi/2)

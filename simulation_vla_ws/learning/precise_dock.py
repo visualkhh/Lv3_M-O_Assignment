@@ -361,6 +361,12 @@ def relative(target, pose):
     return dx*c + dy*s, -dx*s + dy*c, wrap(target[2] - pose[2])
 
 
+def handover_short(pose, stop_short, stop_short_lying=None):
+    """Distance short of the docking pose where the VLA takes over, for the item pose the instruction names.
+    v12 learned lying items from 3-8 cm short and upright ones from 10-25 cm (docs/versions/v12-plan.md item 4)."""
+    return stop_short_lying if pose == 'lying' and stop_short_lying is not None else stop_short
+
+
 def back_off(target, distance):
     x, y, h = target
     return x - distance*math.cos(h), y - distance*math.sin(h), h
@@ -525,6 +531,10 @@ def main():
                         help='Stop this far before the docking pose, on its heading (v9 hand-over: 0.20 m leaves the '
                              'item ~35 cm ahead of the bumper; v9 learned to drive in from 10-25 cm short). '
                              'The docked record keeps the full docking pose and adds stop_short.')
+    parser.add_argument('--stop-short-lying', type=float, default=None, metavar='M',
+                        help='Hand-over distance for an item the instruction calls lying (YOLO pose with --detector, '
+                             'else the depth shape); --stop-short then applies to upright items only. v12: 0.05 '
+                             '(it learned lying items from 3-8 cm short, upright ones from 10-25 cm)')
     parser.add_argument('--drift', type=float, default=.08,
                         help='Sideways drift of the base per metre driven (m/m, + = ends up right of odometry); the '
                              'final approach aims left by drift x distance (0 to turn off)')
@@ -809,7 +819,12 @@ def main():
         goal = FollowJointTrajectory.Goal(trajectory=JointTrajectory(joint_names=list(JOINTS), points=points))
         print(f'팔을 {label}로 옮깁니다 ({t:.0f}초).', flush=True)
         future = arm.send_goal_async(goal)
-        spin_until(future, 5.)
+        # 30 s: precise_dock starts as a new ROS process mid-mission, and a start jams the Wi-Fi link for ~30 s
+        # (2026-12-11 13:13 / 13:23 patrols took a 5 s silence for a refusal). An accepted goal answers in ms.
+        spin_until(future, 30.)
+        if not future.done():
+            raise RuntimeError(f'팔 동작 서버가 {label} 명령에 30초 동안 응답하지 않았습니다 '
+                               '(와이파이 지연이면 핑이 50 ms 밑으로 내려온 뒤 다시 시작하세요).')
         handle = future.result()
         if handle is None or not handle.accepted:
             raise RuntimeError(f'팔 동작 서버가 {label} 명령을 거부했습니다.')
@@ -930,9 +945,11 @@ def main():
                     look0 = np.load(args.log/'look0.npz')
                     result = observe(list(look0['depth']), tuple(look0['K']), look0['cam_T'], args.item, pose, expect,
                                      args.search_radius)
-            instruction_text = I.instruction(args.item, ident['pose'])
+            instruction_pose = ident['pose']
         else:
-            instruction_text = I.instruction(args.item, result['est']['pose'])
+            instruction_pose = result['est']['pose']
+        instruction_text = I.instruction(args.item, instruction_pose)
+        short = handover_short(instruction_pose, args.stop_short, args.stop_short_lying)
         text, (fwd, left, turn) = describe(result, pose)
         print(text, flush=True)
         if args.camera_check:
@@ -1014,8 +1031,8 @@ def main():
             if math.hypot(f, l) > args.max_move or abs(math.degrees(t)) > args.max_turn:
                 raise RuntimeError('재관찰한 도킹 위치가 너무 멀거나 차체 회전이 너무 큽니다.')
             check_target_route(result, pose, (dock,), history)
-        if args.stop_short:
-            go(back_off(dock, args.stop_short), f'도킹 위치 {args.stop_short*100:.0f} cm 앞 (VLA 인계)',
+        if short:
+            go(back_off(dock, short), f'도킹 위치 {short*100:.0f} cm 앞 (VLA 인계, {I.KOREAN[instruction_pose]})',
                item=result.get('grip_xy'))
         else:
             go(dock, '도킹 위치', item=result.get('grip_xy'))
@@ -1028,7 +1045,7 @@ def main():
                                     grip_xy=np.asarray(result['grip_xy']).tolist() if 'grip_xy' in result else None,
                                     est={k: (v.tolist() if isinstance(v, np.ndarray) else v) for k, v in est.items()},
                                     drift_left=left, item_left=args.item_left, ahead=ahead, camera_yaw_deg=args.camera_yaw,
-                                    stop_short=args.stop_short))
+                                    stop_short=short, handover_pose=instruction_pose))
                     + '\n')
         print(f'정밀접근 완료. 이제 ros_student 또는 teacher_grasp를 실행하세요. 기록: {args.log}', flush=True)
         return 0

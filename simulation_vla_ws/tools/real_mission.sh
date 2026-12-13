@@ -32,6 +32,9 @@
 #      tools/real_mission.sh patrol --detector    탐지 모드: 둘러보기 화면을 물품 탐지기(YOLO)로도 판정하고, 정지점 사이를
 #                                                  달리는 동안 Pi 카메라로 계속 탐지해서 물품을 보면 멈춰 손목 카메라로 확인
 #                                                  (Pi에서 tools/pi_camera_node.py 실행 필요)
+#      tools/real_mission.sh patrol --detector --student v12
+#                                                  VLA v12: 눕힌 물품은 도킹 위치 5 cm 앞, 세운 물품은 도킹 위치에서 넘김(전진 한도 5 cm)
+#                                                  (자세는 YOLO 판정, 눕힘은 차체 회전 한도 8도). run에도 같은 옵션
 # 5) 탐지만 (주행은 Nav2 목표나 teleop로 따로): Pi 카메라 영상에 탐지기를 계속 돌려 지도 위에 물품을 표시
 #      tools/real_mission.sh detect [--log DIR]   RViz: MarkerArray /item_detector/markers, Image /item_detector/image
 #                                                  창도 같이 뜸: 탐지 영상 + 위에서 본 트랙과 목록(NOVIEW=1이면 안 띄움)
@@ -50,10 +53,24 @@ export ROS_DOMAIN_ID=51
 # UDP only: a ROS process killed hard (SIGKILL) leaves Fast DDS shared-memory locks behind, and every new node on this PC
 # then hangs in create_node (2026-12-07 17:05). The robot is on Wi-Fi anyway, so shared memory buys nothing here.
 export FASTDDS_BUILTIN_TRANSPORTS=UDPv4
-if ~/.ros/make_fastdds_peer.sh sikpi.local 51 ~/.ros/fastdds_peer.xml; then
-  export FASTDDS_DEFAULT_PROFILES_FILE=~/.ros/fastdds_peer.xml
+# sikpi.local is found by mDNS (multicast), which the Wi-Fi drops now and then: 2026-12-11 one lookup failed while the
+# Pi answered ping. Try a few times, then keep the peer file of the last run (the Pi's address rarely changes).
+PI_HOST=${PI_HOST:-sikpi.local}
+PEER=~/.ros/fastdds_peer.xml
+found=
+for try in 1 2 3; do
+  if ~/.ros/make_fastdds_peer.sh "$PI_HOST" 51 "$PEER" 2>/dev/null; then found=1; break; fi
+  sleep 1
+done
+if [ -n "$found" ]; then
+  export FASTDDS_DEFAULT_PROFILES_FILE=$PEER
+elif last=$(grep -o -m1 '<address>[0-9.]*' "$PEER" 2>/dev/null | cut -d'>' -f2) && [ -n "$last" ] \
+     && ping -c 2 -W 2 "$last" >/dev/null 2>&1; then
+  echo "$PI_HOST 이름을 못 찾았지만 지난번 주소 $last 가 응답해서 그대로 씁니다."
+  export FASTDDS_DEFAULT_PROFILES_FILE=$PEER
 else
-  echo "sikpi.local 주소를 못 찾았습니다. 로봇이 켜져 있고 같은 와이파이(PA_Group2_5G)에 있는지 확인하세요."
+  echo "$PI_HOST 주소를 못 찾았습니다. 로봇이 켜져 있고 PC와 같은 와이파이에 있는지 확인하세요."
+  echo "이름(mDNS)이 안 되는 와이파이면 Pi IP를 직접 주세요: PI_HOST=<Pi IP> tools/real_mission.sh ..."
   case " $* " in " plan "*|*" --plan-only "*) ;; *) exit 1 ;; esac
 fi
 case "${1:-}" in

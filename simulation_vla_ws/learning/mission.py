@@ -5,7 +5,8 @@ Who does what
   [Nav2]  start/zone/bin moves on the saved map (AMCL), arm stowed. Goals come from tools/arena_p3.yaml through the
           drawing -> map transform saved by `calibrate`.
   [code]  precise_dock.py: wrist depth -> item kind/pose -> base to the grasp pose (as before).
-  [VLA]   ros_student.py: student v8 grasps from the docked pose (default), or v9 drives the last 15 cm and grasps.
+  [VLA]   ros_student.py: student v8 grasps from the docked pose, v9/v11 drive the last 20 cm and grasp, v12 drives
+          the last 5 cm to a lying item and 20 cm to an upright one.
   [code]  bin: AprilTag on the bin (wrist D435) -> straight-in approach -> release -> new look into the bin
           (depth inside the bin + gripper open) = completion check, saved as images.
 
@@ -44,7 +45,8 @@ BINS_MAP = Path.home()/'waffle_mpx/maps/project3_arena_bins.yaml'     # + the th
 KEEPOUT = RUNS/'keepout.yaml'      # Nav2 keepout mask of the zones whose item is still on the floor (run rewrites it;
                                    # filtered_navigation.launch.py profile:=mission starts with all zones)
 VENV_PY = Path.home()/'IsaacLab-course/.venv/bin/python'
-CKPT = {'v8': RUNS/'p3-student-v8.pt', 'v9': RUNS/'p3-student-v9.pt', 'v11': RUNS/'p3-student-v11.pt'}
+CKPT = {'v8': RUNS/'p3-student-v8.pt', 'v9': RUNS/'p3-student-v9.pt', 'v11': RUNS/'p3-student-v11.pt',
+        'v12': RUNS/'p3-student-v12.pt'}
 # v11 hands over like v9 (trained from 10-25 cm short of the docking pose) and also reads the aligned depth and the
 # front Pi camera: tools/pi_camera_node.py must run on the Pi
 V9_SHORT = .20         # v9 hand-over: precise_dock stops 20 cm before the docking pose, on its heading (item ~35 cm
@@ -54,7 +56,24 @@ V9_FENCE = .10         # v9 base may go this far past the docking pose (stop-sho
                        # worked drove 26.8 cm before it started down
 V9_TURN = 20.          # deg either way (real v9 grasps that worked turned < 16 deg; the 18:46 push turned 50)
 V9_NO_DESCENT = 10.    # s at the fence with the arm still up -> stop, back off, dock again
-CHECK_BACK = .10       # after the release: back off, LOOK pose sees the whole bin floor and the tag
+# v12 learned lying items from 3-8 cm short of the docking pose and upright ones from 10-25 cm (docs/versions/v12-plan.md
+# item 4): precise_dock picks the distance from the pose the instruction names (YOLO with --detector).
+V12_SHORT_LYING = .05
+V12_SHORT_UPRIGHT = 0.  # upright items: hand over at the docking pose, the VLA only lowers the arm and grasps. Patrol
+                         # 2026-12-11 15:03 from 10 cm short: stopped 1.5 cm short (closed in front of the can), went
+                         # 2.8 cm past (knocked it over), drove 19 cm past a PET; the one PET it grasped went exactly 10.
+V12_FENCE_UPRIGHT = .05  # m the base may still go forward after that hand-over (ros_student --max-forward)
+CARRY_READY = np.array(F.ik(.295, .215 - F.SHOULDER_Z, .45))   # ros_student READY: the teacher carries the item here
+STUDENT_READY_TIME = 2.  # s for ros_student to move to its start pose (LOOK; precise_dock leaves the arm at OBSERVE,
+                         # 0.16 rad away; it took the default 4 s every attempt)
+RELOOK_NAV_TIMEOUT = 45.  # s: Nav2 next to an upright item cannot turn (unmapped_cloud) and spent 2 min on recoveries
+V12_TURN_LYING = 8.    # deg: precise_dock has already lined the base up with the lying item's axis. Combo 2026-12-11
+                       # 12:27 (20 deg) turned 22 deg right at once and pushed the PET away behind the left finger;
+                       # 12:32 (8 deg) grasped it. v11 grasped lying PETs 2/2 with 8 deg on 12-10.
+START_WAIT = 30.       # s for the first TF lookup and arm answer of run / patrol. Starting the mission's ROS processes
+                       # jams the Wi-Fi link for ~30 s (2026-12-11: ping 1-1.7 s from 3 s after each patrol start); the
+                       # patrols at 13:13, 13:16 and 13:23 stopped on the 5 s arm answer or the 10 s TF wait.
+CHECK_BACK = .10      # after the release: back off, LOOK pose sees the whole bin floor and the tag
 CLEAR_BACK = .15       # then this much more before Nav2 takes over again
 HOLD_A = .06           # gripper current (A) that means something is held (GripGuard keeps 0.12-0.30 A; empty 0.013 A,
                        # a carton squeezed to the closed limit 0.24 A: tools/grip_probe.py 2026-12-09)
@@ -389,12 +408,13 @@ class Robot:
         x, y, h = self.s['odom'][1]
         self.go_odom((x + distance*math.cos(h), y + distance*math.sin(h), h), label)
 
-    def move_arm(self, q_sim, seconds, label):
-        """FollowJointTrajectory from the held command to a sag-compensated pose (as precise_dock.move_arm)."""
+    def move_arm(self, q_sim, seconds, label, answer=5.):
+        """FollowJointTrajectory from the held command to a sag-compensated pose (as precise_dock.move_arm).
+        answer: s to wait for the action server and for it to accept the goal (START_WAIT for the first command)."""
         from builtin_interfaces.msg import Duration
         from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
         q = real_arm.compensate(real_arm.to_real(np.asarray(q_sim, float), self.d2), self.sag)
-        if not self.arm.wait_for_server(timeout_sec=8.):
+        if not self.arm.wait_for_server(timeout_sec=max(8., answer)):
             raise RuntimeError('팔 action 서버(/arm_controller/follow_joint_trajectory)가 없습니다.')
         end = time.monotonic() + 3.
         while not self.fresh('reference') and time.monotonic() < end:
@@ -406,13 +426,27 @@ class Robot:
         goal = self.msgs['FollowJointTrajectory'].Goal(trajectory=JointTrajectory(joint_names=list(JOINTS), points=points))
         print(f'  팔: {label} ({seconds:.0f}초)', flush=True)
         future = self.arm.send_goal_async(goal)
-        self.spin_until(future, 5.)
+        if not self.spin_until(future, answer):
+            raise RuntimeError(f'팔 동작 서버가 {label} 명령에 {answer:.0f}초 동안 응답하지 않았습니다 '
+                               '(와이파이 지연이면 핑이 50 ms 밑으로 내려온 뒤 다시 시작하세요).')
         handle = future.result()
         if handle is None or not handle.accepted:
             raise RuntimeError(f'팔 동작 서버가 {label} 명령을 거부했습니다.')
         result = handle.get_result_async()
         self.spin_until(result, seconds + 10.)
         self.spin(.5)
+
+    def arm_near(self, q_sim, tol=.12):
+        """True when the measured arm is within tol rad of the simulated pose q_sim on every joint."""
+        if self.s.get('joints') is None:
+            return False
+        q = real_arm.to_real(np.asarray(q_sim, float), self.d2)
+        return float(np.abs(np.asarray(self.s['joints'][1][:4], float) - q[:4]).max()) < tol
+
+    def fold_arm(self, label, seconds=3.):
+        """STOW unless the arm is there already (ros_student or an earlier step may have folded it)."""
+        if not self.arm_near(F.STOW):
+            self.move_arm(F.STOW, seconds, label)
 
     def gripper(self, position, seconds=1.):
         from builtin_interfaces.msg import Duration
@@ -706,6 +740,8 @@ def run_precise_dock(args, log_dir, expect, item=None):
            '--expect-distance', f'{expect:.3f}', '--log', str(log_dir)]
     if args.student in ('v9', 'v11'):
         cmd += ['--stop-short', f'{V9_SHORT:.2f}']
+    if args.student == 'v12':
+        cmd += ['--stop-short', f'{V12_SHORT_UPRIGHT:.2f}', '--stop-short-lying', f'{V12_SHORT_LYING:.2f}']
     if getattr(args, 'detector', False):
         # YOLO-seg on the wrist frame names the item and pose and picks its depth points (precise_dock --detector);
         # the depth size + colour rule took a lying carton for a PET bottle (combo 2026-12-10 15:05).
@@ -716,18 +752,33 @@ def run_precise_dock(args, log_dir, expect, item=None):
     return subprocess.call(cmd, stdin=subprocess.DEVNULL)
 
 
+def student_turn(args, record):
+    """Base turn fence (deg either way) for the VLA after this hand-over."""
+    return V12_TURN_LYING if args.student == 'v12' and record.get('handover_pose') == 'lying' else V9_TURN
+
+
+def student_forward(args, record):
+    """Base forward fence (m) for the VLA after this hand-over."""
+    if args.student == 'v12' and record.get('handover_pose') == 'upright':
+        return record.get('stop_short', V12_SHORT_UPRIGHT) + V12_FENCE_UPRIGHT
+    return record.get('stop_short', V9_SHORT) + V9_FENCE
+
+
 def run_student(args, trace, dock_dir, record):
     env = dict(os.environ, HF_HUB_OFFLINE='1')
+    env.setdefault('PYTORCH_CUDA_ALLOC_CONF', 'expandable_segments:True')
     env['PYTHONPATH'] = ':'.join(filter(None, [env.get('PYTHONPATH'), '/usr/lib/python3/dist-packages',
                                                str(Path.home()/'waffle_mpx/.learning-deps')]))
     cmd = [str(VENV_PY), str(HERE/'ros_student.py'), '--policy', str(args.checkpoint), '--compressed', '--execute',
-           '--trace', str(trace), '--joint-speed', str(args.joint_speed)]
+           '--trace', str(trace), '--joint-speed', str(args.joint_speed),
+           # The mission folds the arm itself (grasp_at): with the item before it drives, not at all before a re-look.
+           '--stow-after', '0', '--ready-time', f'{STUDENT_READY_TIME:g}']
     if args.student == 'v8':
         cmd += ['--from-dock', str(dock_dir/'dock.jsonl')]
     else:
         cmd += ['--instruction', record['instruction'],
-                '--max-forward', f"{record.get('stop_short', V9_SHORT) + V9_FENCE:.3f}",
-                '--max-turn', f'{V9_TURN:.0f}', '--no-descent-stop', f'{V9_NO_DESCENT:.0f}']
+                '--max-forward', f'{student_forward(args, record):.3f}',
+                '--max-turn', f'{student_turn(args, record):.0f}', '--no-descent-stop', f'{V9_NO_DESCENT:.0f}']
     print(f"  [VLA {args.student}] \"{record['instruction']}\" -> {trace}", flush=True)
     return subprocess.call(cmd, stdin=subprocess.DEVNULL, env=env)
 
@@ -796,7 +847,8 @@ def relook_back(args, robot, relook_map, name, events, step, label):
     back = back_off(robot, getattr(args, 'room', None), RELOOK_BACKS, label)
     mission_log(events, step=step, zone=name, back=round(back, 3))
     if not back and np.linalg.norm(robot.map_pose()[:2] - np.asarray(relook_map[:2])) > .10:
-        ok, text = robot.navigate(relook_map, f'{name} 관찰 위치 (다시)')
+        robot.fold_arm('접힌 자세 (Nav2로 다시 보러)')      # the hand is outside Nav2's footprint
+        ok, text = robot.navigate(relook_map, f'{name} 관찰 위치 (다시)', timeout=RELOOK_NAV_TIMEOUT)
         print(f'  {text}', flush=True)
     return back
 
@@ -820,8 +872,8 @@ def grasp_at(args, robot, arena, centre_map, relook_map, name, item_dir, events,
             print(f'  정밀 접근 실패 (종료 코드 {code}).', flush=True)
             if attempt == 1:
                 robot.wait_data()
-                robot.move_arm(F.STOW, 3., '접힌 자세 (다시 보기)')
-                # 2026-12-10 17:46: the PET lay beside the fingers, closer than the D435's 28 cm minimum depth.
+                # No fold first: the arm stays at OBSERVE for the straight back-off and the next look (relook_back
+                # folds it only before Nav2). 2026-12-10 17:46: the PET lay beside the fingers, closer than the D435's 28 cm minimum depth.
                 relook_back(args, robot, relook_map, name, events, 'dock-back', '물품을 다시 찾으려고')
                 continue
             return None
@@ -843,10 +895,18 @@ def grasp_at(args, robot, arena, centre_map, relook_map, name, item_dir, events,
         mission_log(events, step='grasp', zone=name, attempt=attempt, student=args.student, code=code,
                     gripper_mm=round(pos*1000, 1), current_a=None if not math.isfinite(cur) else round(cur, 3), held=held)
         if held:
+            # Lift the item off the floor before anything drives: 2026-12-11 15:14 the grasped PET stayed down in
+            # the gripper, the lidar saw it beside the base and Nav2 backed the robot up on its way to the bin.
+            if not robot.arm_near(CARRY_READY) and not robot.arm_near(F.STOW):
+                robot.move_arm(CARRY_READY, 3., '준비 자세 (물품 들기)')
+            robot.fold_arm('접힌 자세 (물품 들고 주행)')
             return record
         robot.open_gripper()
-        robot.move_arm(F.STOW, 3., '접힌 자세')
         if attempt == 1:
+            # Fingers up off the floor (ros_student ends at READY) but not folded: the straight back-off and the
+            # next precise_dock look start from here (2026-12-11: STOW then OBSERVE again cost ~9 s per retry).
+            if not robot.arm_near(CARRY_READY):
+                robot.move_arm(CARRY_READY, 2., '준비 자세 (다시 보기 전)')
             relook_back(args, robot, relook_map, name, events, 'grasp-back', '다시 집으려고')
     return None
 
@@ -1093,12 +1153,12 @@ def cmd_run(args):
         if args.initial_pose:
             robot.set_initial_pose(args.T.pose(arena['start']))
             robot.spin(2.)
-        pose = robot.wait_map_pose()
+        pose = robot.wait_map_pose(START_WAIT)
         start = args.T.pose(arena['start'])
         print(f'현재 지도 위치 ({pose[0]:+.2f}, {pose[1]:+.2f}) m {math.degrees(pose[2]):+.0f}도 / 출발점과 '
               f'{np.linalg.norm(pose[:2] - start[:2])*100:.0f} cm', flush=True)
         robot.open_gripper()
-        robot.move_arm(F.STOW, 3., '접힌 자세 (주행)')
+        robot.move_arm(F.STOW, 3., '접힌 자세 (주행)', answer=START_WAIT)
         remaining = list(arena['zones'])      # items still on the floor: every pose keeps clear of them
         grid = G.load_map(meta['map'])
         nav_grid = G.load_map(BINS_MAP) if BINS_MAP.exists() else grid    # walls + bins: room to turn after a drop
@@ -1543,7 +1603,7 @@ def collect_item(args, robot, arena, m, plan, t, known, bins, log):
                       item=t.get('item') if getattr(args, 'detector', False) else None)
     if record is None:
         t['state'] = 'failed' if t['attempts'] >= P.MAX_ATTEMPTS else 'pending'
-        robot.move_arm(F.STOW, 3., '접힌 자세')
+        robot.fold_arm('접힌 자세')
         return
     t['state'] = 'collected'
     grip = robot.map_from_odom(record['grip_xy']) if record.get('grip_xy') is not None else t['centre']
@@ -1704,7 +1764,7 @@ def cmd_patrol(args):
         if args.initial_pose:
             robot.set_initial_pose(start)
             robot.spin(2.)
-        pose = robot.wait_map_pose()
+        pose = robot.wait_map_pose(START_WAIT)
         print(f'현재 지도 위치 ({pose[0]:+.2f}, {pose[1]:+.2f}) m {math.degrees(pose[2]):+.0f}도 / 출발점과 '
               f'{np.linalg.norm(pose[:2] - start[:2])*100:.0f} cm', flush=True)
         robot.enable_guard(map_yaml)
@@ -1716,7 +1776,7 @@ def cmd_patrol(args):
             robot.camera_param(JPEG_PARAM, PATROL_JPEG)
         except Exception as exc:     # noqa: BLE001 -- the patrol still works, just slower over Wi-Fi
             print(f'  카메라 jpeg_quality를 {PATROL_JPEG}로 못 바꿈: {exc}', flush=True)
-        robot.move_arm(F.STOW, 3., '접힌 자세 (주행)')
+        robot.move_arm(F.STOW, 3., '접힌 자세 (주행)', answer=START_WAIT)
         if args.survey:
             print('\n== 수거함 확인: 태그로 수거함 위치와 종류를 찾습니다', flush=True)
             bins = survey_bins(args, robot, arena, [], log)
@@ -1959,8 +2019,8 @@ def main():
     pl.add_argument('--zones', nargs='+')
     pl.add_argument('--out', type=Path, default=RUNS/'mission-plan.png')
     r = sub.add_parser('run', help='the mission')
-    r.add_argument('--student', choices=['v8', 'v9', 'v11'], default='v9',
-                   help='v11: as v9, plus the aligned depth and the Pi camera (pi_camera_node on the Pi); v9 (default): precise_dock stops 20 cm short (item ~35 cm ahead), the VLA drives in and '
+    r.add_argument('--student', choices=['v8', 'v9', 'v11', 'v12'], default='v9',
+                   help='v12: as v11, but a lying item is handed over 5 cm short (turn fence 8 deg) and an upright one at the docking pose (forward fence 5 cm); v11: as v9, plus the aligned depth and the Pi camera (pi_camera_node on the Pi); v9 (default): precise_dock stops 20 cm short (item ~35 cm ahead), the VLA drives in and '
                         'grasps (real 2026-12-07: 5/10 lifted); v8: precise_dock to the grasp pose, then the VLA '
                         'grasps (real 2026-12-06: 9/13)')
     r.add_argument('--no-survey', dest='survey', action='store_false',
@@ -1982,7 +2042,8 @@ def main():
                    help='precise_dock takes the YOLO-seg detection on the wrist frame (item, pose, depth points)')
     r.add_argument('--detector-weights', type=Path, default=Path('/data/detect/runs/v1/weights/best.pt'))
     pa = sub.add_parser('patrol', help='look round at a few stops over the map, collect every item found into its bin')
-    pa.add_argument('--student', choices=['v8', 'v9', 'v11'], default='v11')
+    pa.add_argument('--student', choices=['v8', 'v9', 'v11', 'v12'], default='v11',
+                    help='v12: lying items handed over 5 cm short (turn fence 8 deg), upright at the docking pose (forward fence 5 cm; see run --student)')
     pa.add_argument('--checkpoint', type=Path)
     pa.add_argument('--survey', action='store_true', help='find the bins by their tags first (default: drawing positions)')
     pa.add_argument('--map', type=Path, default=None, help='map Nav2 runs on (default: the bins map)')

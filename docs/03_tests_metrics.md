@@ -21,7 +21,7 @@
 | VLA v5 | 사전 등록만 | — | 라벨 · 학습 · 평가 미실행 | `artifacts/vla_v1_team_v5/prereg.json` |
 | bag 녹화기 | 녹화 도구 시험 | 모의 | 58/58 PASS. 실물 녹화 0회 | `artifacts/dataset_rec_v1/test_runs/` |
 | 미션 bag 녹화 | `mission_all.sh bag`(MISSION-BAG-01, 2026-12-12) | 모의 | 도메인 78 시험 PASS(`/mission/event` 4개, records·pi_health 생성). **실물 0회** | `lessons/13-react/mission_run_v2/test_mission_bag.sh` |
-| 지시 해석(LLM) | `llm_mission.py` 대화 13회(12-11) | **실물** | 지시 원문 → gemma4:e4b JSON → 물품 목록. 모호한 지시를 되물은 횟수 22번(예: "우유팩 버려" → "초코맛인가요, 말차맛인가요?") | `artifacts/llm_mission/*/talk.jsonl`(PC, 저장소 밖) |
+| 지시 해석(LLM) | `llm_mission.py` 대화 13회(12-11) | **실물** | 지시 원문 → gemma4:e4b JSON → 물품 목록. 모호한 지시를 되물은 횟수 22번(예: "우유팩 버려" → "초코맛인가요, 말차맛인가요?"). **평가 회차(12-13)도 LLM 대화로 지시했다**([이슈 #9](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/9)) | `artifacts/llm_mission/*/talk.jsonl`(PC, 저장소 밖) |
 
 ## 2. 실물 개발 회차 기록 (연습 — 평가 지표 아님)
 
@@ -79,7 +79,7 @@
 
 ## 3. 지표 (평가용 회차 기준)
 
-> "실측" 칸은 평가 회차 결과다. 근거는 현재 코드(`search_spin` d18e124a, `mission_run_v2` 3171ab53. 12-12 00:35 미션 임시 폴더 판은 `search_spin` 98d913fa · `mission_run` a1695546, [01 §8](01_mission_map.md#8-변경-이력))와 실물 개발 회차 67개([real_runs.csv](results/real_runs.csv))다.
+> "실측" 칸은 평가 회차 결과다. 근거는 현재 코드(`search_spin` d18e124a, `mission_run_v2` 3171ab53. 12-12 00:35 미션 임시 폴더 판은 `search_spin` 98d913fa · `mission_run` a1695546, [01 §8](01_mission_map.md#8-변경-이력)). 평가 회차는 98d913fa에서 시작했고 전체 미션 회차 사이에 판이 두 번 바뀌었다([01 §8-1](01_mission_map.md#8-1-평가-회차-중-바뀐-코드))와 실물 개발 회차 67개([real_runs.csv](results/real_runs.csv))다.
 
 | 지표 | 식 | 실측 | 근거 · 원인 | 우리 연습 실측(평가 아님, §2) |
 |---|---|---|---|---|
@@ -148,7 +148,7 @@
 | `scene_type` | 대상 판단 단위 시험일 때 `normal` / `ambiguous` / `absent` |
 | `mission_version` / `commit` | 명세서 버전, 시연 커밋 해시 |
 | `env` / `input_source` | `real` / `sim` / `offline`, `live` / `recorded_output` / `test_input` |
-| `instruction` | `--items` 값 그대로 |
+| `instruction` | LLM 대화가 만든 `--items` 값(단위 시험은 `search_spin` 인자). 지시 원문은 `talk.jsonl` |
 | `item` / `orientation` / `condition` / `start_pose` | 물품, 세움 · 누움, 정상 · 찌그러짐 · 라벨, 무작위 시작 위치(layout x, y, 각) |
 | `expected` | 시작 전 기대 결과 |
 | `start_time` / `end_time` | 사이클 타임 계산용 |

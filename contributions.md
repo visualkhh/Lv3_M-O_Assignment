@@ -150,6 +150,8 @@
 ### 담당 기능
 - Pi 런타임 `search_spin.py`: 찾기 · 3D 위치 · 다가가기 · 집기 · 운반 · 넣기
 - PC 미션 실행기 `mission_run_v2/mission_run.py`, YOLO 물품 확인(`yolo_item/`)
+- LLM 미션 대화 `mission_run_v2/llm_mission.py`(로컬 gemma4:e4b, 되묻기 · 이동 · 회전 · 출발점 / 처음 보기 자리 가기)와 미션 bag 녹화 `mission_all.sh bag`. 평가 회차도 이 대화로 실행([이슈 #9](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/9))
+- 평가 회차 사이 코드 수정: SETASIDE-NEAR-01 · TF-START-01 · CARRY-2.5([docs/01 §8-1](docs/01_mission_map.md#8-1-평가-회차-중-바뀐-코드))
 - 원주 촬영 · 학습 자료, 자동 교사(`auto_teach.py`), VLA 계획 v5
 - VLA 오프라인 시험판(고정 SmolVLM2 특징 + ridge): V0 다가가기(12-10), 탐색판(12-11), 잡기 v6(12-12) · v7(12-13). 결과 모음 [docs/results/vla_ocb/](docs/results/vla_ocb/README.md). 모두 오프라인, 실물 0회
 - VLA 비교 문서 보완: [docs/05_vla_benchmark.md](docs/05_vla_benchmark.md) §1 온창범 열 · §2-2 · §2-4 · §6(이슈 #6)
@@ -162,6 +164,7 @@
 | Issue | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/2 | 자동 교사 팀원 로봇 값 요청(로봇 번호 · 팔 영점 · 맡은 물품). 영점 파일을 `~/arm_poses.json`으로 정정하는 댓글. #3은 중복으로 닫음 |
 | Issue | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/4 | 누운 페트(pokeball) 잡기 후보 실물 시험 부탁(잡기 거리 0.275 ~ 0.305 m) — 결과 댓글 대기 |
 | Issue(담당) | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/5 | 테스트 중 나온 bag 저장 — 진행은 [docs/results/bags/](docs/results/bags/) |
+| Issue(작성) | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/9 | 미션 지시 해석: 헤드 파일 → 로컬 LLM(gemma4) 변경 내용과 평가 중 코드 변경 — 문서 반영 요청 → [docs/01 §3 · §8-1](docs/01_mission_map.md#3-작업-지시--대상-판단), [docs/02](docs/02_system_design.md) |
 | 커밋 | `bbb07e9`, `541d6e9`, `0b0e420`, `e0ce9f3`, `c27a759` 등 | main 직접 커밋(PR 없음) — 워크스페이스 교체, VLA v5, 영점 정정, 팀원 Pi 준비, 펌웨어 |
 | 커밋(`feature/docs-rewrite`, 이슈 #6) | [c9e4ab7](https://github.com/visualkhh/Lv3_M-O_Assignment/commit/c9e4ab7) · [d523801](https://github.com/visualkhh/Lv3_M-O_Assignment/commit/d523801) | VLA 탐색판 · 잡기 v6 · v7 코드 · 사전 등록 · 결과 원본 → VLA 비교 문서에 온창범 VLA 결과(V0 · 탐색 · v6 · v7) · 참고 모델 · 의견 보완 |
 

@@ -14,7 +14,7 @@
 출발 지점(▶)에서 출발한 TurtleBot3 Waffle + OpenManipulator-X 로봇이 경기장 바닥의 지정 재활용품(콜라 캔 · 포켓몬 소다 페트 · 초코에몽 팩)을 손목 D435로 찾아 집고, AprilTag로 구분된 수거함(캔 30 · 페트 31 · 종이팩 32)에 종류대로 넣습니다.
 
 ```
-작업 지시(--items)
+작업 지시(말 → 로컬 LLM gemma4:e4b → 물품 목록, 모호하면 되묻기)
  → 수거함 찾기(AprilTag)
  → 물품 찾기(깊이 후보 + YOLO 확인)
  → 3D 위치(D435 깊이 → odom 좌표)
@@ -55,6 +55,7 @@
 | 12-11 | PR [#1](https://github.com/visualkhh/Lv3_M-O_Assignment/pull/1) (온창범 작성, 김현하 병합) | "팀 정책 채택 — 워크스페이스를 `ros2_ws/src`로 교체". 온창범 구현(`on_ros2_ws`, 12-09 ~ 12-11 커밋 85개)이 `ros2_ws/src`가 되고 이전 시뮬레이션 패키지는 삭제됐다 |
 | 12-11 | 11차 회의 "문서작업 방향" | **온창범 구현 하나를 기준으로 진행**하기로 했다. 같은 날 실물 넣기 성공(콜라 run 20261211T094239, 3품 미션 중 포켓볼 run 20261211T132049). 성공률 시험 항목(항목마다 최소 5회)을 정했다 → [docs/03 §4](docs/03_tests_metrics.md#4-시험-계획-11차-회의-2026-12-11-결정-항목마다-최소-5회) |
 | 12-12 | 문서 재작성 | 이전 문서 · 자산(scaffold README · docs · ai · docker · scripts)을 지우고, 산출물을 온창범 코드 기준으로 처음부터 다시 썼다. 이슈 [#5](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/5)(bag), [#6](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/6)(모델 벤치마크)을 등록했다 |
+| 12-13 | [이슈 #9](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/9) (온창범) | 미션 지시 해석을 로컬 LLM(gemma4:e4b) 대화로 바꿈. 평가 회차도 LLM 대화로 실행. 평가 회차 사이 코드 변경(SETASIDE-NEAR-01 · TF-START-01 · CARRY-2.5)은 [01 §8-1](docs/01_mission_map.md#8-1-평가-회차-중-바뀐-코드) |
 
 - 기준을 하나로 정한 뒤에도 팀원은 같은 코드로 자기 로봇에서 시험한다. 절차: `team_pi_setup.sh`, `AUTO_TEACH_COMMANDS_TEAM.md`, 로봇별 영점 `~/arm_poses.json`.
 - 팀원 로봇의 자동 교사 자료는 VLA v5 학습에 합친다([이슈 #2](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/2)).
@@ -161,9 +162,15 @@ python3 mission_run.py --items coke250,pokeball_soda220_label,chocoemong190_choc
 python3 mission_run.py --items coke250,pokeball_soda220_label,chocoemong190_choco --first-view --run
 #   누운 물품은 이름 뒤에 :lying  (예: coke250:lying)
 #   물품 사이마다 화면 확인 후 Enter(계속) / q(정지)
+
+# 6') 평가 회차: 말로 지시 (LLM 대화, 이슈 #9) — 탭 4개(+bag 탭), 4번 탭이 LLM 대화
+P3_BAG_SPLIT=0 bash ~/waffle-mpx-lyrical/lessons/13-react/mission_run_v2/mission_all.sh bag
+#   4번 탭 예) 콜라 세워져 있고, 포켓볼 페트 누워 있고, 초코에몽 세워져 있고 다 치워
+#   빈칸(자세 · 라벨 · 맛)은 되묻는다. '취소'면 안 함. 끝내기: q 또는 Ctrl+D
 ```
 
 - `mission_run.py`는 기본이 dry이고, `--run`일 때만 로봇을 움직입니다. 시작할 때와 물품마다 Pi 파일 11개의 SHA를 승인값과 대조하고, 다르면 시작하지 않습니다(종료 2).
+- LLM 대화는 행동 하나만 고르고 실행은 같은 `mission_run.main`이 합니다. 대화 · LLM 출력 · 종료 코드는 PC `artifacts/llm_mission/<시각>/talk.jsonl`에 남습니다.
 - 미션 기록은 PC `artifacts/mission_run_v2/<YYYYmmddTHHMMSS>/mission.jsonl`에, 물품별 Pi 보고서는 `~/p3_demo_search/reports/pick_<RUN>.json`에 남습니다.
 - 사진은 Pi `~/p3_demo_search/photos/launch_*/`에 저장됩니다. PC로 가져올 때는 `demo_nav_pick_test_20261207/pi/pull_photos.sh`를 씁니다.
 

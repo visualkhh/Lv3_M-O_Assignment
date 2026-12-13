@@ -7,6 +7,7 @@
 ```mermaid
 flowchart LR
   subgraph PC["PC"]
+    LLM["mission_run_v2/llm_mission.py<br/>말 → gemma4:e4b(Ollama) → 행동 하나 · 되묻기 · talk.jsonl"]
     MR["mission_run_v2/mission_run.py<br/>작업 지시 --items · SHA 대조 · 판정 · mission.jsonl"]
     YOLO["yolo_item/yolo_item_node.py<br/>YOLO11n 5클래스 · τ 0.62 · CPU"]
     AW["arm_watch.py<br/>팔 감시(표시만)"]
@@ -21,6 +22,8 @@ flowchart LR
   end
   OCR["OpenCR (공식 펌웨어)<br/>바퀴 · XM430 서보"]
 
+  LLM -- "mission_run.main(--items …)" --> MR
+  LLM -- "ssh: search_spin --turn / --move" --> SS
   MR -- "ssh: search_spin --pick --bin --item X" --> SS
   SS -- "종료 코드 · pick_RUN.json" --> MR
   SS -- "/yolo_item/request (CompressedImage)" --> YOLO
@@ -38,14 +41,14 @@ flowchart LR
 ```
 
 - **입력**:
-  - 작업 지시는 `--items`(물품 키 + `:lying`)다.
+  - 작업 지시는 사람의 말(터미널 문장)이다. `llm_mission.py`가 로컬 LLM(gemma4:e4b)으로 행동 하나를 고르고, 빈칸은 코드가 되묻는다. 미션이면 `--items`(물품 키 + `:lying`)로 `mission_run`을 부른다([이슈 #9](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/9)).
   - 영상은 D435 컬러 640×360과 깊이(424×240을 컬러에 정렬, 16UC1 mm)다.
   - 그 밖에 `/scan`, `/odom`, `/joint_states`, tf를 쓴다.
 - **출력**:
   - 바퀴 명령은 `/robot_task` → Pi `pi_exec_cont` → `/cmd_vel`로 간다.
   - 팔 · 그리퍼는 `joint_trajectory`로 명령한다.
   - 기록은 `pick_<RUN>.json`, 사진 메타 JSON, `mission.jsonl`에 남는다.
-- **원칙**: PC는 `/cmd_vel` · `/robot_task`를 발행하지 않는다. PC 미션 실행기는 ROS를 쓰지 않고 ssh로 Pi 명령만 부른다. 서비스 · 액션은 쓰지 않고 토픽만 쓴다.
+- **원칙**: PC는 `/cmd_vel` · `/robot_task`를 발행하지 않는다. LLM도 바퀴 · 팔에 직접 명령하지 않는다. PC 미션 실행기는 ROS를 쓰지 않고 ssh로 Pi 명령만 부른다. 서비스 · 액션은 쓰지 않고 토픽만 쓴다.
 - **Pi launch**: `~/p3_demo_search/start_pick_demo_360.sh`. 생성기는 `demo_nav_pick_test_20261207/pi/make_demo_launch_360.py`다.
   - 띄우는 노드: ros2_control_node(드라이버 overlay v2t), joint_state_broadcaster, diff_drive_controller, arm_controller, gripper_controller, imu_broadcaster, robot_state_publisher, coin_d4_driver, realsense2_camera, joint_frames_relay, pi_exec_cont, pi_arm_exec.
 
@@ -53,6 +56,7 @@ flowchart LR
 
 | 기능 | 담당 | 구현 | 실물 경로 사용 |
 |---|---|---|---|
+| 지시 해석 | 로컬 LLM gemma4:e4b(Ollama, `think=False`, `keep_alive=2h`) + 코드 되묻기(자세 · 라벨 · 맛) | `mission_run_v2/llm_mission.py` | 사용(평가 회차 포함) |
 | 대상 판단 | YOLO 확인 + 깊이 규칙 (**VLM 없음**, 튜터 확인 선택 사항) | `search_spin.confirm()`, `yolo_check.py`, `yolo_item/` | 사용 |
 | 3D 위치 | D435 깊이 + 핀홀 역투영 + tf → odom | `search_spin.py`, `orbit_auto_roi.find_roi` | 사용 |
 | 이동 · 탐색 | odom + 라이다 ICP(LO) + 본 바닥 A* + 기억 표 (**SLAM 지도 · Nav2 미사용**) | `nav_seen.py`, `roam_mem.py` | 사용 |
@@ -140,6 +144,7 @@ stateDiagram-v2
 | 든 물품 | 운반 자세에서 Pi가 든 물품을 앞 장애물로 보면(0.22 ~ 0.30 m, ±20°, 3점 이상) → 그 자리에 내려놓고 종료 11 |
 | 넣기 | inside < 0.03 또는 옆 오차 초과 → 든 채 정지(사람이 팔 아래를 받침) |
 | 승인 | 기본 dry, `--run`일 때만 움직임. Pi 파일 11개 SHA를 시작할 때와 물품마다 대조. 물품 2개 이상은 `confirmed=true` 태그 표일 때만 |
+| LLM 지시 | LLM은 행동 하나(JSON)만 고른다. `turn` −360 ~ 360°, `move` −1.0 ~ 1.5 m 밖이면 실행 안 함. 이동 전마다 Pi SHA 대조. 직전 미션이 든 채 끝났을 수 있으면 "그리퍼가 비었나요?" 답 전에는 움직이지 않음 |
 | 사람 | Ctrl+C(바퀴 정지, 팔 토크 유지). 물품 사이 Enter/q 확인 |
 
 ## 7. 설정 · 지도 파일

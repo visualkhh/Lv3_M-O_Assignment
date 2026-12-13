@@ -8,6 +8,7 @@
   ④ 시작 실패·응답 시간 초과·프로세스 죽음이 생기면 지금 방식(한 번 띄우기)으로 돌아간다.
   ⑤ Pi에 파일을 남기지 않는다(python3 -c로 실행).
 출력 형식은 SNAP_PY와 같다(AGE/SIZE/JPEG 또는 NO_IMAGE/STALE_IMAGE) → V1.parse_snap을 그대로 쓴다.
+ORI-GEOM-01(12-13): 사진 뒤 /joint_states 1개를 'JOINTS 이름=값 …' 줄로 더 냄(구독만, 1 s 안 오면 줄 없음 → 자세 판정은 예전 비율 방식).
 """
 import os
 import queue
@@ -20,7 +21,7 @@ import time
 SERVER_PY = r"""import base64, os, sys, time, rclpy, numpy as np, cv2
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
-from sensor_msgs.msg import Image
+from sensor_msgs.msg import Image, JointState
 rclpy.init(); n = Node('vla_skill_photo_keep')
 print('READY %d' % os.getpid(), flush=True)
 for cmd in sys.stdin:
@@ -42,8 +43,16 @@ for cmd in sys.stdin:
     if m.encoding == 'rgb8':
         a = a[:, :, ::-1]
     ok, b = cv2.imencode('.jpg', a, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    js = []   # ORI-GEOM-01: 팔이 정면 자세인지(자세 기하 판정을 쓸지) 보려고 사진 뒤 /joint_states 1개(구독만, 1 s)
+    sj = n.create_subscription(JointState, '/joint_states', js.append, qos_profile_sensor_data)
+    t = time.time()
+    while not js and time.time() - t < 1.0:
+        rclpy.spin_once(n, timeout_sec=0.1)
+    n.destroy_subscription(sj)
     print('AGE %.3f' % age)
     print('SIZE %d %d' % (m.width, m.height))
+    if js:
+        print('JOINTS ' + ' '.join('%s=%.4f' % (k, v) for k, v in zip(js[-1].name, js[-1].position)))
     print('JPEG ' + base64.b64encode(b.tobytes()).decode())
     print('END', flush=True)
 n.destroy_node(); rclpy.shutdown()

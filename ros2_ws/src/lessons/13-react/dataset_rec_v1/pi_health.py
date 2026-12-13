@@ -42,9 +42,11 @@ def snap_cmd():
 def log_cmd(log_dir):
     d = shlex.quote(log_dir)
     return (f'echo {MARK.format("CTL")}; for f in $(find {d} -maxdepth 1 -name "ros2_control_node_*.log" 2>/dev/null); do '
-            f'echo "#FILE $f"; grep -h "Overrun detected" "$f"; done; '
+            f'echo "#FILE $f"; grep -h "Overrun detected" "$f" || true; done; '
             f'echo {MARK.format("LAUNCH")}; for f in $(find {d} -maxdepth 2 -name launch.log 2>/dev/null); do '
-            f'echo "#FILE $f"; grep -h "Overrun detected" "$f"; done')
+            f'echo "#FILE $f"; grep -h "Overrun detected" "$f" || true; done')
+# ROT-BLOCK-02 D6(12-13 8·9회차): 마지막 grep이 0줄이면 종료 1 → bash -c 전체 1 → ssh rc 1(stderr 빈 줄)로 읽기 실패 처리됐음.
+# 0줄은 '그 파일에 overrun 없음'이라 || true. 파일 못 읽음(grep 2)도 같이 0이 되지만 #FILE 줄로 파일 목록은 남음.
 
 
 def split(out):

@@ -73,14 +73,14 @@ LYING_OPEN = True          # 12-11 사용자 "누운물품 집는거 아까 성�
 RUN_MAX_ITEMS_UNCONFIRMED = 1   # Lv3 M3: 미션 태그 표 confirmed=false면 물품 1개
 # Lv3 M1: Pi 미션 임시 폴더 ~/p3_firstview_test_362b9b57 파일이 모두 이 값과 같을 때만 실행(PI_STATE_CMD, 운영 ~/p3_demo_search search_spin은 대조 안 함 — 12-11 밤 확인). 옛 기록: 12-11 09:09 Pi 설치 뒤 4가 pi_state로 9개 모두 일치 확인.
 APPROVED_PI_SHA = {
-    'search_spin.py': '397ad23d68246418822b934a76e35f2e278fef0315449c63e7139588cb1183ad',   # START-ZONE-01+REAR-EDGE-01(12-13 4회차 뒤, 사용자 '출발지역은 빈손 여부 상관없이 지나갈 수 있도록', 뒤 검사 끝선 .04 안쪽, Lv3 승인). 이전 f31211c0 SEEN-CLEAR-01(12-13 사용자 '지금 만들어서 올려', 다시 본 빈 바닥 연속 2장이면 장애물 표시 지움, Lv3 승인). 이전 8098e4ed SEEN-KEEP-01(12-13 4회차 첫 시도 뒤, 같은 launch 앞 실행 지도 이어 쓰기·회전 검사에 기억 장애물 칸, Lv3 승인). 이전 d517c3e7 SETASIDE-REMEASURE-01:   # SETASIDE-REMEASURE-01(12-13 평가 3회차 뒤, 사용자 '다시 재고 치우기', Lv3 조건부 승인·17:02 설치, 앞 53238558): 길 막은 물체 꼭대기를 못 쟀으면 setaside_see로 물러서·돌아 새 깊이 3 s(Claude 제안값) 다시 잼 → 잡을 크기면 치움, 아니면 되돌아 돌고 대기 · CARRY-SELF-01(12-13 평가 3회차 다시 하기 뒤, Lv3 조건부 승인·16:50 설치, 앞 4d66e8bf): 운반 앞 통로 검사에서 든 물품·그리퍼가 라이다에 찍힌 점(base x ≤ .152·|y| ≤ .035, Claude 제안값) 뺌 · ROT-BACK-01(12-13 평가 3회차 뒤: 빈손 제자리 회전이 3 s 막히면 .05~.30 m 후진 1번 뒤 다시 돎, 3 s·.30 Claude 제안값, 앞 5b3d8c36) · TF-START-01(12-13 평가 2회차 뒤: 라이다 TF 늦으면 stop 뒤 5 s 기다림, 5b3d8c36 = febe03ee에서 정상 경로 mono 호출 뺌, 앞 06747257) · SETASIDE-NEAR-01(12-13 평가 1회차 뒤, Lv3 조건부 승인·사용자 '바로 올려' 15:10 설치, 앞 98d913fa): 치우기 전 막은 물체 base<.42면 본 빈 칸+뒤 라이다로 최대 .25 물러서 −14° 돌아 confirm(.42·.25 Claude 제안값) · 앞 판 MISSION-FIX2-01+NEAR-SEE-01(12-12 Lv3 조건부 승인·임시 폴더 설치 00:35, 앞 37c65740) · MISSION-FIX-ALL-01(12-11 Lv3 승인·임시 폴더 설치 21:40): 362b9b57 + NEAR-ALT·SIDE-STEP·CAP-Z·TAGS·SET-ASIDE·LYING DOGLEG/BACK·GRASP-RETRY 2·Lv3 조건 1~4. 앞 판: 362b9b57 후보: FIRSTVIEW-DETOUR-01·LOWOBS-TRASH-01·START-ODOM-01(4) = 48d45f2a + 처음 보기 우회·쓰레기 후보·--start-odom. 앞 판: ASTAR-LIMIT-01(12-11, 3, Lv3 조건부 승인·Pi 설치 c08e9cfb): 44b2cf60 + 누운 물품 go_spot 길찾기 max_s·--lying-j1-look-only(기본 꺼짐), 새 종료 코드 없음
+    'search_spin.py': 'f5fe6508bc2d227fa8de4c68dd67ac7e06f096dbdfb8c2fb53f20dfe1a5daffb',  # ALIGN-LOOK-01 Lv3 조건 1(근거 x .275~.305 밖이면 다시 보기 생략) — 앞 707878ef(ALIGN-LOOK-01+J1-CARRY-01)
     'roam_mem.py': '33da99bdedfcd2b2372934933b51ff628e37c56d52096bd469c5669efee29a1c',   # MISSION-FIX2-01(12-12, 앞 02b82460) · MISSION-FIX-ALL-01 태그 추론·조사(앞 d8a6e0d0) · ROAM-SEARCH-02 v2(v1 기억 파일도 읽음): search_spin이 import
     'slip_guard.py': 'e1ba30271f0a676949df74068d260b7966e9b675f50a2184c985c09fb223fad1',   # SLIP-GUARD-01(3): search_spin이 import(빠지면 시작 안 됨)
     'lying_j1.py': 'f4abbcd6233eca4ed3c686a5c204ded832481b4f2d0424098ba898c9305b3138',   # J1-ENTRY-01→ASTAR-LIMIT-01(3): search_spin이 import(빠지면 시작 실패)
     'nav_seen.py': '17bed70a1f72d64c48690878e3b0d22f3c4ff267f94ecdf67c3607db1eb11c1a',   # ASTAR-LIMIT-01(3): A* 시간 상한 인자(누운 물품 go_spot만 씀)
     'lying_grasp.py': '592d0050635fd48ca8c3b76c1e8149a7542b2d8015ba55825b9ce7d99235ffc6',   # O2B-TABLE-01 (i)(3, 12-11 17:59 Pi 설치, Lv3 R3): 초코 넓은 면 창. 앞 판 7f14cbd7
-    'lying_pick.py': '27270b8f179c9d426f73bd2a87ae1e8c931e6f4a8ee50559d51ad1b7598f9fae',   # MISSION-FIX2-01 치수표 확인+NEAR-SEE-01(12-12, 앞 44f381d7) · MISSION-FIX-ALL-01 BACK-RETRY(앞 c6e42fc8)
-    'yolo_check.py': '94e79b7a4affd78cd0d1913305205d3f114e95a73d3900d1e789072366b8f42e',
+    'lying_pick.py': '944b34965e4d8c0ca21779bb026bfa03aff906e88aebb167efba4d25fc6be6d6',   # FIRST-C-01(12-13 7회차 뒤: 처음 잰 값만 C면 건너뛰지 않고 끝 쪽 자리에서 다시 잼)+FIRST-DEPTH-01 연결, 앞 27270b8f. 이전 27270b8f MISSION-FIX2-01 치수표 확인+NEAR-SEE-01(12-12, 앞 44f381d7) · MISSION-FIX-ALL-01 BACK-RETRY(앞 c6e42fc8)
+    'yolo_check.py': 'bcec4a856eeeedd0bc119f587246ccac3ee615bd05a8302e6ab855836c3b87d4',   # YOLO-PING-02(12-13 10회차): 시작 확인 연결 기다림·다시 보내기
     'orbit_auto_roi.py': '1d2875a6bfd29798dbf684977eeb3e7f36bc81c80b786f8fd3da36828aa29f5b',
     'camera_scale.py': '230a8bdd59ce3861b16c54674a7834082ca4b7ee393f5bec91d4412bb2436d53',
     'gripper_tip_table_v1.json': '8a361a05d759b7aca8f713090100d58a2570dbbd4f2a49bdc4daf58770360d47',
@@ -119,6 +119,17 @@ STOP_NOTES = {
     13: '정렬점에서 수거함 다시 보기·맞춤 실패 또는 LO 꺼짐(내려놓음)', 130: 'Ctrl+C·연결 끊김·SIGTERM',
     10: '회전·이동 시간 초과(명령 각·거리 못 채움, 원인 모름)',
     15: '바퀴는 돌았는데 라이다로 본 움직임이 모자람(선 걸림·끼임·바퀴 문제 의심, SLIP-GUARD-01) — 바퀴 정지·팔 그 자리, 물품을 든 채일 수 있음: 사람이 받치고 확인'}   # 「VLA 261210 1」 BIN_LOOK 명령서와 같은 문구(Lv3), TIMEOUT-RC-01
+
+
+EMPTY_SKIP_RC = {9}
+FIRST_VIEW_CONTINUE_RC = {5, 10}   # FIRSTVIEW-ON-02 Lv3 수정: 처음 보기가 이 코드로 끝나고 끝 그리퍼 열림이면 그 자리에서 미션 계속(나머지 코드는 멈춤)
+BLOCK_LATER_RC = {5}   # ROT-BLOCK-03(12-13 10회차 다시: 찾기 막힘 무한 대기 → 사용자 "페트병 먼저 치우고 가면되잖아"): 막힘(5)+빈손 확실 → 나중에 다시   # MISSION-SKIP-EMPTY-01(12-13 6회차: 말차 빈손 9 → 미션 정지라 콜라·페트 안 함, 사용자 "먼저 고쳐")
+
+
+def empty_skip(rc, end_gripper):
+    """빈손 판정 종료 9인데 끝 그리퍼가 열려 있으면(search_spin done()이 적은 end_gripper.open, 관절 > .016) 빈손이 확실 →
+    그 물품만 건너뛰고 다음 물품. 끝 그리퍼 값을 못 읽었거나 닫혀 있으면 지금처럼 정지(사람 확인)."""
+    return rc in EMPTY_SKIP_RC and isinstance(end_gripper, dict) and end_gripper.get('open') is True
 
 
 def classify(rc, ori='standing'):
@@ -187,7 +198,7 @@ def pi_command(item, ori, max_carry, yolo=False, mem=None, mem_kinds=None, start
         raise ValueError('--bin-max-carry 0.3..3.0 m만')
     cmd = f'{BASE} --pick --item {item} --orientation {ori} --bin --bin-max-carry {max_carry:g} --bin-tags bin_tags_mission.json'
     if ori == 'lying':
-        cmd += ' --shape measured'
+        cmd += ' --shape measured --lying-j1 --lying-align-look'   # J1-CARRY-01(12-13 사용자): 끝 쪽 자리 두 곳 모두 못 가면 J1 돌려 잡기 → 든 채 j1 0 → 운반
     if yolo:
         cmd += ' --yolo'
     if mem:   # ROAM-SEARCH-01 (a): 같은 미션의 물품 실행들이 기억 표(본 태그·물품 덩어리)를 이어 씀(같은 launch일 때만 search_spin이 읽음)
@@ -354,9 +365,21 @@ def parse_first_view_out(out):
     return got
 
 
+FWD_REFUSE_RE = re.compile(r'앞 [0-9.]+ m라 [0-9.]+ m 전진 안 함')   # search_spin --move: 움직이기 전 거부(바퀴 0) 문구
+
+
+def fwd_skip(i, cmd, rc, out):
+    """FIRSTVIEW-FWD-SKIP-01(12-13 7회차 사용자 "a~d 모두": 처음 보기 +0.40 전진이 앞 라이다로 움직이기 전 거부 → 미션 전체 정지).
+    처음 보기 4번째 명령(FIRSTVIEW-FWD-01 추가 전진)이 종료 5이고 출력에 '전진 안 함'(움직이기 전 거부)이 있을 때만 True.
+    가다 멈춘 종료 5·다른 코드·다른 명령은 그대로 멈춤."""
+    return (bool(FIRST_VIEW_FWD) and i == 3 and rc == 5 and f' --move {FIRST_VIEW_FWD:g} ' in cmd
+            and FWD_REFUSE_RE.search(out or '') is not None)
+
+
 def run_first_view(runner, log, mem=None, mem_kinds=None, start_odom=None):
-    """→ None(도착) 또는 정지 사유. 각 명령 0이 아니면 그 자리에서 멈춤(바퀴만 움직였고 팔 0)."""
-    for cmd in first_view_cmds(mem, mem_kinds, start_odom):
+    """→ None(도착) 또는 정지 사유. 각 명령 0이 아니면 그 자리에서 멈춤(바퀴만 움직였고 팔 0).
+    예외 FIRSTVIEW-FWD-SKIP-01: 추가 +0.40 전진이 움직이기 전 거부되면 그 단계만 건너뛰고 태그 조사로 감."""
+    for i, cmd in enumerate(first_view_cmds(mem, mem_kinds, start_odom)):
         log(dict(event='first_view', cmd=cmd))
         out = ''
         try:
@@ -371,6 +394,12 @@ def run_first_view(runner, log, mem=None, mem_kinds=None, start_odom=None):
         ts = re.findall(r'\[태그 조사\][^\n]*', out or '')
         if ts:   # TAG-SURVEY-01
             log(dict(event='tag_survey', lines=ts))
+        if rc != 0 and fwd_skip(i, cmd, rc, out):
+            line = FWD_REFUSE_RE.search(out).group(0)
+            log(dict(event='first_view_fwd_skip', cmd=cmd, rc=rc, line=line,
+                     why='추가 전진이 움직이기 전 거부(바퀴 0) → 이 단계만 건너뜀, 태그 조사(0°·±25°)와 수거함 찾기 회전이 태그를 봄'))
+            print(f'[처음 보기] +{FIRST_VIEW_FWD:g} m 더 가기는 {line}(바퀴 안 움직임) → 이 단계만 건너뛰고 다음으로', flush=True)
+            continue
         if rc != 0:
             return f'처음 보기 자리 이동 중 종료 {rc}({STOP_NOTES.get(rc, "모르는 코드") if rc != 255 else "ssh 끊김"})'
     return None
@@ -469,7 +498,8 @@ def read_end_grip(grip_reader, before):
 
 def run_mission(items, runner, log, max_carry=1.5, clock=time.time, state_reader=None, report_reader=None, grip_reader=None,
                 ask=None, yolo=False, max_items=None, first_view=False, mem=None, start_odom=None, tag_survey=False, start_here=False):
-    """runner(cmd) -> 종료 코드. 한 번에 하나, stop/unknown이면 남은 물품은 실행하지 않는다.
+    """runner(cmd) -> 종료 코드. 한 번에 하나, stop/unknown이면 남은 물품은 실행하지 않는다
+    (MISSION-SKIP-EMPTY-01: 종료 9라도 끝 그리퍼가 열려 있으면 skip — 다음 물품 계속).
     start_here: 사람이 출발 ▶를 확인한 직후(그 뒤 로봇 명령 없음) — 첫 search_spin 명령에만 --start-here(START-ZONE-01 Lv3 A1).
     state_reader가 있으면 매 물품 전에 Pi SHA·bin_tags를 읽어(Lv3 M1) 불일치면 정지. 첫 읽기의 confirmed가 false면
     물품 1개만(Lv3 M3). max_items는 시험용 상한(없으면 위 규칙). ask(prompt)->문자열: 물품 사이 사람 확인."""
@@ -500,7 +530,22 @@ def run_mission(items, runner, log, max_carry=1.5, clock=time.time, state_reader
             log(dict(event='pi_state', item='first_view', ok=ok, note=note))
             stopped = None if ok else note
         if not stopped:
+            fv_before = None
+            if grip_reader is not None and report_reader is not None:   # ROT-BLOCK-02 D5: 처음 보기 전 마지막 보고서(새 것인지 가리려고)
+                try:
+                    fv_before = (report_reader() or '').strip() or None
+                except Exception:   # noqa: BLE001
+                    fv_before = None
             stopped = run_first_view(runner, log, mem, items, start_odom)
+            if stopped and grip_reader is not None:   # ROT-BLOCK-02 D5(12-13 9회차 212650: 처음 보기 Ctrl+C → 빈손인데 '든 채일 수 있음')
+                eg, egw = read_end_grip(grip_reader, fv_before)
+                log(dict(event='first_view_grip', end_gripper=eg, end_gripper_why=egw, stopped=stopped))
+                # FIRSTVIEW-ON-02(12-13): 처음 보기는 수거함 보는 덤 — 종료 5·10이고 끝 그리퍼가 열려 있으면(빈손) 그 자리에서 미션 계속
+                fv_rc = re.search(r'종료 (\d+)', stopped)   # Lv3 FIRSTVIEW-ON-02 수정: 허용 목록 — 5(막힘)·10(이동 끝 자리 어긋남)+빈손만 계속, 2·4·15 등은 멈춤
+                if (isinstance(eg, dict) and eg.get('open') is True and fv_rc is not None and int(fv_rc.group(1)) in FIRST_VIEW_CONTINUE_RC):
+                    log(dict(event='first_view_fail_continue', why=stopped))
+                    print(f'[처음 보기] {stopped} — 빈손(그리퍼 열림)이라 이 자리에서 미션을 계속합니다(수거함은 집은 뒤 돌며 찾음)', flush=True)
+                    stopped = None
     elif tag_survey and mem:   # TAG-SURVEY-01: llm_mission이 처음 보기 자리로 데려온 뒤(--first-view 없이) 태그만 조사
         cmd = tag_survey_cmd(mem, start_odom)
         log(dict(event='first_view', cmd=cmd))
@@ -518,7 +563,8 @@ def run_mission(items, runner, log, max_carry=1.5, clock=time.time, state_reader
             stopped = '태그 조사 중 Ctrl+C'
         elif rc != 0:
             log(dict(event='tag_survey_skip', rc=rc, why='태그 조사 실패 — 기억 힌트 없이 미션 계속(조사는 힌트일 뿐)'))
-    for i, (item, ori) in enumerate(items):
+    todo = list(items)   # ROT-BLOCK-03: 막혀서 미룬 물품을 뒤에 다시 붙임(넣은 물품이 새로 생겼을 때만 → 끝남)
+    for i, (item, ori) in enumerate(todo):
         if stopped:
             results.append(dict(item=item, orientation=ori, status='not_run', why=f'미션 정지 뒤({stopped})'))
             continue
@@ -573,13 +619,31 @@ def run_mission(items, runner, log, max_carry=1.5, clock=time.time, state_reader
                 rec['report_error'] = str(e)
         if grip_reader is not None:   # END-STATE-01
             rec['end_gripper'], rec['end_gripper_why'] = read_end_grip(grip_reader, before)
+        if kind == 'stop' and empty_skip(rc, rec.get('end_gripper')):   # MISSION-SKIP-EMPTY-01
+            kind = 'skip'
+            note = (f'집기 실패(다시 잡기까지 빈손) — 끝에 그리퍼가 열려 있어(관절 {rec["end_gripper"].get("pos")}) 빈손이 확실 '
+                    '→ 이 물품만 건너뛰고 다음 물품')
+            rec.update(status=kind, why=note, skip_empty=True)
+        elif kind == 'stop' and rc in BLOCK_LATER_RC and isinstance(rec.get('end_gripper'), dict) and rec['end_gripper'].get('open') is True:
+            kind = 'skip'   # ROT-BLOCK-03
+            note = (f'막힘(종료 {rc}) — 끝에 그리퍼가 열려 있어(관절 {rec["end_gripper"].get("pos")}) 빈손이 확실 '
+                    '→ 이 물품은 미루고 다음 물품 먼저, 넣은 물품이 생기면 끝에 다시')
+            rec.update(status=kind, why=note, skip_block=True, placed_at_skip=len(placed))
         results.append(rec)
         log(dict(event='end', **rec))
         if kind == 'done':
             placed.add(item)
         if kind in ('stop', 'unknown'):
             stopped = f'종료 {rc}: {note}'
-    by = lambda s: [r['item'] for r in results if r['status'] == s]  # noqa: E731
+        if not stopped and i == len(todo) - 1:   # ROT-BLOCK-03: 마지막 물품 뒤 — 미룬 물품 중 그 뒤 넣은 물품이 생긴 것을 다시
+            again = [r for r in results if r.get('skip_block') and not r.get('requeued') and r['item'] not in placed
+                     and len(placed) > r['placed_at_skip']]
+            for r in again:
+                r['requeued'] = True
+                todo.append((r['item'], r['orientation']))
+            if again:
+                log(dict(event='retry_blocked', items=[r['item'] for r in again], placed=sorted(placed)))
+    by = lambda s: list(dict.fromkeys(r['item'] for r in results if r['status'] == s and not (s == 'skip' and r['item'] in placed)))  # noqa: E731
     summary = dict(placed=by('done'), skipped=by('skip'), refused=by('refused_not_approved'),
                    refused_confusable=by('refused_confusable'), not_run=by('not_run'),
                    unknown_robot_state=by('unknown'), stopped=stopped, results=results)

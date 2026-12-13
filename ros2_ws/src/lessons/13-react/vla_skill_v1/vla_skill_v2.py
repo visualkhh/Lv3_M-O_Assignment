@@ -12,12 +12,13 @@
 - 실행 경로·안전 장치는 llm_mission 그대로(공유 파일 수정 0, Pi 설치 0). 기록 artifacts/vla_skill_v2/<시각>/(talk.jsonl·vla.jsonl·photos).
 사용: python3 vla_skill_v2.py [--ori] [--scene] [--find-turn] [--no-first-view] [첫 말]
 """
-import json, pathlib, subprocess, sys, time
+import json, pathlib, re, subprocess, sys, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import vla_skill as V1
 import snap_keep as SK  # noqa: E402
+import ori_geom as OG  # noqa: E402
 
 L, M = V1.L, V1.M
 ROOT = V1.ROOT
@@ -57,6 +58,31 @@ def orientation(item, box, w=640, h=360):
     return 'standing' if r >= t + BAND else 'lying' if r <= t - BAND else None
 
 
+# ORI-GEOM-01(12-13 7회차 사용자 "세운 페트병이 보인대. 페트는 맞지만 누워 있었어"): 카메라 쪽으로 누운 병은 상자가 길게 서 보여 비율로는 '세움'.
+# 팔이 정면 자세일 때만 카메라 기하(ori_geom: 상자 아래 끝 = 바닥 닿은 점, 위 끝 높이로 세움/누움)로 정함. 정면 자세 아님·관절 모름이면 예전 비율.
+# 정면 자세 raw 값 = 논리 FRONT[-.273, 1.11, −.808] + 영점 offsets[.0245, .6243, .0276], j1 front .7563(Pi ~/arm_poses.json, 사용자 확인 값).
+FRONT_RAW = {'joint1': 0.7563, 'joint2': -0.2485, 'joint3': 1.7343, 'joint4': -0.7804}
+FRONT_TOL = 0.06   # rad — Claude 제안값(12-13 7회차 사진 관절: 처짐 j2 .021·j3 .028, 수거함 보기 자세는 j4 −.20이라 빠짐)
+
+
+def parse_joints(out):
+    """snap 출력의 'JOINTS 이름=값 …' → dict 또는 None."""
+    m = re.search(r'^JOINTS (.+)$', out or '', re.M)
+    if not m:
+        return None
+    try:
+        return {k: float(v) for k, v in (t.split('=') for t in m.group(1).split())}
+    except ValueError:
+        return None
+
+
+def front_pose(joints):
+    """→ True(정면 자세)·False(다른 자세)·None(관절 모름)."""
+    if not joints or any(k not in joints for k in FRONT_RAW):
+        return None
+    return all(abs(joints[k] - v) <= FRONT_TOL for k, v in FRONT_RAW.items())
+
+
 def cut_edge(box, w=640, h=360):
     """상자가 화면 끝(EDGE px 안)에 닿음 = 물체가 잘려 보임 (CUT-EDGE-01, 3회차 16:18 잘린 포켓볼 페트를 콜라로 말함)."""
     return bool(box) and (box[0] <= EDGE or box[1] <= EDGE or box[0] + box[2] >= w - EDGE or box[1] + box[3] >= h - EDGE)
@@ -67,13 +93,21 @@ def where(box, w):
     return 'left' if cx < w / 3 else 'right' if cx > 2 * w / 3 else 'center'
 
 
-def describe(res):
-    """YOLO 결과 → (seen 목록, 인식 줄)."""
+def describe(res, joints=None):
+    """YOLO 결과 → (seen 목록, 인식 줄). joints(사진 때 /joint_states raw)가 정면 자세면 자세는 카메라 기하(ORI-GEOM-01), 아니면 비율."""
     seen = []
+    fp = front_pose(joints)
     for d in sorted(res.get('dets', []), key=lambda d: -d['conf']):
-        o = orientation(d['item'], d['box'], res.get('w', 640), res.get('h', 360))
+        if fp:
+            o, grec = OG.orientation(d['item'], d['box'], res.get('w', 640), res.get('h', 360))
+            if cut_edge(d['box'], res.get('w', 640), res.get('h', 360)):
+                o = None
+            by = 'geom'
+        else:
+            o, grec, by = orientation(d['item'], d['box'], res.get('w', 640), res.get('h', 360)), None, 'ratio'
         seen.append(dict(item=d['item'], kind=ITEM_KIND.get(d['item']), orientation=o, where=where(d['box'], res.get('w', 640)),
-                         conf=d['conf'], cut=cut_edge(d['box'], res.get('w', 640), res.get('h', 360)), ratio=round(d['box'][3] / d['box'][2], 3) if d['box'][2] > 0 else None))
+                         conf=d['conf'], cut=cut_edge(d['box'], res.get('w', 640), res.get('h', 360)), ratio=round(d['box'][3] / d['box'][2], 3) if d['box'][2] > 0 else None,
+                         ori_by=by, front=fp, geom=grec))
     if not seen:
         return seen, '[카메라 인식(YOLO): 집을 물품 안 보임]'
     wk = {'left': '화면 왼쪽', 'center': '화면 가운데', 'right': '화면 오른쪽'}
@@ -129,8 +163,11 @@ class VLA2:
     def perceive(self):
         t0 = time.time()
         self.times = {}
+        joints = None
         try:
-            jpg, age, _ = V1.parse_snap(self.snap_reader())
+            raw = self.snap_reader()
+            jpg, age, _ = V1.parse_snap(raw)
+            joints = parse_joints(raw)   # ORI-GEOM-01
         except Exception as e:  # noqa: BLE001
             jpg, age = None, f'사진 읽기 실패({e})'
         self.times['snap_s'] = round(time.time() - t0, 2)   # Lv3: 말마다 받는 시간 기록
@@ -150,7 +187,8 @@ class VLA2:
         if 'error' in res:
             return None, p, None, f'YOLO 실패({res["error"]})'
         self.times['yolo_s'] = round(time.time() - t1, 2)
-        seen, line = describe(res)
+        seen, line = describe(res, joints)
+        self.times['front'] = front_pose(joints)   # ORI-GEOM-01 기록: 정면 자세면 자세는 기하 판정
         return seen, p, line, age
 
     def llm(self, messages):

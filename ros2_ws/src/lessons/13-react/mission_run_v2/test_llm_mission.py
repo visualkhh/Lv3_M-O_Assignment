@@ -76,7 +76,7 @@ def run(says, replies, rcs=None, argv=None, robot=None, mission_rc=lambda t0: 0)
     buf = io.StringIO()
     td = tempfile.mkdtemp()
     with contextlib.redirect_stdout(buf):
-        L.main(argv or [], llm=llm, run_mission_main=fake_main, read=read, robot=robot, talk_dir=pathlib.Path(td) / 't', mission_rc=mission_rc)
+        L.main(['--first-view'] if argv is None else argv, llm=llm, run_mission_main=fake_main, read=read, robot=robot, talk_dir=pathlib.Path(td) / 't', mission_rc=mission_rc)   # FIRSTVIEW-OFF-01: 앞 시험들은 예전 기본(처음 보기 켬)을 봄
     talk = [json.loads(l) for l in (pathlib.Path(td) / 't/talk.jsonl').read_text(encoding='utf-8').splitlines()]
     return calls, buf.getvalue(), robot, talk, inp
 
@@ -99,9 +99,10 @@ calls, out, *_ = run(['누워 있는 콜라랑 페트병 치워', '라벨 있어
                      [mis(('can', None, 'lying'), ('pet', 'label', None))])
 check('Q3 자세 말이 일부만 있으면 LLM이 null로 둔 물품만 되묻기', calls and calls[0][1] == 'coke250:lying,pokeball_soda220_label:standing'
       and out.count('서 있나요, 누워 있나요') == 1, (calls, out))
-calls, out, *_ = run(['페트병 치워', '라벨 없어', '초코에몽 치워', '말차야'],
-                     [mis(('pet', None, None)), mis(('pack', None, None))])
-check('Q4 라벨 없음·말차는 "못 집어요"로 빼고, 남은 것 없으면 미션 0', calls == [] and out.count('못 집어요') == 2, (calls, out))
+calls, out, *_ = run(['페트병 치워', '라벨 없어', '초코에몽 치워', '말차야', '서 있어'],
+                     [mis(('pet', None, None)), mis(('pack', None, None))], rcs=[0])
+check('Q4 라벨 없음은 "못 집어요"로 빼고 미션 0, 말차는 미션(MATCHA-ON-01)', len(calls) == 1 and calls[0][1] == 'chocoemong190_matcha:standing'
+      and out.count('못 집어요') == 1, (calls, out))
 calls, out, *_ = run(['페트병이랑 콜라 치워', '없어', '서 있어'], [mis(('pet', None, None), ('can', None, None))])
 check('Q5 일부만 빠지면 나머지로 미션(빠진 것 화면에)', calls and calls[0][1] == 'coke250:standing' and '뺀 물품: 라벨 없는 페트병' in out, (calls, out))
 calls, out, *_ = run(['콜라 치워', '음…', '몰라', '서 있어'], [mis(('can', None, None))])
@@ -352,5 +353,28 @@ check('TS3 출발 위치 모르면(기억 없음) --tag-survey 안 붙임', RAW 
 src_m = (HERE / 'mission_run.py').read_text(encoding='utf-8')
 check('TS4 mission_run: --tag-survey는 --first-view 아닐 때만 run_mission에 넘김·조사 실패는 미션 계속(130만 정지)',
       "tag_survey=a.tag_survey and not a.first_view" in src_m and "stopped = '태그 조사 중 Ctrl+C'" in src_m and 'tag_survey_skip' in src_m)
+# --- FIRSTVIEW-OFF-01(12-13 10회차 사용자) → FIRSTVIEW-ON-02(12-13 10회차 다시 뒤): 기본 켬, 끔은 --no-first-view ---
+RAW.clear()
+calls, out, r, talk, _ = run(['콜라 서 있는 거 치워'], [mis(('can', None, 'standing'))], argv=['--no-first-view'])
+check('FO1 --no-first-view: "수거함을 먼저" 없음·처음 보기 이동 0·--first-view 없음, 출발 odom은 넘김',
+      '수거함을 먼저' not in out and r.legs == [] and calls and '--first-view' not in calls[0] and '--start-odom=0.0000,0.0000,0.00000' in calls[0]
+      and any(t.get('event') == 'first_view_mode' and t['on'] is False for t in talk) and '[처음 보기] 끔(--no-first-view)' in out, (calls, r.legs, out[-300:]))
+calls, out, r, talk, _ = run(['앞으로 40cm', '콜라 서 있는 거 치워'], [dict(action='move', m=0.4), mis(('can', None, 'standing'))], argv=['--no-first-view'])
+check('FO2 --no-first-view: 움직인 뒤 미션도 처음 보기 자리로 돌아가지 않음(goto 없음)',
+      '수거함을 먼저' not in out and len(calls) == 1 and not any(t.get('event') == 'view_before_mission' for t in talk), (calls, out[-300:]))
+calls, out, r, talk, _ = run(['처음 보기 자리로 가', '콜라 서 있는 거 치워'], [dict(action='goto_view'), mis(('can', None, 'standing'))], argv=['--no-first-view'])
+vg = L.view_goal((0.0, 0.0, 0.0))
+check('FO3 끔이어도 "처음 보기 자리로 가"는 됨, 그 뒤 첫 미션만 --tag-survey',
+      abs(r.p[0] - vg[0]) < 0.06 and abs(r.p[1] - vg[1]) < 0.06 and RAW and '--tag-survey' in RAW[-1], (r.p, vg, RAW[-1:]))
+calls, out, r, talk, _ = run(['콜라 서 있는 거 치워'], [mis(('can', None, 'standing'))], argv=['--first-view', '--no-first-view'])
+check('FO4 --first-view와 --no-first-view 같이 주면 끔', '수거함을 먼저' not in out and calls and '--first-view' not in calls[0], (calls, out[-200:]))
+calls, out, r, talk, _ = run(['콜라 서 있는 거 치워'], [mis(('can', None, 'standing'))], argv=['--first-view'])
+check('FO5 --first-view면 예전대로("수거함을 먼저" + --first-view)', '수거함을 먼저 봐야 합니다' in out and calls and calls[0][-1] == '--first-view'
+      and '[처음 보기] 켬' in out, (calls, out[-200:]))
+calls, out, r, talk, _ = run(['콜라 서 있는 거 치워'], [mis(('can', None, 'standing'))], argv=['--no-first-view'], robot=FakeRobot(start=None))
+check('FO6 끔·출발 위치 모름: "갈 수 없어요" 안내 없이 그 자리에서 미션(--no-mem)', '처음 보기 자리로 갈 수 없어요' not in out and calls and '--no-mem' in calls[0], (calls, out[-200:]))
+calls, out, r, talk, _ = run(['콜라 서 있는 거 치워'], [mis(('can', None, 'standing'))], argv=[])
+check('FO7 FIRSTVIEW-ON-02 기본(옵션 없음) = 켬("수거함을 먼저" + --first-view)', '수거함을 먼저 봐야 합니다' in out and calls and calls[0][-1] == '--first-view'
+      and '[처음 보기] 켬(기본)' in out and any(t.get('event') == 'first_view_mode' and t['on'] is True for t in talk), (calls, out[-200:]))
 print('결과:', 'ALL PASS' if not FAILS else f'{len(FAILS)} FAIL {FAILS}')
 sys.exit(1 if FAILS else 0)

@@ -183,8 +183,16 @@ def run_flow(ctx, t):
     → dict(code=None|int, t, variant, meas, rec). code가 있으면 팔을 안 움직이고 끝(SKIP_CODE)."""
     rec = dict(steps=[])
     base = ctx.pose()[:2]
-    m1, w1 = measure_frames(ctx.frames(), t, base, ctx.fit_floor)
+    fr1 = ctx.frames()
+    m1, w1 = measure_frames(fr1, t, base, ctx.fit_floor)
+    if getattr(ctx, 'save_depth', None) is not None:   # FIRST-DEPTH-01(12-13 7회차 S1 .0925 오측정 원인 못 봄): 잰 뒤 한 번에 저장
+        rec['depth_file'] = ctx.save_depth('lyingfirst', fr1, dict(t=[round(float(t[0]), 4), round(float(t[1]), 4)], meas=m1, frame_why=w1))
     st = LG.next_step('first', m1, ctx.item, robot_xy=base, standoff=ctx.standoff_base)
+    if st['action'] == 'skip' and st.get('klass') == 'C' and m1 is not None:
+        # FIRST-C-01(12-13 7회차 사용자 "a~d 모두"): 처음 잰 값만으로 C면 건너뛰지 않고 끝 쪽 자리에서 다시 잼.
+        # 끝 쪽(end)·돌려 본(turned) 값도 C면 그때 건너뜀(LG.next_step 그대로 — 그 단계 C는 skip).
+        st = dict(st, action='move_end', first_c=True, spots=LG.end_spots(m1['centre'], m1['th1'], base, ctx.standoff_base),
+                  why=st['why'] + ' — 처음 잰 값만으로는 건너뛰지 않음, 끝 쪽 자리에서 다시 잼(FIRST-C-01)')
     rec['steps'].append(dict(_slim(st), frame_why=w1, meas=m1))
     ctx.log(f'[누운 물품] 처음 잰 값: {_brief(m1)} → {st["why"]}')
     if st['action'] != 'move_end':

@@ -21,6 +21,11 @@ NSEND = 3
 NEED = 2
 WAIT_S = 2.0
 PING_S = 5.0
+# YOLO-PING-02(12-13 10회차: 시작 확인 요청 1장이 PC에 안 와 종료 2 — 노드 기록 0·bag 0):
+# 받는 쪽(PC 노드의 결과 발행·요청 구독)이 연결될 때까지 기다린 뒤 보내고, 답이 없으면 다시 보낸다(Claude 제안값).
+PING_MATCH_S = 5.0           # 연결 기다리는 최대 시간(넘으면 그냥 보냄 — 답이 오면 통과)
+PING_TRIES = 3               # 보내는 횟수(답 오면 바로 끝)
+PING_EACH_S = 2.0            # 한 번 보낸 뒤 기다리는 시간
 JPEG_Q = 90                  # 근거: jpeg_rt.py(품질 90) EB-360 달라진 장 0
 REQ_TOPIC = '/yolo_item/request'
 RES_TOPIC = '/yolo_item/result'
@@ -116,6 +121,7 @@ class YoloClient:
         from std_msgs.msg import String
         self.cv2, self.CI = cv2, CompressedImage
         self.spin, self.run, self.log = spin, run_id, log
+        self.node = node
         self.pub = node.create_publisher(CompressedImage, REQ_TOPIC, 10)
         node.create_subscription(String, RES_TOPIC, self._on, 10)
         self.got = {}
@@ -187,14 +193,41 @@ class YoloClient:
         rec.update(ok=ok, verdict=verdict, why=why)
         return rec
 
+    def _matched(self):
+        """YOLO-PING-02: PC 노드가 보이나 — 요청 구독자 ≥1(bag도 셈) 그리고 결과 발행자 ≥1(PC 노드만 냄). 못 묻는 가짜 노드는 True."""
+        try:
+            n_sub = self.pub.get_subscription_count()
+            n_pub = self.node.count_publishers(RES_TOPIC)
+        except Exception:   # noqa: BLE001  시험용 가짜 노드
+            return True
+        return n_sub >= 1 and n_pub >= 1
+
     def ping(self, cmsg, wait_s=PING_S):
-        """시작 확인: 1장 요청 → (응답 맞음?, 이유)."""
+        """시작 확인: PC 노드 연결을 기다린 뒤 1장 요청, 답이 없으면 다시 보냄(YOLO-PING-02) → (응답 맞음?, 이유).
+        wait_s는 예전 인자(한 번에 기다린 시간)라 받기만 하고, 기다림은 PING_MATCH_S + PING_TRIES × PING_EACH_S."""
         self.got.clear()
-        s, why = self._send(cmsg)
-        if s is None:
-            return False, why
-        self._wait([s], wait_s)
-        if s['req'] not in self.got:
-            return False, f'{wait_s:g} s 안에 응답 없음'
-        dets, why = check_result(self.got.pop(s['req']), s['req'], s['stamp'], s['hw'])
-        return dets is not None, why or f'응답 맞음(검출 {len(dets)})'
+        t0 = time.monotonic()
+        match_s = None
+        while True:
+            if self._matched():
+                match_s = round(time.monotonic() - t0, 2)
+                break
+            if time.monotonic() - t0 >= PING_MATCH_S:
+                break
+            self.spin(0.1)
+        conn = f'연결 {match_s} s' if match_s is not None else f'PC 노드 연결 안 보임({PING_MATCH_S:g} s)'
+        sent = []
+        for k in range(PING_TRIES):
+            s, why = self._send(cmsg)
+            if s is None:
+                return False, why
+            sent.append(s)
+            t1 = time.monotonic()
+            while time.monotonic() - t1 < PING_EACH_S and not any(x['req'] in self.got for x in sent):
+                self.spin(0.02)
+            hit = next((x for x in sent if x['req'] in self.got), None)
+            if hit is not None:
+                dets, why = check_result(self.got.pop(hit['req']), hit['req'], hit['stamp'], hit['hw'])
+                tail = f', 보냄 {k + 1}번·{conn}'
+                return dets is not None, (why + tail) if why else f'응답 맞음(검출 {len(dets)}{tail})'
+        return False, f'{PING_TRIES * PING_EACH_S:g} s 안에 응답 없음(보냄 {PING_TRIES}번·{conn})'

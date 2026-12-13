@@ -1,156 +1,196 @@
-# 여러 물품 미션 v2 실물 명령서 (12-11, 「VLA 261210 4」, Lv3 MISSION-RUN-V2·M3 변경·YOLO 기본 켬 승인)
+# 미션 v2 — bag 녹화 선택(MISSION-BAG-01) (2026-12-12 저녁, Lv3 조건부 승인·설치)
 
-> **판 줄(12-11 16시 갱신, 「VLA 261211 4 - 미션」):**
-> - **지금 Pi search_spin d18e124a + roam_mem.py d8a6e0d0 + lying_j1.py 1f1b716b**(12-11 16시 ROAM-SEARCH-02 설치, Lv3 승인). 그 아래 판:
->   - 7bf135f7 = 1c6bc567 + J1-ENTRY-01(3, `--lying-j1` 기본 꺼짐이라 미션 동작 같음, 15:50 설치).
->   - d18e124a = 7bf135f7 + ROAM-SEARCH-02(`--mem`일 때만). 내용:
->     - 먼 의심은 STEP .30씩 다가가며 확인한다. .80 m 안에서 물품 전체가 화면 안인데도 확인이 안 되면 '확인 결과 대상 아님'으로 본다.
->     - 미션 물품 모든 종류를 기억한다(`--mem-kinds`, 미션이 넘김). 물품 없는 바닥 칸도 기록한다.
->     - 기억한 자리가 없으면 아직 안 본 바닥을 가장 많이 볼 자리로 간다. 본 바닥 A*로 가고 Nav2는 쓰지 않는다. 실행마다 최대 4번(`--roam-views`).
->   - 제안값 D_NOT .80·STEP .30·N_VIEW 4·GAIN_MIN 4는 Claude 제안이다(사용자 결정).
-> - 미션 `mission_run.py` **3171ab53** · 시험 c0f0110e ALL PASS. 승인표는 Pi 파일 11개다(lying_j1.py 추가). Claude가 16시 pi_state로 Pi와 대조했다: `(True, 'Pi SHA 일치')`. **Lv3 MISSION-SHA-D18E 승인 — 미션 --run 이 판으로 허용.**
-> - 아래 줄들은 이전 판 기록이다.
-> - **지금 Pi search_spin 1c6bc567 + roam_mem.py 26f7d5fa**(12-11 오후 2 SEARCH-DIR-01 설치 = 17a65a71 + 찾기 회전 방향 `--search-dir`, 기본 left라 미션 동작은 17a65a71과 같다. Lv3 MISSION-SHA-1C6B 승인 — 미션 --run 이 판으로 허용). 17a65a71 = bc5148fa에 기억 표를 더한 판(ROAM-SEARCH-01 (a), 미션은 물품마다 같은 `--mem` 파일을 넘김, 아래 4번). `--mem`이 없으면 bc5148fa와 동작이 같다.
-> - 그 아래 판 bc5148fa: 05dfc64d(쌓인 순서 867247af → 28d14f5c → 4cf28a62 → 01aaf143 → 05dfc64d) → 2fa89042(R3-FIX-01) → 6bdd5f61(HELD-LIFT-01) → edec92a1(O4-STRAIGHT, 3) → 38f15d72(LIDAR-CLUSTER, 1: 라이다 점이 덩어리일 때만 막힘으로 봄) → d5056462(THIN-NEAR 1: 가까이서 뺀 라이다 점 기록 + O4-FRESH-01 3: 제자리 회전 시작·누운 물품 잰 뒤 센서 새 값 기다림, 회전마다 최대 약 .2 s) → b34d9c00(O4-NEAR-01 3: 누운 물품을 .50 m보다 멀리서 찾으면 .45까지 다가가 다시 찾음, 세운 물품·--bin·미션 경로 그대로) → 75cd37fe(FRONT-FRAC-01 4, 사용자 지시: 정렬점 수거함 재고정의 라이다 일치율을 로봇 정면 ±90° 점으로만 판정 — 뒤쪽 사람·선 때문에 거부되지 않음, 수거함 자리 점이 기준과 8개 넘게 맞아야 함). → d75a72ab(FAR-LOOK-01 2: .90~1.40 m 덩어리는 멈춰 보기 자세로 확인) → 2b1ffe27(BIN-RELOC-02 1: 정렬점 보정이 .20 m·10°를 넘으면 .50 m·25° 안 시작점 8개로 확인, 같은 답이면 고친 정렬점으로 본 바닥 길 다시 가기 1번 → 재고정 → 넣기). 모두 Lv3 승인·12-11 Pi 설치(d5056462 11:06, b34d9c00 11:20, 75cd37fe 11:50, d75a72ab 12:06, 2b1ffe27 12:10) → bc5148fa(SEEN-MOVE-01 4, 사용자 "처음에 확인하고 맵 먼저 만들면되지": 처음 보기 전진 `--move`를 손목 D435 낮은 장애물 띠로 먼저 보고, 막히면 정지·대기(비면 다시 감, Ctrl+C로 끝), 깊이 못 받으면 2. Lv3 승인·12-11 설치). 종료 코드·인자·높이 거름은 같다.
-> - 미션 태그 표 **bin_tags_mission.json 74886403**: **실제 대응** 30 캔·31 페트·32 팩(사용자 12-11 "30 = 캔, 31 = 페트, 32 = 종이팩 맞아", provisional false, Pi 설치 끝).
-> - **누운 물품 열림(LYING_OPEN True, Lv3 일시·조건부 승인 12-11):** 사용자 "누운물품 집는거 아까 성공했어 … 누운 물품도 승인받고 바로 올려". 누운 물품은 `--shape measured`(O4)로 집어 넣는다. 조건: 누운 채 든 운반 FCL(PC 모형) 결과를 Claude가 확인한 뒤 실행(아래 '알려진 한계').
-> - 미션 `mission_run.py` **024bd51e** · 시험 test_mission_run 98f80a75 ALL PASS. 승인표 search_spin 1c6bc567·roam_mem.py 26f7d5fa 등 Pi 파일 10개를 대조한다(f1226e8d에서 search_spin 승인값만 바뀜). **YOLO 기본 켬**(사용자 12-11, Lv3 승인), 끄기는 `--no-yolo`.
-> - **카메라 640×360 launch만**(사용자 12-11). --bin 360은 Lv3 확인 대기.
->
-> **Pi 설치 끝(12-11).** 「VLA 261210 1」이 87349677로 search_spin 05dfc64d를 설치한 뒤 2fa89042(R3-FIX-01), 6bdd5f61(HELD-LIFT-01), 38f15d72(O4-STRAIGHT+LIDAR-CLUSTER), d5056462(THIN-NEAR+O4-FRESH-01), b34d9c00(O4-NEAR-01), 75cd37fe(FRONT-FRAC-01)로 바꿨다. Claude가 미션 태그 표(0번)를 설치했다.
-> - Claude가 미션의 실행 직전 검사(`pi_state`)를 읽기 전용으로 돌려 확인했다: Pi 9개 파일 SHA 모두 일치, 공유 bin_tags.json 5ad27081은 그대로. (12-11 15:17 ROAM 설치 뒤 다시 돌림: Pi 10개 파일 일치 `(True, True, 'Pi SHA 일치')`.)
-> - 미션은 시작할 때와 물품마다 Pi의 10개 파일 SHA(roam_mem.py 포함)를 직접 대조한다. 하나라도 다르면 바퀴·팔 0으로 멈춘다.
->
-> **`--run`은 위 설치가 끝나고 사용자가 "로봇 사용 가능"이라고 한 뒤에만 쓴다(Lv3 Q1).**
-> **그리고 Lv3 MISSION-SHA-2FA8(12-11): 2fa89042로 단독 `--bin` 실물 1회를 돌리고 그 결과 보고(「VLA 261210 1」)를 Claude가 확인한 뒤에만, 물품 1개로 `--run`한다.** 05dfc64d·2fa89042 `--bin`은 아직 수거함 찾기나 near_closer에서 끝나, 넣기까지 간 적이 없다. 그 보고 전에는 4-1 dry만 한다.
-> - **충족(12-11):** 1의 2fa89042 `--bin` run 094239가 종료 0, 콜라 세움 넣기 성공이었다. Lv3와 Claude가 보고서를 직접 대조했다. 이제 물품 1개로 `--run`해도 된다(Lv3). 사용자 지시로 그 뒤 6bdd5f61(HELD-LIFT-01)을 설치했다(Lv3 MISSION-SHA-6BDD 확인). 미션 1·2회차(101537·102105)는 회전 중 차체 옆 순간 라이다 점으로 종료 5가 났다. 사용자 "라이다 보완 설치 먼저 하자" → 38f15d72 설치 뒤 다시 돌렸다(Lv3 MISSION-SHA-38F1 확인). 38f15d72 3·4회차: 105346 종료 3(콜라가 누워 있어 세움 거름), 105913 종료 13(잡기·운반 성공, 정렬점 수거함 보정 .354 m·15°가 한도 .20/10° 넘어 내려놓음, 대책은 1). 그 뒤 d5056462·b34d9c00 설치. 5회차 112820(b34d9c00) 종료 13: 잡기·운반 성공, 정렬점 보정 .014 m(정확)인데 라이다 짝 .82 < .85 — 짝 없는 점 30개가 로봇 왼쪽 뒤 사람(선 잡던 사용자). → 75cd37fe(정면 ±90°만 판정, 재생 .976) 설치.
->   - 그 실행은 그리퍼 접촉이 False였는데, 들어 올린 뒤 손가락 사이 깊이 판정으로 '잡음'이 된 경우다. 잡음 판정 보완은 1이 따로 만들고 있다.
->   - 그 실행은 공용 표(임의 표)라 **태그 32 수거함**에 넣었다. 미션 표에서는 콜라(캔)가 **태그 30 수거함만** 받는다. 30번이 없으면 수거함을 못 찾고 종료 3(건너뜀)으로 끝난다.
->   - 바닥 전선을 치운다(전선이 누운 캔으로 잘못 보인 적이 있다).
->   - 실행 뒤 보고: mission 요약 줄과 물품별 search_spin 종료 코드.
-
-## 터미널
-- T1 = Pi: 펴기, launch(BIN_LOOK 명령서 1·2번 그대로)
-- T3 = PC: arm_watch(BIN_LOOK 3번 그대로)
-- T5 = PC: YOLO 인식 노드(3-3번, 켜 둔다)
-- T4 = PC: 미션. PC가 ssh로 Pi search_spin을 한 번에 하나씩 부른다. PC는 /cmd_vel·/robot_task를 내지 않는다.
-
-## 배치 (로봇을 켜기 전)
-설치도 `ref/project3_closed_layout.png` 기준이다. 세 지도 A·B·C 세계는 `artifacts/realmap_world_v1`, 처음 보기 자리 계산은 `artifacts/firstbin_view_v1`에 있다.
-
-| 대상 | 조건 |
-|---|---|
-| 수거함 3개 | 설치도 E1·E2·E3 자리(layout x 2.2, y .5·1.0·1.5), 입구(열린 앞면)가 출발 쪽(−X) |
-| **수거함 방향(12-11 추가)** | **세 수거함 모두 열린 면과 태그를 경기장 안쪽(로봇이 오는 쪽)으로 둔다.** 12-11 13시 미션 run 131842에서 태그 32 수거함을 세 바퀴(404°·403°·403°) 돌아도 못 찾았다. 사진 7장을 해독했더니 태그 32는 한 장도 없었고(30·31만), 그 수거함은 열린 면이 로봇 쪽이 아니었다(바깥 벽 검은 줄만 보임). 배치 문제로 보이며 Codex 질문 Q1로 확인 중이다 |
-| 태그 | 30 = 캔, 31 = 페트, 32 = 종이팩 수거함(**실제 대응**, 사용자 12-11 확인). (옛 문구: 임시 표) 실제와 다르면 물품이 다른 수거함에 들어간다. 분류 오류일 뿐 안전 문제는 아니다 |
-| 로봇 | 출발 ▶ (layout .55, .55), 앞(+X)을 보게 사람이 놓는다 |
-| 처음 보기 길 | 출발에서 왼쪽 31°로 .583 m. bc5148fa부터 손목 카메라로 그 길(차체 폭+.03)을 먼저 보고 가며, 낮은 물체가 보이면 멈춰 기다린다(치우면 다시 감). **배치 조건 없음**(미션은 --no-lowobs를 넘기지 않음, 미션 시험으로 확인). 카메라 사각(범퍼 앞 ~.10 m 안·왼쪽 앞 ~.20 m 안·높이 3 cm 미만)은 못 본다 |
-| 물품 | 세운 물품(세운 채 찌그러진 것 포함, 꼭대기 ≥ .062)과 누운 물품(`이름:lying`). 누운 채 찌그러진 것은 못 잡는다(O1). 누운 물품을 둘 자리는 그 물품 끝 쪽(축 방향)으로 차체가 설 빈 바닥이 있어야 한다(없으면 14 → 지금은 미션 정지, J1 돌려 잡기는 3이 준비 중) |
-| 물품 거리 | **차체 중심(base)에서 .35~.90 m** = 범퍼 앞 약 .27~.82 m(orbit_auto_roi R_MIN·R_MAX 1d2875a6, 범퍼는 base 앞 .077). 이 밖이면 돌아도 후보에서 빠진다(12-11 run 104430: 물품 찾기 약 한 바퀴(23 s·0.3 rad/s) 동안 콜라를 못 찾았다. 사용자는 너무 가까이 둔 것 같다고 함. 그 직후 바퀴 쓰기 실패로 멈춤). 경계를 피해 가운데쯤 둔다 |
-| 권장 배치(1과 맞춤, 12-11) | 콜라를 **수거함 방향에서 왼쪽(반시계) 30~60°, base .45~.85 m(범퍼 앞 약 .30~.70 m)**에 둔다. 물품 찾기는 수거함을 찾은 방향(0°)에서 바로 시작해 반시계로 돌고, 정면 자세 D435 가로 시야는 ±35°다. 그래서 0~25°만 돌아도 보인다. 회전이 적을수록 odom 오차가 덜 쌓인다(run 105913: 수거함 뒤 약 730° 회전 → 정렬점 보정 .354 m·15° 거부, 종료 13). 수거함 중심과는 .25 m 넘게 띄운다(BIN_EXCL_R) |
-| 사람(정렬점) | 로봇이 물품을 들고 수거함 앞에 서서 라이다로 수거함을 다시 맞출 때, **로봇 앞쪽 반원(정면 ±90°) 안에는 사람이 없어야 한다**(75cd37fe부터. 뒤쪽은 괜찮다). 앞쪽에 서 있으면 거부되고 그 자리에 내려놓는다(13) |
-| 바닥 | 전선·전원 어댑터를 치운다(라이다·카메라가 가는 줄을 못 보거나 잘못 볼 수 있다. 12-11 사진에 로봇 가까이 있었음) |
-
-## YOLO는 기본으로 켜져 있다 (사용자 12-11)
-- search_spin은 물품을 꼭대기 높이로 거르고, 콜라만 빨강 비율(≥ .08)을 하나 더 본다.
-- 이 두 가지로는 다른 물품을 못 거른다. 원주 사진으로 재 보니 세운 초코에몽은 82 %, 라벨 없는 포켓볼은 61 %가 콜라 빨강 기준을 넘는다.
-- 그래서 미션은 **`--yolo`를 기본으로 켠다.** 찾기 확인 때 PC YOLO가 다른 물품을 뺀다. 목록에 없는 물품이 바닥에 있어도 된다.
-- 더 드는 시간: 찾기 확인 한 번에 사진 3장, PC 추론은 장당 약 13~22 ms, 기다림 상한 2 s. 실물 Wi-Fi 왕복은 첫 실행에서 `[YOLO] … (기다림 … ms)`로 본다.
-- PC YOLO 노드(3-3번)가 꺼져 있으면 첫 물품에서 종료 2(바퀴·팔 0)로 멈춘다. 처음 보기 이동은 그전에 끝난다.
-- 끄려면 `--no-yolo`. 그때는 높이가 겹치는 물품이 바닥에 함께 있으면 '헷갈림'으로 거절한다(바퀴·팔 0). 세운 물품 2개 이상이면 모두 거절이고, 목록 밖 물품은 못 거른다.
-
-## 0. 미션 태그 표 설치 (PC T4, Pi 켠 뒤, search_spin 설치 다음, 1회) — **12-11 Claude가 함(Pi 74886403 실제 표). 다시 하지 않는다**
+bag 녹화를 함께 하려면 끝에 `bag`를 붙입니다(안 붙이면 예전과 똑같음):
 ```bash
-bash ~/waffle-mpx-lyrical/lessons/13-react/mission_run_v2/install_mission_tags_to_pi.sh
+bash ~/waffle-mpx-lyrical/lessons/13-react/mission_run_v2/mission_all.sh bag
 ```
-- 마지막 줄이 `설치 끝 — 공유 bin_tags.json은 그대로`이고, Pi SHA 앞자리가 `74886403`이어야 한다. 다르면 멈추고 보고한다.
+```bash
+bash ~/waffle-mpx-lyrical/lessons/13-react/mission_run_v2/mission_all.sh voice bag
+```
+- 탭 5 'bag 녹화'가 더 열립니다. launch가 보이면 PC `~/bags/mission_<시각>/`에 녹화를 시작하고, 4번 탭에서 q로 끝내면 저절로 멈춥니다. 먼저 멈추려면 5번 탭에서 Ctrl+C를 누릅니다.
+- 녹화하는 것:
+  - 손목 컬러(압축)·camera_info, 관절·odom·TF·scan
+  - `/robot_task`·팔·그리퍼 명령, YOLO 요청·결과
+  - `/mission/event`: 지시 원문, LLM 출력, 미션 명령·종료 코드
+- 깊이 영상까지 넣으려면 앞에 `P3_BAG_DEPTH=1 `을 붙입니다. 기본은 뺍니다(Pi 압축 부하).
+- 끝나면 같은 폴더에 다음이 모입니다:
+  - `bag_info.txt`, `README_bag.txt`(재생 명령)
+  - `pi_health.json`: 녹화 앞뒤 Pi CPU·overrun
+  - `records/`: talk·mission jsonl, Pi pick·console 보고서
+  - 5번 탭에는 주요 토픽 개수를 보여 줍니다. 0개면 ⚠ 표시가 뜹니다.
+- **bag 영상은 15 fps**(사용자 12-12 "15fps로 해도 돼, 더 낮게 해도 돼"). 카메라 launch는 30 그대로라 미션 입력은 같습니다. PC `mission_bag_throttle.py`가 골라 `/mission_bag/color/image_raw/compressed`로 다시 낸 것을 녹화합니다. 다른 값은 앞에 `P3_BAG_FPS=10 ` 같이 붙입니다(0.5~30, 30이면 원래 토픽 그대로).
+- 첫 bag 회차는 지금 미션 감시 조건 그대로 합니다. 보고: 토픽별 개수(압축 컬러 실재), bag 크기·시간, pi_health, bag 없는 회차 대비 max_gap_s·fresh_wait·종료 코드.
+- PC 파일: mission_all **8d190a5e**(앞 0e3d8520 ← 940402f7, 되돌림 `artifacts/mission_bag_v1/installed_backup_mission_all_940402f7.sh`) · mission_event_pub 5c03ba5a · mission_bag_health dd6b82b4 · mission_bag_throttle 1411e748 · test_mission_bag.sh a68c14ce(모의 도메인 78 PASS).
+- `artifacts/bin_tags_v1/cand5/mission/mission_all.sh`도 같은 판으로 맞췄습니다(어느 경로로 실행해도 같음).
 
-## 1~3. 펴기 · launch · 감시
-`BIN_LOOK_RUN_COMMANDS_20261210.md` 1번(펴기)·2번(집기 launch)·3번(arm_watch)을 그대로 한다.
-- **launch는 640×360 하나만 쓴다:** `bash ~/p3_demo_search/start_pick_demo_360.sh`(사용자 12-11 "realsense의 RGB카메라는 무조건 640*360"). 화면 글 `[카메라] 640x360 fx 454.4`를 확인한다. `start_pick_demo.sh`(480)는 쓰지 않는다.
-- 360이라 YOLO 학습 해상도(640×360)와 같다. 480→360 변환 한계(EB-480c 장 수 적음)는 없어진다.
-- --bin 360 실물은 아직 0회다. 태그 인식 거리(화면 글 `[태그] … 깊이 … m`)를 보고에 넣는다. 480 최대는 2.13 m였고, 360은 화소가 .75배라 약 1.6 m로 추정한다(아직 안 잼). 처음 보기 자리에서 수거함까지 최대 1.34 m다.
-  - 12-11 실측(360, search_spin 6bdd5f61·38f15d72): 태그 30을 run 102105는 **1.19 m(한 변 17.5 px) 10/10**, run 104430은 **1.54 m(13.5 px) 9/10**에서 찾았다. 104430은 그 거리에서 라이다 기준 scan의 수거함 둘레가 0/8이라, 정렬점에서 가까이 맞추는 경로로 갔다(넣기 전에 다른 원인으로 멈춤).
+# 미션 v2 — 한 번에 실행(MISSION-ALL-01)·말 모드(VOICE-MODE-01) (2026-12-11 밤, Lv3 조건부 승인)
 
-## 3-3. YOLO 인식 노드 (PC T5, 켜 둔다 — 자동 교사 명령서 3-3과 같음)
+**지금은 PC 명령 한 줄이면 됩니다**(아래 "순서" 1~4번을 탭 4개로 대신 엽니다. Pi 판은 아래 절 그대로):
+
+키보드 모드:
+```bash
+bash ~/waffle-mpx-lyrical/lessons/13-react/mission_run_v2/mission_all.sh
+```
+말 모드(STT, 키보드도 됨):
+```bash
+bash ~/waffle-mpx-lyrical/lessons/13-react/mission_run_v2/mission_all.sh voice
+```
+- 창 하나에 탭이 4개 열립니다.
+  - 1 Pi: 펴기를 물은 뒤, 펴기가 **정상 종료일 때만** 360 launch를 켭니다. launch가 이미 켜져 있으면 건너뜁니다.
+  - 2 팔 감시, 3 YOLO, 4 대화: launch가 보이면 저절로 시작합니다.
+- **첫 실물(이 실행 파일로 처음)은 사람이 팔을 지켜봅니다**(Lv3 (c)).
+- 말 모드:
+  - "로봇"이라고 부른 뒤 말합니다. 알아들은 글은 '들은 말: …'로 먼저 보입니다. 잘 안 들렸으면 한 번 되묻습니다.
+  - **정지어("멈춰")로는 로봇이 멈추지 않습니다. 멈출 때는 Ctrl+C**(음성 정지는 따로 검토 예정).
+  - 로봇이 **"그리퍼가 비었나요?"라고 물었을 때는 말로도 답할 수 있습니다**(사용자 12-11 밤). 묻지 않았는데 말로 "그리퍼 비었어"라고 하면 풀지 않습니다 — 그때는 키보드로 입력.
+  - 한계: 잘못 들으면 든 채 이동 금지가 풀릴 수 있음(사용자 결정). 자신 없는 말은 한 번 되묻고, 들은 원문은 talk.jsonl에 남습니다.
+- 끝낼 때: 팔을 받친 뒤 4번 탭에서 q → 1번 탭 Ctrl+C. 창을 그냥 닫으면 launch도 꺼집니다(팔 토크 꺼짐).
+- PC 파일: llm_mission **e32e717a**(6c9a99aa + 물었을 때 말 답, 되돌림 artifacts/voice_mode_v2/llm_mission_6c9a99aa_backup.py)·옛 기록 6c9a99aa(02534695 + --voice)·voice_input a8789478·mission_all 940402f7. 되돌림: `cp -p ~/waffle-mpx-lyrical/artifacts/voice_mode_v1/backup_shared/llm_mission.py ~/waffle-mpx-lyrical/lessons/13-react/mission_run_v2/`
+
+## 지금 판(12-12 00:35 설치, MISSION-FIX2-01+NEAR-SEE-01, Lv3 조건부 승인) — 명령은 위 한 줄 그대로
+- Pi 임시 폴더 `~/p3_firstview_test_362b9b57`:
+  - search_spin **98d913fa**, roam_mem **33da99bd**, lying_pick **27270b8f**.
+  - 백업 `backup_fix2_261212003538`. 되돌림: `cp -p ~/p3_firstview_test_362b9b57/backup_fix2_261212003538/*.py ~/p3_firstview_test_362b9b57/`
+- PC `mission_run_v2/`:
+  - mission_run **a1695546**(승인표 12개 갱신, Pi 일치 확인), llm_mission **131c3dc4**.
+  - 되돌림 `artifacts/bin_tags_v1/backup_shared_mission_fix2/`.
+- 들어간 것:
+  - 수거함 태그 앞면 쪽 자리, 회전 막힘이면 기다림.
+  - 누운 물품: 짝수 바퀴 낮은 보기, 다시 잡기 자리 보기, 치수표 확인.
+  - 끝 그리퍼 기록, 처음 보기 +.40, 전진 부호.
+  - **NEAR-SEE-01**(사용자 "J1으로 차체 바로 근처에 대상이 남아있음을 확인하면 볼수 있으며 depth가 나오는 거리의 위치로 이동하여 재시도"):
+    - 누운 물품을 끝 쪽에서 못 재면 낮은 보기 → J1 보기(j1 0·+15·−15)로 남아 있나 확인합니다.
+    - 너무 가까우면(.39 m 아래) 본 빈 칸으로 .42 m까지 물러서 다시 잽니다. 회전은 없습니다.
+    - **.42 / .39는 Claude 제안값**입니다.
+- **첫 실물 NEAR-SEE 1회는 사람이 팔을 지켜봅니다**(Lv3). 끝 쪽 자리가 가까우면 J1 보기 자세가 Pi 브래킷 쪽 FCL 계산 밖일 수 있습니다.
+- 첫 실물 보고(Lv3):
+  - 낮은 보기 사진(`lyingnear`), RUNLOG `near_see`의 width_max·found·link1_d·back.
+  - J1 보기의 link1_d·base(차체 위치).
+  - 넣기 결과·종료 코드.
+
+---
+
+# 미션 v2 — MISSION-FIX-ALL-01 세 물품 미션 (2026-12-11 21:40 설치, Lv3 승인)
+
+**현재 판(이 절이 우선, 아래 '처음 보기 이동 1회' 절은 앞 판 기록):** Pi 임시 폴더 `~/p3_firstview_test_362b9b57` — search_spin **37c65740**·roam_mem **02b82460**·lying_pick **44f381d7**(백업 backup_fixall_261211214001), 나머지 9파일 그대로, 12개 모두 미션 승인표와 일치. 운영 `~/p3_demo_search`(48d45f2a)·공유 pi/는 그대로.
+PC: `lessons/13-react/mission_run_v2/` mission_run **84302949**·llm_mission 02534695(승인값 = 위 설치본).
+
+이번 판에 들어간 것: 처음 보기 무조건·우회(NEAR-ALT·SIDE-STEP)·처음 보기 자리 태그 조사(두 개 보면 셋째 추론 — 힌트만, 넣기는 그 자리 태그 확인)·태그 쪽 가기·막은 쓰레기 옆에 치우기·누운 물품 경유 두 직선/물러서 다시 재기·잡기 실패 뒤 다시 잡기 최대 2번(빈손이면 낮은 자세에서 그리퍼 엶)·기억 파일 = 대화+launch·화면 로그 한국어 문장.
+
+순서(각 줄을 그 터미널에서 따로):
+1. Pi: 팔 펴기 `bash ~/p3_capture_runtime_v13l/unfold_only.sh` → 정상 끝나면 `bash ~/p3_demo_search/start_pick_demo_360.sh`(켜 둠)
+2. PC: 팔 감시(아래 2절 명령 그대로)
+3. PC: YOLO `ROS_DOMAIN_ID=23 bash ~/waffle-mpx-lyrical/lessons/13-react/yolo_item/run_node.sh`
+4. PC: `cd ~/waffle-mpx-lyrical/lessons/13-react/mission_run_v2 && python3 llm_mission.py`
+   - 출발 ▶에 있으면 y. 그다음 세 물품을 말함(예: "콜라 세워져 있고, 초코에몽 누워 있고, 포켓볼 라벨 있는 거 누워 있어 다 치워"). 모르는 건 로봇이 되물음.
+   - 처음 보기 자리로 먼저 가서 태그를 조사한 뒤 미션 시작.
+   - 이상하면 Ctrl+C. 끝나면 q.
+
+**감시(Lv3):**
+- **막은 쓰레기 치우기(set_aside)의 첫 든 채 회전은 사람이 눈으로 감시한다** — 회전 원 .29 m가 든 물품·팔 끝까지 덮는지 실측하지 않았다. 닿을 것 같으면 Ctrl+C.
+- 다시 잡기 전에는 팔이 잡은 낮은 자세로 내려가 그리퍼를 연다(정상 동작).
+- Claude 제안값(측정 근거 없음, 실물 보고 고침): 근접 높이 상한 .03, 태그 조사 25°·2 s, 수거함 앞 .90/.70/1.10, 치우기 90°·.05, 칸 간격, 경유 +.03/.08, 물러서기 .06.
+
+첫 실물 보고(Lv3): 종료 코드, tag_survey(본 태그·inferred), bin_tag_go, set_aside(rot_seen_free), lying_straight via, lying_back(물러선 거리·그 뒤 물품 점 수), regrasp_open·grasp_retry, mem_file.
+되돌림: Pi `cp -p ~/p3_firstview_test_362b9b57/backup_fixall_261211214001/*.py ~/p3_firstview_test_362b9b57/` + mission_run 승인표 되돌림.
+
+---
+
+# 미션 v2 — 처음 보기 우회 임시 실행 명령 (2026-12-11)
+
+**현재: 임시 업로드·최종 재검토 완료. 기존 launch·감시 준비 후 사용자 감시하에 처음 보기 이동 1회만 실행 가능.**
+실제 승인 turn `01a2648f-4d06-7ed1-b9d3-c0d268897088`. 물품 집기·운반 미션/반복 시험/운영본 교체는 승인 범위 밖이다.
+최신 승인·조건은 `ref/ToClaude.md`, 원문 검토는 `artifacts/firstview_detour_v1/CODEX_RECHECK3_RESPONSE.md`에서 확인한다.
+
+## 이번에 쓰는 파일
+
+- Pi 임시 실행기: `~/p3_firstview_test_362b9b57/search_spin.py` (**362b9b57**).
+- Pi 원래 실행기: `~/p3_demo_search/search_spin.py` (**48d45f2a 유지**). 원래 launch·드라이버·팔·영점은 그대로다.
+- PC 임시 코드: `artifacts/firstview_detour_v1/runtime/lessons/13-react/mission_run_v2/`.
+- PC 실행 래퍼: `artifacts/firstview_detour_v1/run_reviewed_test.sh`. 승인 manifest와 파일 SHA가 안 맞으면 시작하지 않는다.
+- 원래 `lessons/13-react/mission_run_v2/llm_mission.py`를 직접 시작하면 이번 임시 수정본을 쓰는 것이 아니다.
+
+이번 경로는 **카메라로 본 바닥 격자 안 A* 우회**다. Nav2를 추가한 판은 아니다. 쓰레기 후보(.20m 이하·폭 .22m 이하)는 탐색 힌트이며, 이동 중에는 장애물로 유지한다.
+
+## 배치와 기대 동작
+
+- 출발은 설치도 `ref/project3_closed_layout.png`의 ▶ 자리·+X 방향이다. 미션/대화 시작 질문에 실제로 그곳에 있을 때만 y라고 답한다.
+- 출발 기준을 못 읽거나 현재 위치가 출발과 다르면 기억/goto/처음 보기 상대 이동을 제한한다. launch 원점이 ▶라고 가정하지 않는다. 시작 때 확인한 launch ID가 바뀌면 거부한다. 실제 ▶ 위치에서 대화를 새로 시작해 다시 확인한다.
+- 수거함 아래→위: E1 캔 태그30, E2 페트 태그31, E3 종이팩 태그32. 열린 면과 태그 면을 경기장 안쪽에서 볼 수 있어야 한다.
+- 바닥 T1/T2/T3는 물품 종류가 고정된 수거함이 아니다. 실제 놓은 물품과 자세를 LLM에게 말한다. 권장/기존 사용자 배치는 T1 페트·T2 초코·T3 콜라였다.
+- 처음 보기 길이 막히면 본 바닥 안에서 목표→반경 .30m 후보28곳→좌우45° 둘러보기 후 재계획 순서다. 미관측 칸을 빈칸으로 만들지 않는다. 실제로 길을 확인하지 못하면 계속 기다릴 수 있다.
+- 17:54 모의 장면의 ‘목표 옆14cm로49cm 길’은 옛 미관측 원 승격 가정의 결과다. **새 판의 성공 보장이 아니다.**
+
+## 터미널과 실행 순서 — 처음 보기 이동 1회
+
+명령은 각 줄을 해당 터미널에서 따로 실행한다. 다른 search_spin/미션/자동 교사와 동시에 실행하지 않는다. 이미 켜진 launch/YOLO/arm_watch는 중복으로 띄우지 않는다.
+
+### 1. Pi 터미널: 기존 launch 준비
+
+팔이 접혀 안정적으로 기대어 있고 launch가 꺼져 있을 때만 기존 펴기 절차를 쓴다. 이미 펴져 있으면 펴기 명령을 반복하지 않는다. 펴기 상세/정지 대응은 `BIN_LOOK_RUN_COMMANDS_20261210.md` 1절을 따른다.
+
+```bash
+bash ~/p3_capture_runtime_v13l/unfold_only.sh
+```
+
+펴기가 정상 종료하고 시작 자세가 준비됐으면 원래 640×360 launch를 켜 둔다.
+
+```bash
+bash ~/p3_demo_search/start_pick_demo_360.sh
+```
+
+이번 작업에서 launch를 새로 설치하거나 생성하지 않았다. 새 임시 search_spin은 이 launch의 기존 Pi 위임 실행기를 사용한다.
+
+### 2. PC 터미널: 팔 감시
+
+```bash
+cd ~/waffle-mpx-lyrical/lessons/13-react && source ../../tools/lyrical_env.bash && ROS_DOMAIN_ID=23 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp CYCLONEDDS_URI=file://$HOME/.config/cyclonedds/cyclonedds_rx.xml python3 arm_watch.py
+```
+
+arm_watch는 시작 자세와 비교하므로 명령에 따른 보기/집기 자세 변화에도 경보할 수 있다. 통신 끊김·과전류 또는 의도하지 않은 움직임과 구분해서 확인한다. 전압 토픽이 없으면 저전압을 감시했다고 간주하지 않는다.
+
+### 3. PC 터미널: YOLO
+
 ```bash
 ROS_DOMAIN_ID=23 bash ~/waffle-mpx-lyrical/lessons/13-react/yolo_item/run_node.sh
 ```
-- `yolo_item_node 준비: best 826d588a τ 0.62 CPU 4스레드, ROS_DOMAIN_ID=23`이 나오면 된다. **`ROS_DOMAIN_ID=26`이 보이면 Ctrl+C로 끄고 위 명령으로 다시 켠다.** GPU는 쓰지 않는다.
-- 12-11 실물: 그때 PC `~/.bashrc`가 `ROS_DOMAIN_ID=26`을 내보냈고, run_node.sh(162833cc)가 그 값을 그대로 써서 노드가 26으로 떴다. 미션은 `[YOLO] 시작 확인: 5 s 안에 응답 없음` → 종료 2(바퀴·팔 0)로 멈췄다(run 101241·101341).
-  - 고친 뒤: run_node.sh b14da984는 셸 값을 무시하고 YOLO_DOMAIN(없으면 23)을 쓴다. 사용자 지시("23으로 수정해야지")로 「VLA 261210 2」가 bashrc 122행도 23으로 바꿨다(백업 ~/.bashrc.bak_20261211_domain26). 열려 있던 터미널은 새 탭이나 `source ~/.bashrc` 전까지 26일 수 있다. `ROS_DOMAIN_ID=23` 접두는 그대로 둔다.
-  - 이제 PC 기본 도메인이 실물 로봇과 같은 23이다. 모의·시험은 77·78을 직접 지정한다.
-- 이 노드는 결과 글만 보낸다. 바퀴·팔 명령은 없다.
 
-## 4. 미션 (PC T4)
-4-1. dry(바퀴·팔 0, 명령과 판정만 본다):
+준비 문구와 도메인23을 확인하고 켜 둔다. YOLO가 없으면 물품 미션은 시작 거부한다.
+
+### 4. Claude가 보는 PC 터미널: 이번 임시 LLM 실행본
+
 ```bash
-cd ~/waffle-mpx-lyrical/lessons/13-react/mission_run_v2 && python3 mission_run.py --items pokeball_soda220_label --first-view
+cd ~/waffle-mpx-lyrical && bash artifacts/firstview_detour_v1/run_reviewed_test.sh
 ```
-- 처음 보기 세 명령(`--turn 31`, `--move 0.583`, `--turn -31`)과 물품 명령이 보여야 한다. 물품 명령 끝에는 `--bin-tags bin_tags_mission.json --yolo --mem ~/p3_demo_search/mem/mission_<시각>.json --mem-kinds <미션 물품:자세,…>`가 붙고, 마지막 줄에 `YOLO 켬(기본)`이 보인다.
-- **기억 표(ROAM-SEARCH-01 (a), 기본 켬):** 미션마다 새 기억 파일을 하나 만들고, 그 미션의 모든 물품 실행이 같은 파일을 이어 쓴다. 기억 표는 수거함을 찾는 동안 본 물품 덩어리·먼 의심(1.40 m 밖)·본 태그를 담는다. 같은 launch일 때만 읽는다(launch가 바뀌면 odom 원점이 달라 빈 표). 물품 찾기 한 바퀴가 실패하면 기억한 자리(힌트)로 D435로 본 바닥 길을 따라 다가가 다시 찾는다. 집기는 도착 뒤 다시 본 값·YOLO로만 한다. 끄려면 `--no-mem`(전과 같음).
 
-4-2. 실행:
+- `임시 실행본은 아직 검토 중`이면 실행하지 말고 승인 안내를 기다린다. manifest를 직접 바꾸지 않는다.
+- 처음 ‘로봇이 출발 ▶에 있나요?’에 실제 상태대로 답한다. 처음 보는 이동을 시험하려면 ▶에서 시작한다.
+- 입력은 **`처음 보기 자리로 가`** 한 요청만 한다. 물품/집기/운반/다른 이동 요청을 입력하지 않는다.
+- 동작 중 이상하면 Ctrl+C. 정상 완료·막힘·오류·시간초과·중단 중 어떤 결과든 행동이 끝나면 **q**로 종료한다.
+- 실패해도 이번 1회는 종료다. 자동 재시도하거나 계속 이동을 지시하지 않는다. 결과를 본 뒤 별도로 판단한다. 래퍼가 명령 종류나 횟수를 강제하지 않으므로 사용자가 이 한정 범위를 지킨다.
+
+## 결과를 볼 위치
+
+PC(runtime artifacts는 기존 artifacts를 가리킴):
+
+- `~/waffle-mpx-lyrical/artifacts/llm_mission/<시각>/talk.jsonl`
+- `~/waffle-mpx-lyrical/artifacts/mission_run_v2/<시각>/mission.jsonl`
+
+Pi(기존 경로 유지):
+
+- `~/p3_demo_search/reports/console_<run>.log`, `pick_<run>.json`
+- `~/p3_demo_search/photos/CURRENT`가 가리키는 촬영 폴더
+
+Claude가 볼 항목: start_odom·first_view_disabled, lowobs_trash, lowobs_detour(tries/looked/start_rot_cells=0/goal_off_m/plan_spent_s/budget_exhausted), move_look_timeout, move_detour·move_detour_blocked, 종료 코드, 실제 이동·방향, 센서·팔·SLIP 기록과 정상/대체자리 도착 여부. 길 없음/예산 소진/새 낮은 장애물 정지는 성공으로 적지 않는다.
+
+PC로 사진 가져오는 기존 도구는 그대로다. 이 도구는 확인 후 Pi 원본을 지우므로 실행 뒤에는 PC 보존 경로를 본다.
+
 ```bash
-cd ~/waffle-mpx-lyrical/lessons/13-react/mission_run_v2 && python3 mission_run.py --items pokeball_soda220_label --first-view --run
+bash ~/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/pull_photos.sh
 ```
-- 시작하면 `[Pi] Pi SHA 일치`와 `[YOLO] 켬(기본)`이 보여야 한다(실제 표라 '임시 표' 문구는 안 나온다). 아니면 그대로 멈춘다.
-- 여러 물품은 `--items`에 쉼표로 적는다. 누운 물품은 이름 뒤에 `:lying`을 붙인다. 예: `--items coke250,chocoemong190_choco,pokeball_soda220_label:lying`. 세운 채 찌그러진 것은 세운 물품으로 적는다.
-- 미션 태그 표는 실제 대응(30 캔·31 페트·32 종이팩)이다.
-- 물품 사이에서 묻는다. 확인할 것은 ① 팔이 정면(시작) 자세 ② arm_watch 경고 없음 ③ 넣은 물품이 수거함 안. 계속은 Enter, 정지는 q + Enter.
-- 정지 코드에서는 다시 시도하지 않고 그 자리에서 보고한다. skip(3·8·세움 14)은 다음 물품으로 넘어간다. 누운 물품 14는 정지다.
 
-### 종료 코드 (미션 판정)
-| 코드 | 미션 | 뜻 |
-|---|---|---|
-| 0 | done | 넣음 |
-| 3, 8 | skip(다음 물품) | 수거함·물품 못 찾음 / IK 범위 밖 — 팔 안 움직임 |
-| 14 세움 | skip | 다시 재기·마지막 이동 실패 — 팔 안 내림 |
-| **10** | **정지** | **회전·이동 시간 초과(명령 각·거리 못 채움, 원인 모름)** — 처음 보기 이동 중이어도 멈춤(사용자 12-11 "멈춤 유지") |
-| 2, 4, 5, 6, 7, 9, 11, 12, 13, 130 | 정지 | 시작 거부(PC YOLO 노드 꺼짐 포함) · 운반 중 정지(든 채일 수 있음, 팔 아래 받치기) · Blocked · 재관측 실패 · 자세 · 빈손 판정 참고 · 내려놓음 · Ctrl+C |
-| 255 | 정지(상태 모름) | ssh 끊김 — 로봇을 눈으로 확인 |
+주요 종료: 0 동작 완료(물품 summary는 별도 확인), 3 찾지 못해 skip, 5 안전 거부, 10 회전/이동 미달·시간초과, 15 SLIP 의심 정지, 130 중단, 255 연결 상태 불명. 든 채일 수 있는 종료면 원래 팔 지지/복구 절차를 따른다. 팔을 편 채 launch를 무작정 끄지 않는다.
 
-## 5. 기록
-- 미션 기록: `artifacts/mission_run_v2/<시각>/mission.jsonl`. 물품마다 Pi 보고서 이름이 들어 있고, 처음 보기 이동의 실제 각·거리(actual_deg·actual_m)도 남는다.
-- 사진·보고서: BIN_LOOK 명령서 5번 그대로 한다(폴더 이름만 `mission_run_v2_<날짜>`).
+## 되돌림과 이전 명령서
 
-## 6. 끄기
-**launch를 끄기 전에** Pi T2(새 터미널)에서 바퀴 통신 진단 줄을 읽어 Claude에게 붙여 넣는다.
-- 드라이버 v2u(12-11 11:40, 「VLA 261210 1」, Lv3 조건 2)는 통신이 한 번 실패하면 1회 다시 보낸다. 두 번째도 실패하면 지금처럼 꺼진다.
-- 나온 줄(retries ok·late replies skipped·전압 min/max, 재시도 줄)은 Claude가 1에게 넘긴다. 읽기만 하는 명령이다.
-```bash
-grep -h "WHEEL-WRITE-DIAG" $(ls -t /dev/shm/ros_log/ros2_control_node_*.log ~/.ros/log/ros2_control_node_*.log 2>/dev/null | head -1) | tail -20
-```
-그다음 BIN_LOOK 명령서 6번 그대로 한다. 팔을 편 채라서 **받치고 끈다**.
-
-## 알려진 한계 (12-11, Lv3 MISSION-LYING-OPEN)
-- **누운 물품을 든 채 운반·넣기는 실물 0회다.** 3의 run 103100은 집었다가 그 자리에 내려놓기까지만 했다. 첫 누운 물품은 사람이 지켜보며 Ctrl+C를 준비한다.
-- 실물 누운 집기는 콜라 1회뿐이다(포켓볼·초코에몽 누운 집기는 모형만).
-- 누운 채 든 운반 FCL(PC 모형, lying_carry_fcl_v1 96e7c06b, 기존 URDF 24사례): 팔~차체 최소 16.8 mm·물품~차체 ≥ 34 mm, 운반 자세에서 물품 꼭대기가 라이다 면(.132) 아래 13.6~35 mm. '든 물품을 Pi가 봄'(11) 검사는 운반 자세에 간 뒤에 돈다(search_spin 2b1ffe27 3915행, 그 앞 3906행 `arm_to(jc, … '운반 자세')`). 들기(+.08) 자세에서는 물품이 라이다 면을 가로지르지만 그때는 바퀴가 서 있고 검사도 돌지 않는다. 운반 자세가 모형보다 높게 서면 11(그 자리 내려놓음)이 날 수 있다(안전 문제 아님).
-- 처음 보기 전진은 손목 카메라 띠로 본다(SEEN-MOVE-01). 사각: 범퍼 앞 ~.10 m 안·왼쪽 앞 ~.20 m 안·높이 3 cm 미만. 막히면 무한 대기(사람이 치우거나 Ctrl+C → 130), 깊이 못 받으면 종료 2.
-- Pi 드라이버는 지금 임시 v2t라 6번 WHEEL-WRITE-DIAG 줄이 안 나올 수 있다.
-- 미션은 그 자리에서 돌며 찾는다(.35~1.40 m). 15:17부터 기억 표(ROAM (a))가 들어가, 한 바퀴 실패하면 수거함 찾기 중 본 덩어리·먼 의심 자리로 다가가 다시 찾는다.
-  - 빈손 이동은 운반과 같은 길 따라가기(.04×속도 m/s)라 느리다.
-  - 움직이는 동안 새 깊이를 넣지 않는다. 그래서 지도에 없던 낮은 물체는 못 보고 라이다(.132 m 위)만 본다(운반과 같음).
-  - 보기 자세에서 물품 덩어리가 잡히는지는 실물 근거가 아직 없다(첫 보고로 확인).
-  - (16시부터 ROAM-SEARCH-02) 힌트로 갈 때는 .30 m마다 멈춰 힌트 쪽으로 돌아 새 깊이 한 장을 넣고 확인한다. 그래서 위의 '움직이는 동안 새 깊이 없음'은 멈춘 자리 사이 구간에만 해당한다.
-  - '대상 아님'은 그 물품 종류만 기억에서 뺀다. 미션 물품 모두가 아님이면 그 자리를 지운다. 라벨 없는 투명 페트는 판정하지 않는다.
-  - 다음 보기 자리는 설치도 경기장 안에서 고른다. 출발을 설치도 ▶(.55,.55, +X)에 놓고 launch했다고 가정한다. 라이다 벽과 .10 넘게 다르면 그쪽 띠는 뺀다. 실물에서 처음 쓰는 것이라 사람이 지켜본다.
-- 먼 물품(.90~1.40 m)을 찾으면 접근이 최대 약 1 m다. --speed .5면 40 s 상한까지 여유 약 4 s(넘으면 그 자리에서 다시 재기로 이어감). 먼 의심마다 팔 들어 확인 약 8 s(「VLA 261210 2」 FAR-LOOK).
-
-## 7. 보고
-- **ROAM-SEARCH-02 첫 미션 보고(Lv3, Claude가 Pi `pick_<run>.json` RUNLOG에서 뽑음):** roam_approach(멈춤 수·판정 found/not/undecided), roam_not_target 사진(`roamnot`), 보기 자리 이동(roam.v2.views·explore, 경기장 sides·excl), chk_calls·chk_ms(Pi CPU). 눈으로 본 것: 돌아다닌 길·닿은 곳.
-- **ROAM (a) 첫 미션 보고(Lv3 MISSION-SHA-17A6, Claude가 Pi `pick_<run>.json` RUNLOG에서 뽑아 Lv3에 보냄):**
-  - roam.bin_frames·bin_item_frames, 태그 찾은 장 수
-  - 힌트 수·출처(bin_look/item_far)
-  - 방문 결과(찾음·지움·길 없음), 거짓 힌트
-  - tag_turn
-  - 힌트 방문 중 막힘·종료 코드
-  - 눈으로 본 것: 힌트 보러 갈 때 차체가 지나간 길, 다가가며 닿은 곳
-- 누운 물품: 종료 코드, 운반 중 막힘, 넣기 결과, 들기·운반 전류(Lv3).
-- 정렬점 큰 보정(BIN-RELOC-02)을 탔으면 run id(Claude가 1에게 RUNLOG bin_reloc_big·bin_realign를 넘김).
-- 먼 물품 의심·확인 성공/실패·의심당 시간(RUNLOG cut_look far/confirmed/dt_s, 2에게).
-- 0번 출력 마지막 두 줄
-- 4-2의 `[Pi]` 줄, 물품별 종료 코드, 미션 요약 줄
-- 눈으로 본 것: 처음 보기 이동 중 닿은 곳·멈칫, 집기·운반·넣기 장면
-- Claude가 읽는 것: mission.jsonl, Pi `pick_<run>.json`·`console_<run>.log`, 사진
+운영 코드를 바꾸지 않았으므로 임시 PC 래퍼를 끝내면 운영본 교체를 되돌릴 작업은 없다. 임시 폴더를 실행 중 지우거나 기존 런치를 재생성하지 않는다. 이전 명령서 전체는 `artifacts/firstview_detour_v1/codex_v2/MISSION_COMMANDS_before_codex_*.md`에 보관했다. 기존 모터/드라이버 변경은 이 작업 범위 밖이다.

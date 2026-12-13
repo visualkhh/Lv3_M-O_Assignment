@@ -1,0 +1,189 @@
+{
+ "version": "gripper_tip_table_v1",
+ "made": "2026-12-09",
+ "approval": "Lv3 MEAS-GRIP-01 (1) 조건부 승인 12-09: 고정 파일·SHA 대조·구간 선형·단조/범위 밖은 환산 불가(fail-closed)·창 [w-6, w+2] 불변",
+ "joint": "gripper_left_joint (m)",
+ "quantity": "손끝 안쪽 간격(mm). 손가락 끝에서 약 3 mm 안쪽, 캘리퍼스 안쪽 턱, 사용자 손 실측",
+ "points": [
+  [
+   -0.00999,
+   21.0
+  ],
+  [
+   -0.00598,
+   27.0
+  ],
+  [
+   -0.00198,
+   34.0
+  ],
+  [
+   0.002,
+   41.25
+  ],
+  [
+   0.00601,
+   50.0
+  ],
+  [
+   0.01001,
+   58.5
+  ],
+  [
+   0.01401,
+   65.5
+  ],
+  [
+   0.01803,
+   70.0
+  ]
+ ],
+ "point_basis": "g = 사용자가 값을 답한 시각의 1 Hz trace g(명령값과 차 ≤ .00004), 같은 명령의 닫기·열기 두 값 평균(손끝 차 ≤ 1 mm). 도구가 저장한 g(Settle 결함 3점)는 쓰지 않음",
+ "valid_g": [
+  -0.01,
+  0.018
+ ],
+ "source_report": "artifacts/meas_20261209/gripper_map_20261209T161348.json",
+ "source_sha256": "bb58ea81696083920f192c8232749cac36099b76a4456f072e779441bec26365",
+ "corrections_file": "artifacts/meas_20261209/USER_CORRECTIONS_20261209.md",
+ "corrections_sha256": "653de2dd5e26a79ea9ef4ee06af7f70f59a63c5f3d8c803e5dbe6dc2547b30c7",
+ "corrections_applied": "A에는 해당 정정 없음(inch 정정 2건·slip 1건은 B만). A 값은 mm로 확인(최대 70 mm ≈ 사진 72.2, 두 방향 일치)",
+ "detail": [
+  {
+   "cmd": -0.01,
+   "rows": [
+    {
+     "i": 8,
+     "dir": "close",
+     "g_answer": -0.00999,
+     "tip_mm": 21.0
+    }
+   ]
+  },
+  {
+   "cmd": -0.006,
+   "rows": [
+    {
+     "i": 7,
+     "dir": "close",
+     "g_answer": -0.00598,
+     "tip_mm": 27.0
+    },
+    {
+     "i": 9,
+     "dir": "open",
+     "g_answer": -0.00598,
+     "tip_mm": 27.0
+    }
+   ]
+  },
+  {
+   "cmd": -0.002,
+   "rows": [
+    {
+     "i": 6,
+     "dir": "close",
+     "g_answer": -0.00198,
+     "tip_mm": 34.0
+    },
+    {
+     "i": 10,
+     "dir": "open",
+     "g_answer": -0.00198,
+     "tip_mm": 34.0
+    }
+   ]
+  },
+  {
+   "cmd": 0.002,
+   "rows": [
+    {
+     "i": 5,
+     "dir": "close",
+     "g_answer": 0.002,
+     "tip_mm": 41.5
+    },
+    {
+     "i": 11,
+     "dir": "open",
+     "g_answer": 0.002,
+     "tip_mm": 41.0
+    }
+   ]
+  },
+  {
+   "cmd": 0.006,
+   "rows": [
+    {
+     "i": 4,
+     "dir": "close",
+     "g_answer": 0.00601,
+     "tip_mm": 50.0
+    },
+    {
+     "i": 12,
+     "dir": "open",
+     "g_answer": 0.00601,
+     "tip_mm": 50.0
+    }
+   ]
+  },
+  {
+   "cmd": 0.01,
+   "rows": [
+    {
+     "i": 3,
+     "dir": "close",
+     "g_answer": 0.01001,
+     "tip_mm": 58.0
+    },
+    {
+     "i": 13,
+     "dir": "open",
+     "g_answer": 0.01001,
+     "tip_mm": 59.0
+    }
+   ]
+  },
+  {
+   "cmd": 0.014,
+   "rows": [
+    {
+     "i": 2,
+     "dir": "close",
+     "g_answer": 0.01401,
+     "tip_mm": 65.0
+    },
+    {
+     "i": 14,
+     "dir": "open",
+     "g_answer": 0.01401,
+     "tip_mm": 66.0
+    }
+   ]
+  },
+  {
+   "cmd": 0.018,
+   "rows": [
+    {
+     "i": 1,
+     "dir": "close",
+     "g_answer": 0.01804,
+     "tip_mm": 70.0
+    },
+    {
+     "i": 15,
+     "dir": "open",
+     "g_answer": 0.01802,
+     "tip_mm": 70.0
+    }
+   ]
+  }
+ ],
+ "limits": [
+  "한 세션(12-09 16:14~16:21)·한 그리퍼(PA23)에서 나온 표. 손 실측 오차 약 ±1 mm.",
+  "단단한 30 mm 블록(높이 60 mm, 실측 29.5~30.5)은 이 표로 27.1~28.5 mm(약 −2 mm 계통 차이). 높이 12 mm 뚜껑 30 mm는 30.4. 보정하지 않음(Lv3).",
+  "뿌리 간격은 이 표가 아니다(손끝보다 18~20 mm 작음).",
+  "닫기 목표(폭 −10 mm) 계산은 search_spin의 기존 2점 직선 그대로. 이 표는 잡음 판정 환산에만 쓴다."
+ ]
+}

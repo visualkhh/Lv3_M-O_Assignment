@@ -77,6 +77,8 @@
   - 규칙 교사(`sim/project3_teacher.py`)로 시연을 만들고 학생 VLA를 학습했다. 학생 체크포인트 16개(v1 ~ v12), 그중 7개 버전(v4, v6 ~ v9, v11, v12)을 실물에서 시험했다.
   - 학생 구조: 고정 SmolVLM2-500M 특징 + 1초 행동 묶음 헤드(0.1 s × 10). v8 손목 CNN 눈, v9 마지막 접근 주행, v10 지시 물품 · 물품 없음 정지, v11 정렬 깊이 · 앞 Pi 카메라, v12 Pi 빼기 학습 · 자세 입력.
   - 버전 기록: `simulation_vla_ws/docs/versions/`, 회고: `simulation_vla_ws/docs/2026-12-11-retrospective.md`
+  - 실물 시험 스크립트: `tools/real_combo.py`(v11 · v12 콤보를 `--student` 하나로), `real_v11_exec.sh` · `real_v12_exec.sh`(학생 단독), `topic_rates.py`(토픽 Hz · 지연), `grip_to.py`. 12-13 `/tmp`에서 저장소로 옮김(옮긴 뒤 실물 재실행 없음)
+  - Pi 수정 기록 `tools/pi_patches/`: 12-09 Pi에서 실행한 패치 5개(카메라 런치 · 깊이 프로필 · 영상 전송 JPEG q80 · 앞 Pi 카메라 xacro · 그리퍼 하한 30 mm)
 - **실물 실행기** `learning/ros_student.py`
   - 입력: 손목 RGB(v11부터 깊이 · Pi 카메라 추가), 지시문, 관절값. 출력: 차체 vx · wz(v9부터), 팔 4관절 · 그리퍼 목표.
   - 속도 · 관절 한계는 잘라서 보내고, 추론 > 0.3 s 또는 영상 나이가 −0.1 ~ 0.45 s 밖이면 보내지 않는다.
@@ -100,6 +102,7 @@
 | 커밋(`feature/docs-rewrite`) | [f607a6b](https://github.com/visualkhh/Lv3_M-O_Assignment/commit/f607a6b1) · [6161cbe](https://github.com/visualkhh/Lv3_M-O_Assignment/commit/6161cbe1) · [c55022b](https://github.com/visualkhh/Lv3_M-O_Assignment/commit/c55022b8) | 김민식 담당 칸 · VLA 비교 문서 · `docs/04` 재계산 규칙 대조 → v9 눕힌 물품 성공 판의 `StallClose` 표시 → 같은 조건 비교를 v9 · v12 둘 다로 |
 | PR 리뷰 | https://github.com/visualkhh/Lv3_M-O_Assignment/pull/7 | 산출물 문서 PR — `docs/04` 재계산 규칙을 원 코드와 대조(아래 "타인 코드 리뷰") |
 | 브랜치 | https://github.com/visualkhh/Lv3_M-O_Assignment/tree/feature/simulation-vla | 교사-학생 VLA, 실물 실행기, 정밀 도킹, 물품 검출기, Nav2 미션 · 순찰 실행기, 회고. main에 병합하지 않음, PR 없음 |
+| 커밋(`feature/simulation-vla`, 12-13) | [ec3d810](https://github.com/visualkhh/Lv3_M-O_Assignment/commit/ec3d810) · [a3ae5d1](https://github.com/visualkhh/Lv3_M-O_Assignment/commit/a3ae5d1) · [c0830dc](https://github.com/visualkhh/Lv3_M-O_Assignment/commit/c0830dc) | 실물 시험 스크립트 · Pi 수정 기록을 저장소로 옮김 → 회고의 커밋 해시 정정 → 회고 요약에 가장 많이 간 3물품 미션(v11 `mission-1210-181514`: PET 수거, 종이팩은 사람이 말차 → 초코로 바꾼 뒤 수거, 캔 실패) 추가 |
 
 ### 직접 수행한 시험 (시뮬레이션 · 연습, 평가 회차 아님)
 | 회차 ID | 시험 종류 | 기대값 | 실제 결과 | 증거 |

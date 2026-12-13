@@ -7572,7 +7572,18 @@ def main():
                             spin(0.1); check(); lowobs_tick(); seen_mark()
                     RUNLOG.append(dict(move_look=dict(deg=MOVE_LOOK_DEG, got=got_l, seen_free=len(SEEN[0].F), seen_obst=len(SEEN[0].O))))
                     return True
-                mv_l1x = float(tf_pt('base_footprint', 'link1', (0.0, 0.0, 0.0))[0])
+                mv_l1x, t_tf = None, mono()   # TF-WAIT-01: 막 켠 뒤 link1 TF가 늦게 오면 5 s(Claude 제안값)까지 다시 조회
+                while mv_l1x is None:
+                    try:
+                        mv_l1x = float(tf_pt('base_footprint', 'link1', (0.0, 0.0, 0.0))[0])
+                    except Exception as e_tf:   # noqa: BLE001  tf2 LookupException 등
+                        if mono() - t_tf > 5.0:
+                            print(f'TF link1 없음(5 s 기다림) — 촬영 launch·robot_state_publisher 확인: {e_tf!r}', flush=True)
+                            RUNLOG.append(dict(move_tf_wait=dict(ok=False, s=round(mono() - t_tf, 2), err=repr(e_tf)[:200])))
+                            return done(2)
+                        spin(0.1)
+                if mono() - t_tf > 0.6:
+                    RUNLOG.append(dict(move_tf_wait=dict(ok=True, s=round(mono() - t_tf, 2))))
                 mv_n0, mv_b0 = LOWOBS['n'], LOWOBS['blocks']
                 t_w = mono()
                 while mono() - t_w < 3.0 and (mono() - t_w < 1.0 or LOWOBS['n'] - mv_n0 < LOWOBS_NEED):   # 가기 전 띠 깊이 쌓기(1 s, 모자라면 3 s까지)

@@ -73,7 +73,7 @@ LYING_OPEN = True          # 12-11 사용자 "누운물품 집는거 아까 성�
 RUN_MAX_ITEMS_UNCONFIRMED = 1   # Lv3 M3: 미션 태그 표 confirmed=false면 물품 1개
 # Lv3 M1: Pi 미션 임시 폴더 ~/p3_firstview_test_362b9b57 파일이 모두 이 값과 같을 때만 실행(PI_STATE_CMD, 운영 ~/p3_demo_search search_spin은 대조 안 함 — 12-11 밤 확인). 옛 기록: 12-11 09:09 Pi 설치 뒤 4가 pi_state로 9개 모두 일치 확인.
 APPROVED_PI_SHA = {
-    'search_spin.py': 'f5fe6508bc2d227fa8de4c68dd67ac7e06f096dbdfb8c2fb53f20dfe1a5daffb',  # ALIGN-LOOK-01 Lv3 조건 1(근거 x .275~.305 밖이면 다시 보기 생략) — 앞 707878ef(ALIGN-LOOK-01+J1-CARRY-01)
+    'search_spin.py': '44c0d2634c86d4bb0a74a8521ba5e2faa6a9d19df70220de4fa681e3ed86ac45',  # ALIGN-LOOK-01 Lv3 조건 1(근거 x .275~.305 밖이면 다시 보기 생략) — 앞 707878ef(ALIGN-LOOK-01+J1-CARRY-01)
     'roam_mem.py': '33da99bdedfcd2b2372934933b51ff628e37c56d52096bd469c5669efee29a1c',   # MISSION-FIX2-01(12-12, 앞 02b82460) · MISSION-FIX-ALL-01 태그 추론·조사(앞 d8a6e0d0) · ROAM-SEARCH-02 v2(v1 기억 파일도 읽음): search_spin이 import
     'slip_guard.py': 'e1ba30271f0a676949df74068d260b7966e9b675f50a2184c985c09fb223fad1',   # SLIP-GUARD-01(3): search_spin이 import(빠지면 시작 안 됨)
     'lying_j1.py': 'f4abbcd6233eca4ed3c686a5c204ded832481b4f2d0424098ba898c9305b3138',   # J1-ENTRY-01→ASTAR-LIMIT-01(3): search_spin이 import(빠지면 시작 실패)

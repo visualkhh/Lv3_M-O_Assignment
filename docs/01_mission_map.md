@@ -90,7 +90,7 @@
   - VLA 항목은 김민식 학생 VLA를 **집기**에 써서 단위 시험으로 따로 수행한다. 같은 물품을 다른 위치에 세움 1회 · 눕힘 1회 두고, `ros_student.py --trace`로 원출력 · 검사 · 전송 · 거부를 기록한다.
     - 모델 v9, 물품 콜라 캔(v9 실물 근거가 가장 많은 물품: 세운 캔 2/6, 눕힌 캔 5/7). 정밀 접근 뒤 물품 앞 10 ~ 25 cm에서 넘긴다(v9가 배운 범위).
     - 기록: trace 폴더(`run.json`의 모델 · 지시문, `trace.jsonl`, RGB), 집기 뒤 사진, 회차 ID를 `eval_rounds.csv`(`test_kind=vla`)에 적는다.
-    - 평가표 ⑤ "범위 밖 거부 · 미전송": 지금 코드는 범위 밖 값을 잘라 보내므로, 자른 양(`action` − `sent`)과 안 보낸 결정(`sent: null`)을 trace에서 세어 적는다. 거부 모드를 넣을지는 시험 전에 정한다(TODO 김민식).
+    - 평가표 ⑤ "범위 밖 거부 · 미전송": 지금 코드는 범위 밖 값을 잘라 보내므로, 자른 양(`action` − `sent`)과 안 보낸 결정(`sent: null`)을 trace에서 세어 적는다. **결정(2026-12-13): 거부 모드는 넣지 않는다.**
   - 어느 모델을 쓸지 비교는 [06_vla_benchmark.md](06_vla_benchmark.md)([이슈 #6](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/6))에 있다.
 
 ## 5. 판정 (성공 · 실패 · 미확인)

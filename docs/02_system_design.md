@@ -158,6 +158,6 @@ stateDiagram-v2
 | Pi 드라이버 패치 | `ros2_ws/src/patches/pi_base_waffle_mpx_5files.diff` | §5 |
 | SLAM 절차 | `ros2_ws/src/lessons/13-react/SLAM_NEW_MAP.md`, `carto_continue.launch.py`, `nav_cfg/turtlebot3_2d_loc.lua` | cartographer |
 | 경기장 지도 v1 | `docs/map/arena_map_v1.{pgm,yaml}` (+ `_preview.png`) | 설치도 좌표계, 0.05 m/칸. 도면 기준 지도(센서 SLAM 아님) → [docs/map/README.md](map/README.md) |
-| SLAM 지도(파생본) | `ros2_ws/src/artifacts/realmap_world_v1/{A,B,C}/world.{pgm,yaml}` | 원본 `~/p3_A/B/C.{pgm,yaml,pbstream}`은 저장소에 없음. 김민식 Nav2 미션도 별도 SLAM 지도(`~/waffle_mpx/maps/project3_arena_bins.yaml`, [feature/simulation-vla](https://github.com/visualkhh/Lv3_M-O_Assignment/tree/feature/simulation-vla))를 썼다 → 센서로 만든 원본 지도는 [docs/map/](map/)`p3_<A|B|C>.{pgm,yaml}`으로 올린다(담당 온창범, SLAM 실측 비교와 함께) |
+| SLAM 지도(파생본) | `ros2_ws/src/artifacts/realmap_world_v1/{A,B,C}/world.{pgm,yaml}` | 원본 `~/p3_A/B/C.{pgm,yaml,pbstream}`은 저장소에 없음. 센서 지도 원본은 [docs/map/slam_20261202/](map/slam_20261202/)에 있다 |
 | 지도 대 설치도 비교 | `ros2_ws/src/lessons/13-react/p3_maps_vs_layout.png` | 근사 정합(벽 잔차 중앙 0.9 ~ 2.0 cm) |
 | Nav2 설정 | `ros2_ws/src/lessons/13-react/nav2_lab_params.yaml`, `nav2_lab.launch.py`, `nav_cfg/` | **모의에서만 사용**, 실물 미션은 Nav2 미사용 |

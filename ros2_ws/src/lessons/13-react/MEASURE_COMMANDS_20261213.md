@@ -66,7 +66,7 @@ bash ~/waffle-mpx-lyrical/lessons/13-react/mission_run_v2/mission_all.sh bag
 
 ## 5. 그리퍼 놓기 판정·배치 오차 기록 (회차가 끝날 때마다)
 ```bash
-bash ~/waffle-mpx-lyrical/lessons/13-react/pull_photos.sh
+bash ~/waffle-mpx-lyrical/lessons/13-react/demo_nav_pick_test_20261207/pi/pull_photos.sh
 ```
 ```bash
 python3 ~/waffle-mpx-lyrical/lessons/13-react/measure_v1/release_check.py

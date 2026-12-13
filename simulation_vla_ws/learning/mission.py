@@ -2042,8 +2042,8 @@ def main():
                    help='precise_dock takes the YOLO-seg detection on the wrist frame (item, pose, depth points)')
     r.add_argument('--detector-weights', type=Path, default=Path('/data/detect/runs/v1/weights/best.pt'))
     pa = sub.add_parser('patrol', help='look round at a few stops over the map, collect every item found into its bin')
-    pa.add_argument('--student', choices=['v8', 'v9', 'v11', 'v12'], default='v11',
-                    help='v12: lying items handed over 5 cm short (turn fence 8 deg), upright at the docking pose (forward fence 5 cm; see run --student)')
+    pa.add_argument('--student', choices=['v8', 'v9', 'v11', 'v12'], default='v9',
+                    help='v9 (default): best real result so far (11/23, lying cans 5/7, docs/v9-mission.md); v12: lying items handed over 5 cm short (turn fence 8 deg), upright at the docking pose (forward fence 5 cm; see run --student)')
     pa.add_argument('--checkpoint', type=Path)
     pa.add_argument('--survey', action='store_true', help='find the bins by their tags first (default: drawing positions)')
     pa.add_argument('--map', type=Path, default=None, help='map Nav2 runs on (default: the bins map)')

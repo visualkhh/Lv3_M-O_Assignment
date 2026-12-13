@@ -97,12 +97,15 @@
   - 입력: RGB 640×360, 깊이 424×240, 프롬프트, 관절 5
   - 출력: twist, 관절 목표 청크, 그리퍼 닫기 확률, 클래스 8모드
 - **VLA 비교 문서**: [docs/05_vla_benchmark.md](docs/05_vla_benchmark.md)(이슈 #6)
+  - 같은 조건 비교는 v9(손목 RGB만)와 v12(+ 깊이 · 앞 Pi · 자세)를 둘 다 같은 배치에 번갈아 잰다. 인계 거리는 버전이 배운 범위 안(v9 10 ~ 25 cm, v12 눕힘 약 5 cm · 세움 0 ~ 10 cm).
+  - v9 손 배치 눕힌 물품 성공 5판 중 4판은 VLA가 아니라 코드 장치 `StallClose`가 그리퍼를 닫았다고 표시했다.
 - **평가 시험 담당(v1)**: bag 재생 · 재계산
 
 ### Issue / PR
 | 구분 | 링크 | 내용 |
 |---|---|---|
 | Issue(담당) | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/6 | 본인 모델과 온창범 VLA 벤치마크 비교 → [docs/05_vla_benchmark.md](docs/05_vla_benchmark.md)(2026-12-13). 지금까지의 결과 정리와 같은 조건 비교 방법까지. 같은 조건 시험은 미실시 |
+| 커밋(`feature/docs-rewrite`) | [f607a6b](https://github.com/visualkhh/Lv3_M-O_Assignment/commit/f607a6b1) · [6161cbe](https://github.com/visualkhh/Lv3_M-O_Assignment/commit/6161cbe1) · [c55022b](https://github.com/visualkhh/Lv3_M-O_Assignment/commit/c55022b8) | 김민식 담당 칸 · VLA 비교 문서 · `docs/04` 재계산 규칙 대조 → v9 눕힌 물품 성공 판의 `StallClose` 표시 → 같은 조건 비교를 v9 · v12 둘 다로 |
 | PR 리뷰 | https://github.com/visualkhh/Lv3_M-O_Assignment/pull/7 | 산출물 문서 PR — `docs/04` 재계산 규칙을 원 코드와 대조(아래 "타인 코드 리뷰") |
 | 브랜치 | https://github.com/visualkhh/Lv3_M-O_Assignment/tree/feature/simulation-vla | 교사-학생 VLA, 실물 실행기, 정밀 도킹, 물품 검출기, Nav2 미션 · 순찰 실행기, 회고. main에 병합하지 않음, PR 없음 |
 
@@ -116,7 +119,7 @@
 | Isaac v12 평가(시드 280 ~ 299, 손상 440 ~ 449) | 학생 집기(실물 규칙 켬) | 집기 성공 | 잡기 43/53, 물품 없음 정지 7/7, 손상 24/29. 실패 10개는 모두 눕힌 물품 | `simulation_vla_ws/docs/versions/v13-plan.md` "정하기 전에 볼 것" |
 | 2026-12-04 실물 | 규칙 집기 `teacher_grasp`(기준선, 도킹 자세 시작) | 들어 올림 | 10/12(종이팩 2/2, PET 4/6, 캔 4/4) | 회고 §7.5, `~/waffle_mpx/learning_runs/grasp-20261204-*/grasp.json`(저장소 밖) |
 | 2026-12-06 실물 | v8 학생 집기(세운 캔 · 종이팩, 누운 종이팩 · 페트) | 잡기 | 10/22<br>1. 세운 캔 미끄러짐(집게 중심이 11 mm 앞)<br>2. 세운 종이팩은 팔 처짐으로 손끝 46 mm 낮음<br>3. 누운 두 물품은 닫지 않음 → 도착 대기 · 정지 감지 닫기를 추가 | [docs/results/vla_kms/real-results_v4-v9.csv](docs/results/vla_kms/real-results_v4-v9.csv), 회고 §7.3.2 |
-| 2026-12-07 · 12-11 실물 | v9 학생 집기(손 배치 단독 + 순찰) | 잡기 · 수거 | 손 배치 7/14, 순찰 집기 4/9, 수거함 투입 3(`patrol-1207-191909` 세운 캔 · PET, `patrol-1211-153626` 누운 캔) | [real-results_v4-v9.csv](docs/results/vla_kms/real-results_v4-v9.csv), [patrol-1207-191909_mission.jsonl](docs/results/vla_kms/patrol-1207-191909_mission.jsonl), 회고 §7.3.3 · §7.6 |
+| 2026-12-07 · 12-11 실물 | v9 학생 집기(손 배치 단독 + 순찰) | 잡기 · 수거 | 손 배치 7/14, 순찰 집기 4/9, 수거함 투입 3(`patrol-1207-191909` 세운 캔 · PET, `patrol-1211-153626` 누운 캔). 손 배치 눕힌 물품 성공 5판 중 4판(145333 · 154109 · 154324 · 154510)은 `StallClose`가 그리퍼를 닫음 | [real-results_v4-v9.csv](docs/results/vla_kms/real-results_v4-v9.csv), [patrol-1207-191909_mission.jsonl](docs/results/vla_kms/patrol-1207-191909_mission.jsonl), 회고 §7.3.3 · §7.6 |
 | 2026-12-10 실물 | v11 학생 집기(손 배치, 정밀 접근 뒤 콤보, 구역 미션) | 잡기 · 수거 | 손 배치 2/7, 콤보 5(+5?)/23, 미션 집기 5/8, 수거함 투입 4. 눕힌 캔은 7판 모두 팔을 안 내림(실물 Pi 화면이 원인) | [real-results_v11-v12.csv](docs/results/vla_kms/real-results_v11-v12.csv), `simulation_vla_ws/docs/versions/v11.md` |
 | 2026-12-11 실물 | v12 학생 집기(손 배치, 콤보, 순찰) | 잡기 · 수거 | 손 배치 3/14, 콤보 1/3, 순찰 집기 3/9, 수거함 투입 0. 학습한 자리보다 먼 배치에서 팔을 안 내림 | [real-results_v11-v12.csv](docs/results/vla_kms/real-results_v11-v12.csv), 회고 §5.9 |
 | 2026-12-07 ~ 12-11 실물 | Nav2(AMCL) 미션 · 순찰 주행 | 목표 도착 | 구역 이동 13/13, 물품 접근 27/28, 수거함 이동 9/11, 순찰 정지점 14/25(실패 11 중 9가 `patrol-1211-132943` 한 실행). 장애물 우회 시험 기록 없음 | 회고 §6.6, `~/waffle_mpx/learning_runs/{mission,patrol}-*/mission.jsonl`(저장소 밖) |

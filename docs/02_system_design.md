@@ -41,7 +41,7 @@ flowchart LR
 ```
 
 - **입력**:
-  - 작업 지시는 사람의 말(터미널 문장)이다. `llm_mission.py`가 로컬 LLM(gemma4:e4b)으로 행동 하나를 고르고, 빈칸은 코드가 되묻는다. 미션이면 `--items`(물품 키 + `:lying`)로 `mission_run`을 부른다([이슈 #9](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/9)).
+  - 작업 지시는 사람의 말(터미널 문장)이다. `llm_mission.py`가 로컬 LLM(gemma4:e4b)으로 행동 하나를 고르고, 빈칸은 코드가 되묻는다. 3회차부터는 `vla_skill_v2.py --scene`(e7bea14b)이 말마다 카메라 1장의 PC YOLO 결과를 LLM 입력 앞에 붙인다([01 §8-1](01_mission_map.md#8-1-평가-회차-중-바뀐-코드)). 미션이면 `--items`(물품 키 + `:lying`)로 `mission_run`을 부른다([이슈 #9](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/9)).
   - 영상은 D435 컬러 640×360과 깊이(424×240을 컬러에 정렬, 16UC1 mm)다.
   - 그 밖에 `/scan`, `/odom`, `/joint_states`, tf를 쓴다.
 - **출력**:

@@ -42,11 +42,7 @@
 | PR | https://github.com/visualkhh/Lv3_M-O_Assignment/pull/7 | 산출물 문서(README · docs · contributions) 전면 재작성(`feature/docs-rewrite`) — 리뷰어 온창범 · 김민식 |
 
 ### 직접 수행한 시험
-| 회차 ID | 시험 종류 | 기대값 | 실제 결과 | 증거 |
-|---|---|---|---|---|
-| E-20261213-01 ~ 05 (포켓볼 라벨 세움) | 집기 | 잡기 | **4/5** | [docs/results/rounds/E-20261213-01 ~ 05](docs/results/rounds/E-20261213-01/links.md) · [eval_rounds.csv](docs/results/eval_rounds.csv) |
-| E-20261213-06 ~ 10 (포켓볼 라벨 누움) | 집기 | 잡기 | **0/5**(누운 집기 창 문제, 이슈 #4) | [docs/results/rounds/E-20261213-06 ~ 10](docs/results/rounds/E-20261213-06/links.md) · [eval_rounds.csv](docs/results/eval_rounds.csv) |
-| E-20261213-21 ~ 29 (대상 판단) | 정상 · 모호 · 부재 각 3 | 정상 선택 · 모호 보류 · 부재 정지 | **3/3 · 0/3 · 3/3** | [docs/results/rounds/E-20261213-21 ~ 29](docs/results/rounds/E-20261213-21/links.md) · [eval_rounds.csv](docs/results/eval_rounds.csv) |
+평가 회차(포켓몬 소다 집기 · 대상 판단 · 전체 미션)는 실제 기록이 올라온 뒤 채운다([docs/03 §5](docs/03_tests_metrics.md#5-평가용-회차-기록-양식)).
 
 ### 타인 코드 리뷰
 | PR | 리뷰한 코드 위치 | 의견 / 검증 결과 |

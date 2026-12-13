@@ -54,7 +54,7 @@
 
 ## 3. 작업 지시 · 대상 판단
 
-- **작업 지시**는 사람이 말(터미널 문장)로 하고, PC `mission_run_v2/llm_mission.py`가 로컬 LLM(**gemma4:e4b**, Ollama)으로 해석한다(2026-12-13, [이슈 #9](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/9)). 평가 회차도 이 대화로 돌린다.
+- **작업 지시**는 사람이 말(터미널 문장)로 하고, PC `mission_run_v2/llm_mission.py`가 로컬 LLM(**gemma4:e4b**, Ollama)으로 해석한다(2026-12-13, [이슈 #9](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/9)). 평가 회차도 이 대화로 돌린다. 3회차부터는 `vla_skill_v2.py --scene`(e7bea14b)으로, 사용자 말마다 카메라 1장의 PC YOLO 결과를 LLM 입력 앞에 붙인다(§8-1).
   예: `콜라 세워져 있고, 포켓볼 페트 누워 있고, 초코에몽 세워져 있고 다 치워`
   - LLM은 JSON 행동 하나만 고른다: `mission`(물품 · 자세 목록), `turn`, `move`, `goto_start`(출발 ▶), `goto_view`(처음 보기 자리), `none`.
   - `mission`이면 같은 미션 실행기 `mission_run.main(['--items', …, '--run'])`를 부른다. 미션 실행기가 받는 값은 전과 같다.
@@ -163,16 +163,17 @@
 
 ### 8-1. 평가 회차 중 바뀐 코드
 
-전체 미션 평가 회차 사이에 고친 것이다(결과 뒤 변경, [이슈 #9](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/9) §3). 회차마다 어느 판으로 돌았는지 [eval_rounds.csv](results/eval_rounds.csv)의 `commit`에 적었다.
+전체 미션 평가 회차 사이에 고친 것이다(결과 뒤 변경, [이슈 #9](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/9) §3). 실제 회차 기록이 올라오면 회차 ID와 연결하고, 어느 판으로 돌았는지 [eval_rounds.csv](results/eval_rounds.csv)의 `commit`에 적는다.
 
 | 전체 미션 회차 | Pi `search_spin` | PC `mission_run` | 바뀐 이유 |
 |---|---|---|---|
-| 1 (E-20261213-30) | 98d913fa | a1695546 계열 | 평가 시작 판. 단위 시험 회차(E-20261213-01 ~ 29)도 이 판 |
-| 2 (E-20261213-31) | 06747257 | ef5d483b | **SETASIDE-NEAR-01**: 1회차에서 길을 막은 세운 초코에몽이 0.24 m로 너무 가까워 확인을 못 하고 무한 대기 → 막은 물체가 0.42 m보다 가까우면 본 빈 바닥 · 뒤 라이다를 확인하며 최대 0.25 m 물러서서 본다 |
-| 3 ~ 5 (E-20261213-32 ~ 34) | 5b3d8c36 | fa0c366c | **TF-START-01**: 2회차 처음 보기 회전이 launch 직후 라이다 TF가 없어 종료 1 → 멈춘 채 최대 5 s 기다림. **CARRY-2.5**: 2회차 콜라를 잡았는데 운반 길 1.60 m > 상한 1.5 m라 내려놓음 → `--bin-max-carry` 기본 2.5 m |
+| 1회차 | 98d913fa | a1695546 계열 | 평가 시작 판 |
+| 2회차 | 06747257 | ef5d483b | **SETASIDE-NEAR-01**: 1회차에서 길을 막은 세운 초코에몽이 0.24 m로 너무 가까워 확인을 못 하고 무한 대기 → 막은 물체가 0.42 m보다 가까우면 본 빈 바닥 · 뒤 라이다를 확인하며 최대 0.25 m 물러서서 본다 |
+| 3회차부터 | 5b3d8c36 | fa0c366c | **TF-START-01**: 2회차 처음 보기 회전이 launch 직후 라이다 TF가 없어 종료 1 → 멈춘 채 최대 5 s 기다림. **CARRY-2.5**: 2회차 콜라를 잡았는데 운반 길 1.60 m > 상한 1.5 m라 내려놓음 → `--bin-max-carry` 기본 2.5 m |
 
 - 0.42 m · 0.25 m · 5 s · 2.5 m는 Claude 제안값이다. 모두 Lv3 검토 승인을 받았고, 복사 트리 회귀는 기준선과 실패 이름이 같다.
 - 3회차 첫 시도는 배터리 소진으로 무효 처리했다(bag 삭제, 같은 배치로 다시 함).
+- 3회차부터 대화 입력은 `vla_skill_v2.py --scene`(e7bea14b)이다. 사용자 말마다 카메라 1장을 PC YOLO로 본 결과를 LLM 입력 앞에 붙인다. 미션 실행은 같다(`mission_run`).
 - 평가가 끝나면 마지막 판(`search_spin` 5b3d8c36 · `mission_run` fa0c366c)을 main에 올린다.
 - 알려진 문제(이번에 안 고침):
   - 실행 사이 odom 회전 누적(실행당 +40 ~ 84°) 때문에 기억해 둔 수거함 태그 자리가 틀어진다. launch를 다시 켜면 처음부터 센다.

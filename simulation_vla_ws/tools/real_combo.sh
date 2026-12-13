@@ -4,6 +4,7 @@
 #   tools/real_combo.sh                         v12, 물품 자동
 #   tools/real_combo.sh --student v12 pet       v12, 페트병만
 #   tools/real_combo.sh --student v11 pet 0.05  v11, 인계 5 cm(회전 한도 8도)
+#   tools/real_combo.sh --student v9            v9, 인계 20 cm(회전 한도 20도). 경기장·Nav2 없이 정밀 접근 + v9
 # Pi 이름(mDNS)이 안 잡히면 PI_HOST=<Pi IP>.
 cd "$(dirname "$0")/.." || exit 1
 set +u

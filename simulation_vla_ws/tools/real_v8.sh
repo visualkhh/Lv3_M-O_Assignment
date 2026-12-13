@@ -133,7 +133,7 @@ EXEC=(--execute); [ -n "${DRY:-}" ] && EXEC=(--move-ready)
 # 손으로 놓을 때(NODOCK, DRY)는 팔이 VLA 보기 자세(준비 자세)에 간 뒤 Enter를 기다렸다가 VLA를 시작한다.
 WAIT=(); { [ -n "${NODOCK:-}" ] || [ -n "${DRY:-}" ]; } && WAIT=(--wait-enter)
 ~/IsaacLab-course/.venv/bin/python "$ASSETS/learning/ros_student.py" --policy "$CKPT" "${FROM[@]}" --compressed \
-  "${EXEC[@]}" "${WAIT[@]}" --joint-speed "${SPEED:-.6}" --trace "$TRACE"
+  "${EXEC[@]}" "${WAIT[@]}" --joint-speed "${SPEED:-.6}" --trace "$TRACE" ${STUDENT_ARGS:-}
 
 say "기록: $TRACE (프레임, trace.jsonl, run.json)"
 if [ -n "${DOCK_LOG:-}" ]; then

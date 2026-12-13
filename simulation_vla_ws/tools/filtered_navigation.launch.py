@@ -27,6 +27,8 @@ FRAME_FILE = Path.home()/'waffle_mpx/learning_runs/arena-frame.json'
 MISSION_BT = Path(__file__).resolve().parent/'bt/navigate_to_pose_mission.xml'
 UNMAPPED_CLOUD = Path(__file__).with_name('unmapped_cloud.py')
 MISSION_VX = 0.20    # m/s forward limit of profile:=mission (controller and velocity smoother)
+MISSION_WZ = 0.30    # rad/s turn limit (controller, rotation shim, smoother; 0.5 until 2026-12-13, user: turn slower)
+SPIN_WZ = (0.10, 0.30)   # rad/s min / max of the recovery spin (stock 0.4 / 1.0 spun past the mission turn limit)
 # Second observation source of both costmaps in profile:=mission: lidar returns off the map grown 13 cm (see
 # tools/unmapped_cloud.py). Marking only; the scan source still clears by raytracing.
 UNMAPPED_SOURCE = dict(topic='/unmapped_cloud', data_type='PointCloud2', marking=True, clearing=False,
@@ -75,7 +77,7 @@ def mission_profile(source, controller, zones=False):
     # Turning at 0.5 rad/s (was 0.8): less scan smear, and less time with /scan_steady held back.
     # Forward 0.20 m/s (0.15 until 2026-12-11; the user asked for a brisker patrol). 0.26 m/s skidded on the carpet.
     if controller == 'mppi':
-        ctl['FollowPath'].update(vx_max=MISSION_VX, vx_min=-0.10, wz_max=0.5)
+        ctl['FollowPath'].update(vx_max=MISSION_VX, vx_min=-0.10, wz_max=MISSION_WZ)
         # Short arena goals (zone1 look pose: 0.44 m away, 90 deg turn) left MPPI stalled near the goal for 20 s twice
         # ('Failed to make progress'); only the recovery's 90 deg spin got it there (real 2026-12-07 17:37). Turn in
         # place to the path's heading first and to the goal heading at the end; MPPI only drives in between.
@@ -84,12 +86,12 @@ def mission_profile(source, controller, zones=False):
         ctl['FollowPath'] = dict(
             plugin='nav2_rotation_shim_controller::RotationShimController',
             primary_controller=mppi,
-            angular_dist_threshold=0.6, forward_sampling_distance=0.3, rotate_to_heading_angular_vel=0.5,
+            angular_dist_threshold=0.6, forward_sampling_distance=0.3, rotate_to_heading_angular_vel=MISSION_WZ,
             max_angular_accel=1.6, simulate_ahead_time=1.0, rotate_to_goal_heading=True)
     else:
-        ctl['FollowPath'].update(max_vel_x=MISSION_VX, max_speed_xy=MISSION_VX, max_vel_theta=0.5)
+        ctl['FollowPath'].update(max_vel_x=MISSION_VX, max_speed_xy=MISSION_VX, max_vel_theta=MISSION_WZ)
     smoother = params['velocity_smoother']['ros__parameters']
-    smoother.update(max_velocity=[MISSION_VX, 0.0, 0.5], min_velocity=[-0.10, 0.0, -0.5])
+    smoother.update(max_velocity=[MISSION_VX, 0.0, MISSION_WZ], min_velocity=[-0.10, 0.0, -MISSION_WZ])
     for name in ('local_costmap', 'global_costmap'):
         cm = params[name][name]['ros__parameters']
         # Tight arena (user 2026-12-07: 'cut the costmap more aggressively'): the cost falls off within 0.20 m, so the
@@ -129,6 +131,7 @@ def mission_profile(source, controller, zones=False):
     # Recoveries (spin, backup) projected 2 s ahead into the zones next to the robot and refused ('Collision Ahead'),
     # so a stuck robot never turned around. Look 0.5 s ahead instead.
     params['behavior_server']['ros__parameters']['simulate_ahead_time'] = 0.5
+    params['behavior_server']['ros__parameters'].update(min_rotational_vel=SPIN_WZ[0], max_rotational_vel=SPIN_WZ[1])
     # Path check with the planner's own robot size (see tools/bt/navigate_to_pose_mission.xml).
     params['bt_navigator']['ros__parameters']['default_nav_to_pose_bt_xml'] = str(MISSION_BT)
     # Stops at the arena's corners and the collision monitor's approach slow-down: 10 s for 8 cm was too tight.

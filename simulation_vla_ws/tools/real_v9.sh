@@ -14,4 +14,7 @@
 #   INSTRUCTION="세워진 캔을 집어 들어 올려" tools/real_v9.sh         실제 실행 (비상정지는 손에)
 export CKPT=${CKPT:-$HOME/waffle_mpx/learning_runs/p3-student-v9.pt}
 export NODOCK=${NODOCK:-1}
+# 울타리(12-07 19:25 BaseFence, 미션과 같은 값): 손 배치는 물품이 도킹 자세보다 10-25 cm 앞이므로 전진 25 + 10 cm,
+# 회전 ±20도, 한도에서 10 s 안 내리면 멈춤. 순찰 18:46에 v9가 캔을 밀며 49 cm, -50도 기어갔다. 끄기: STUDENT_ARGS=
+export STUDENT_ARGS=${STUDENT_ARGS---max-forward .35 --max-turn 20 --no-descent-stop 10}
 exec "$(dirname "$0")/real_v8.sh" "$@"

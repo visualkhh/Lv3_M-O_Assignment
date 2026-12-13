@@ -53,6 +53,12 @@ PATH_STEP, DRIVE_TIMEOUT = .05, 30.        # s: control interval and maximum dur
 PATH_SAMPLE_PAD = .004                     # m: bounds motion of the footprint between a point and its nearest sample
 SHORT_MOVE = .03                           # m: below this the base only drives straight (no turn in place)
 STEER_ONLY = .15                           # rad: heading errors below this are steered while driving
+TURN_W = .25                               # rad/s: turn in place limit of the odometry drives (precise_dock,
+                                           # mission go_odom / turn_by / look-around). 0.35 until 2026-12-13
+                                           # (user: turn slower)
+ROUGH_SIDE = .05                           # m: a sideways error up to this is left alone (--rough-side). User
+                                           # 2026-12-13: a few cm off made the base spin ~90 deg, creep sideways and
+                                           # spin back; face the docking heading and drive straight instead.
 FRONT_X = -.064 + .266/2                   # m: front face of the Waffle base ahead of base_footprint
 JAW_OPEN, JAW_MARGIN = .0715, .015            # m: open jaw gap (floor_grasp) and clearance needed
 MIN_WIDTH, MIN_POINTS = .012, 100             # smaller clusters are panels or depth noise, not items
@@ -386,7 +392,7 @@ def base_path(start, waypoints):
     pose = np.array(start, dtype=float)
     path = [pose.copy()]
     for waypoint in waypoints:
-        ctl = Drive(waypoint, pose)
+        ctl = Drive(waypoint, pose, rough_side=ROUGH_SIDE)
         for _ in range(1 + int(DRIVE_TIMEOUT/PATH_STEP)):
             v, w, done = ctl.command(pose)
             if done:
@@ -443,12 +449,27 @@ class Drive:
 
     Low speeds: the base skids on carpet above ~0.1 m/s and odometry is all it has here."""
 
-    def __init__(self, target, pose, v_max=.05, w_max=.35, pos_tol=.004, yaw_tol=.015):
+    def __init__(self, target, pose, v_max=.05, w_max=TURN_W, pos_tol=.004, yaw_tol=.015, rough_side=0.):
+        """rough_side: a sideways error (across the target heading) up to this is not driven out when that would
+        take a turn away from the target heading: face the target heading and drive along it only. self.side_left
+        is the error left (m, + = target left of the path), None when not used."""
         self.target, self.v_max, self.w_max, self.pos_tol, self.yaw_tol = target, v_max, w_max, pos_tol, yaw_tol
+        self.side_left = None
         d = np.array(target[:2]) - pose[:2]
         dist = float(np.linalg.norm(d))
         heading = np.array([math.cos(pose[2]), math.sin(pose[2])])
-        if dist < SHORT_MOVE:
+        aim = np.array([math.cos(target[2]), math.sin(target[2])])
+        along, side = float(d @ aim), float(d @ np.array([-aim[1], aim[0]]))
+        toward = math.atan2(d[1], d[0])
+        travel = wrap(toward + math.pi) if abs(wrap(toward - pose[2])) > math.pi/2 else toward
+        if (rough_side and dist >= SHORT_MOVE and abs(side) <= rough_side
+                and min(abs(wrap(travel - target[2])), abs(wrap(travel - target[2] - math.pi))) > STEER_ONLY):
+            self.u = aim if along >= 0 else -aim
+            self.reverse = along < 0
+            self.travel_yaw = target[2]
+            self.side_left = side
+            self.phase = 'turn' if abs(wrap(target[2] - pose[2])) > STEER_ONLY else 'move'
+        elif dist < SHORT_MOVE:
             # A turn in place on carpet shifts the base by about as much as a short move (odometry does not see
             # it), so a 1-2 cm sideways error is left alone: go straight along the current heading only.
             self.u = heading if d @ heading >= 0 else -heading
@@ -505,6 +526,7 @@ def describe(result, pose):
 
 
 def main():
+    global ROUGH_SIDE
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--item', choices=['auto', 'can_slim', 'pet_bottle', 'paper_pack'], default='auto',
                         help='auto (default): decide from depth size and colour at the first look (item_identity.py)')
@@ -535,6 +557,9 @@ def main():
                         help='Hand-over distance for an item the instruction calls lying (YOLO pose with --detector, '
                              'else the depth shape); --stop-short then applies to upright items only. v12: 0.05 '
                              '(it learned lying items from 3-8 cm short, upright ones from 10-25 cm)')
+    parser.add_argument('--rough-side', type=float, default=ROUGH_SIDE, metavar='M',
+                        help='Sideways error (m) left alone instead of turning away to drive it out (0: exact, the old '
+                             'spin-creep-spin correction)')
     parser.add_argument('--drift', type=float, default=.08,
                         help='Sideways drift of the base per metre driven (m/m, + = ends up right of odometry); the '
                              'final approach aims left by drift x distance (0 to turn off)')
@@ -563,6 +588,7 @@ def main():
                              'and bins are not obstacles (mission.py passes it; needs the map TF from AMCL)')
     parser.add_argument('--guard-wait', type=float, default=10., help='seconds to wait for a blocked drive to clear')
     args, ros_args = parser.parse_known_args()
+    ROUGH_SIDE = max(0., args.rough_side)
     detector = None
     if args.detector is not None:
         import item_detector as DT
@@ -768,7 +794,10 @@ def main():
     def go(target, label, timeout=DRIVE_TIMEOUT, item=None):
         """item: odom (x, y) of the item driven to; the lidar guard does not stop for it (an upright PET is taller
         than the scan plane)."""
-        ctl = Drive(target, s['odom'][1])
+        ctl = Drive(target, s['odom'][1], rough_side=ROUGH_SIDE)
+        if ctl.side_left is not None:
+            print(f'{label}: 옆 {ctl.side_left*1000:+.0f} mm는 그대로 두고 도킹 방향으로 곧게 갑니다 '
+                  f'(옆으로 돌아 맞추지 않음, --rough-side {ROUGH_SIDE*100:.0f} cm)', flush=True)
         end = time.monotonic() + timeout
         try:
             while True:

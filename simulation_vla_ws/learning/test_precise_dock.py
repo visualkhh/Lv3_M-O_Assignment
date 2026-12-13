@@ -253,6 +253,51 @@ class PreciseDockTests(unittest.TestCase):
             p[0] += v*.05
         self.assertAlmostEqual(p[0], .016, delta=.005)
 
+    def test_rough_side_drives_along_the_heading_without_a_side_spin(self):
+        """User 2026-12-13: 4 cm left of the path, 2 cm ahead. Exact mode turns ~60 deg toward it and back;
+        rough mode keeps the heading, drives the 2 cm and leaves the 4 cm."""
+        target = (.02, .04, 0.)
+        exact = D.Drive(target, np.zeros(3))
+        self.assertEqual(exact.phase, 'turn')
+        self.assertIsNone(exact.side_left)
+        ctl = D.Drive(target, np.zeros(3), rough_side=.05)
+        self.assertAlmostEqual(ctl.side_left, .04)
+        p = np.zeros(3)
+        for _ in range(400):
+            v, w, done = ctl.command(p)
+            if done:
+                break
+            self.assertEqual(w, 0.)
+            p[0] += v*.05
+        self.assertAlmostEqual(p[0], .02, delta=.005)
+        self.assertEqual(p[1], 0.)
+
+    def test_rough_side_turns_to_the_target_heading_then_drives_straight(self):
+        target = (.15, .03, .3)                 # docking heading 17 deg left, 3 cm across it
+        p = self.unicycle_rough(target, (0., 0., 0.))
+        f, l, t = D.relative(target, p)
+        self.assertLess(abs(f), .008)
+        self.assertLess(abs(t), .02)
+
+    def test_rough_side_keeps_exact_drive_beyond_the_limit(self):
+        ctl = D.Drive((.02, .08, 0.), np.zeros(3), rough_side=.05)
+        self.assertIsNone(ctl.side_left)
+        self.assertEqual(ctl.phase, 'turn')
+
+    def test_rough_side_leaves_ordinary_approaches_alone(self):
+        ctl = D.Drive((.15, .03, .1), np.zeros(3), rough_side=.05)    # steered while moving already
+        self.assertIsNone(ctl.side_left)
+
+    def unicycle_rough(self, target, pose):
+        ctl = D.Drive(target, np.array(pose, float), rough_side=.05)
+        p = np.array(pose, float)
+        for _ in range(4000):
+            v, w, done = ctl.command(p)
+            if done:
+                return p
+            p[0] += v*math.cos(p[2])*.05; p[1] += v*math.sin(p[2])*.05; p[2] = D.wrap(p[2] + w*.05)
+        self.fail('drive did not finish')
+
     def test_small_heading_change_is_steered_not_spun(self):
         ctl = D.Drive((.11, .015, 0.), np.zeros(3))
         self.assertEqual(ctl.phase, 'move')

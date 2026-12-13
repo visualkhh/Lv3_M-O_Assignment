@@ -2,7 +2,7 @@
 
 precise_dock --detector: 손목 컬러 화면의 YOLO-seg가 물품 이름과 자세를 정하고, 마스크 안의 깊이 점으로 위치와 축을 잰다.
 
-  --student v11  인계 거리 하나(기본 mission.V9_SHORT 20 cm). 그보다 가까우면 VLA 회전 한도를 8도로 줄인다
+  --student v9, v11  인계 거리 하나(기본 mission.V9_SHORT 20 cm). 그보다 가까우면 VLA 회전 한도를 8도로 줄인다
                  (VLA는 남은 접근만 한다. 12-10 v11은 8도로 눕힌 PET 2/2를 잡았다).
   --student v12  인계 거리를 YOLO가 본 자세로 고른다(precise_dock --stop-short-lying):
                  눕힘 mission.V12_SHORT_LYING(5 cm, v12 교사 3-8 cm), 세움 mission.V12_SHORT_UPRIGHT(0).
@@ -24,17 +24,17 @@ import mission as M  # noqa: E402
 import item_detector as DT  # noqa: E402
 
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-p.add_argument('--student', choices=('v11', 'v12'), default='v12')
+p.add_argument('--student', choices=('v9', 'v11', 'v12'), default='v12')
 p.add_argument('item', nargs='?', default='auto', choices=('auto', *DT.ITEM_LONG), help='이 물품만 찾는다(기본 auto)')
 p.add_argument('short', nargs='?', type=float, default=None,
-               help='v11 인계 거리(m, 기본 mission.V9_SHORT). v12에서는 쓰지 않는다')
+               help='v9·v11 인계 거리(m, 기본 mission.V9_SHORT). v12에서는 쓰지 않는다')
 a = p.parse_args()
 
 item = DT.ITEM_LONG.get(a.item, 'auto')
 os.environ.setdefault('PYTORCH_CUDA_ALLOC_CONF', 'expandable_segments:True')
 args = Namespace(student=a.student, guard_map=None, checkpoint=M.CKPT[a.student], joint_speed=.6)
 stop = []
-if a.student == 'v11':
+if a.student in ('v9', 'v11'):
     short = M.V9_SHORT if a.short is None else a.short
     if short < M.V9_SHORT:
         M.V9_TURN = 8.     # VLA는 남은 접근만 한다: 회전 한도도 같이 줄인다

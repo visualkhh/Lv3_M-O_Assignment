@@ -489,3 +489,39 @@ def test_grasp_lifts_before_driving_and_does_not_fold_for_a_relook(monkeypatch, 
     assert got is record
     assert backs == [['open', '준비 자세 (다시 보기 전)']]       # miss: fingers up, not folded, then the back-off
     assert moves[2:] == ['준비 자세 (물품 들기)', '접힌 자세 (물품 들고 주행)']
+
+
+K_640x360 = (455.96, 455.96, 320., 180.)     # wrist colour since 2026-12-09
+
+
+def test_each_bin_tag_is_in_view_from_its_own_pre_pose():
+    """look_bin_tag: at the bin's pre pose (holding the item) one arm view shows that bin's tag above the gripper,
+    on the 640 x 360 wrist colour."""
+    import real_arm
+    from mission import best_view
+    chain = real_arm.UrdfChain('camera_link')
+    for b in ARENA['bins']:
+        for held in ('upright', 'lying'):
+            pre = G.choose_bin_approach(ARENA, b, b['item'], held, zones=ARENA['zones'])['pre']
+            v = best_view(chain, ARENA, pre, b, K_640x360)
+            assert v is not None, (b['item'], held)
+            u, vv, side = v[3]
+            assert 0 < u < 640 and 0 < vv < 360 and side >= 22
+
+
+def test_bin_from_seen_own_tag_neighbour_tag_and_none():
+    from mission import bin_from_seen
+    T = G.SE2(math.radians(155.75), .828, .406)
+    can = G.bin_for(ARENA, 'can_slim')
+    pet = G.bin_for(ARENA, 'pet_bottle')
+    drawn = lambda b: (*T.point(b['centre']), G.wrap(b['opening'] + T.theta))   # noqa: E731
+    # own tag: taken as read
+    own = (1.0, -.2, .3)
+    assert bin_from_seen(ARENA, T, 'can_slim', {can['tag']: own}) == (own, 'tag', can['tag'])
+    # only the PET bin's tag, read 10 cm / 5 deg off its drawing: the can bin moves the same way
+    p = drawn(pet)
+    pose, source, tag = bin_from_seen(ARENA, T, 'can_slim', {pet['tag']: (p[0] + .10, p[1] - .04, p[2] + math.radians(5))})
+    c = drawn(can)
+    assert source == 'neighbour-tag' and tag == pet['tag']
+    assert np.allclose(pose[:2], (c[0] + .10, c[1] - .04)) and math.isclose(G.wrap(pose[2] - c[2]), math.radians(5))
+    assert bin_from_seen(ARENA, T, 'can_slim', {}) is None

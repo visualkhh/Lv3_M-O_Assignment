@@ -931,19 +931,23 @@ def tag_in_view(chain, q, base_pose, point, K=REAL_K):
     return K[0]*P[0]/P[2] + K[2], K[1]*P[1]/P[2] + K[3], K[0]*G.TAG_SIZE/float(np.linalg.norm(P[:3]))
 
 
-def best_view(chain, arena, base, b):
+def best_view(chain, arena, base, b, K=REAL_K):
     """(score, arm name, joints, (u, v, px)) of the arm view that puts bin b's tag nearest the middle of the
-    unblocked image area (above the gripper), seen from base (drawing pose); None if no view shows it."""
+    unblocked image area (above the gripper), seen from base (drawing pose); None if no view shows it.
+    K: colour intrinsics (fx, fy, cx, cy); the view window scales with the image height 2 cy (VIEW_* are for
+    640 x 480; the wrist colour is 640 x 360 since 2026-12-09)."""
+    scale = 2*K[3]/480.
+    vu, vv = VIEW_U, (VIEW_V[0]*scale, VIEW_V[1]*scale)
     best = None
     for k, (name, q) in enumerate(SURVEY_ARMS):
         for pan in SURVEY_PANS:
             qq = (pan, *q[1:])
-            seen = tag_in_view(chain, qq, base, G.tag_point(arena, b))
+            seen = tag_in_view(chain, qq, base, G.tag_point(arena, b), K)
             if seen is None:
                 continue
             u, v, side = seen
-            if VIEW_U[0] < u < VIEW_U[1] and VIEW_V[0] < v < VIEW_V[1] and side >= 22:
-                score = -abs(u - 320) - abs(v - 150) - 40*k
+            if vu[0] < u < vu[1] and vv[0] < v < vv[1] and side >= 22:
+                score = -abs(u - K[2]) - abs(v - 150*scale) - 40*k
                 if best is None or score > best[0]:
                     best = (score, name, qq, (round(u), round(v), round(side)))
     return best
@@ -1026,6 +1030,80 @@ def survey_bins(args, robot, arena, zones, log):
     return bins
 
 
+BIN_TAG_MAX = .80      # m: a tag fix further than this from the estimate is refused (12-10 real bins sat 54-60 cm off
+                       # the drawing, a read of the wrong tag or a bad pose lands further)
+BIN_TAG_RENAV = (.08, math.radians(10.))   # new pre pose this far from where the base stands -> Nav2 again
+
+
+def bin_from_seen(arena, T, item, seen):
+    """Bin pose (x, y, opening) in map for the held item's bin from tag sightings at the bin. seen: {tag: map pose
+    of that bin read from its tag}. Its own tag gives it directly ('tag'); only a neighbour's tag moves the drawing
+    pose of this bin by the neighbour's offset from its drawing pose ('neighbour-tag', the bins stand in one row).
+    Returns (pose, source, tag) or None."""
+    b = G.bin_for(arena, item)
+    if b['tag'] in seen:
+        return tuple(seen[b['tag']]), 'tag', b['tag']
+    for other in arena['bins']:
+        if other['tag'] in seen:
+            drawn = (*T.point(other['centre']), G.wrap(other['opening'] + T.theta))
+            got = seen[other['tag']]
+            mine = (*T.point(b['centre']), G.wrap(b['opening'] + T.theta))
+            return ((mine[0] + got[0] - drawn[0], mine[1] + got[1] - drawn[1], G.wrap(mine[2] + got[2] - drawn[2])),
+                    'neighbour-tag', other['tag'])
+    return None
+
+
+def look_bin_tag(args, robot, arena, item, bin_map, zone_dir, events):
+    """At the bin's pre pose, holding the item: turn the wrist camera to the bin's tag (best_view from where the base
+    really stands), read every bin tag in view and return the corrected bin pose in map (bin_from_seen) or None.
+    The arm goes back to the pose it carried the item in."""
+    import cv2
+    from PIL import Image
+    T = args.T
+    K = robot.s['color_info'] or REAL_K
+    here = T.inverse().pose(robot.map_pose())
+    b = dict(G.bin_for(arena, item))
+    b.update(centre=T.inverse().point(bin_map['pose'][:2]), opening=G.wrap(bin_map['pose'][2] - T.theta))
+    v = best_view(robot.chain, arena, here, b, K)
+    views = [v[1:3]] if v else []
+    # No planned view (the bin is not where it was thought): look straight ahead from the survey pose.
+    views.append(('survey', SURVEY))
+    carry = real_arm.to_sim(np.asarray(robot.s['joints'][1], float), robot.d2)[:4]
+    seen, used = {}, None
+    try:
+        for name, q in views:
+            robot.move_arm(q, 2., f'{item} 수거함 태그 {b["tag"]} 보기 ({name}, 팔 회전 {math.degrees(q[0]):+.0f}도)')
+            robot.spin(.5)
+            rgb = robot.grab_color()
+            Image.fromarray(rgb).save(zone_dir/f'bin-tag-{name}.jpg', quality=90)
+            found = G.detect_tags(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), K, ids={bb['tag'] for bb in arena['bins']})
+            pose = robot.map_pose()
+            map_from_base = G.SE2(pose[2], pose[0], pose[1])
+            for i, det in found.items():
+                bx, by, opening, _ = G.bin_from_tag(robot.camera_T() @ det['T'], arena['bin_size'][0])
+                seen[i] = map_from_base.pose((bx, by, opening))
+            used = name
+            if b['tag'] in seen:
+                break
+    finally:
+        robot.move_arm(carry, 2., '들고 온 자세로')
+    fix = bin_from_seen(arena, T, item, seen)
+    entry = dict(step='bin-tag', item=item, view=used, seen={str(k): [round(x, 3) for x in p] for k, p in seen.items()})
+    if fix is None:
+        print(f'  수거함 태그를 못 봤습니다: {bin_map.get("source", "drawing")} 위치로 넣습니다.', flush=True)
+        mission_log(events, **entry, used=False)
+        return None
+    pose, source, tag = fix
+    off = math.hypot(pose[0] - bin_map['pose'][0], pose[1] - bin_map['pose'][1])
+    turn = math.degrees(G.wrap(pose[2] - bin_map['pose'][2]))
+    ok = off <= BIN_TAG_MAX
+    print(f"  태그 {tag}({'이 수거함' if source == 'tag' else '옆 수거함'})로 본 위치: 기존과 {off*100:.0f} cm, "
+          f"{turn:+.0f}도 차이 -> {'고쳐서 넣습니다' if ok else f'{BIN_TAG_MAX*100:.0f} cm 넘어서 안 씁니다'}", flush=True)
+    mission_log(events, **entry, used=ok, source=source, tag=tag, off_cm=round(off*100, 1), turn_deg=round(turn, 1),
+                pose=[round(x, 3) for x in pose])
+    return dict(pose=pose, source=source) if ok else None
+
+
 def place_in_bin(args, robot, arena, item, bin_map, zones, zone_dir, events, room_map=None, held=None):
     """Carry the held item to its bin (pose found by the survey), release it, and check from a new look. Then
     reverse out along the way in (odometry trail) until room_map (the map Nav2 runs on, with the bins) leaves room
@@ -1052,6 +1130,26 @@ def place_in_bin(args, robot, arena, item, bin_map, zones, zone_dir, events, roo
     if not ok:
         return dict(placed=False, reason='nav')
     robot.wait_data()
+    if getattr(args, 'bin_tag', True):
+        fix = look_bin_tag(args, robot, arena, item, bin_map, zone_dir, events)
+        if fix is not None:
+            b.update(centre=Ti.point(fix['pose'][:2]), opening=G.wrap(fix['pose'][2] - T.theta))
+            try:
+                approach = G.choose_bin_approach(arena, b, item, held, zones=zones)
+            except RuntimeError as exc:
+                print(f'  태그 위치로는 투입 자세가 없습니다 ({exc}): 기존 위치로 넣습니다.', flush=True)
+                b.update(centre=Ti.point(bin_map['pose'][:2]), opening=G.wrap(bin_map['pose'][2] - T.theta))
+            else:
+                bin_map = dict(bin_map, pose=tuple(fix['pose']), source=fix['source'])
+                pre, final = approach['pre'], approach['final']
+                import precise_dock as PD
+                f_, l_, t_ = PD.relative(T.pose(pre), robot.map_pose())
+                if math.hypot(f_, l_) > BIN_TAG_RENAV[0] or abs(t_) > BIN_TAG_RENAV[1]:
+                    ok, text = robot.navigate(T.pose(pre), f'{item} 수거함 앞 (태그로 고친 위치)', trail=trail)
+                    print(f'  {text}', flush=True)
+                    if not ok:
+                        return dict(placed=False, reason='nav')
+                    robot.wait_data()
     G.trail_add(trail, robot.s['odom'][1], step=0.)
     keep = len(trail) - 1                     # the Nav2 arrival: reverse at least back to here
     # The last stretch is a straight odometry drive to the release pose (AMCL map pose -> odom), arm still folded.
@@ -2023,6 +2121,8 @@ def main():
                    help='v12: as v11, but a lying item is handed over 5 cm short (turn fence 8 deg) and an upright one at the docking pose (forward fence 5 cm); v11: as v9, plus the aligned depth and the Pi camera (pi_camera_node on the Pi); v9 (default): precise_dock stops 20 cm short (item ~35 cm ahead), the VLA drives in and '
                         'grasps (real 2026-12-07: 5/10 lifted); v8: precise_dock to the grasp pose, then the VLA '
                         'grasps (real 2026-12-06: 9/13)')
+    r.add_argument('--no-bin-tag', dest='bin_tag', action='store_false',
+                   help='do not read the bin tag at the bin before releasing (default: read it and correct the bin pose)')
     r.add_argument('--no-survey', dest='survey', action='store_false',
                    help='skip the tag survey of the bins and use the drawing positions')
     r.add_argument('--checkpoint', type=Path)
@@ -2046,6 +2146,8 @@ def main():
                     help='v9 (default): best real result so far (11/23, lying cans 5/7, docs/v9-mission.md); v12: lying items handed over 5 cm short (turn fence 8 deg), upright at the docking pose (forward fence 5 cm; see run --student)')
     pa.add_argument('--checkpoint', type=Path)
     pa.add_argument('--survey', action='store_true', help='find the bins by their tags first (default: drawing positions)')
+    pa.add_argument('--no-bin-tag', dest='bin_tag', action='store_false',
+                    help='do not read the bin tag at the bin before releasing (default: read it and correct the bin pose)')
     pa.add_argument('--map', type=Path, default=None, help='map Nav2 runs on (default: the bins map)')
     pa.add_argument('--rounds', type=int, default=2, help='patrol rounds; ends early after a round with nothing new')
     pa.add_argument('--auto', action='store_true', help='do not wait for Enter before each item')

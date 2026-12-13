@@ -25,6 +25,13 @@ import yaml
 DWB_BLOCK = Path(__file__).with_name('dwb_follow_path.yaml')
 FRAME_FILE = Path.home()/'waffle_mpx/learning_runs/arena-frame.json'
 MISSION_BT = Path(__file__).resolve().parent/'bt/navigate_to_pose_mission.xml'
+UNMAPPED_CLOUD = Path(__file__).with_name('unmapped_cloud.py')
+MISSION_VX = 0.20    # m/s forward limit of profile:=mission (controller and velocity smoother)
+# Second observation source of both costmaps in profile:=mission: lidar returns off the map grown 13 cm (see
+# tools/unmapped_cloud.py). Marking only; the scan source still clears by raytracing.
+UNMAPPED_SOURCE = dict(topic='/unmapped_cloud', data_type='PointCloud2', marking=True, clearing=False,
+                       min_obstacle_height=0.0, max_obstacle_height=2.0, obstacle_min_range=0.0,
+                       obstacle_max_range=1.2)
 
 
 def start_pose_on_map(frame_file=FRAME_FILE):
@@ -66,8 +73,9 @@ def mission_profile(source, controller, zones=False):
     # go_odom does the last bin approach. 5 cm / 0.1 rad made MPPI dither at every goal (user OK 2026-12-07 17:25).
     ctl['general_goal_checker'].update(xy_goal_tolerance=0.10, yaw_goal_tolerance=0.26)
     # Turning at 0.5 rad/s (was 0.8): less scan smear, and less time with /scan_steady held back.
+    # Forward 0.20 m/s (0.15 until 2026-12-11; the user asked for a brisker patrol). 0.26 m/s skidded on the carpet.
     if controller == 'mppi':
-        ctl['FollowPath'].update(vx_max=0.15, vx_min=-0.10, wz_max=0.5)
+        ctl['FollowPath'].update(vx_max=MISSION_VX, vx_min=-0.10, wz_max=0.5)
         # Short arena goals (zone1 look pose: 0.44 m away, 90 deg turn) left MPPI stalled near the goal for 20 s twice
         # ('Failed to make progress'); only the recovery's 90 deg spin got it there (real 2026-12-07 17:37). Turn in
         # place to the path's heading first and to the goal heading at the end; MPPI only drives in between.
@@ -79,9 +87,9 @@ def mission_profile(source, controller, zones=False):
             angular_dist_threshold=0.6, forward_sampling_distance=0.3, rotate_to_heading_angular_vel=0.5,
             max_angular_accel=1.6, simulate_ahead_time=1.0, rotate_to_goal_heading=True)
     else:
-        ctl['FollowPath'].update(max_vel_x=0.15, max_speed_xy=0.15, max_vel_theta=0.5)
+        ctl['FollowPath'].update(max_vel_x=MISSION_VX, max_speed_xy=MISSION_VX, max_vel_theta=0.5)
     smoother = params['velocity_smoother']['ros__parameters']
-    smoother.update(max_velocity=[0.15, 0.0, 0.5], min_velocity=[-0.10, 0.0, -0.5])
+    smoother.update(max_velocity=[MISSION_VX, 0.0, 0.5], min_velocity=[-0.10, 0.0, -0.5])
     for name in ('local_costmap', 'global_costmap'):
         cm = params[name][name]['ros__parameters']
         # Tight arena (user 2026-12-07: 'cut the costmap more aggressively'): the cost falls off within 0.20 m, so the
@@ -90,6 +98,14 @@ def mission_profile(source, controller, zones=False):
         if name == 'global_costmap':
             # Far returns smear most and the walls are on the map already: mark lidar obstacles within 1.2 m only.
             cm['obstacle_layer']['scan'].update(obstacle_max_range=1.2, raytrace_max_range=2.0)
+        # The planner keeps a point 0.135 m off obstacles and the BT checks the path with a 0.12 m octagon, but the
+        # base is 0.16 m to the side: 2026-12-10 21:40 the path ran 12-15 cm beside an upright PET (its top reaches the
+        # scan plane), the collision monitor held the robot for 100 s and Nav2 never replanned. Returns off the map
+        # come in again grown 13 cm (tools/unmapped_cloud.py); walls and bins keep their size (a costmap-wide padding
+        # closed the way to the bin survey pose).
+        layer = cm['voxel_layer' if name == 'local_costmap' else 'obstacle_layer']
+        layer['observation_sources'] = f"{layer['observation_sources']} unmapped"
+        layer['unmapped'] = dict(UNMAPPED_SOURCE)
         # Zones still holding an item (below the lidar): the keepout mask is read by a second static layer placed
         # before the inflation, so the zones are inflated like walls. The stock KeepoutFilter runs after inflation:
         # the planner then took an 11 cm gap between the I1 stub and zone3, and the robot got stuck there.
@@ -171,6 +187,10 @@ def nav2_with_controller(context):
         convert_types=True,
     )
     actions = []
+    if profile == 'mission':
+        actions.append(ExecuteProcess(
+            cmd=[sys.executable, str(UNMAPPED_CLOUD), '--map', LaunchConfiguration('map').perform(context)],
+            name='project3_unmapped_cloud', output='screen'))
     zones = LaunchConfiguration('zones').perform(context).lower() == 'true'
     keepout = start_keepout(LaunchConfiguration('map').perform(context)) if profile == 'mission' and zones else None
     if keepout:
@@ -199,7 +219,7 @@ def generate_launch_description():
         DeclareLaunchArgument('controller', default_value='mppi', choices=['mppi', 'dwb'],
                               description='controller_server FollowPath plugin'),
         DeclareLaunchArgument('profile', default_value='stock', choices=['stock', 'mission'],
-                              description='mission: goal tolerance 10 cm / 15 deg, 0.15 m/s, inflation 0.20 m, '
+                              description='mission: goal tolerance 10 cm / 15 deg, 0.20 m/s, inflation 0.20 m, '
                                           'AMCL starts at the start mark'),
         DeclareLaunchArgument('zones', default_value='false', choices=['true', 'false'],
                               description='mission: also mark the uncollected zones as obstacles (items are below the lidar)'),

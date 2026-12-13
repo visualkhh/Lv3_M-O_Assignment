@@ -34,6 +34,7 @@
 | [docs/03_tests_metrics.md](docs/03_tests_metrics.md) | 기능별 시험 · 실물 회차 기록 · 지표 · 시험 계획 |
 | [docs/04_bag_replay.md](docs/04_bag_replay.md) | ROS 2 bag 기록 · 재생 · 재계산 |
 | [docs/05_evaluation_checklist.md](docs/05_evaluation_checklist.md) | 발제문 평가표 ↔ 증빙 ↔ 현재 상태(빈 곳 포함) |
+| [docs/06_vla_benchmark.md](docs/06_vla_benchmark.md) | VLA 모델 비교: 김민식 학생 VLA 대 온창범 VLA(이슈 #6) |
 | [contributions.md](contributions.md) | 개인 기여(Issue · PR · 리뷰 · 시험) |
 
 ## 2. 진행 방식과 기준 결정
@@ -50,7 +51,7 @@
 | 12-06 | 브랜치 `feature/convert-srf-to-ros2` (김현하) | 개인 구현 srf 미션의 ROS 2 변환, HIL 시뮬레이션, 3품 미션 검증 |
 | 12-07 | 7차 회의 "미션 소프트웨어 선정" | 각자 **실제로 움직이는 TurtleBot**을 만들어 돌려 본 뒤 미션 수행 소프트웨어를 고르기로 했다 |
 | 12-08 | 8차 전략회의 | 김민식 · 김현하 로봇의 VLA 학습 결과로 최종 시험하기로 했다. 공통 VLA 입출력 초안: 입력 RGB · 깊이 640×360 + 프롬프트, 출력 twist + 관절 5 + 물품 클래스 |
-| 12-08 | 브랜치 `feature/simulation-vla` (김민식) | Isaac 교사-학생 VLA(v1 ~ v10), 실물 학생 실행기, 정밀 도킹, Nav2 전체 미션 실행기 |
+| 12-08 | 브랜치 `feature/simulation-vla` (김민식) | Isaac 교사-학생 VLA(v1 ~ v12, 12-11 종료), 실물 학생 실행기, 정밀 도킹, 물품 검출기, Nav2 전체 미션 · 순찰 실행기 |
 | 12-09 ~ 12-10 | 9 ~ 10차 회의 | VLA 학습 전략 수정, **개인별 TurtleBot 진행**(각자 실물 미션) |
 | 12-11 | 브랜치 `feature/pet-auto-teach` (김현하) | 온창범 자동 교사를 페트 담당으로 돌리는 PC · Pi 실행 스크립트 |
 | 12-11 | PR [#1](https://github.com/visualkhh/Lv3_M-O_Assignment/pull/1) (온창범 작성, 김현하 병합) | "팀 정책 채택 — 워크스페이스를 `ros2_ws/src`로 교체". 온창범 구현(`on_ros2_ws`, 12-09 ~ 12-11 커밋 85개)이 `ros2_ws/src`가 되고 이전 시뮬레이션 패키지는 삭제됐다 |
@@ -59,7 +60,7 @@
 
 - 기준을 하나로 정한 뒤에도 팀원은 같은 코드로 자기 로봇에서 시험한다. 절차: `team_pi_setup.sh`, `AUTO_TEACH_COMMANDS_TEAM.md`, 로봇별 영점 `~/arm_poses.json`.
 - 팀원 로봇의 자동 교사 자료는 VLA v5 학습에 합친다([이슈 #2](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/2)).
-- 다른 팀원 모델과 온창범 VLA의 비교는 [이슈 #6](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/6)에서 정리한다.
+- 다른 팀원 모델과 온창범 VLA의 비교는 [docs/06_vla_benchmark.md](docs/06_vla_benchmark.md)([이슈 #6](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/6))에 정리했다.
 
 ## 3. 저장소 구조
 

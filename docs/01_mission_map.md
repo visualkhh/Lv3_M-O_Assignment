@@ -80,14 +80,18 @@
 - 상태: 사전 등록(prereg)만 고정했다. 라벨 · 특징 추출 · 학습은 아직 실행하지 않았고, 실물 shadow 또는 실행은 0회다. → [05_evaluation_checklist.md](05_evaluation_checklist.md)의 VLA 항목 참고.
 - 팀 안의 다른 VLA 구현(미병합 브랜치):
   - 김민식 학생 VLA([feature/simulation-vla](https://github.com/visualkhh/Lv3_M-O_Assignment/tree/feature/simulation-vla), `learning/ros_student.py`)
-    - **집기**를 맡는다. 입력은 손목 RGB · 지시문 · 관절, 출력은 팔 · 그리퍼 목표다.
-    - 실물 실행기가 있다. 속도 · 관절 한계를 자르고, 추론 > 0.3 s 또는 영상 > 0.45 s면 보내지 않는다.
-    - `--trace`로 원출력 · 평균 명령 · 실제 보낸 명령을 남긴다.
+    - **집기**를 맡는다. 입력은 손목 RGB · 지시문 · 관절(v11부터 깊이 · 앞 Pi 카메라 추가), 출력은 1초 묶음의 팔 4관절 · 그리퍼 목표와 v9부터 차체 vx · wz다.
+    - 실물 실행기가 있다. 속도 · 관절 한계를 잘라서 보내고(거부가 아님), 추론 > 0.3 s 또는 영상 나이가 −0.1 ~ 0.45 s 밖이면 보내지 않는다.
+    - `--trace`로 RGB · 원출력(`chunk`) · 평균 명령(`action`) · 실제 보낸 명령(`sent`, 안 보냈으면 `null`) · 추론 시간 · 영상 나이를 남긴다.
+    - 실물 연습(12-03 ~ 12-11): 집기 126판 중 49(+5?). 단위 시험 모델은 v9를 제안한다(손 배치 7/14, 순찰 집기 4/9). 근거와 온창범 VLA와의 비교는 [06_vla_benchmark.md](06_vla_benchmark.md).
   - 김현하 SmolVLA 집기(개인 저장소 srf-recycling-ws, 12-11 실기 시도)
 - **결정(v1)**:
   - 전체 공정 시연은 현재 경로(계산 규칙)로 한다.
   - VLA 항목은 김민식 학생 VLA를 **집기**에 써서 단위 시험으로 따로 수행한다. 같은 물품을 다른 위치에 세움 1회 · 눕힘 1회 두고, `ros_student.py --trace`로 원출력 · 검사 · 전송 · 거부를 기록한다.
-  - 어느 모델을 쓸지 비교는 [이슈 #6](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/6)(벤치마킹 문서)에서 한다.
+    - 모델 v9, 물품 콜라 캔(v9 실물 근거가 가장 많은 물품: 세운 캔 2/6, 눕힌 캔 5/7). 정밀 접근 뒤 물품 앞 10 ~ 25 cm에서 넘긴다(v9가 배운 범위).
+    - 기록: trace 폴더(`run.json`의 모델 · 지시문, `trace.jsonl`, RGB), 집기 뒤 사진, 회차 ID를 `eval_rounds.csv`(`test_kind=vla`)에 적는다.
+    - 평가표 ⑤ "범위 밖 거부 · 미전송": 지금 코드는 범위 밖 값을 잘라 보내므로, 자른 양(`action` − `sent`)과 안 보낸 결정(`sent: null`)을 trace에서 세어 적는다. 거부 모드를 넣을지는 시험 전에 정한다(TODO 김민식).
+  - 어느 모델을 쓸지 비교는 [06_vla_benchmark.md](06_vla_benchmark.md)([이슈 #6](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/6))에 있다.
 
 ## 5. 판정 (성공 · 실패 · 미확인)
 
@@ -109,7 +113,7 @@
 
 - **배치 확인**: 넣기 직전 odom · TF로 입구 안쪽 깊이(`inside`)와 옆 오차(`lateral`)를 계산한다.
   - 안쪽 깊이 < 0.03 m이면 넣지 않고 든 채 멈춘다.
-  - 옆 오차 > 입구 반폭 0.12 − 물품 반폭 − 0.02면 넣지 않고 든 채 멈춘다.
+  - 입구 가운데와 손끝(물품 중심)의 옆 차이 `|lateral − tip_y|` > 입구 반폭 0.12 − 물품 반폭 − 0.02면 넣지 않고 든 채 멈춘다(`drop_lateral_ok`).
 - 실물 기록 예: run 20261211T094239(콜라) inside 0.075 / lateral 0.009, run 20261211T132049(포켓볼) inside 0.08 / lateral 0.01.
 - **넣은 뒤 다시 보기와 그리퍼 분리 확인은 자동이 아니다.** 사진 `binafter`를 보고, 물품 사이에서 사람이 확인한다(Enter).
 - 판정 세부:

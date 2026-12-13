@@ -96,12 +96,15 @@ ros2 bag play <bag> --clock        # 재생
 
 재계산할 항목은 다음과 같다. 원 회차 결과와 다시 계산한 결과를 표로 대조하고, 단순히 재생만 한 값은 따로 표시한다.
 
-| 항목 | 입력 (bag 안) | 다시 계산하는 코드 | 원 회차와 비교 |
+| 항목 | 입력 (bag 안 + Pi 기록) | 다시 계산하는 코드 | 원 회차와 비교 |
 |---|---|---|---|
-| 대상 선택 · 보류 | `/yolo_item/result`(저장된 YOLO 출력) | `demo_nav_pick_test_20261207/pi/yolo_check.py`의 판정 규칙(같은 클래스, conf ≥ 0.62, ROI 덮음 ≥ 0.5, 2/3장) | 통과 · 제외 결과, `pick_<RUN>.json` |
-| 명령 전송 · 거부 | `/robot_task`, `/scan` | `pi_exec_cont.py`의 clamp(0.16 / 0.40)와 앞 0.30 m 정지 규칙 | 전송값 · 정지 여부 |
-| 완료 판정 | 넣기 직전 `/tf` · `/odom`, 넣은 뒤 컬러 · 깊이 | `search_spin.deliver`의 inside · lateral 계산 / 사진 `binafter` 판정 | 종료 코드 · inside · lateral |
+| 대상 선택 · 보류 | `/yolo_item/request`(req · stamp, 보낸 시각), `/yolo_item/result`(저장된 YOLO 출력, 받은 시각) + `pick_<RUN>.json`의 `yolo.per_frame[].roi`(깊이 ROI. 결과 토픽에는 없다) | `L/demo_nav_pick_test_20261207/pi/yolo_check.py`의 `check_result` → `frame_verdict` → `candidate_verdict`. 한 장: 같은 클래스, conf ≥ 0.62, ROI 덮음 ≥ 0.5면 맞음 · 다른 클래스가 그렇게 덮으면 다른 물품. 후보: 3장 중 맞음 2 → 통과, 다른 물품 2 → 뺌, 그 밖 → 뺌. **그 전에** 한 장이라도 2.0 s 안에 안 왔거나 req · stamp · 모델(`826d588a`) · τ · 해상도가 다르면 후보 전체를 뺀다(fail-closed) | 통과 · 다른 물품 · 확인 안 됨 · fail, `pick_<RUN>.json`의 `yolo.verdict` |
+| 명령 전송 · 거부 | `/robot_task`, `/scan`, `/cmd_vel`(Pi가 실제로 낸 값, 20 Hz) | `L/demo_nav_pick_test_20261207/pi/pi_exec_cont.py`(SPEED-X2 판. `L/pi_exec_cont.py`는 옛 판 0.08 / 0.20). `twist`만 ±0.16 m/s · ±0.40 rad/s로 자르고, 전진 · 후진은 0.08 m/s, 회전은 0.20 rad/s 고정. 정지: 움직일 때만, 진행 방향 ±20° 구역의 세 번째 가까운 점(0.22 m 이하 무시) < 0.30 m, 0.30 ~ 0.70 m는 감속(× max(0.3, (d − 0.30) / 0.40)), `/scan` 1 s 끊김. lease: twist 0.6 s, 전진 8 s. 램프 0.25 m/s² · 1.5 rad/s²(정지는 즉시) | 정지 여부 · 시각, 전송값(`/cmd_vel`). 정지 사유는 토픽이 아니라 Pi 로그로만 남는다 |
+| 완료 판정 | 넣기 직전 `/tf`(link1 ← odom), `/joint_states` + `pick_<RUN>.json`의 `bin_reloc_used`(라이다로 다시 맞춘 수거함 중심 · 방향) · `bin_final`. 넣은 뒤 컬러 · 깊이 | `search_spin.deliver`: `inside` = 잡은 x − 수거함 앞 끝의 link1 x, `lateral` = 앞 끝의 link1 y. `inside` < 0.03 m 또는 `|lateral − tip_y|` > 0.12 − 물품 반폭 − 0.02(`drop_lateral_ok`, `tip_y`는 관절 FK)면 놓지 않음 / 사진 `binafter` 판정 | 종료 코드 · `inside` · `lateral` |
 
+- Pi에 깔린 `pi_exec_cont.py`는 `mission_run.py`의 `APPROVED_PI_SHA` 대조 목록에 없다. 평가 회차마다 Pi 파일의 sha256을 `eval_rounds.csv` `notes`에 적는다(재계산할 판을 고르기 위해).
+- 정지 사유를 bag에 남기려면 `/rosout`도 녹화한다(Pi `pi_exec` 로그 `BLOCK: …`, 1 s에 한 번).
+- 팔을 더 뻗은 회차는 `inside`가 측정값이 아니라 뻗은 목표값(`want − 앞 끝 x`)으로 기록된다. 재계산은 뻗기 전 값을 내므로 이 회차는 따로 표시한다.
 - 재계산 스크립트(`docs/tools/replay_check.py`)는 첫 평가 bag이 생기면 그 토픽 형식에 맞춰 만든다(재현 담당 김민식, bag은 [이슈 #5](https://github.com/visualkhh/Lv3_M-O_Assignment/issues/5)).
 - 3D 좌표를 기록에서 그대로 쓰면 "3D 결과 재생"으로, 원본 센서로 검출기를 다시 돌리면 "3D 검출 재실행"으로 구분해 적는다.
 
@@ -111,6 +114,6 @@ ros2 bag play <bag> --clock        # 재생
 
 | 원 회차 ID | bag 링크 | 재생한 사람 | 항목 | 원 결과 | 재계산 결과 | 예측(실측 아님) | 일치 | 단순 재생 / 재계산 | 한계 |
 |---|---|---|---|---|---|---|---|---|---|
-| (bag 녹화 후 기입) | | 김민식 | 대상 선택 · 보류 | | | **일치** — 저장된 YOLO 결과에 같은 규칙(conf ≥ 0.62, ROI ≥ 0.5, 2/3장)을 다시 적용 | | 재계산 | 깊이 후보 생성은 재실행하지 않음(3D 결과 재생) |
-| (bag 녹화 후 기입) | | 김민식 | 명령 전송 · 거부 · 전송값 | | | **일치** — `/robot_task` 값에 clamp(0.16 / 0.40)와 앞 0.30 m 정지 규칙을 다시 적용 | | 재계산 | `/scan` 15 Hz 녹화면 정지 시점이 1프레임(약 0.07 s) 어긋날 수 있음 |
-| (bag 녹화 후 기입) | | 김민식 | 배치 · 그리퍼 분리 판정 | | | **inside · lateral ±5 mm 안 일치**, 그리퍼 분리는 사진 판정이라 사람 의존 | | 재계산 + 사진 | tf 보간 차이, 분리 자동 판정 코드 없음 |
+| (bag 녹화 후 기입) | | 김민식 | 대상 선택 · 보류 | | | **일치** — 저장된 YOLO 결과와 `pick_<RUN>.json` ROI에 같은 규칙(fail-closed 2.0 s → conf ≥ 0.62, ROI ≥ 0.5, 2/3장)을 다시 적용 | | 재계산 | 깊이 후보 생성은 재실행하지 않음(3D 결과 재생). 받은 시각은 PC 녹화 시각이라 Pi가 받은 시각과 조금 다르다 → 2.0 s 경계 근처 장은 따로 표시 |
+| (bag 녹화 후 기입) | | 김민식 | 명령 전송 · 거부 · 전송값 | | | **정지 여부 일치**, 전송값은 램프 한 주기 차이(0.0125 m/s · 0.075 rad/s) 안 — `/robot_task`에 위 규칙을 다시 적용해 `/cmd_vel`과 비교 | | 재계산 | `/scan` 15 Hz 녹화면 정지 시점이 1프레임(약 0.07 s) 어긋날 수 있음. Pi 20 Hz 루프 시각은 bag에 없어 샘플 단위로는 맞추지 않는다 |
+| (bag 녹화 후 기입) | | 김민식 | 배치 · 그리퍼 분리 판정 | | | **inside · lateral ±5 mm 안 일치**(팔을 더 뻗지 않은 회차), 그리퍼 분리는 사진 판정이라 사람 의존 | | 재계산 + 사진 | tf 보간 차이, 분리 자동 판정 코드 없음, 수거함 위치는 Pi 기록(`bin_reloc_used`)을 그대로 씀 |

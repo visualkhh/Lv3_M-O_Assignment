@@ -19,7 +19,7 @@
 | 팀원 | 구현 | 직접 시험 | 타인 리뷰 | 시스템 설명 |
 |---|---|---|---|---|
 | 김현하 | 개인 구현 `srf-recycling-ws`(시뮬레이터 · SLAM/Nav2/MoveIt · SmolVLA), 팀 저장소 초기 구조 · 시뮬레이션 미션(12-05), 브랜치 2개(ROS 2 변환, 페트 자동 교사), 산출물 문서 | 시뮬레이션 통합 시험(11-29), 실기 SmolVLA 집기(12-11). 평가: 페트 집기 · 대상 판단 · 전체 미션 기록 | PR #1 병합. 리뷰 예정: 김민식 `simulation-vla` | PC 미션 실행기 · 판정(회차 20261211T132049) |
-| 김민식 | `feature/simulation-vla`: Isaac 교사-학생 VLA(v1 ~ v10), 실물 학생 실행기, 정밀 도킹, Nav2 전체 미션 실행기, VLA 입출력 설계안 | Isaac 학생 시험(v3 6/6), 교사 시연(v6 30/30), 실물 v8 집기(12-06). 평가: 종이팩 집기 · VLA 단위 시험 · Nav · bag 재현 | 리뷰 예정: 산출물 문서 PR | 학생 VLA 집기(2026-12-06 실물 v8) |
+| 김민식 | `feature/simulation-vla`: Isaac 교사-학생 VLA(v1 ~ v12), 실물 학생 실행기, 정밀 도킹, 물품 검출기, Nav2 미션 · 순찰 실행기, VLA 입출력 설계안, VLA 비교 문서([06](docs/06_vla_benchmark.md)) | 실물 학생 집기 7개 버전 126판 중 49(+5?), 수거함 투입 7(연습). 평가: 종이팩 집기 · VLA 단위 시험 · Nav · bag 재현 | PR #7 `docs/04` 재계산 규칙을 원 코드와 대조 | v9 순찰 `patrol-1207-191909` 세운 캔 수거 |
 | 온창범 | `ros2_ws/src` 전체(팀 기준 구현), `firmware/` | 실물 개발 회차 67(연습). 평가: 콜라 집기 · 회수 · 3D 실측 · SLAM 비교 | 리뷰 예정: 산출물 문서 PR | 회차 20261211T132049로 작성 |
 
 ## 김현하
@@ -80,26 +80,31 @@
 ## 김민식
 
 ### 담당 기능
-- **교사-학생 VLA**(`feature/simulation-vla`, 12-08 커밋 7개, `simulation_vla_ws/`)
-  - Isaac Sim 6.1 장면을 만들었다: 경기장, 실측 물품, 찌그러짐 4종, 손목 D435 실측 내부값 fx 607.94.
-  - 스크립트 교사(`sim/project3_teacher.py`)로 시연을 만들고 학생 VLA를 학습했다.
-  - 학생 구조: 고정 SmolVLM2-500M + 행동 묶음 헤드(`train_chunk.py`). v8은 손목 눈 CNN, v9는 접근 주행 포함, v10은 지시 물품 조건 · 물품 없음 정지.
+- **교사-학생 VLA**(`feature/simulation-vla`, 2026-12-02 ~ 12-11, `simulation_vla_ws/`)
+  - Isaac Sim 6.1 장면을 만들었다: 경기장, 실측 물품(실물 사진 텍스처), 찌그러짐 4종, 손목 D435 실측 내부값 fx 607.94, 앞 Pi 카메라(v11부터).
+  - 규칙 교사(`sim/project3_teacher.py`)로 시연을 만들고 학생 VLA를 학습했다. 학생 체크포인트 16개(v1 ~ v12), 그중 7개 버전(v4, v6 ~ v9, v11, v12)을 실물에서 시험했다.
+  - 학생 구조: 고정 SmolVLM2-500M 특징 + 1초 행동 묶음 헤드(0.1 s × 10). v8 손목 CNN 눈, v9 마지막 접근 주행, v10 지시 물품 · 물품 없음 정지, v11 정렬 깊이 · 앞 Pi 카메라, v12 Pi 빼기 학습 · 자세 입력.
+  - 버전 기록: `simulation_vla_ws/docs/versions/`, 회고: `simulation_vla_ws/docs/2026-12-11-retrospective.md`
 - **실물 실행기** `learning/ros_student.py`
-  - 입력: 손목 RGB, 지시문, 관절값. 출력: 팔 4관절 · 그리퍼 목표.
-  - 속도 · 관절 한계를 자르고, 추론 > 0.3 s 또는 영상 > 0.45 s면 보내지 않는다.
-  - `--trace`로 RGB · 원출력 · 평균 명령 · 실제 보낸 명령을 기록한다.
+  - 입력: 손목 RGB(v11부터 깊이 · Pi 카메라 추가), 지시문, 관절값. 출력: 차체 vx · wz(v9부터), 팔 4관절 · 그리퍼 목표.
+  - 속도 · 관절 한계는 잘라서 보내고, 추론 > 0.3 s 또는 영상 나이가 −0.1 ~ 0.45 s 밖이면 보내지 않는다.
+  - `--trace`로 RGB · 원출력(`chunk`) · 평균 명령(`action`) · 실제 보낸 명령(`sent`) · 추론 시간을 기록한다.
 - **정밀 도킹** `learning/precise_dock.py`: 손목 깊이 · 색으로 지시한 대상을 고른다. 후보가 여럿이거나 불확실하면 멈춘다.
-- **전체 미션 실행기** `learning/mission.py`: Nav2(AMCL)로 구역 주행 → 정밀 접근 → VLA 집기 → 수거함 투입 → 새 관측으로 완료 확인.
+- **물품 검출기** `learning/item_detector.py`(YOLO-seg, 12-10): 물품과 세움 · 눕힘을 판별해 정밀 도킹 · 학생에 넘긴다.
+- **전체 미션 실행기** `learning/mission.py`: Nav2(AMCL)로 구역 주행 또는 순찰 → 정밀 접근 → VLA 집기 → 수거함 투입 → 손목 깊이로 수거함 안을 다시 봐서 완료 확인.
 - **회차 생성기** `tools/draw_round.py`: 세 물품을 서로 다른 구역에 배정하고, 구역 안 위치 · 세움/눕힘 · 방향을 시드로 무작위로 뽑는다.
 - **노션 설계안**: [Project 3 새 VLA 입출력 설계안](https://app.notion.com/p/teamsparta/Project-3-VLA-2a12dc3ef51482f5a58d812cac210fff)(12-08)
   - 입력: RGB 640×360, 깊이 424×240, 프롬프트, 관절 5
   - 출력: twist, 관절 목표 청크, 그리퍼 닫기 확률, 클래스 8모드
+- **VLA 비교 문서**: [docs/06_vla_benchmark.md](docs/06_vla_benchmark.md)(이슈 #6)
+- **평가 시험 담당(v1)**: 종이팩(초코에몽 · 말차에몽) 집기, VLA 단위 시험, Nav 목표 주행 · 장애물, bag 재생 · 재계산
 
 ### Issue / PR
 | 구분 | 링크 | 내용 |
 |---|---|---|
-| Issue(담당) | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/6 | 본인 모델과 온창범 VLA 벤치마크 비교 문서 — TODO(김민식): 벤치마킹 문서 작성(공통 시험 조건 · 성공률 · 시간 · 오차 비교) |
-| 브랜치 | https://github.com/visualkhh/Lv3_M-O_Assignment/tree/feature/simulation-vla | 교사-학생 VLA, 실물 실행기, Nav2 미션 실행기. PR 없음 |
+| Issue(담당) | https://github.com/visualkhh/Lv3_M-O_Assignment/issues/6 | 본인 모델과 온창범 VLA 벤치마크 비교 → [docs/06_vla_benchmark.md](docs/06_vla_benchmark.md)(2026-12-13). 지금까지의 결과 정리와 같은 조건 비교 방법까지. 같은 조건 시험은 미실시 |
+| PR 리뷰 | https://github.com/visualkhh/Lv3_M-O_Assignment/pull/7 | 산출물 문서 PR — `docs/04` 재계산 규칙을 원 코드와 대조(아래 "타인 코드 리뷰") |
+| 브랜치 | https://github.com/visualkhh/Lv3_M-O_Assignment/tree/feature/simulation-vla | 교사-학생 VLA, 실물 실행기, 정밀 도킹, 물품 검출기, Nav2 미션 · 순찰 실행기, 회고. main에 병합하지 않음, PR 없음 |
 
 ### 직접 수행한 시험 (시뮬레이션 · 연습, 평가 회차 아님)
 | 회차 ID | 시험 종류 | 기대값 | 실제 결과 | 증거 |
@@ -107,30 +112,43 @@
 | Isaac 시드 280 · 281 | 학생 VLA 집기(시뮬레이션) | 집기 성공 | v1 2/6, v2 1/6, **v3 6/6** | `simulation_vla_ws/README.md` "학생(VLA) 학습과 단독 시험" |
 | Isaac 시드 100 ~ 109 | 교사 시연(v6 장면) | 성공 | 30/30(기존 장면 27/30) | 같은 README "손가락 충돌체 (v6)" |
 | Isaac 시드 300 ~ 309 | 찌그러진 캔 · 종이팩 교사 | 성공 | 20/20 | 같은 README "손상 물품 충돌체 (v6)" |
-| 2026-12-06 실물 | v8 학생 집기(세운 캔 · 종이팩, 누운 종이팩 · 페트) | 잡기 | 1. 세운 캔 미끄러짐(집게 중심이 11 mm 앞)<br>2. 세운 종이팩은 팔 처짐으로 손끝 46 mm 낮음<br>3. 누운 두 물품은 닫지 않음 → 도착 대기 · 정지 감지 닫기를 추가 | 같은 README "실물 실행기". 원본 `learning_runs/real-results.csv`는 저장소에 없음 |
-| E-초코 · 말차 세움 ×10 | 집기 | 예측 각 3/5 | (시험 후) | `docs/results/rounds/` |
-| E-VLA-세움 / 눕힘 | 학생 VLA 집기 단위 시험(`--trace`) | 예측: 세움 성공, 눕힘 실패 가능 | (시험 후) | |
-| E-Nav ×3 | Nav2 목표 주행 · 장애물 | 예측: 도착, 우회 일부 실패 | (시험 후) | |
+| Isaac v9 평가 | 학생 집기(시뮬레이션, 10 ~ 25 cm 접근) | 집기 성공 | 57/60, 손상 27/30 | `simulation_vla_ws/docs/versions/v09.md` |
+| Isaac v12 평가(시드 280 ~ 299, 손상 440 ~ 449) | 학생 집기(실물 규칙 켬) | 집기 성공 | 잡기 43/53, 물품 없음 정지 7/7, 손상 24/29. 실패 10개는 모두 눕힌 물품 | `simulation_vla_ws/docs/versions/v13-plan.md` "정하기 전에 볼 것" |
+| 2026-12-04 실물 | 규칙 집기 `teacher_grasp`(기준선, 도킹 자세 시작) | 들어 올림 | 10/12(종이팩 2/2, PET 4/6, 캔 4/4) | 회고 §7.5, `~/waffle_mpx/learning_runs/grasp-20261204-*/grasp.json`(저장소 밖) |
+| 2026-12-06 실물 | v8 학생 집기(세운 캔 · 종이팩, 누운 종이팩 · 페트) | 잡기 | 10/22<br>1. 세운 캔 미끄러짐(집게 중심이 11 mm 앞)<br>2. 세운 종이팩은 팔 처짐으로 손끝 46 mm 낮음<br>3. 누운 두 물품은 닫지 않음 → 도착 대기 · 정지 감지 닫기를 추가 | [docs/results/vla_kms/real-results_v4-v9.csv](docs/results/vla_kms/real-results_v4-v9.csv), 회고 §7.3.2 |
+| 2026-12-07 · 12-11 실물 | v9 학생 집기(손 배치 단독 + 순찰) | 잡기 · 수거 | 손 배치 7/14, 순찰 집기 4/9, 수거함 투입 3(`patrol-1207-191909` 세운 캔 · PET, `patrol-1211-153626` 누운 캔) | [real-results_v4-v9.csv](docs/results/vla_kms/real-results_v4-v9.csv), [patrol-1207-191909_mission.jsonl](docs/results/vla_kms/patrol-1207-191909_mission.jsonl), 회고 §7.3.3 · §7.6 |
+| 2026-12-10 실물 | v11 학생 집기(손 배치, 정밀 접근 뒤 콤보, 구역 미션) | 잡기 · 수거 | 손 배치 2/7, 콤보 5(+5?)/23, 미션 집기 5/8, 수거함 투입 4. 눕힌 캔은 7판 모두 팔을 안 내림(실물 Pi 화면이 원인) | [real-results_v11-v12.csv](docs/results/vla_kms/real-results_v11-v12.csv), `simulation_vla_ws/docs/versions/v11.md` |
+| 2026-12-11 실물 | v12 학생 집기(손 배치, 콤보, 순찰) | 잡기 · 수거 | 손 배치 3/14, 콤보 1/3, 순찰 집기 3/9, 수거함 투입 0. 학습한 자리보다 먼 배치에서 팔을 안 내림 | [real-results_v11-v12.csv](docs/results/vla_kms/real-results_v11-v12.csv), 회고 §5.9 |
+| 2026-12-07 ~ 12-11 실물 | Nav2(AMCL) 미션 · 순찰 주행 | 목표 도착 | 구역 이동 13/13, 물품 접근 27/28, 수거함 이동 9/11, 순찰 정지점 14/25(실패 11 중 9가 `patrol-1211-132943` 한 실행). 장애물 우회 시험 기록 없음 | 회고 §6.6, `~/waffle_mpx/learning_runs/{mission,patrol}-*/mission.jsonl`(저장소 밖) |
+| E-초코 · 말차 세움 · 눕힘 ×20 | 집기(팀 기준 `search_spin --pick`) | 예측 세움 각 3/5, 눕힘 각 0 ~ 1/5([03 §4](docs/03_tests_metrics.md#4-시험-계획-11차-회의-2026-12-11-결정-항목마다-최소-5회)) | (시험 후) | `docs/results/rounds/` |
+| E-VLA-세움 / 눕힘 | 학생 VLA 집기 단위 시험(`--trace`) | 예측: v9 · 캔 기준 세움 약 1/3, 눕힘 약 2/3(v9 실물 세운 캔 2/6 · 눕힌 캔 5/7). 학습한 자리(10 ~ 25 cm 앞)에 둘 때 | (시험 후) | |
+| E-Nav ×3 | Nav2 목표 주행 · 장애물 | 예측: 도착 3/3, 우회는 실패 가능(연습에서 Nav2 갇힘이 순찰 시간의 46 %) | (시험 후) | |
 
 ### 타인 코드 리뷰
 | PR | 리뷰한 코드 위치 | 의견 / 검증 결과 |
 |---|---|---|
-| (예정) 산출물 문서 PR | `docs/04_bag_replay.md` 재계산 항목 · `docs/03` VLA 단위 시험 | 리뷰할 점: 재계산 규칙이 원 코드(`yolo_check.py`, `pi_exec_cont.py`)와 같은지 |
+| [#7](https://github.com/visualkhh/Lv3_M-O_Assignment/pull/7) 산출물 문서 | `docs/04 §4` 대상 선택 · 보류 ↔ `L/demo_nav_pick_test_20261207/pi/yolo_check.py` | 규칙(같은 클래스, conf ≥ 0.62, 깊이 ROI 덮음 ≥ 0.5, 3장 중 2장)은 코드와 같다. 빠진 것: ① 깊이 ROI는 `/yolo_item/result`에 없고 `pick_<RUN>.json`의 `yolo.per_frame[].roi`에만 있다 ② 3장 중 한 장이라도 2.0 s 안에 안 오거나 req · stamp · 모델 · τ · 해상도가 다르면 2/3 판정 전에 후보 전체를 뺀다(fail-closed). bag에는 늦게 온 결과도 남으므로 요청 → 결과 수신 2.0 s 조건을 같이 적용해야 한다 ③ 결과는 통과 / 다른 물품 / 확인 안 됨 3가지다 → `docs/04 §4` 표 고침 |
+| #7 | `docs/04 §4` 명령 전송 · 거부 ↔ `pi_exec_cont.py` | 저장소에 판이 2개다. `L/demo_nav_pick_test_20261207/pi/pi_exec_cont.py`(SPEED-X2, twist 상한 0.16 / 0.40)와 `L/pi_exec_cont.py`(옛 판, 0.08 / 0.20). `mission_run.py`의 `APPROVED_PI_SHA`에 `pi_exec_cont.py`가 없어 Pi에 깔린 판을 시작 때 확인하지 않는다 → 평가 회차에 sha256을 적도록 함. 그 밖에 clamp는 `twist`에만 쓰이고(전진 · 후진은 0.08 고정, 회전은 0.20), 정지는 앞 ±20° 구역의 세 번째 가까운 점 < 0.30 m(0.22 m 이하 무시), 0.30 ~ 0.70 m 감속, `/scan` 1 s 끊김 정지, 램프(0.25 m/s² · 1.5 rad/s²)가 있다. 정지 사유는 토픽이 아니라 로그로만 남는다 → `docs/04 §4` 표 고침 |
+| #7 | `docs/04 §4` 완료 판정 ↔ `search_spin.py` `deliver()` | `inside`는 수거함 앞 끝 위치(라이다 재고정 결과 `bin_reloc_used`)와 link1 TF로 계산해 `/tf`만으로는 다시 못 구한다 → 입력에 `pick_<RUN>.json`의 `bin_reloc_used` · `bin_final` 추가. 팔을 더 뻗은 회차는 `inside`가 측정값이 아니라 목표값으로 기록되므로 ±5 mm 일치 예측은 뻗지 않은 회차에만 쓴다. 옆 오차 판정은 `|lateral − tip_y| ≤ 0.12 − 물품 반폭 − 0.02`(`drop_lateral_ok`)다 → `docs/01 §5` 문구도 고침 |
 
 ### 시스템 설명
-- **설명에 사용한 회차**: 2026-12-06 실물 v8 집기(세운 종이팩)
-- 담당 기능 입력 / 출력 (학생 VLA):
-  - 입력: 손목 D435 RGB, 지시문(예: "누운 캔을 집어"), 관절값
-  - 출력: 1초 묶음(10스텝)의 팔 4관절 · 그리퍼 목표 → 코드가 속도 · 한계를 검사하고 `/arm_controller` · `/gripper_controller`로 보낸다
+- **설명에 사용한 회차**: `patrol-1207-191909` 세운 캔(v9, 2026-12-07 19:20 ~ 19:24, 연습). 기록 [patrol-1207-191909_mission.jsonl](docs/results/vla_kms/patrol-1207-191909_mission.jsonl)
+- **담당 기능 입력 / 출력** (학생 VLA v9)
+  - 입력: 손목 D435 RGB, 지시문("세워진 캔을 집어 들어 올려"), 관절값
+  - 출력: 1초 묶음(10스텝)의 차체 vx · wz, 팔 4관절 · 그리퍼 목표 → `ros_student.py`가 속도 · 한계를 잘라 `/cmd_vel`, `/arm_controller` · `/gripper_controller`로 보낸다
 - **앞 단계 → 내 단계 → 다음 단계 연결**
-  1. 정밀 도킹(`precise_dock.py`)이 손목 깊이 · 색으로 세운 종이팩을 고르고 도킹 자세까지 차체를 옮겼다.
-  2. 준비 자세 뒤 학생 VLA가 12.5 s 동안 0.1 s마다 팔 · 그리퍼 목표를 냈다.
-  3. 코드가 속도 · 한계를 검사해 보냈다.
-  4. 쥠은 그리퍼 전류로 확인했다.
-  5. 다음 단계는 미션 실행기의 수거함 투입이다.
+  1. 순찰 첫 정지점에서 손목 깊이로 9방향을 보고, 세운 캔을 0.59 m에서 찾았다.
+  2. Nav2가 캔 앞 접근점으로 갔다(19:20:41, 위치 오차 8.8 cm · 방향 0.7°).
+  3. 정밀 도킹이 종료 0으로 끝났고(19:20:55), 집기 전 검사에서 거부가 없었다.
+  4. 학생 VLA v9가 다가가 내려 쥐었다. 그리퍼 4.1 mm · 0.229 A로 쥠(`held: true`)을 판정했다(19:21:58).
+  5. Nav2로 캔 수거함 앞까지 갔다(19:22:36, 위치 오차 4.4 cm · 방향 6.1°).
+  6. 넣은 뒤 손목 깊이로 수거함 안을 다시 봤다. 바닥 위 점 2,844개, 높이 p95 149.8 mm, 점 중앙이 수거함 중심에서 (3.0, 27.5) mm → `complete: true`(19:23:05).
+  7. 들어온 길로 0.61 m 물러나(19:23:54) 다음 정지점으로 순찰을 이었다. 같은 실행에서 세운 PET도 넣었고, 종이팩은 두 번 놓쳤다.
 - **확인하지 못한 한계**
-  - VLA는 잡기 위치를 교사와 4 mm 차이로 요청했지만, 팔이 관절마다 4 ~ 10° 처져 손끝이 46 mm 낮고 28 mm 짧은 곳에서 닫혔다.
-  - 실물 결과 원본(`real-results.csv`)이 저장소에 없다.
+  - 연습 실행이라 회차 ID · 기대값을 미리 정하지 않았고, bag · 영상이 없다.
+  - 배치는 줄자로 재지 않았다. (3.0, 27.5) mm는 수거함 위치를 지도 도면 값으로 둔 깊이 점의 중앙값이다.
+  - 이 순찰은 차체 전진 · 회전 한도(BaseFence)를 넣기 전에 시작했다.
+  - 같은 날 v9의 다른 순찰 2개(`184648`, `193524`)와 구역 미션 20개는 수거 0이었다(회고 §6.6).
 
 ## 온창범
 

@@ -1,0 +1,238 @@
+{
+ "t": "2026-12-13T15:07:54",
+ "run": "20261213T150530",
+ "argv": [
+  "--pick",
+  "--item",
+  "coke250",
+  "--orientation",
+  "standing",
+  "--bin",
+  "--bin-max-carry",
+  "1.5",
+  "--bin-tags",
+  "bin_tags_mission.json",
+  "--yolo"
+ ],
+ "exit_code": 0,
+ "effort_available": true,
+ "console_log": "/home/pa23/p3_demo_search/reports/console_20261213T150530.log",
+ "steps": [
+  {
+   "photo": "binstart_2612131505",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213145330",
+   "save_s": 0.208
+  },
+  {
+   "photo": "binsuspect_2612131505",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213145330",
+   "save_s": 0.203
+  },
+  {
+   "confirm": "bin",
+   "same_spot": 9,
+   "frames": 9,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "pickstart_2612131505",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213145330",
+   "save_s": 0.197
+  },
+  {
+   "photo": "cokesuspect_2612131505",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213145330",
+   "save_s": 0.19
+  },
+  {
+   "confirm": "item",
+   "same_spot": 8,
+   "frames": 8,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "cokefound_2612131505",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213145330",
+   "save_s": 0.205
+  },
+  {
+   "confirm": "item",
+   "same_spot": 10,
+   "frames": 10,
+   "need": 5,
+   "near": [
+    -0.443,
+    0.518
+   ],
+   "grip_zone": true
+  },
+  {
+   "photo": "cokeremeasure_2612131505",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213145330",
+   "save_s": 0.207
+  },
+  {
+   "grasp_target_link1": [
+    0.307,
+    -0.003,
+    0.021
+   ],
+   "target_odom": [
+    -0.443,
+    0.518
+   ],
+   "dy": 0.0,
+   "phi": 0.75,
+   "candidates": [
+    {
+     "stage": "first",
+     "odom": [
+      -0.443,
+      0.518
+     ]
+    },
+    {
+     "stage": "remeasure",
+     "ok": true,
+     "why": "8/8장",
+     "odom": [
+      -0.443,
+      0.518
+     ],
+     "shift_cm": 1.1
+    }
+   ]
+  },
+  {
+   "photo": "cokeprepick_2612131505",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213145330",
+   "save_s": 0.197
+  },
+  {
+   "arm": "3/물품 위",
+   "dur": 3.25,
+   "peak_ma": 433,
+   "js_period_s": 0.128
+  },
+  {
+   "arm": "4/내리기",
+   "dur": 2.5,
+   "peak_ma": 487,
+   "js_period_s": 0.112
+  },
+  {
+   "sag": {
+    "target": [
+     0.307,
+     -0.003,
+     0.021
+    ],
+    "actual": [
+     0.3061,
+     -0.0036,
+     0.006
+    ],
+    "ex": 0.0009,
+    "ey": 0.0006,
+    "decision": "손끝이 앞 +0.1 cm·옆 +0.1 cm 어긋남 → 그만큼 더 겨눠 다시 보냄"
+   }
+  },
+  {
+   "arm": "4b/처짐 보정",
+   "dur": 1.5,
+   "peak_ma": 456,
+   "js_period_s": 0.126
+  },
+  {
+   "grip": 0.0041,
+   "gap_mm": 46.3,
+   "gap_basis": "gripper_tip_table_v1.json",
+   "contact": true,
+   "held": true
+  },
+  {
+   "photo": "cokegrasp_2612131506",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213145330",
+   "save_s": 0.2
+  },
+  {
+   "arm": "5/들기",
+   "dur": 2.5,
+   "peak_ma": 752,
+   "js_period_s": 0.132
+  },
+  {
+   "arm": "운반 자세",
+   "dur": 3.0,
+   "peak_ma": 602,
+   "js_period_s": 0.132
+  },
+  {
+   "photo": "binbinsuspect_2612131506",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213145330",
+   "save_s": 0.2
+  },
+  {
+   "confirm": "bin",
+   "same_spot": 8,
+   "frames": 8,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "carry_plan": "tag 정렬점까지",
+   "carry_len": 1.01,
+   "align_d": 0.327
+  },
+  {
+   "bin_recheck": {
+    "ok": true,
+    "shift": 0.02,
+    "shift_max": 0.2
+   }
+  },
+  {
+   "bin_reloc_used": {
+    "center": [
+     2.251,
+     0
+    ],
+    "yaw_deg": -0.6
+   }
+  },
+  {
+   "arm": "수거함 위 뻗기",
+   "dur": 3.0,
+   "peak_ma": 756,
+   "js_period_s": 0.128
+  },
+  {
+   "bin_final": {
+    "inside": 0.08,
+    "lateral": -0.028
+   },
+   "drop_lateral_ok": true
+  },
+  {
+   "grip": 0.03,
+   "released": true
+  },
+  {
+   "photo": "bindrop_2612131507",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213145330",
+   "save_s": 0.175
+  },
+  {
+   "arm": "시작 자세 복귀",
+   "dur": 3.33,
+   "peak_ma": 630,
+   "js_period_s": 0.115
+  }
+ ],
+ "photos": 10
+}

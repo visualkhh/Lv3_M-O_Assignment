@@ -1,0 +1,157 @@
+{
+ "t": "2026-12-13T10:18:48",
+ "run": "20261213T101729",
+ "argv": [
+  "--pick",
+  "--item",
+  "pokeball_soda220_label",
+  "--orientation",
+  "standing"
+ ],
+ "exit_code": 0,
+ "effort_available": true,
+ "console_log": "/home/pa23/p3_demo_search/reports/console_20261213T101729.log",
+ "steps": [
+  {
+   "photo": "pickstart_2612131017",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213100529",
+   "save_s": 0.194
+  },
+  {
+   "photo": "pokeballsuspect_2612131017",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213100529",
+   "save_s": 0.181
+  },
+  {
+   "confirm": "item",
+   "same_spot": 9,
+   "frames": 9,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "pokeballfound_2612131017",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213100529",
+   "save_s": 0.174
+  },
+  {
+   "confirm": "item",
+   "same_spot": 10,
+   "frames": 10,
+   "need": 5,
+   "near": [
+    -0.425,
+    0.56
+   ],
+   "grip_zone": true
+  },
+  {
+   "photo": "pokeballremeasure_2612131017",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213100529",
+   "save_s": 0.193
+  },
+  {
+   "grasp_target_link1": [
+    0.295,
+    0.004,
+    0.021
+   ],
+   "target_odom": [
+    -0.425,
+    0.56
+   ],
+   "dy": 0.0,
+   "phi": 0.75,
+   "candidates": [
+    {
+     "stage": "first",
+     "odom": [
+      -0.425,
+      0.56
+     ]
+    },
+    {
+     "stage": "remeasure",
+     "ok": true,
+     "why": "8/8장",
+     "odom": [
+      -0.425,
+      0.56
+     ],
+     "shift_cm": 0.4
+    }
+   ]
+  },
+  {
+   "photo": "pokeballprepick_2612131017",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213100529",
+   "save_s": 0.196
+  },
+  {
+   "arm": "3/물품 위",
+   "dur": 3.25,
+   "peak_ma": 430,
+   "js_period_s": 0.119
+  },
+  {
+   "arm": "4/내리기",
+   "dur": 2.5,
+   "peak_ma": 466,
+   "js_period_s": 0.114
+  },
+  {
+   "sag": {
+    "target": [
+     0.295,
+     0.004,
+     0.021
+    ],
+    "actual": [
+     0.2946,
+     0.0037,
+     0.006
+    ],
+    "ex": 0.0004,
+    "ey": 0.0003,
+    "decision": "손끝이 앞 +0.0 cm·옆 +0.0 cm 어긋남 → 그만큼 더 겨눠 다시 보냄"
+   }
+  },
+  {
+   "arm": "4b/처짐 보정",
+   "dur": 1.5,
+   "peak_ma": 487,
+   "js_period_s": 0.112
+  },
+  {
+   "grip": 0.0041,
+   "gap_mm": 45.7,
+   "gap_basis": "gripper_tip_table_v1.json",
+   "contact": true,
+   "held": true
+  },
+  {
+   "photo": "pokeballgrasp_2612131018",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213100529",
+   "save_s": 0.194
+  },
+  {
+   "arm": "5/들기",
+   "dur": 2.5,
+   "peak_ma": 747,
+   "js_period_s": 0.111
+  },
+  {
+   "photo": "pokeballpick_2612131018",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213100529",
+   "save_s": 0.187
+  },
+  {
+   "arm": "시작 자세 복귀",
+   "dur": 3.33,
+   "peak_ma": 603,
+   "js_period_s": 0.121
+  }
+ ],
+ "photos": 7
+}

@@ -1,0 +1,213 @@
+{
+ "t": "2026-12-13T16:19:27",
+ "run": "20261213T161732",
+ "argv": [
+  "--pick",
+  "--item",
+  "pokeball_soda220_label",
+  "--orientation",
+  "standing",
+  "--bin",
+  "--bin-max-carry",
+  "1.5",
+  "--bin-tags",
+  "bin_tags_mission.json",
+  "--yolo"
+ ],
+ "exit_code": 13,
+ "effort_available": true,
+ "console_log": "/home/pa23/p3_demo_search/reports/console_20261213T161732.log",
+ "steps": [
+  {
+   "photo": "binstart_2612131617",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213160532",
+   "save_s": 0.179
+  },
+  {
+   "photo": "binsuspect_2612131617",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213160532",
+   "save_s": 0.205
+  },
+  {
+   "confirm": "bin",
+   "same_spot": 10,
+   "frames": 10,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "pickstart_2612131617",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213160532",
+   "save_s": 0.204
+  },
+  {
+   "photo": "pokeballsuspect_2612131617",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213160532",
+   "save_s": 0.204
+  },
+  {
+   "confirm": "item",
+   "same_spot": 9,
+   "frames": 9,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "pokeballfound_2612131617",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213160532",
+   "save_s": 0.189
+  },
+  {
+   "confirm": "item",
+   "same_spot": 8,
+   "frames": 8,
+   "need": 5,
+   "near": [
+    -0.404,
+    0.63
+   ],
+   "grip_zone": true
+  },
+  {
+   "photo": "pokeballremeasure_2612131617",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213160532",
+   "save_s": 0.207
+  },
+  {
+   "grasp_target_link1": [
+    0.304,
+    0.005,
+    0.021
+   ],
+   "target_odom": [
+    -0.404,
+    0.63
+   ],
+   "dy": 0.0,
+   "phi": 0.75,
+   "candidates": [
+    {
+     "stage": "first",
+     "odom": [
+      -0.404,
+      0.63
+     ]
+    },
+    {
+     "stage": "remeasure",
+     "ok": true,
+     "why": "8/8장",
+     "odom": [
+      -0.404,
+      0.63
+     ],
+     "shift_cm": 1.2
+    }
+   ]
+  },
+  {
+   "photo": "pokeballprepick_2612131618",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213160532",
+   "save_s": 0.18
+  },
+  {
+   "arm": "3/물품 위",
+   "dur": 3.25,
+   "peak_ma": 447,
+   "js_period_s": 0.127
+  },
+  {
+   "arm": "4/내리기",
+   "dur": 2.5,
+   "peak_ma": 453,
+   "js_period_s": 0.116
+  },
+  {
+   "sag": {
+    "target": [
+     0.304,
+     0.005,
+     0.021
+    ],
+    "actual": [
+     0.3019,
+     0.0074,
+     0.006
+    ],
+    "ex": 0.0021,
+    "ey": -0.0024,
+    "decision": "손끝이 앞 +0.2 cm·옆 -0.2 cm 어긋남 → 그만큼 더 겨눠 다시 보냄"
+   }
+  },
+  {
+   "arm": "4b/처짐 보정",
+   "dur": 1.5,
+   "peak_ma": 464,
+   "js_period_s": 0.118
+  },
+  {
+   "grip": 0.0041,
+   "gap_mm": 46.4,
+   "gap_basis": "gripper_tip_table_v1.json",
+   "contact": true,
+   "held": true
+  },
+  {
+   "photo": "pokeballgrasp_2612131618",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213160532",
+   "save_s": 0.191
+  },
+  {
+   "arm": "5/들기",
+   "dur": 2.5,
+   "peak_ma": 736,
+   "js_period_s": 0.118
+  },
+  {
+   "arm": "운반 자세",
+   "dur": 3.0,
+   "peak_ma": 719,
+   "js_period_s": 0.13
+  },
+  {
+   "photo": "binbinsuspect_2612131618",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213160532",
+   "save_s": 0.173
+  },
+  {
+   "confirm": "bin",
+   "same_spot": 10,
+   "frames": 10,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "carry_plan": "tag 정렬점까지",
+   "carry_len": 1.16,
+   "align_d": 0.334
+  },
+  {
+   "bin_recheck": {
+    "ok": false,
+    "why": "정렬점에서 태그 다시 못 봄 → 재고정 실패",
+    "shift": null
+   }
+  },
+  {
+   "arm": "그 자리 내려놓기",
+   "dur": 3.0,
+   "peak_ma": 435,
+   "js_period_s": 0.132
+  },
+  {
+   "arm": "시작 자세 복귀",
+   "dur": 3.33,
+   "peak_ma": 617,
+   "js_period_s": 0.132
+  }
+ ],
+ "photos": 9
+}

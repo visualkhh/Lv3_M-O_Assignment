@@ -1,0 +1,105 @@
+{
+ "t": "2026-12-13T10:40:15",
+ "run": "20261213T103837",
+ "argv": [
+  "--pick",
+  "--item",
+  "pokeball_soda220_label",
+  "--orientation",
+  "lying"
+ ],
+ "exit_code": 14,
+ "effort_available": true,
+ "console_log": "/home/pa23/p3_demo_search/reports/console_20261213T103837.log",
+ "steps": [
+  {
+   "photo": "pickstart_2612131038",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213102637",
+   "save_s": 0.195
+  },
+  {
+   "photo": "pokeballsuspect_2612131038",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213102637",
+   "save_s": 0.191
+  },
+  {
+   "confirm": "item",
+   "same_spot": 2,
+   "frames": 9,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "pokeballsuspect_2612131038",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213102637",
+   "save_s": 0.197
+  },
+  {
+   "confirm": "item",
+   "same_spot": 2,
+   "frames": 10,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "pokeballsuspect_2612131038",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213102637",
+   "save_s": 0.188
+  },
+  {
+   "confirm": "item",
+   "same_spot": 8,
+   "frames": 8,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "pokeballfound_2612131039",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213102637",
+   "save_s": 0.192
+  },
+  {
+   "confirm": "item",
+   "same_spot": 10,
+   "frames": 10,
+   "need": 5,
+   "near": [
+    -0.407,
+    0.583
+   ],
+   "grip_zone": true
+  },
+  {
+   "photo": "pokeballremeasure_2612131039",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213102637",
+   "save_s": 0.19
+  },
+  {
+   "candidates": [
+    {
+     "stage": "first",
+     "odom": [
+      -0.407,
+      0.583
+     ]
+    },
+    {
+     "stage": "remeasure",
+     "ok": false,
+     "why": "누운 집기 창(0.32 m) 밖"
+    }
+   ],
+   "code": 14
+  },
+  {
+   "arm": "시작 자세 복귀",
+   "dur": 3.33,
+   "peak_ma": 596,
+   "js_period_s": 0.12
+  }
+ ],
+ "photos": 6
+}

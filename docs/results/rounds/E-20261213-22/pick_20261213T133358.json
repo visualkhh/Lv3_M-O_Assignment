@@ -1,0 +1,175 @@
+{
+ "t": "2026-12-13T13:35:32",
+ "run": "20261213T133358",
+ "argv": [
+  "--pick",
+  "--item",
+  "coke250",
+  "--yolo"
+ ],
+ "exit_code": 0,
+ "effort_available": true,
+ "console_log": "/home/pa23/p3_demo_search/reports/console_20261213T133358.log",
+ "steps": [
+  {
+   "photo": "pickstart_2612131333",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213132158",
+   "save_s": 0.208
+  },
+  {
+   "yolo": {
+    "detections": [
+     {
+      "cls": "pokeball_soda220_label",
+      "conf": 0.89
+     },
+     {
+      "cls": "chocoemong190_choco",
+      "conf": 0.81
+     },
+     {
+      "cls": "coke250",
+      "conf": 0.94
+     }
+    ],
+    "chosen": "coke250"
+   }
+  },
+  {
+   "photo": "cokesuspect_2612131333",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213132158",
+   "save_s": 0.177
+  },
+  {
+   "confirm": "item",
+   "same_spot": 10,
+   "frames": 10,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "cokefound_2612131334",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213132158",
+   "save_s": 0.182
+  },
+  {
+   "confirm": "item",
+   "same_spot": 10,
+   "frames": 10,
+   "need": 5,
+   "near": [
+    -0.369,
+    0.581
+   ],
+   "grip_zone": true
+  },
+  {
+   "photo": "cokeremeasure_2612131334",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213132158",
+   "save_s": 0.184
+  },
+  {
+   "grasp_target_link1": [
+    0.303,
+    -0.0,
+    0.021
+   ],
+   "target_odom": [
+    -0.369,
+    0.581
+   ],
+   "dy": 0.0,
+   "phi": 0.75,
+   "candidates": [
+    {
+     "stage": "first",
+     "odom": [
+      -0.369,
+      0.581
+     ]
+    },
+    {
+     "stage": "remeasure",
+     "ok": true,
+     "why": "8/8장",
+     "odom": [
+      -0.369,
+      0.581
+     ],
+     "shift_cm": 0.4
+    }
+   ]
+  },
+  {
+   "photo": "cokeprepick_2612131334",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213132158",
+   "save_s": 0.172
+  },
+  {
+   "arm": "3/물품 위",
+   "dur": 3.25,
+   "peak_ma": 422,
+   "js_period_s": 0.111
+  },
+  {
+   "arm": "4/내리기",
+   "dur": 2.5,
+   "peak_ma": 486,
+   "js_period_s": 0.114
+  },
+  {
+   "sag": {
+    "target": [
+     0.303,
+     -0.0,
+     0.021
+    ],
+    "actual": [
+     0.3073,
+     -0.0017,
+     0.006
+    ],
+    "ex": -0.0043,
+    "ey": 0.0017,
+    "decision": "손끝이 앞 -0.4 cm·옆 +0.2 cm 어긋남 → 그만큼 더 겨눠 다시 보냄"
+   }
+  },
+  {
+   "arm": "4b/처짐 보정",
+   "dur": 1.5,
+   "peak_ma": 460,
+   "js_period_s": 0.113
+  },
+  {
+   "grip": 0.0041,
+   "gap_mm": 44.2,
+   "gap_basis": "gripper_tip_table_v1.json",
+   "contact": true,
+   "held": true
+  },
+  {
+   "photo": "cokegrasp_2612131334",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213132158",
+   "save_s": 0.185
+  },
+  {
+   "arm": "5/들기",
+   "dur": 2.5,
+   "peak_ma": 712,
+   "js_period_s": 0.126
+  },
+  {
+   "photo": "cokepick_2612131334",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213132158",
+   "save_s": 0.195
+  },
+  {
+   "arm": "시작 자세 복귀",
+   "dur": 3.33,
+   "peak_ma": 564,
+   "js_period_s": 0.132
+  }
+ ],
+ "photos": 7
+}

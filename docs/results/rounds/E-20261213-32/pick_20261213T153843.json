@@ -1,0 +1,238 @@
+{
+ "t": "2026-12-13T15:41:30",
+ "run": "20261213T153843",
+ "argv": [
+  "--pick",
+  "--item",
+  "pokeball_soda220_label",
+  "--orientation",
+  "standing",
+  "--bin",
+  "--bin-max-carry",
+  "1.5",
+  "--bin-tags",
+  "bin_tags_mission.json",
+  "--yolo"
+ ],
+ "exit_code": 0,
+ "effort_available": true,
+ "console_log": "/home/pa23/p3_demo_search/reports/console_20261213T153843.log",
+ "steps": [
+  {
+   "photo": "binstart_2612131538",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213152643",
+   "save_s": 0.208
+  },
+  {
+   "photo": "binsuspect_2612131538",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213152643",
+   "save_s": 0.198
+  },
+  {
+   "confirm": "bin",
+   "same_spot": 8,
+   "frames": 8,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "pickstart_2612131538",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213152643",
+   "save_s": 0.191
+  },
+  {
+   "photo": "pokeballsuspect_2612131538",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213152643",
+   "save_s": 0.179
+  },
+  {
+   "confirm": "item",
+   "same_spot": 10,
+   "frames": 10,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "pokeballfound_2612131539",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213152643",
+   "save_s": 0.188
+  },
+  {
+   "confirm": "item",
+   "same_spot": 9,
+   "frames": 9,
+   "need": 5,
+   "near": [
+    -0.392,
+    0.594
+   ],
+   "grip_zone": true
+  },
+  {
+   "photo": "pokeballremeasure_2612131539",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213152643",
+   "save_s": 0.187
+  },
+  {
+   "grasp_target_link1": [
+    0.294,
+    0.003,
+    0.021
+   ],
+   "target_odom": [
+    -0.392,
+    0.594
+   ],
+   "dy": 0.0,
+   "phi": 0.75,
+   "candidates": [
+    {
+     "stage": "first",
+     "odom": [
+      -0.392,
+      0.594
+     ]
+    },
+    {
+     "stage": "remeasure",
+     "ok": true,
+     "why": "8/8장",
+     "odom": [
+      -0.392,
+      0.594
+     ],
+     "shift_cm": 0.4
+    }
+   ]
+  },
+  {
+   "photo": "pokeballprepick_2612131539",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213152643",
+   "save_s": 0.17
+  },
+  {
+   "arm": "3/물품 위",
+   "dur": 3.25,
+   "peak_ma": 429,
+   "js_period_s": 0.122
+  },
+  {
+   "arm": "4/내리기",
+   "dur": 2.5,
+   "peak_ma": 465,
+   "js_period_s": 0.129
+  },
+  {
+   "sag": {
+    "target": [
+     0.294,
+     0.003,
+     0.021
+    ],
+    "actual": [
+     0.3021,
+     0.0032,
+     0.006
+    ],
+    "ex": -0.0081,
+    "ey": -0.0002,
+    "decision": "손끝이 앞 -0.8 cm·옆 -0.0 cm 어긋남 → 그만큼 더 겨눠 다시 보냄"
+   }
+  },
+  {
+   "arm": "4b/처짐 보정",
+   "dur": 1.5,
+   "peak_ma": 451,
+   "js_period_s": 0.122
+  },
+  {
+   "grip": 0.0041,
+   "gap_mm": 46.2,
+   "gap_basis": "gripper_tip_table_v1.json",
+   "contact": true,
+   "held": true
+  },
+  {
+   "photo": "pokeballgrasp_2612131539",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213152643",
+   "save_s": 0.18
+  },
+  {
+   "arm": "5/들기",
+   "dur": 2.5,
+   "peak_ma": 728,
+   "js_period_s": 0.111
+  },
+  {
+   "arm": "운반 자세",
+   "dur": 3.0,
+   "peak_ma": 606,
+   "js_period_s": 0.117
+  },
+  {
+   "photo": "binbinsuspect_2612131539",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213152643",
+   "save_s": 0.178
+  },
+  {
+   "confirm": "bin",
+   "same_spot": 10,
+   "frames": 10,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "carry_plan": "tag 정렬점까지",
+   "carry_len": 1.37,
+   "align_d": 0.357
+  },
+  {
+   "bin_recheck": {
+    "ok": true,
+    "shift": 0.046,
+    "shift_max": 0.2
+   }
+  },
+  {
+   "bin_reloc_used": {
+    "center": [
+     2.221,
+     0
+    ],
+    "yaw_deg": 2.5
+   }
+  },
+  {
+   "arm": "수거함 위 뻗기",
+   "dur": 3.0,
+   "peak_ma": 743,
+   "js_period_s": 0.111
+  },
+  {
+   "bin_final": {
+    "inside": 0.064,
+    "lateral": 0.013
+   },
+   "drop_lateral_ok": true
+  },
+  {
+   "grip": 0.03,
+   "released": true
+  },
+  {
+   "photo": "bindrop_2612131540",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213152643",
+   "save_s": 0.198
+  },
+  {
+   "arm": "시작 자세 복귀",
+   "dur": 3.33,
+   "peak_ma": 562,
+   "js_period_s": 0.111
+  }
+ ],
+ "photos": 10
+}

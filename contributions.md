@@ -52,9 +52,9 @@
 |---|---|---|---|---|
 | 2026-11-29 시뮬레이션 | 통합 시험(MoveIt · Nav · 명령 규칙 · bag) | 각 기능 통과 | 1. MoveIt TCP 오차 1.4 mm<br>2. Nav 장애물 앞 정지 후 도착<br>3. bag 52토픽 9,508 msgs, dropped 0<br>4. 단위 시험 srf 99 · sim 5 · bag 5 · ws 56 통과<br>5. VLM 정상 선택은 실패 | `srf-recycling-ws/documents/test-report-2026-11-29.md` |
 | 2026-12-11 실기 | SmolVLA 캔 집기 | 잡기 | joint1 offset ±0.05 rad 둘 다 못 쥠. 원인은 좌우보다 닫는 때가 늦은 것 → offset 0으로 되돌림 | `srf-recycling-ws` git 로그(12-11 `tune(vla)`, `revert(vla)`) |
-| E-포켓볼-라벨-세움 ×5 | 집기 | 잡기 | **4/5** | `docs/results/rounds/` |
-| E-포켓볼-라벨-누움 ×5 | 집기 | 잡기 | **0/5**(누운 집기 창 문제, 이슈 #4) | |
-| E-대상판단 ×9 | 정상 · 모호 · 부재 각 3 | 정상 선택 · 모호 보류 · 부재 정지 | **3/3 · 0/3 · 3/3** | |
+| E-20261213-01 ~ 05 (포켓볼 라벨 세움) | 집기 | 잡기 | **4/5** | [docs/results/rounds/E-20261213-01 ~ 05](docs/results/rounds/E-20261213-01/links.md) · [eval_rounds.csv](docs/results/eval_rounds.csv) |
+| E-20261213-06 ~ 10 (포켓볼 라벨 누움) | 집기 | 잡기 | **0/5**(누운 집기 창 문제, 이슈 #4) | [docs/results/rounds/E-20261213-06 ~ 10](docs/results/rounds/E-20261213-06/links.md) · [eval_rounds.csv](docs/results/eval_rounds.csv) |
+| E-20261213-21 ~ 29 (대상 판단) | 정상 · 모호 · 부재 각 3 | 정상 선택 · 모호 보류 · 부재 정지 | **3/3 · 0/3 · 3/3** | [docs/results/rounds/E-20261213-21 ~ 29](docs/results/rounds/E-20261213-21/links.md) · [eval_rounds.csv](docs/results/eval_rounds.csv) |
 
 ### 타인 코드 리뷰
 | PR | 리뷰한 코드 위치 | 의견 / 검증 결과 |

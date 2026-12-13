@@ -1,0 +1,59 @@
+{
+ "t": "2026-12-13T11:03:23",
+ "run": "20261213T110228",
+ "argv": [
+  "--pick",
+  "--item",
+  "pokeball_soda220",
+  "--orientation",
+  "standing"
+ ],
+ "exit_code": 3,
+ "effort_available": true,
+ "console_log": "/home/pa23/p3_demo_search/reports/console_20261213T110228.log",
+ "steps": [
+  {
+   "photo": "pickstart_2612131102",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213105028",
+   "save_s": 0.197
+  },
+  {
+   "photo": "pokeballsuspect_2612131102",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213105028",
+   "save_s": 0.171
+  },
+  {
+   "confirm": "item",
+   "same_spot": 0,
+   "frames": 8,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "pokeballsuspect_2612131102",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213105028",
+   "save_s": 0.204
+  },
+  {
+   "confirm": "item",
+   "same_spot": 2,
+   "frames": 10,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "pokeballnone_2612131102",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213105028",
+   "save_s": 0.178
+  },
+  {
+   "arm": "시작 자세 복귀",
+   "dur": 3.33,
+   "peak_ma": 621,
+   "js_period_s": 0.131
+  }
+ ],
+ "photos": 4
+}

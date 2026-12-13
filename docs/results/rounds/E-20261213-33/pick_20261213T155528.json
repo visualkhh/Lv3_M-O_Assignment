@@ -1,0 +1,52 @@
+{
+ "t": "2026-12-13T15:57:12",
+ "run": "20261213T155528",
+ "argv": [
+  "--pick",
+  "--item",
+  "chocoemong190_choco",
+  "--orientation",
+  "standing",
+  "--bin",
+  "--bin-max-carry",
+  "1.5",
+  "--bin-tags",
+  "bin_tags_mission.json",
+  "--yolo"
+ ],
+ "exit_code": 3,
+ "effort_available": true,
+ "console_log": "/home/pa23/p3_demo_search/reports/console_20261213T155528.log",
+ "steps": [
+  {
+   "photo": "binstart_2612131555",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213154328",
+   "save_s": 0.195
+  },
+  {
+   "photo": "binsuspect_2612131555",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213154328",
+   "save_s": 0.173
+  },
+  {
+   "confirm": "bin",
+   "same_spot": 10,
+   "frames": 10,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "choconone_2612131555",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213154328",
+   "save_s": 0.198
+  },
+  {
+   "arm": "시작 자세 복귀",
+   "dur": 3.33,
+   "peak_ma": 582,
+   "js_period_s": 0.129
+  }
+ ],
+ "photos": 3
+}

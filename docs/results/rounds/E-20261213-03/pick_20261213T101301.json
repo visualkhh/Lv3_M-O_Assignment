@@ -1,0 +1,105 @@
+{
+ "t": "2026-12-13T10:14:59",
+ "run": "20261213T101301",
+ "argv": [
+  "--pick",
+  "--item",
+  "pokeball_soda220_label",
+  "--orientation",
+  "standing"
+ ],
+ "exit_code": 14,
+ "effort_available": true,
+ "console_log": "/home/pa23/p3_demo_search/reports/console_20261213T101301.log",
+ "steps": [
+  {
+   "photo": "pickstart_2612131013",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213100101",
+   "save_s": 0.191
+  },
+  {
+   "photo": "pokeballsuspect_2612131013",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213100101",
+   "save_s": 0.173
+  },
+  {
+   "confirm": "item",
+   "same_spot": 1,
+   "frames": 9,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "pokeballsuspect_2612131013",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213100101",
+   "save_s": 0.203
+  },
+  {
+   "confirm": "item",
+   "same_spot": 2,
+   "frames": 8,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "pokeballsuspect_2612131013",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213100101",
+   "save_s": 0.202
+  },
+  {
+   "confirm": "item",
+   "same_spot": 8,
+   "frames": 8,
+   "need": 5,
+   "near": null,
+   "grip_zone": false
+  },
+  {
+   "photo": "pokeballfound_2612131013",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213100101",
+   "save_s": 0.201
+  },
+  {
+   "confirm": "item",
+   "same_spot": 8,
+   "frames": 8,
+   "need": 5,
+   "near": [
+    -0.393,
+    0.622
+   ],
+   "grip_zone": true
+  },
+  {
+   "photo": "pokeballremeasure_2612131013",
+   "dir": "/home/pa23/p3_demo_search/photos/launch_261213100101",
+   "save_s": 0.208
+  },
+  {
+   "candidates": [
+    {
+     "stage": "first",
+     "odom": [
+      -0.393,
+      0.622
+     ]
+    },
+    {
+     "stage": "remeasure",
+     "ok": false,
+     "why": "마지막 재기 실패"
+    }
+   ],
+   "code": 14
+  },
+  {
+   "arm": "시작 자세 복귀",
+   "dur": 3.33,
+   "peak_ma": 615,
+   "js_period_s": 0.122
+  }
+ ],
+ "photos": 6
+}

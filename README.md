@@ -1,244 +1,116 @@
-# Lv2_M-O_Assignment — 물류/공정 자동화 시나리오
+# 시뮬레이션으로 학습한 VLA로 바닥 재활용품 집기
 
-[PA] Physical AI 1기 **프로젝트(3) 물류/공정 자동화 시나리오 구현** 저장소.
+**김민식** ([minsikim-42](https://github.com/minsikim-42)) · 2026.12.02 ~ 12.14 · 3인 팀 M-O의 개인 작업 정리 브랜치
 
-- 발제문: https://app.notion.com/p/teamsparta/3-4252dc3ef51480a1b27bf5191d5eae3e
-- 팀 페이지: https://app.notion.com/p/teamsparta/B-_M-O-4252dc3ef5148051a811fa64e3810f47
-- 팀: **B팀_M-O** — 김현하(팀장), 김민식, 온창범
+TurtleBot3 Waffle Pi와 OpenMANIPULATOR-X가 경기장을 돌며 캔, 페트병, 종이팩을 찾아 집고 맞는 수거함에 넣습니다.
+집는 동작은 Isaac Sim 시연으로 학습한 VLA(영상과 지시문을 받아 동작을 내는 정책)가 맡습니다. 실물 시연은 학습에 쓰지 않았습니다.
 
-> **현재 상태: scaffold v0**
-> 노션 발제문 기준으로 저장소 구조와 실행 골격만 잡은 상태입니다.
-> 팀 미션·공통 맵·장비·허용 오차는 아직 확정되지 않아 `TODO`로 표시했습니다.
-> 확정 전 평가를 시작하지 마세요. → [docs/decisions.md](docs/decisions.md)
+![순찰에서 물품 3개를 집어 수거함에 넣은 실행의 손목 카메라](media/patrol-3items-wrist.gif)
 
-## 1. 프로젝트 한눈에
+*2026-12-14 실물 순찰. v9가 집는 동안의 손목 카메라(3배속)와 수거함 확인 사진입니다. [실행 기록](runs/patrol-1214-010254/README.md)*
 
-실제 물류/제조 현장의 문제 하나를 골라, 단일 로봇으로 아래 공정을 **한 회차 안에** 연결한다.
+## 맡은 일
 
-```
-작업 지시 + 손목 카메라
-  → VLM 대상 선택 (정상/모호/부재)
-  → RGB-D 3D 위치 + TF 변환
-  → LiDAR 벽 감지 + 손목 카메라 visual servo 접근
-  → IK 가능 거리에서 정지 → 세로 정렬 → 상단/목(top_neck) 그립
-  → pick 후 검수
-  → 수거함 접근 → place
-  → 새 관측으로 배치·그리퍼 분리 확인
-  → 회차 기록·지표·bag 재현
-```
+- 시연 생성(Isaac Sim), 정책 학습 12개 버전(PyTorch), 실물 실행기(ROS 2), 정밀 접근, Nav2 순찰 미션을 만들고 실물에서 시험했습니다.
+- 팀 공식 평가에는 다른 팀원의 구현을 사용했습니다. 팀 전체 코드와 문서는 [`main`](https://github.com/visualkhh/Lv3_M-O_Assignment/tree/main)에 있습니다.
+- 코드 작성과 분석에 AI 코딩 에이전트를 썼습니다. 저는 실물 증상 관찰, 측정, 시험 조건과 버전 선택을 맡았습니다.
 
-### 필수 범위
+## 결과
 
-- VLM: 정상 선택, 모호·부재 시 **보류 + 후속 동작 차단**
-- 3D 비전: 손목 카메라 기준 3D 위치 → 촬영 시각 TF로 로봇 좌표 변환
-- 접근 제어: **Nav2 미사용** — LiDAR 벽 감지 + 손목 카메라 트래킹 + IK 거리 확인
-- VLA: 접근·집기·놓기 중 **최소 1개**. 원출력 → 어댑터 변환 → 범위 검사 → 실물 실행/거부
-- 그립: 세로 정렬 후 상단/목(top_neck)을 잡아 손목 카메라 가림 방지
-- 검수: pick 후 손목 카메라로 라벨·자세·파지 확인
-- 통합: 선택→위치→접근→집기→검수→place→재관측이 같은 회차 ID로 이어짐
-- 지표: 자율 성공률, 사이클 타임, 처리량, 배치 오차
-- 재현: ROS 2 bag의 저장된 출력으로 후속 판정 재계산
-
-> ⚠️ 발제문에는 **SLAM·Nav2·장애물 대응**이 필수 범위(12점)로 적혀 있다.
-> 현재 팀 전략은 접근 제어에 Nav2를 쓰지 않으므로, 첫 평가 전 튜터와 범위를 확인한다.
-> → [docs/decisions.md](docs/decisions.md) 13번
-
-### 예시 맵
-
-- 2.4 × 2.0 m 폐배형 분리수거 미로 (예시 도면)
-- 수거 1~3: 캔 / 종이팩 / 페트병
-- 오른쪽 수거함: 캔 / 페트병 / 종이팩
-- 상세: [docs/map/example_layout.md](docs/map/example_layout.md), [config/recycling_mission.yaml](config/recycling_mission.yaml)
-
-### 일정
-
-- 프로젝트 기간: **2026-12-02 ~ 2026-12-14** (9일, 하루 8시간)
-- 코드 고정: **2026-12-13(일) 23:59까지 main에 반영된 커밋**
-- 최종 시연·제출: **2026-12-14(월)**
-- 마감 후 코드로 만든 실행 결과는 채점 제외
-
-## 2. 저장소 구조
-
-```
-.
-├── README.md
-├── contributions.md              # 개인별 Issue·PR·리뷰·시험 링크
-├── docker/                       # ROS 2 Lyrical 컨테이너 + compose 스모크 테스트
-├── ai/                           # srf에서 가져온 AI 자산 (검출기 r4, VLA/VLM)
-│   ├── detector/                 # r4 ONNX 추론 + HTTP 서버
-│   ├── vla/                      # VLA 서버·학습 코드
-│   └── assets/                   # 모델 (gitignore, scripts/fetch_ai_assets.sh)
-├── config/
-│   ├── mission.yaml              # 미션·임계값·재시도 설정
-│   ├── recycling_mission.yaml    # 예시 맵 좌표·품목·수거함·접근 설정
-│   └── vla_limits.yaml           # VLA 허용 범위·단위·좌표계
-├── docs/
-│   ├── mission.md                # 미션 명세서 v1-draft
-│   ├── hardware.md               # Waffle MPX 실물 구성·프레임·인터페이스
-│   ├── deployment_pi.md          # Pi 4 = 클라이언트, 모델 = PC
-│   ├── architecture.md           # 시스템·상태·좌표계·토픽 설계
-│   ├── test-plan.md              # 단위/전체 공정/재현 시험 계획
-│   ├── checklist.md              # 평가표 ↔ 증빙 매핑
-│   ├── decisions.md              # 미확정 결정 로그
-│   ├── map/                      # 예시 맵·실물 배치 사진
-│   └── tests/
-│       └── rounds_template.csv   # 회차 기록 템플릿
-├── scripts/
-│   ├── calc_metrics.py           # 성공률·사이클 타임·처리량 계산
-│   ├── test_calc_metrics.py
-│   ├── fetch_ai_assets.sh        # srf AI 자산 복사
-│   └── run_real_ai_sim.sh        # PC AI 서버 + Docker ROS 2 미션
-├── ros2_ws/
-│   └── src/
-│       ├── project3_interfaces/  # 공용 msg
-│       ├── mission_manager/      # 공정 상태머신
-│       ├── perception/           # VLM 선택 + 3D 위치
-│       ├── navigation/           # 지도·Nav2 설정 자리
-│       ├── manipulation/         # 팔 접근·집기·놓기
-│       ├── vla_bridge/           # VLA 출력 검사·변환·거부
-│       └── project3_sim/         # 더미 로봇·시나리오 (Docker 테스트)
-├── bags/                         # ros2 bag (용량 크면 외부 링크)
-└── results/                      # 영상·로그·측정 원본 링크
-```
-
-> 발제문 규칙: 기존 저장소를 함께 쓰는 팀은 `project3/` 하위로 옮긴다.
-> 이 저장소는 프로젝트 전용 신규 저장소라 루트를 사용한다.
-
-## 3. 빠른 시작
-
-### Docker로 바로 확인 (ROS 미설치 가능)
-
-```bash
-docker compose -f docker/compose.yaml up --build \
-  --abort-on-container-exit --exit-code-from ros2
-```
-
-- ROS 2 Lyrical(우분투 26.04) 컨테이너에서 7개 패키지를 빌드한다.
-- 상태머신 `start` → `state=SELECT`, VLA 검사 통과, VLM 안전 보류를 실제로 실행해 확인한다.
-- 자세한 내용: [docker/README.md](docker/README.md)
-
-### 더미 로봇 통합 시험
-
-```bash
-# 정상 완주 (더미)
-docker compose -f docker/compose.yaml --profile sim run --rm sim
-
-# 실제 AI (r4 + VLA): PC에서 AI 서버를 띄우고 실행
-scripts/run_real_ai_sim.sh
-```
-
-### 실시간으로 보기 (맥 브라우저)
-
-```bash
-scripts/watch_mission.sh
-# 브라우저: http://localhost:8097
-```
-
-- 손목 카메라, 2D 미로 맵/LiDAR/로봇 궤적, 미션 상태, VLA 명령,
-  매니퓰레이터 관절각을 한 화면에서 본다.
-- 뷰어는 미션 컨테이너와 분리돼 있어 미션이 끝나도 마지막 화면이 남는다.
-- 포트가 겹치면 `VIEWER_PORT=8098 scripts/watch_mission.sh`처럼 바꾼다.
-- **카메라 정직성:** 더미 모드는 URDF 관절 길이로 계산한 **운동학 렌더**이고,
-  실제 AI 모드는 r4 테스트 프레임 리플레이다. Gazebo 같은 물리·광선 렌더링은 아니다.
-- **place 확인:** 더미 모드는 place 접근에서 수거함을 카메라로 찾아 중심에 맞춘 뒤
-  `place_confirmed=true`를 내고 검증을 통과한다. 실제 AI 경로는 아직 수거함 검출기가
-  없어 map 좌표 fallback이다. 또한 확인 범위는 "올바른 수거함을 봤다"까지이며,
-  물품이 통 안에 실제로 들어갔는지 depth/segmentation으로 확인하지는 않는다.
-
-실제 AI 실행 구조는 [docs/deployment_pi.md](docs/deployment_pi.md):
-**Pi 4는 모델을 돌리지 않고**, detector/VLA 서버는 PC에서 돌린다. Pi는 HTTP 클라이언트만 쓴다.
-
-### ROS 2 워크스페이스 빌드 (Ubuntu 26.04 + ROS 2 Lyrical)
-
-```bash
-cd ros2_ws
-rosdep install --from-paths src --ignore-src -r -y
-colcon build --symlink-install
-source install/setup.bash
-```
-
-순수 Python 부분은 ROS 없이 시험할 수 있다.
-
-```bash
-python3 -m pytest \
-  ros2_ws/src/mission_manager/test \
-  ros2_ws/src/vla_bridge/test \
-  scripts/test_calc_metrics.py
-```
-
-```bash
-# 회차 CSV로 지표 계산
-python3 scripts/calc_metrics.py docs/tests/rounds_example.csv
-```
-
-## 4. 패키지 역할
-
-| 패키지 | 역할 | 상태 |
+| 시험 | 결과 | 조건 |
 |---|---|---|
-| `project3_interfaces` | `Selection`, `MissionStatus`, `VlaCommand` 메시지 | 골격 |
-| `mission_manager` | 선택→위치→이동→조작→검증 상태머신 | 상태머신 + ROS 노드 골격 |
-| `perception` | VLM 선택/보류, 3D 위치·TF 변환 | 안전 보류 스텁 |
-| `perception` | 손목 카메라, VLM 선택, 3D 위치, r4 검출 클라이언트 | 검출 클라이언트 추가 |
-| `navigation` | 공통 맵, Nav2 파라미터, launch 자리 | 발제문 증빙용 (현재 접근 미사용) |
-| `manipulation` | 접근·집기·놓기, 배치 오차 측정 | 안전 실패 스텁 |
-| `vla_bridge` | VLA 원출력 검사·단위 변환·범위 거부 | 검사기 구현 + 노드 |
-| `project3_sim` | 더미 로봇, LiDAR raycast, 운동학 손목 카메라, 웹 뷰어, 접근 제어, 조작·검수 시나리오 | 구현 |
+| 시뮬레이션 v7 → v8 | 23/60 → **40/60** | 접근 오차 3 cm, 9°로 같음. 화면을 안 보는 규칙은 27/60 |
+| 시뮬레이션 v9 | **57/60** | 물품 10 ~ 25 cm 앞에서 넘겨받아 주행과 집기를 함께 함 |
+| 시뮬레이션 v9, 물품을 몰래 3 cm 옮김 | **57/60** | 규칙 기반은 30/60 ([아래](#2-물품을-몰래-옮겨-보기)) |
+| 실물 v9, 손으로 배치 | 7/14 | 성공 7판 중 4판은 정지 감지 규칙이 그리퍼를 닫음 |
+| 실물 순찰 미션 | 물품 3개 완주 1회 | 다음 실행은 3개 중 2개. 반복 성공률은 재지 못함 |
 
-### AI 자산 (srf에서 복사)
+실물에서 VLA가 규칙 기반보다 낫다는 근거는 얻지 못했습니다. 규칙 기반 집기는 실물 12판 중 10판을 들었지만 출발 조건이 VLA와 달랐습니다.
 
-- 검출기 r4: `ai/assets/detector/r4`, 스모크 `ai/detector/smoke_test.py`
-- VLA v2 head + VLM v3: `ai/assets/vla/v2`, `ai/assets/vlm/v3`
-- 대용량 자산은 gitignore. `scripts/fetch_ai_assets.sh`로 복사.
-- ROS 2 검출 클라이언트:
-  ```bash
-  ros2 run perception detector_client --ros-args \
-    -p detector_url:=http://127.0.0.1:8768/detect
-  ```
-- **실제 AI 전체 미션 검증 완료:** r4 검출 서버 + VLA 서버를 PC(맥)에서 띄우고
-  Docker ROS 2 미션에서 can → paper → pet 3품목을 모두 처리한 뒤 시작 위치로 복귀.
-  `rounds=3 state=DONE returned_home`. VLA `/act` pick/place 각 3회(총 6회, 456–574ms).
-  시뮬레이션은 r4 test 프레임 리플레이 + 거리 기반 합성 depth를 쓴다.
-- **Pi 4 배포:** 모델은 PC에서, Pi는 클라이언트만. [docs/deployment_pi.md](docs/deployment_pi.md)
+## 문제를 푼 과정
 
-스텁은 **모델/장비가 연결되지 않았을 때 기본적으로 보류 또는 실패**를 내도록 만들었다. 안전하게 파이프라인을 먼저 세우고, 이후 실제 모델을 붙인다.
+### 1. 정책이 화면을 보지 않았다
 
-## 5. 평가 요약 (팀 80 + 개인 20)
+- **관찰**: 실물에서 물품을 옆으로 옮겨도 팔이 같은 자리로 내려갔습니다.
+- **확인**: v4의 손목 화면을 물품 이동, 물품 없음, 좌우 반전, 검은 화면으로 바꿔도 1초 뒤 joint1 변화는 0.024 ~ 0.034 rad뿐이었습니다.
+- **원인**: v6 시연에서는 첫 관절값만으로 목표 방향을 맞힐 수 있었습니다(R² 0.99). 화면을 볼 필요가 없는 데이터였습니다.
+- **수정**: v8에서 접근 오차와 관절 잡음을 키우고, 시간 입력을 빼고, 학습하는 CNN을 넣었습니다. 여러 가지를 함께 바꿔서 각각의 효과는 나누지 못했습니다.
 
-| 영역 | 배점 | 핵심 증빙 |
-|---|---:|---|
-| 맵·미션 설계 | 10 | 도면 버전, 회차별 시작 배치, 판정 조건, 오차 측정법 |
-| 대상 판단 | 6 | 정상/모호/부재 유형별 3장면 이상, 최초 판단·차단 기록 |
-| 3D 비전 | 6 | 원본 영상, 카메라/로봇 좌표, TF, 실측 오차 |
-| 집기·놓기 | 8 | 파지·배치 영상, 그리퍼 분리 확인, 배치 오차 |
-| SLAM | 4 | 지도 파일, 실측 거리 vs 지도 거리 |
-| Nav 목표 주행 | 4 | 목표·계획 경로·실제 궤적·도착 로그 |
-| 장애물 대응 | 4 | 정지·재계획·우회·재개 (별도 시험) |
-| VLA 행동 실행 | 15 | 원출력·변환값·거부 사유·실물 실행 결과 |
-| 공정 통합 | 8 | 같은 회차의 4단계 연결 로그 |
-| 공정 지표 | 8 | 전체 시도 원본 + 계산식 |
-| ROS 2 bag 재현 | 7 | bag·재생 명령·재계산 결과 대조 |
-| 개인 (구현/시험/리뷰/설명) | 20 | PR, 회차 ID, 리뷰, 시스템 설명 링크 |
+자세한 기록: [v06](simulation_vla_ws/docs/versions/v06.md) · [v07](simulation_vla_ws/docs/versions/v07.md) · [v08](simulation_vla_ws/docs/versions/v08.md)
 
-세부 기준은 [docs/checklist.md](docs/checklist.md) 참고.
+### 2. 물품을 몰래 옮겨 보기
 
-## 6. 협업 규칙
+정책이 정말 물품 위치를 보고 움직이는지 확인하려고, 마지막으로 위치를 잰 뒤나 움직이는 도중에 물품을 옆으로 3 cm 옮겼습니다.
+같은 물품 배치 60개를 두 방식에 똑같이 쓰고, 옮긴 방향도 맞췄습니다.
 
-- 모든 작업은 GitHub Issue → PR → 리뷰 → merge 순서.
-- 같은 Issue의 **구현자와 검토자는 다르게** 지정한다.
-- PR에는 변경 목적, 시험 회차 ID, 영상·로그 링크를 남긴다.
-- 개인 기여는 [contributions.md](contributions.md)에 Issue·PR·리뷰·시험 링크로 기록한다.
-- `main` 직접 push 금지. 평가 전 `v1` 기준을 고정한다.
+| 시뮬레이션 60판 | 그대로 둠 | 3 cm 옮김 |
+|---|---|---|
+| 규칙 기반 | 49/60 (12-06에는 50/60) | **30/60** |
+| VLA v9 | 57/60 | **57/60** |
 
-## 7. 아직 확정되지 않은 것
+![같은 캔을 3 cm 옮긴 판: 규칙 기반은 놓치고 v9는 따라가서 잡음](media/moved-item-rules-vs-v9.gif)
 
-- 공통 맵 추첨 결과·도면 버전
-- 로봇/팔/카메라 모델, ROS 2 배포판
-- 미션 물품·수거함·작업 지시 문구
-- VLA 모델·출력 형식·허용 범위
-- 배치 허용 오차·재시도 횟수·수동 개입 기준
+*같은 캔을 같은 방향으로 3 cm 옮긴 판의 손목 카메라입니다(2배속).*
 
-→ [docs/decisions.md](docs/decisions.md)에서 담당·기한과 함께 확정한다.
+- 옮긴 판에서 v9만 성공한 배치는 30개, 규칙 기반만 성공한 배치는 3개였습니다(McNemar p < 0.001).
+- 규칙 기반은 도킹할 때 한 번 재고 정해진 동작을 재생합니다. 그래서 손과 물품이 옆으로 3 cm 넘게 어긋난 26판 중 2판만 성공했습니다.
+- 이 시험은 "잰 뒤에 물품이 움직인 상황"에서의 차이입니다. 다시 재는 규칙을 넣으면 달라질 수 있고, 실물에서는 시험하지 않았습니다.
+- 출발 조건도 조금 다릅니다. 규칙 기반은 도킹 자리에서, v9는 그보다 10 ~ 25 cm 앞에서 시작합니다. 물품을 옮긴 때는 규칙 기반이 팔을 내리기 직전, v9가 제어를 시작하고 1.5초 뒤입니다.
 
-## 8. 보안
+자세한 기록: [v09](simulation_vla_ws/docs/versions/v09.md)
 
-비밀번호, API 키, 접속 토큰, 불필요한 개인정보를 코드·영상·로그·스크린샷에 남기지 않는다.
+### 3. 지시문은 실제로 쓰였나
+
+지시문은 물품(캔, 페트병, 종이팩)과 자세(세운, 누운)를 말합니다. v9에 시뮬레이션 화면을 그대로 주고 지시문만 바꿨습니다(팔을 내리기 시작하는 화면 60장).
+
+| 바꾼 것 | v9가 고른 물품·자세 | 1초 뒤 손 목표의 변화(중앙값) |
+|---|---|---|
+| 자세 (세운 ↔ 누운) | 60/60 지시문을 따름 | 높이 39 mm, 손목 13.5° |
+| 물품 이름 | 60/60 지시문을 따름 | 높이 6 mm, 손목 0.8° |
+
+- 어떤 자세로 잡을지는 지시문이, 어디로 갈지는 화면이 정했습니다.
+- 지시한 물품을 고르지는 못했습니다. 두 물품을 놓고 이름만 바꾼 6쌍에서 두 물품에 각각 다가간 쌍은 없었고, 12판 중 5판은 다른 물품을 들었습니다.
+- 그래서 실물 순찰에서는 YOLO가 물품과 자세를 판별하고, 그 결과로 지시문을 만듭니다. YOLO가 자세를 틀리면 v9도 틀린 자세로 잡으려 할 수 있습니다.
+
+### 4. 시뮬레이션과 실물의 차이
+
+- 카메라 초점거리와 장착 위치, 그리퍼 모양, 차체 지연, 카펫 밝기를 실물에서 재서 시뮬레이션에 넣었습니다.
+- 깊이와 앞 카메라를 더한 v11, v12는 실물에서 나아지지 않았습니다(손 배치 v12 3/14, v9 7/14). 그래서 순찰에는 v9를 다시 썼습니다.
+- 팔 처짐: 목표 도달 시간을 0.2초에서 0.05초로 줄여 joint2 오차가 0.11 rad에서 0.03 rad가 됐습니다.
+- 느린 주행: 카펫 위에서 약 7.7 mm/s보다 느린 명령에는 차체가 움직이지 않아 보정을 넣었습니다.
+
+자세한 기록: [버전별 기록](simulation_vla_ws/docs/versions/README.md) · [전체 회고](simulation_vla_ws/docs/2026-12-11-retrospective.md)
+
+## 순찰 미션 구성
+
+```mermaid
+flowchart LR
+  A[순찰과 물품 찾기<br/>Nav2, YOLO 분할] --> B[정밀 접근<br/>손목 깊이, 규칙]
+  B --> C[마지막 접근과 집기<br/>VLA v9]
+  C --> D[수거함 접근<br/>Nav2, AprilTag]
+  D --> E[넣기와 확인<br/>규칙]
+  E --> A
+```
+
+VLA 추론은 PC GPU에서 10 Hz를 목표로 돌고(완주 실행의 기록은 약 7 Hz), 카메라와 구동은 로봇의 Raspberry Pi가 맡습니다.
+12-14 완주 실행에서는 물품마다 사람이 Enter를 눌러 집기를 시작했습니다.
+
+## 코드 안내
+
+| 할 일 | 파일 |
+|---|---|
+| 시연 생성, 시뮬레이션 평가 | [`sim/project3_teacher.py`](simulation_vla_ws/sim/project3_teacher.py) |
+| v9 학습 | [`learning/train_v9.py`](simulation_vla_ws/learning/train_v9.py) |
+| 실물에서 VLA 실행 | [`learning/ros_student.py`](simulation_vla_ws/learning/ros_student.py) |
+| 정밀 접근 | [`learning/precise_dock.py`](simulation_vla_ws/learning/precise_dock.py) |
+| 순찰 미션 | [`learning/mission.py`](simulation_vla_ws/learning/mission.py), [`learning/patrol.py`](simulation_vla_ws/learning/patrol.py) |
+| v9 시연 → 학습 → 평가 한 번에 | [`tools/run_v9_pipeline.sh`](simulation_vla_ws/tools/run_v9_pipeline.sh) |
+
+## 문서
+
+- [v9 미션 주행 방법과 실기에서 고친 것](simulation_vla_ws/docs/v9-mission.md)
+- [버전별 시연·평가 영상](simulation_vla_ws/docs/episodes/README.md)
+- [12-14 완주 실행의 로그, 사진, 영상](runs/patrol-1214-010254/README.md)
+- [작업 공간 설치와 장면 만들기](simulation_vla_ws/README.md)
+
+학습 데이터와 모델 파일은 용량이 커서 저장소에 넣지 않았습니다.

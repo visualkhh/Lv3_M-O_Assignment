@@ -117,7 +117,10 @@ parser.add_argument('--base-actuation', type=float, nargs=2, default=[0., 0.], m
                          'delay, in the teacher drive and in student tests: no open-loop replay of a drive')
 parser.add_argument('--move-item', type=float, default=0., metavar='M',
                     help='Student test (cheat check): 1.5 s into the student control, slide the target item this far '
-                         'sideways. A student that steers by the image follows it; one that replays a motion does not')
+                         'sideways. A student that steers by the image follows it; one that replays a motion does not. With '
+                         '--blind-teacher the item is moved after the last look (docking) and before the arm moves')
+parser.add_argument('--move-signs', type=Path, metavar='RESULTS_JSON',
+                    help='--blind-teacher --move-item: move each item to the same side as in this moved student test')
 parser.add_argument('--paraphrase', action='store_true',
                     help='Student test: word the instruction with learning/instructions_v9.paraphrase_v9 (colour, '
                          'brand, no-pose, English forms) instead of the 5 teacher templates')
@@ -242,6 +245,11 @@ from pxr import Gf, PhysxSchema, Sdf, Usd, UsdGeom, UsdLux, UsdPhysics, UsdShade
 
 sys.path[:0] = [str(ROOT/'tools'), str(Path(__file__).resolve().parent)]
 import floor_grasp as F
+MOVE_SIGNS = {}
+if args.move_signs:
+    for moved in json.loads(args.move_signs.read_text())['results']:
+        if (moved.get('approach') or {}).get('moved_item_m'):
+            MOVE_SIGNS[(moved['seed'], moved['item'])] = math.copysign(1., moved['approach']['moved_item_m'])
 if args.upright_grip_v9:
     F.UPRIGHT_GRIP = F.UPRIGHT_GRIP_V9
 sys.path.insert(0, str(ROOT/'tools'))
@@ -1297,7 +1305,8 @@ def run():
                 instruction = f'{ITEM_KO[target]}을 집어 들어 올려'
             else:
                 template = templates[int(trial_rng.integers(len(templates)))] if args.randomize else templates[0]
-                instruction = template.format(pose=POSE_KO[pose], item=ITEM_KO[target], where=where[pose])
+                said = pose if args.say_pose == 'true' else {'upright': 'lying', 'lying': 'upright'}[pose]
+                instruction = template.format(pose=POSE_KO[said], item=ITEM_KO[target], where=where[said])
                 if args.paraphrase:
                     sys.path.insert(0, str(ROOT/'learning'))
                     from instructions_v9 import paraphrase_v9
@@ -1677,6 +1686,19 @@ def run():
                 if base_code is not None:
                     approach['base_code'] = base_code.info()
                 targets = []
+            if args.blind_teacher and args.move_item and targets:
+                # The student's --move-item test for the rule-based pipeline: same distance, sideways of the base.
+                tp, tq = pose_of(items[target]); hb = yaw_of(pose_of(body)[1])
+                side = np.array([-math.sin(hb), math.cos(hb)])
+                first = MOVE_SIGNS.get((seed, target)) or float(np.random.default_rng([seed, 31]).choice([-1., 1.]))
+                for sign in (first, -first):
+                    new = tp.copy(); new[:2] += sign*args.move_item*side
+                    if all(np.linalg.norm(new[:2] - pose_of(items[n])[0][:2]) > .10 for n in items if n != target):
+                        break
+                items[target].set_world_poses([new], [tq]); items[target].set_velocities([[0.]*3], [[0.]*3])
+                advance(1/FRAME_RATE, None)
+                result['moved_item_m'] = sign*args.move_item
+                result['moved_measured_m'] = float((pose_of(items[target])[0][:2] - tp[:2]) @ side)
             dart = np.zeros(4)
             dart_scale = {'ready': 1., 'pre': 1., 'approach': args.dart_approach}
             dart_sigma = np.full(4, args.dart_noise)

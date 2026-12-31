@@ -191,6 +191,9 @@ if [ -f "$CKPT" ]; then
     test_run p3-rules-v9-eval-damaged 440 449 --dock-noise 0 0 --dock-perception --arrive-noise .03 6 --motion-noise .01 1.5 \
       --damage 0.6 --blind-teacher ) &
   wait
+  # Same moved items for the rule-based pipeline (needs the sides of the student's moved test).
+  test_run p3-rules-v9-moved 280 299 --dock-noise 0 0 --dock-perception --arrive-noise .03 6 --motion-noise .01 1.5 \
+    --blind-teacher --move-item .03 --move-signs "$R/p3-student-v9-moved/results.json"
   paired_run
 fi
 

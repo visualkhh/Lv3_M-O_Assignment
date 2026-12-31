@@ -24,7 +24,7 @@
 | `--hold-arm-driving` | 주행 중 joint2 0.15 rad 처짐 (12-10 140738) | `ros_student.py` |
 | `--min-turn` | 실물 차체는 0.02 rad/s 아래로 돌지 않음 (12-10) | `ros_student.py` |
 | `--end-empty`, `--end-after-grip` | 허공 닫기 뒤 40 s 동작, 잡은 뒤 40 s 흔들림 (12-10) | `ros_student.py` |
-| 모드 고정 | 지시문의 물품·자세 모드만 고름 (12-10 `74bb54b`) | `ros_student.py` |
+| 모드 고정 | v11부터 적용(12-10 `74bb54b`). v9 정책 코드에는 없음. v9는 모드를 스스로 고르지만 지시문을 따른다([v09](versions/v09.md)의 지시문 바꿔 넣기) | `train_v11.py` |
 | 깊이·Pi 입력 처리 | v9는 쓰지 않으므로 영향 없음 | `ros_student.py` |
 | YOLO-seg 검출(`--detector`) | 크기·색 규칙이 눕힌 종이팩을 PET로 봄 (12-10 15:05). v9 지시문의 물품·자세를 YOLO가 정함 | `mission.py`, `precise_dock.py` |
 | `unmapped_cloud` 원판 (12-13부터 6 cm) | 세운 PET 앞 Nav2 100 s 정지, 집은 뒤 회전 때 갇힘 (12-10, 12-11). 13 cm였을 때는 AMCL이 7 cm 넘게 틀어지면 벽도 함께 부풀었다 줄었다 해서(patrol-1213-212456) 사용자 결정으로 6 cm로 줄임. 6 cm는 12-11에 세운 PET 옆 회전에서 2분 갇힌 적이 있음 | Nav2 런치가 자동으로 띄움. Nav2를 다시 띄워야 적용 |

@@ -171,7 +171,7 @@
 
 ### 2.2 평가 기준
 
-팀 저장소 [README](../../README.md) 5절과 [checklist](../../docs/checklist.md) 기준이다.
+팀 저장소 [README](https://github.com/visualkhh/Lv3_M-O_Assignment/blob/1bd946a/README.md) 5절과 [checklist](https://github.com/visualkhh/Lv3_M-O_Assignment/blob/1bd946a/docs/checklist.md) 기준이다.
 
 | 영역 | 배점 | 핵심 증빙 |
 |---|---:|---|
@@ -193,7 +193,7 @@
 
 ### 2.3 일정
 
-- 프로젝트 기간은 2026-12-02 ~ 12-14이고, 하루 8시간 기준 9일 과정이다. 코드 고정은 **12-13(일) 23:59까지 main에 반영된 커밋**이고, 최종 시연과 제출은 12-14(월)다. 마감 뒤 코드로 만든 결과는 채점에서 빠진다 [팀 README](../../README.md) 1절 "일정".
+- 프로젝트 기간은 2026-12-02 ~ 12-14이고, 하루 8시간 기준 9일 과정이다. 코드 고정은 **12-13(일) 23:59까지 main에 반영된 커밋**이고, 최종 시연과 제출은 12-14(월)다. 마감 뒤 코드로 만든 결과는 채점에서 빠진다 [팀 README](https://github.com/visualkhh/Lv3_M-O_Assignment/blob/1bd946a/README.md) 1절 "일정".
 - 이 브랜치의 작업은 12-02 16:57에 시작해 12-11 오후에 멈췄다. 코드 고정까지 이틀 남은 시점이다.
 
 ### 2.4 이 브랜치가 맡은 범위
@@ -246,8 +246,8 @@
 | 모델 위치 | Pi는 클라이언트, 모델은 PC(HTTP) | 모델은 PC, ROS 토픽(압축 영상) |
 | 맵 좌표 | `config/recycling_mission.yaml`: 출발 (0.45, 0.45) m, 수거함 x 2.10 m | `tools/arena_p3.yaml`: 출발 (550, 550) mm, 수거함 x 2200 mm |
 
-- 정리하면 이 브랜치는 scaffold의 상태머신, `vla_bridge`, Docker 경로를 쓰지 않은 독립 구현이다. 팀 루트 문서([decisions](../../docs/decisions.md), [mission](../../docs/mission.md))는 끝까지 이 브랜치를 반영하지 않았다.
-- 출처: 팀 [README](../../README.md), [hardware](../../docs/hardware.md), [deployment_pi](../../docs/deployment_pi.md), `git log`, 이 표는 문서 대조로 만든 것이다.
+- 정리하면 이 브랜치는 scaffold의 상태머신, `vla_bridge`, Docker 경로를 쓰지 않은 독립 구현이다. 팀 루트 문서([decisions](https://github.com/visualkhh/Lv3_M-O_Assignment/blob/1bd946a/docs/decisions.md), [mission](https://github.com/visualkhh/Lv3_M-O_Assignment/blob/1bd946a/docs/mission.md))는 끝까지 이 브랜치를 반영하지 않았다.
+- 출처: 팀 [README](https://github.com/visualkhh/Lv3_M-O_Assignment/blob/1bd946a/README.md), [hardware](https://github.com/visualkhh/Lv3_M-O_Assignment/blob/1bd946a/docs/hardware.md), [deployment_pi](https://github.com/visualkhh/Lv3_M-O_Assignment/blob/1bd946a/docs/deployment_pi.md), `git log`, 이 표는 문서 대조로 만든 것이다.
 
 ## 3. 전체 구조
 
@@ -333,7 +333,7 @@
 
 | 구분 | 구성 | 출처 |
 |---|---|---|
-| 차체 | TurtleBot3 Waffle Pi, OpenCR 제어 보드(Dynamixel 구동, Pi에 전원 공급) | 팀 [hardware](../../docs/hardware.md), [fee05f05 12-05 17:32] |
+| 차체 | TurtleBot3 Waffle Pi, OpenCR 제어 보드(Dynamixel 구동, Pi에 전원 공급) | 팀 [hardware](https://github.com/visualkhh/Lv3_M-O_Assignment/blob/1bd946a/docs/hardware.md), [fee05f05 12-05 17:32] |
 | 팔 | OpenMANIPULATOR-X 4축 + 그리퍼, 과제 지정 R6 장착부. 손목 회전축 없음. joint1 회전축은 구동 바퀴 중심 80 mm 뒤 | 팀 hardware, `/home/sik/git/Lv3_M-O/CLAUDE_HANDOFF.md` |
 | 그리퍼 | 명령 −5.5 ~ 20 mm, 실물 턱 간격 = 38.9 + 1.636 × 명령(mm) | [real_arm.py](../learning/real_arm.py), LR `grip-probe-20261209.jsonl` |
 | 손목 카메라 | RealSense D435. 12-08까지 컬러 640×480(fx 607.94), 12-09부터 컬러 640×360(fx 455.96)과 정렬 깊이 424×240 | 6.2절 |
@@ -866,6 +866,7 @@
   | 지시문 바꿔 말하기 | 51/60 |
   | 두 물품 중 지시 물품 | 4/12(잘못된 물품을 5번 들어 올림) |
   | 규칙(인식 도킹 + 눈 없는 잡기) | 50/60, 손상 23/30 |
+  | 규칙, 물품 몰래 옮김(12-31 추가 시험) | 30/60([v09](versions/v09.md)) |
 
   - 학생이 멈춘 위치의 도달 오차는 중앙값 11 mm, p90 17 mm였다.
   - 시작 방향별 일반 성공은 0-5° 14/16, 5-10° 22/22, 10-15° 14/14, 15° 넘음 7/8이었다. 교사 시작 방향 σ 12° 안에서는 방향이 성패를 가르지 않았다.

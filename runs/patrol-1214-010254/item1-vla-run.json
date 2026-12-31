@@ -1,0 +1,32 @@
+{
+  "policy": "/home/sik/waffle_mpx/learning_runs/p3-student-v9.pt",
+  "instruction": "세워진 캔을 집어 들어 올려",
+  "execute": true,
+  "hz": 10.0,
+  "duration": 60.0,
+  "base_min_speed": [
+    0.012,
+    0.03
+  ],
+  "max_forward": 0.3,
+  "max_turn_deg": 20.0,
+  "no_descent_stop": 10.0,
+  "ready": [
+    0.0,
+    0.0,
+    0.2,
+    0.3,
+    0.019
+  ],
+  "names": [
+    "linear_m_s",
+    "yaw_rad_s",
+    "joint1",
+    "joint2",
+    "joint3",
+    "joint4",
+    "gripper_left_joint"
+  ],
+  "joint2_offset_rad": 0.08584918487118404,
+  "joint2_offset_source": "arm-calibration-20261204-200728.json, 26 heights, rms 5.5 mm"
+}

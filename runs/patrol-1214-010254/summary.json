@@ -1,0 +1,106 @@
+[
+  {
+    "id": 1,
+    "item": "can_slim",
+    "pose": "upright",
+    "state": "collected",
+    "seen": 1,
+    "attempts": 1,
+    "centre": [
+      -0.559,
+      0.224
+    ],
+    "sure": true,
+    "result": {
+      "item": "can_slim",
+      "placed": true,
+      "complete": true,
+      "inside": {
+        "points": 1224,
+        "top_mm": 49.2,
+        "centre_mm": [
+          -11.2,
+          -34.6
+        ]
+      },
+      "check_source": "tag",
+      "tag_pose": [
+        -1.4037,
+        0.7879,
+        -0.4167
+      ]
+    },
+    "detector": {
+      "name": "can_upright",
+      "conf": 0.956,
+      "crushed": false,
+      "pose": "upright"
+    }
+  },
+  {
+    "id": 2,
+    "item": "pet_bottle",
+    "pose": "upright",
+    "state": "collected",
+    "seen": 1,
+    "attempts": 1,
+    "centre": [
+      -0.36,
+      -0.445
+    ],
+    "sure": true,
+    "result": {
+      "item": "pet_bottle",
+      "placed": true,
+      "complete": true,
+      "inside": {
+        "points": 2300,
+        "top_mm": 168.7,
+        "centre_mm": [
+          59.4,
+          -14.5
+        ]
+      },
+      "check_source": "odom"
+    },
+    "detector": {
+      "name": "pet_upright",
+      "conf": 0.956,
+      "crushed": false,
+      "pose": "upright"
+    }
+  },
+  {
+    "id": 3,
+    "item": "paper_pack",
+    "pose": "lying",
+    "state": "collected",
+    "seen": 1,
+    "attempts": 1,
+    "centre": [
+      -1.267,
+      -0.373
+    ],
+    "sure": true,
+    "result": {
+      "item": "paper_pack",
+      "placed": true,
+      "complete": true,
+      "inside": {
+        "points": 692,
+        "top_mm": 158.0,
+        "centre_mm": [
+          11.1,
+          18.2
+        ]
+      },
+      "check_source": "odom"
+    },
+    "detector": {
+      "name": "pack_lying",
+      "conf": 0.914,
+      "crushed": false,
+      "pose": "lying"
+    }
+  }
+]

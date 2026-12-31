@@ -1,0 +1,428 @@
+기록: /home/sik/waffle_mpx/learning_runs/patrol-1214-010254
+지도: /home/sik/waffle_mpx/maps/project3_arena_bins.yaml
+정지점 5곳 (1 = 출발점), 바닥의 96 %를 봄 (정지점에서 0.45-0.85 m, 9방향): /home/sik/waffle_mpx/learning_runs/patrol-1214-010254/patrol-plan.png
+  1: 지도 (+0.10, +0.13) m = 도면 (550, 550) mm
+  2: 지도 (+0.00, -0.30) m = 도면 (461, 986) mm
+  3: 지도 (-0.40, +0.20) m = 도면 (1031, 695) mm
+  4: 지도 (-0.70, -0.10) m = 도면 (1181, 1092) mm
+  5: 지도 (-1.10, +0.20) m = 도면 (1669, 982) mm
+탐지기: /data/detect/runs/v1/weights/best.pt (cuda:0); Pi 탐지 노드 기록 /home/sik/waffle_mpx/learning_runs/patrol-1214-010254/detect-node.log
+현재 지도 위치 (+0.10, +0.13) m +156도 / 출발점과 0 cm
+라이다 통로 검사: 지도 /home/sik/waffle_mpx/maps/project3_arena_bins.yaml, 막히면 최대 10초 대기
+  Nav2 가상 장애물 없음 (Nav2 zones:=false): 라이다에 안 보이는 바닥 물품은 Nav2가 피하지 않습니다
+  팔: 접힌 자세 (주행) (3초)
+
+== 수거함 확인: 태그로 수거함 위치와 종류를 찾습니다
+  [Nav2] 수거함 확인 위치 1: 지도 (-0.64, +0.33) m, +146도
+  상태 4, 위치 오차 8.3 cm, 방향 오차 3.9도
+  팔: 태그 30 보기 (survey-far, 팔 회전 +0도, 예상 화면 (344, 89, 23)) (2초)
+  팔: 접힌 자세 (주행) (3초)
+  [Nav2] 수거함 확인 위치 2: 지도 (-0.85, +0.07) m, +156도
+  상태 4, 위치 오차 10.7 cm, 방향 오차 10.9도
+  팔: 태그 31 보기 (survey-far, 팔 회전 -5도, 예상 화면 (340, 115, 26)) (2초)
+  팔: 접힌 자세 (주행) (3초)
+  [Nav2] 수거함 확인 위치 3: 지도 (-1.06, -0.39) m, +156도
+  상태 4, 위치 오차 10.6 cm, 방향 오차 8.8도
+  팔: 태그 32 보기 (survey-far, 팔 회전 -5도, 예상 화면 (326, 117, 27)) (2초)
+  팔: 접힌 자세 (3초)
+  태그 30 (can_slim 수거함): 도면 위치와 13 cm, +0도 차이 (1번 봄)
+  태그 31 (pet_bottle 수거함): 도면 위치와 6 cm, +9도 차이 (2번 봄)
+    방향은 8도 넘게 달라서 도면 방향을 씁니다.
+  태그 32 (paper_pack 수거함): 도면 위치와 13 cm, +8도 차이 (1번 봄)
+  라이다 보호 지도에 태그로 찾은 수거함 위치를 더했습니다 (+68 칸)
+
+== 1바퀴 정지점 1/5
+  [Nav2] 정지점 1: 지도 (+0.10, +0.13) m, +19도
+  멈춤: Pi 카메라가 종이팩 누움 0.89 발견 (#2, 0.12 m, 60번 봄)
+  팔: 찾기 자세 (그리퍼 위, 카메라 36도 아래) (3초)
+  [1바퀴 정지점 1/5 가는 길 탐지한 쪽 보기 전 (주변 장애물 확인)] 무시 너무 큼 96 cm (박스, 벽, 수거함) 0.78 m
+  [1바퀴 정지점 1/5 가는 길 Pi 카메라가 찾은 물품 보기] 찾음 캔 세움 (탐지 can_upright 0.96) 0.71 m (새 물품 #1); 무시 너무 큼 22 cm (박스, 벽, 수거함) 0.71 m; 무시 너무 큼 23 cm (박스, 벽, 수거함) 0.88 m
+  팔: 접힌 자세 (주행) (3초)
+
+== 물품 #1: 캔 세움 (탐지 can_upright 0.96), 지도 (-0.56, +0.22) m = 도면 (1190, 736) mm, 1번 봄, 시도 1/2
+Enter=집으러 가기, s=이 물품 건너뛰기, q=끝내기 >   [Nav2] 물품 #1 접근 (물품이 범퍼 35 cm 앞, 여유 44 cm): 지도 (-0.90, -0.02) m, +36도
+  상태 4, 위치 오차 8.5 cm, 방향 오차 2.8도
+  [code] 정밀 접근: --item can_slim --arm --execute --yes --expect-distance 0.499 --log /home/sik/waffle_mpx/learning_runs/patrol-1214-010254/item1-1/dock-1 --stop-short 0.20 --detector /data/detect/runs/v1/weights/best.pt --guard-map /home/sik/waffle_mpx/maps/project3_arena_bins.yaml --guard-wait 10
+물품 판별: YOLO /data/detect/runs/v1/weights/best.pt (cuda:0)
+팔 보정: 2번 관절 영점 +4.92도 (arm-calibration-20261204-200728.json, 26 heights, rms 5.5 mm)
+팔을 관찰 자세로 옮깁니다 (3초).
+YOLO (look0): can_upright 0.95
+YOLO 대상: 세워진 캔
+관찰한 후보
+  선택 세워진 캔 (YOLO can_upright 0.95, 깊이 모양 세워진) · 앞 43 cm, 왼쪽 -1 cm
+물체 판별: 캔 세움 (확률 0.95; 크기 ; 색 없음)
+지시문: 세워진 캔을 집어 들어 올려
+물체: 세움 (높이 134 mm, 길이 51 mm, 폭 40 mm, 점 1745개), 차체 앞면에서 433 mm, 중심선 왼쪽 -7 mm
+바닥 기울기 보정 3.2도, 바닥 높이 보정 +3 mm
+도킹 이동: 앞 +282 mm, 왼쪽 -4 mm, 회전 -0.9도 (도착하면 물체 중심이 차체 앞면에서 151 mm)
+팔을 접힌 자세 (주행)로 옮깁니다 (3초).
+확인 위치 도착: 남은 오차 앞 +2 mm, 왼쪽 -1 mm, 회전 -0.3도
+팔을 관찰 자세로 옮깁니다 (3초).
+YOLO (look1): can_upright 0.95
+물체: 세움 (높이 132 mm, 길이 51 mm, 폭 49 mm, 점 2079개), 차체 앞면에서 357 mm, 중심선 왼쪽 +1 mm
+바닥 기울기 보정 3.1도, 바닥 높이 보정 +4 mm
+도킹 이동: 앞 +206 mm, 왼쪽 +0 mm, 회전 +0.1도 (도착하면 물체 중심이 차체 앞면에서 151 mm)
+주행 쏠림 보정: 도킹 목표를 왼쪽으로 16 mm 옮깁니다.
+팔을 접힌 자세 (주행)로 옮깁니다 (3초).
+도킹 위치 20 cm 앞 (VLA 인계, 세워진) 도착: 남은 오차 앞 +2 mm, 왼쪽 +16 mm, 회전 +0.1도
+정밀접근 완료. 이제 ros_student 또는 teacher_grasp를 실행하세요. 기록: /home/sik/waffle_mpx/learning_runs/patrol-1214-010254/item1-1/dock-1
+  [VLA v9] "세워진 캔을 집어 들어 올려" -> /home/sik/waffle_mpx/learning_runs/patrol-1214-010254/item1-1/v9-1
+
+[INFO] [1797177914.586052562] [project3_student]: camera camera.color.image_raw.compressed.jpeg_quality = 60
+[INFO] [1797177914.615354177] [project3_student]: sag compensation k2 0.0276 k3 0.0503 rad/(N m); finger ends kept above 12 mm
+[INFO] [1797177914.617764769] [project3_student]: arm calibration: joint2 zero offset +4.92 deg (arm-calibration-20261204-200728.json, 26 heights, rms 5.5 mm)
+[INFO] [1797177914.621354076] [project3_student]: student p3-student-v9.pt: "세워진 캔을 집어 들어 올려" (execute)
+[INFO] [1797177914.680163756] [project3_student]: moving to the ready pose for 2.0 s
+
+========== [코드] 준비 자세로 이동 (정해진 자세, VLA 아님) ==========
+[INFO] [1797177916.971843874] [project3_student]: ready pose reached 2.3 s after the command
+[INFO] [1797177916.972172479] [project3_student]: student control started
+
+========== [VLA 시작] 이제부터 60.0 s 동안 VLA가 카메라와 지시문을 보고 팔·그리퍼를 움직입니다 ==========
+  코드는 안전장치만: 속도 제한, 관절 한계, 바닥 보호, 처짐 보정, 그리퍼 전류 감시, 느린 주행 보정(차체 한도에 닿거나 팔을 내리기 시작하면 끔), 차체 한도 앞 30 cm, 회전 ±20도, 한도에서 10 s 동안 팔을 안 내리면 멈춤
+  [코드] 주행 중에는 팔을 시작 자세에 둡니다 (VLA 주행 6 mm/s 넘을 때)
+  [코드] 최소 회전: VLA가 +0.0167 rad/s로 계속 돌려 해서 +0.030 rad/s로 돌림 (실물 차체는 0.02 rad/s 아래로는 안 돎)
+  [코드] 느린 주행 명령 보정: VLA +7 mm/s, -0.014 rad/s에 실물 차체가 0.4 s 멈춰 있어 밀린 만큼 같은 방향 최소 속도로 밀어 줌
+  [코드] 도착 대기: 손끝이 VLA 목표에서 25 mm, 그리퍼 열어 둔 채 팔 보정 [0.0, 0.4, -1.1, -0.3] 도
+  [코드] 도착 대기: 손끝이 VLA 목표에서 19 mm, 그리퍼 열어 둔 채 팔 보정 [0.0, 1.0, -4.3, -0.7] 도
+  [코드] 도착 대기: 손끝이 VLA 목표에서 12 mm, 그리퍼 열어 둔 채 팔 보정 [0.0, 0.4, -5.1, -1.0] 도
+  [코드] 도착 확인: 손끝 오차 9 mm, 1.3 s 기다림 -> VLA대로 그리퍼 닫기
+  [코드] 잡은 지 5 s: VLA를 끝내고 준비 자세로 옮깁니다
+
+========== [VLA 끝] 195번 결정, 이후 [코드] 준비 자세로 옮긴 뒤 접기 ==========
+[INFO] [1797177943.782423672] [project3_student]: finished after 24.8 s, carrying to the ready pose (3 s)
+195 student decisions
+  집기 확인: 그리퍼 +1.4 mm, 전류 0.24 A -> 잡음
+  팔: 준비 자세 (물품 들기) (3초)
+  팔: 접힌 자세 (물품 들고 주행) (3초)
+  뒤에 10 cm 자리도 없어(지도 벽, 수거함, 바닥 물품) 물러나지 않습니다
+  [Nav2] can_slim 수거함 앞: 지도 (-1.12, +0.59) m, +156도
+  상태 4, 위치 오차 7.4 cm, 방향 오차 13.8도
+  팔: can_slim 수거함 태그 30 보기 (observe, 팔 회전 -10도) (2초)
+  팔: 들고 온 자세로 (2초)
+  태그 30(이 수거함)로 본 위치: 기존과 1 cm, +10도 차이 -> 고쳐서 넣습니다
+  라이다 보호 지도에 태그로 찾은 수거함 위치를 더했습니다 (+74 칸)
+  [Nav2] can_slim 수거함 앞 (태그로 고친 위치): 지도 (-1.12, +0.60) m, +156도
+  상태 4, 위치 오차 6.0 cm, 방향 오차 14.8도
+  수거함 투입 위치 도착: 남은 오차 앞 +0 mm, 왼쪽 -1 mm, 회전 +0.3도
+  팔: 수거함 위 놓기 자세 (4초)
+  확인을 위해 들어온 길로 뒤로: 11 cm 뒤로 (경유점 3개)
+  확인을 위해 들어온 길로 뒤로 도착: 남은 오차 앞 -5 mm, 왼쪽 +0 mm, 회전 +1.4도
+  팔: 수거함 보기 자세 (3초)
+  완료 판정(tag): 수거함 안 {'points': 1224, 'top_mm': 49.2, 'centre_mm': [-11.2, -34.6]} / 그리퍼 +19.0 mm -> 완료  사진 /home/sik/waffle_mpx/learning_runs/patrol-1214-010254/item1-1/bin-check.jpg
+  팔: 접힌 자세 (3초)
+  들어온 길로 수거함에서 빠져나오기: 49 cm 뒤로, 회전 여유 +5 cm (경유점 7개)
+  들어온 길로 수거함에서 빠져나오기 도착: 남은 오차 앞 -5 mm, 왼쪽 +1 mm, 회전 -0.3도
+  can_slim 수거함 위치를 넣은 뒤 본 태그로 갱신 (7 cm 이동)
+  [Nav2] 정지점 1: 지도 (+0.10, +0.13) m, -11도
+  멈춤: Pi 카메라가 찌그러진 캔 누움 0.30 발견 (#8, 0.56 m, 13번 봄)
+  팔: 찾기 자세 (그리퍼 위, 카메라 36도 아래) (3초)
+  [1바퀴 정지점 1/5 가는 길 탐지한 쪽 보기 전 (주변 장애물 확인)] 무시 너무 큼 79 cm (박스, 벽, 수거함) 0.83 m
+  [1바퀴 정지점 1/5 가는 길 Pi 카메라가 찾은 물품 보기] 무시 너무 큼 102 cm (박스, 벽, 수거함) 0.81 m; 무시 can_slim 수거함 안(또는 5 cm 안쪽) 0.73 m
+  팔: 접힌 자세 (주행) (3초)
+  [Nav2] 정지점 1: 지도 (+0.10, +0.13) m, -11도
+  상태 4, 위치 오차 10.2 cm, 방향 오차 7.4도
+  팔: 찾기 자세 (그리퍼 위, 카메라 36도 아래) (3초)
+  [1바퀴 정지점 1/5 보기 1/9] 무시 너무 큼 68 cm (박스, 벽, 수거함) 0.57 m  (가장 가까운 장애물 0.48 m)
+  [1바퀴 정지점 1/5 보기 2/9] 무시 너무 큼 43 cm (박스, 벽, 수거함) 0.50 m  (가장 가까운 장애물 0.33 m)
+  [1바퀴 정지점 1/5 보기 3/9] 무시 얇음 11 mm (모서리, 잡음) 0.28 m; 무시 얇음 8 mm (모서리, 잡음) 0.34 m  (가장 가까운 장애물 0.26 m)
+  둘러보기 회전 +40도: 돌면 장애물과 0 cm까지 붙어서 돌지 않음
+  처음 방향으로 -80도: 돌면 장애물과 2 cm까지 붙어서 돌지 않음
+  남은 6방향을 보려고 뒤로 8 cm 도착: 남은 오차 앞 -2 mm, 왼쪽 +0 mm, 회전 +0.1도
+  [1바퀴 정지점 1/5 보기 4/9 (옮긴 뒤)] 무시 너무 큼 78 cm (박스, 벽, 수거함) 0.46 m  (가장 가까운 장애물 0.39 m)
+  [1바퀴 정지점 1/5 보기 5/9 (옮긴 뒤)] 무시 너무 큼 94 cm (박스, 벽, 수거함) 0.67 m  (가장 가까운 장애물 0.47 m)
+  [1바퀴 정지점 1/5 보기 6/9 (옮긴 뒤)] 무시 너무 큼 41 cm (박스, 벽, 수거함) 0.87 m
+  [1바퀴 정지점 1/5 보기 7/9 (옮긴 뒤)] 찾음 페트병 세움 (탐지 pet_upright 0.96) 0.80 m (새 물품 #2); 멀리 탐지 pack_lying 0.82 1.19 m (지금 가까이 가서 봄); 무시 너무 큼 20 cm (박스, 벽, 수거함) 0.80 m
+  -> 새 물품 #2 페트병 세움 (탐지 pet_upright 0.96) 0.80 m: Enter=지금 집으러 가기, l=다 둘러본 뒤에, s=건너뛰기, q=끝내기 >   둘러보기를 멈추고 물품부터 집습니다 (7/9방향 봄)
+  팔: 접힌 자세 (주행) (3초)
+
+== 물품 #2: 페트병 세움 (탐지 pet_upright 0.96), 지도 (-0.36, -0.44) m = 도면 (733, 1264) mm, 1번 봄, 시도 1/2
+  [Nav2] 물품 #2 접근 (물품이 범퍼 35 cm 앞, 여유 39 cm): 지도 (-0.17, -0.07) m, -117도
+  상태 4, 위치 오차 6.6 cm, 방향 오차 0.4도
+  [code] 정밀 접근: --item pet_bottle --arm --execute --yes --expect-distance 0.478 --log /home/sik/waffle_mpx/learning_runs/patrol-1214-010254/item2-1/dock-1 --stop-short 0.20 --detector /data/detect/runs/v1/weights/best.pt --guard-map /home/sik/waffle_mpx/maps/project3_arena_bins.yaml --guard-wait 10
+물품 판별: YOLO /data/detect/runs/v1/weights/best.pt (cuda:0)
+팔 보정: 2번 관절 영점 +4.92도 (arm-calibration-20261204-200728.json, 26 heights, rms 5.5 mm)
+팔을 관찰 자세로 옮깁니다 (3초).
+YOLO (look0): pet_upright 0.95
+YOLO 대상: 세워진 페트병
+관찰한 후보
+  선택 세워진 페트병 (YOLO pet_upright 0.95, 깊이 모양 세워진) · 앞 43 cm, 왼쪽 +8 cm
+물체 판별: 페트병 세움 (확률 0.95; 크기 ; 색 없음)
+지시문: 세워진 페트병을 집어 들어 올려
+물체: 세움 (높이 165 mm, 길이 50 mm, 폭 27 mm, 점 1929개), 차체 앞면에서 431 mm, 중심선 왼쪽 +75 mm
+바닥 기울기 보정 3.3도, 바닥 높이 보정 +4 mm
+도킹 이동: 앞 +282 mm, 왼쪽 +43 mm, 회전 +8.6도 (도착하면 물체 중심이 차체 앞면에서 151 mm)
+팔을 접힌 자세 (주행)로 옮깁니다 (3초).
+확인 위치 도착: 남은 오차 앞 +2 mm, 왼쪽 +3 mm, 회전 +0.2도
+팔을 관찰 자세로 옮깁니다 (3초).
+YOLO (look1): pet_upright 0.96
+물체: 세움 (높이 168 mm, 길이 49 mm, 폭 26 mm, 점 2264개), 차체 앞면에서 358 mm, 중심선 왼쪽 +22 mm
+바닥 기울기 보정 3.0도, 바닥 높이 보정 +5 mm
+도킹 이동: 앞 +207 mm, 왼쪽 +10 mm, 회전 +2.9도 (도착하면 물체 중심이 차체 앞면에서 151 mm)
+주행 쏠림 보정: 도킹 목표를 왼쪽으로 17 mm 옮깁니다.
+팔을 접힌 자세 (주행)로 옮깁니다 (3초).
+도킹 위치 20 cm 앞 (VLA 인계, 세워진) 도착: 남은 오차 앞 +2 mm, 왼쪽 +17 mm, 회전 +0.3도
+정밀접근 완료. 이제 ros_student 또는 teacher_grasp를 실행하세요. 기록: /home/sik/waffle_mpx/learning_runs/patrol-1214-010254/item2-1/dock-1
+  [VLA v9] "세워진 페트병을 집어 들어 올려" -> /home/sik/waffle_mpx/learning_runs/patrol-1214-010254/item2-1/v9-1
+
+[INFO] [1797178158.196542971] [project3_student]: camera camera.color.image_raw.compressed.jpeg_quality = 60
+[INFO] [1797178158.222871250] [project3_student]: sag compensation k2 0.0276 k3 0.0503 rad/(N m); finger ends kept above 12 mm
+[INFO] [1797178158.224926940] [project3_student]: arm calibration: joint2 zero offset +4.92 deg (arm-calibration-20261204-200728.json, 26 heights, rms 5.5 mm)
+[INFO] [1797178158.228018997] [project3_student]: student p3-student-v9.pt: "세워진 페트병을 집어 들어 올려" (execute)
+[INFO] [1797178158.267479786] [project3_student]: moving to the ready pose for 2.0 s
+
+========== [코드] 준비 자세로 이동 (정해진 자세, VLA 아님) ==========
+[INFO] [1797178160.617985250] [project3_student]: ready pose reached 2.4 s after the command
+[INFO] [1797178160.618317054] [project3_student]: student control started
+
+========== [VLA 시작] 이제부터 60.0 s 동안 VLA가 카메라와 지시문을 보고 팔·그리퍼를 움직입니다 ==========
+  코드는 안전장치만: 속도 제한, 관절 한계, 바닥 보호, 처짐 보정, 그리퍼 전류 감시, 느린 주행 보정(차체 한도에 닿거나 팔을 내리기 시작하면 끔), 차체 한도 앞 30 cm, 회전 ±20도, 한도에서 10 s 동안 팔을 안 내리면 멈춤
+  [코드] 주행 중에는 팔을 시작 자세에 둡니다 (VLA 주행 6 mm/s 넘을 때)
+  [코드] 느린 주행 명령 보정: VLA +73 mm/s, -0.022 rad/s에 실물 차체가 0.4 s 멈춰 있어 밀린 만큼 같은 방향 최소 속도로 밀어 줌
+  [코드] 최소 회전: VLA가 +0.0386 rad/s로 계속 돌려 해서 +0.030 rad/s로 돌림 (실물 차체는 0.02 rad/s 아래로는 안 돎)
+  [코드] 도착 대기: 손끝이 VLA 목표에서 15 mm, 그리퍼 열어 둔 채 팔 보정 [0.0, 0.5, -0.9, -0.3] 도
+  [코드] 도착 대기: 손끝이 VLA 목표에서 15 mm, 그리퍼 열어 둔 채 팔 보정 [0.0, 1.8, -4.1, -1.0] 도
+  [코드] 도착 대기: 손끝이 VLA 목표에서 13 mm, 그리퍼 열어 둔 채 팔 보정 [0.0, 1.2, -5.0, -1.4] 도
+  [코드] 도착 확인: 손끝 오차 10 mm, 1.3 s 기다림 -> VLA대로 그리퍼 닫기
+  [코드] 잡은 지 5 s: VLA를 끝내고 준비 자세로 옮깁니다
+
+========== [VLA 끝] 190번 결정, 이후 [코드] 준비 자세로 옮긴 뒤 접기 ==========
+[INFO] [1797178186.780848238] [project3_student]: finished after 23.1 s, carrying to the ready pose (3 s)
+190 student decisions
+  집기 확인: 그리퍼 +4.0 mm, 전류 0.44 A -> 잡음
+  팔: 준비 자세 (물품 들기) (3초)
+  팔: 접힌 자세 (물품 들고 주행) (3초)
+  pet_bottle 수거함으로 가기 전 20 cm 뒤로 도착: 남은 오차 앞 -3 mm, 왼쪽 -0 mm, 회전 +0.0도
+  [Nav2] pet_bottle 수거함 앞: 지도 (-0.99, +0.10) m, +156도
+  상태 4, 위치 오차 2.7 cm, 방향 오차 0.1도
+  팔: pet_bottle 수거함 태그 31 보기 (survey, 팔 회전 -20도) (2초)
+  팔: 들고 온 자세로 (2초)
+  태그 31(이 수거함)로 본 위치: 기존과 4 cm, +17도 차이 -> 고쳐서 넣습니다
+  라이다 보호 지도에 태그로 찾은 수거함 위치를 더했습니다 (+65 칸)
+  수거함 투입 위치 도착: 남은 오차 앞 +1 mm, 왼쪽 +3 mm, 회전 -0.2도
+  팔: 수거함 위 놓기 자세 (4초)
+  확인을 위해 들어온 길로 뒤로: 11 cm 뒤로 (경유점 2개)
+  확인을 위해 들어온 길로 뒤로 도착: 남은 오차 앞 -3 mm, 왼쪽 -1 mm, 회전 -1.1도
+  팔: 수거함 보기 자세 (3초)
+  완료 판정(odom): 수거함 안 {'points': 2300, 'top_mm': 168.7, 'centre_mm': [59.4, -14.5]} / 그리퍼 +19.0 mm -> 완료  사진 /home/sik/waffle_mpx/learning_runs/patrol-1214-010254/item2-1/bin-check.jpg
+  팔: 접힌 자세 (3초)
+  들어온 길로 수거함에서 빠져나오기: 36 cm 뒤로, 회전 여유 +21 cm (경유점 5개)
+  들어온 길로 수거함에서 빠져나오기 도착: 남은 오차 앞 -3 mm, 왼쪽 +0 mm, 회전 -0.9도
+
+== 1바퀴 정지점 1/5: 멀리 탐지한 pack_lying 0.82 (1.19 m) 가까이 가서 다시 보기
+  [Nav2] 멀리 탐지한 물품 앞: 지도 (-0.95, +0.14) m, -92도
+  멈춤: Pi 카메라가 종이팩 누움 0.86 발견 (#16, 0.42 m, 24번 봄)
+  팔: 찾기 자세 (그리퍼 위, 카메라 36도 아래) (3초)
+  [1바퀴 정지점 1/5 가는 길 탐지한 쪽 보기 전 (주변 장애물 확인)] 무시 너무 큼 92 cm (박스, 벽, 수거함) 0.75 m; 무시 pet_bottle 수거함 안(또는 5 cm 안쪽) 0.61 m
+  [1바퀴 정지점 1/5 가는 길 Pi 카메라가 찾은 물품 보기] 무시 너무 큼 25 cm (박스, 벽, 수거함) 0.98 m; 무시 멀어서 크기를 못 믿음 (1.10 m) 1.10 m
+  팔: 접힌 자세 (주행) (3초)
+  [Nav2] 멀리 탐지한 물품 앞: 지도 (-0.95, +0.14) m, -35도
+  멈춤: Pi 카메라가 종이팩 누움 0.87 발견 (#19, 0.46 m, 28번 봄)
+  팔: 찾기 자세 (그리퍼 위, 카메라 36도 아래) (3초)
+  [1바퀴 정지점 1/5 가는 길 탐지한 쪽 보기 전 (주변 장애물 확인)] 무시 너무 큼 26 cm (박스, 벽, 수거함) 0.98 m
+  [1바퀴 정지점 1/5 가는 길 Pi 카메라가 찾은 물품 보기] 찾음 종이팩 누움 (탐지 pack_lying 0.91) 0.62 m (새 물품 #3); 무시 너무 큼 18 cm (박스, 벽, 수거함) 0.63 m; 무시 너무 큼 87 cm (박스, 벽, 수거함) 0.98 m; 무시 멀어서 크기를 못 믿음 (1.08 m) 1.08 m
+  팔: 접힌 자세 (주행) (3초)
+
+== 물품 #3: 종이팩 누움 (탐지 pack_lying 0.91), 지도 (-1.27, -0.37) m = 도면 (1589, 1571) mm, 1번 봄, 시도 1/2
+Enter=집으러 가기, s=이 물품 건너뛰기, q=끝내기 >   [Nav2] 물품 #3 접근 (물품이 범퍼 35 cm 앞, 여유 37 cm): 지도 (-1.06, -0.01) m, -119도
+  상태 4, 위치 오차 8.0 cm, 방향 오차 0.9도
+  [code] 정밀 접근: --item paper_pack --arm --execute --yes --expect-distance 0.497 --log /home/sik/waffle_mpx/learning_runs/patrol-1214-010254/item3-1/dock-1 --stop-short 0.20 --detector /data/detect/runs/v1/weights/best.pt --guard-map /home/sik/waffle_mpx/maps/project3_arena_bins.yaml --guard-wait 10
+물품 판별: YOLO /data/detect/runs/v1/weights/best.pt (cuda:0)
+팔 보정: 2번 관절 영점 +4.92도 (arm-calibration-20261204-200728.json, 26 heights, rms 5.5 mm)
+팔을 관찰 자세로 옮깁니다 (3초).
+YOLO (look0): pack_lying 0.96
+YOLO 대상: 누워 있는 종이팩
+관찰한 후보
+  선택 누워 있는 종이팩 (YOLO pack_lying 0.96, 깊이 모양 누워 있는) · 앞 43 cm, 왼쪽 -6 cm
+물체 판별: 종이팩 눕힘 (확률 0.96; 크기 ; 색 없음)
+지시문: 누워 있는 종이팩을 집어 들어 올려
+물체: 눕힘 (높이 38 mm, 길이 123 mm, 폭 74 mm, 점 1551개), 차체 앞면에서 453 mm, 중심선 왼쪽 -9 mm, 축 방향 -116도
+바닥 기울기 보정 3.2도, 바닥 높이 보정 +5 mm
+도킹 이동: 앞 +412 mm, 왼쪽 -237 mm, 회전 +64.1도 (도착하면 물체 중심이 차체 앞면에서 123 mm)
+팔을 접힌 자세 (주행)로 옮깁니다 (3초).
+확인 위치 도착: 남은 오차 앞 -2 mm, 왼쪽 -0 mm, 회전 +0.3도
+팔을 관찰 자세로 옮깁니다 (3초).
+YOLO (look1): pack_lying 0.95
+물체: 눕힘 (높이 42 mm, 길이 126 mm, 폭 48 mm, 점 1910개), 차체 앞면에서 354 mm, 중심선 왼쪽 +6 mm, 축 방향 -174도
+바닥 기울기 보정 3.3도, 바닥 높이 보정 +5 mm
+도킹 이동: 앞 +170 mm, 왼쪽 -21 mm, 회전 +6.1도 (도착하면 물체 중심이 차체 앞면에서 123 mm)
+보정 횟수를 다 써서 마지막 계산으로 들어갑니다.
+주행 쏠림 보정: 도킹 목표를 왼쪽으로 14 mm 옮깁니다.
+팔을 접힌 자세 (주행)로 옮깁니다 (3초).
+도킹 위치 20 cm 앞 (VLA 인계, 누워 있는): 옆 -25 mm는 그대로 두고 도킹 방향으로 곧게 갑니다 (옆으로 돌아 맞추지 않음, --rough-side 5 cm)
+  [라이다 보호] 도킹 위치 20 cm 앞 (VLA 인계, 누워 있는): 뒤 0 cm에 지도에 없는 물체 (3점) - 멈춰서 최대 10초 기다립니다
+  [라이다 보호] 도킹 위치 20 cm 앞 (VLA 인계, 누워 있는): 길이 열림 (0.3초 대기) - 이어서 주행
+도킹 위치 20 cm 앞 (VLA 인계, 누워 있는) 도착: 남은 오차 앞 -3 mm, 왼쪽 -26 mm, 회전 -0.0도
+정밀접근 완료. 이제 ros_student 또는 teacher_grasp를 실행하세요. 기록: /home/sik/waffle_mpx/learning_runs/patrol-1214-010254/item3-1/dock-1
+  [VLA v9] "누워 있는 종이팩을 집어 들어 올려" -> /home/sik/waffle_mpx/learning_runs/patrol-1214-010254/item3-1/v9-1
+
+[INFO] [1797178363.371804991] [project3_student]: camera camera.color.image_raw.compressed.jpeg_quality = 60
+[INFO] [1797178363.434475946] [project3_student]: sag compensation k2 0.0276 k3 0.0503 rad/(N m); finger ends kept above 12 mm
+[INFO] [1797178363.436578381] [project3_student]: arm calibration: joint2 zero offset +4.92 deg (arm-calibration-20261204-200728.json, 26 heights, rms 5.5 mm)
+[INFO] [1797178363.439656298] [project3_student]: student p3-student-v9.pt: "누워 있는 종이팩을 집어 들어 올려" (execute)
+[INFO] [1797178363.626658632] [project3_student]: moving to the ready pose for 2.0 s
+
+========== [코드] 준비 자세로 이동 (정해진 자세, VLA 아님) ==========
+[INFO] [1797178365.915528587] [project3_student]: ready pose reached 2.3 s after the command
+[INFO] [1797178365.915765117] [project3_student]: student control started
+
+========== [VLA 시작] 이제부터 60.0 s 동안 VLA가 카메라와 지시문을 보고 팔·그리퍼를 움직입니다 ==========
+  코드는 안전장치만: 속도 제한, 관절 한계, 바닥 보호, 처짐 보정, 그리퍼 전류 감시, 느린 주행 보정(차체 한도에 닿거나 팔을 내리기 시작하면 끔), 차체 한도 앞 30 cm, 회전 ±20도, 한도에서 10 s 동안 팔을 안 내리면 멈춤
+  [코드] 주행 중에는 팔을 시작 자세에 둡니다 (VLA 주행 6 mm/s 넘을 때)
+  [코드] 느린 주행 명령 보정: VLA +8 mm/s, -0.032 rad/s에 실물 차체가 0.4 s 멈춰 있어 밀린 만큼 같은 방향 최소 속도로 밀어 줌
+  [코드] 최소 회전: VLA가 -0.0192 rad/s로 계속 돌려 해서 -0.030 rad/s로 돌림 (실물 차체는 0.02 rad/s 아래로는 안 돎)
+  [코드] 정지 감지: VLA가 손가락을 바닥 높이(-0 mm)에 둔 채 1.5 s 멈춤 -> 그 자리에서 그리퍼 닫기
+  [코드] 잡은 지 5 s: VLA를 끝내고 준비 자세로 옮깁니다
+
+========== [VLA 끝] 293번 결정, 이후 [코드] 준비 자세로 옮긴 뒤 접기 ==========
+[INFO] [1797178407.040199252] [project3_student]: finished after 37.3 s, carrying to the ready pose (3 s)
+293 student decisions
+  집기 확인: 그리퍼 -5.0 mm, 전류 0.34 A -> 잡음
+  팔: 준비 자세 (물품 들기) (3초)
+  팔: 접힌 자세 (물품 들고 주행) (3초)
+  [라이다 보호] paper_pack 수거함으로 가기 전 10 cm 뒤로: 뒤 1 cm에 지도에 없는 물체 (3점) - 멈춰서 최대 10초 기다립니다
+  [라이다 보호] paper_pack 수거함으로 가기 전 10 cm 뒤로: 길이 열림 (0.3초 대기) - 이어서 주행
+  paper_pack 수거함으로 가기 전 10 cm 뒤로 도착: 남은 오차 앞 -2 mm, 왼쪽 -0 mm, 회전 +0.1도
+  [Nav2] paper_pack 수거함 앞: 지도 (-1.14, -0.35) m, +164도
+  상태 4, 위치 오차 7.3 cm, 방향 오차 10.3도
+  팔: paper_pack 수거함 태그 32 보기 (survey, 팔 회전 -10도) (2초)
+  팔: 들고 온 자세로 (2초)
+  태그 32(이 수거함)로 본 위치: 기존과 10 cm, +2도 차이 -> 고쳐서 넣습니다
+  라이다 보호 지도에 태그로 찾은 수거함 위치를 더했습니다 (+59 칸)
+  [Nav2] paper_pack 수거함 앞 (태그로 고친 위치): 지도 (-1.23, -0.36) m, +166도
+  상태 4, 위치 오차 3.5 cm, 방향 오차 14.0도
+  수거함 투입 위치 도착: 남은 오차 앞 +1 mm, 왼쪽 +1 mm, 회전 -0.4도
+  팔: 수거함 위 놓기 자세 (4초)
+  확인을 위해 들어온 길로 뒤로: 11 cm 뒤로 (경유점 2개)
+  확인을 위해 들어온 길로 뒤로 도착: 남은 오차 앞 -3 mm, 왼쪽 -1 mm, 회전 -1.2도
+  팔: 수거함 보기 자세 (3초)
+  완료 판정(odom): 수거함 안 {'points': 692, 'top_mm': 158.0, 'centre_mm': [11.1, 18.2]} / 그리퍼 +19.0 mm -> 완료  사진 /home/sik/waffle_mpx/learning_runs/patrol-1214-010254/item3-1/bin-check.jpg
+  팔: 접힌 자세 (3초)
+  들어온 길로 수거함에서 빠져나오기: 30 cm 뒤로, 회전 여유 +11 cm (경유점 5개)
+  들어온 길로 수거함에서 빠져나오기 도착: 남은 오차 앞 -3 mm, 왼쪽 -1 mm, 회전 -0.9도
+  [Nav2] 멀리 탐지한 물품 앞: 지도 (-0.95, +0.14) m, +60도
+  멈춤: Pi 카메라가 페트병 세움 0.69 발견 (#21, 0.59 m, 75번 봄)
+  팔: 찾기 자세 (그리퍼 위, 카메라 36도 아래) (3초)
+  [1바퀴 정지점 1/5 가는 길 Pi 카메라가 찾은 물품 보기] 무시 너무 큼 101 cm (박스, 벽, 수거함) 0.74 m; 무시 pet_bottle 수거함 안(또는 5 cm 안쪽) 0.78 m; 무시 경기장 바닥 밖 0.64 m
+  팔: 접힌 자세 (주행) (3초)
+  [Nav2] 멀리 탐지한 물품 앞: 지도 (-0.95, +0.14) m, +60도
+  상태 4, 위치 오차 19.8 cm, 방향 오차 4.1도
+  팔: 찾기 자세 (그리퍼 위, 카메라 36도 아래) (3초)
+  [1바퀴 정지점 1/5 멀리 탐지 탐지한 쪽 보기 전 (주변 장애물 확인)] 무시 그리퍼에 가려짐 0.72 m  (가장 가까운 장애물 0.25 m)
+  Pi 카메라가 찾은 물품 쪽으로 -115도: 돌면 장애물과 0 cm까지 붙어서 돌지 않음
+  물품 쪽으로 돌 수 없어 지금 본 것만 씁니다
+  일부만 보인 것 다시 보기 +30도: 돌면 장애물과 0 cm까지 붙어서 돌지 않음
+  팔: 접힌 자세 (주행) (3초)
+
+== 1바퀴 정지점 1/5: 둘러보던 자리로 돌아가 남은 2방향을 마저 봅니다
+  [Nav2] 정지점 1 (이어서 둘러보기): 지도 (+0.07, +0.23) m, +13도
+  상태 4, 위치 오차 9.2 cm, 방향 오차 2.2도
+  팔: 찾기 자세 (그리퍼 위, 카메라 36도 아래) (3초)
+  [1바퀴 정지점 1/5 보기 8/9 (이어서)] 무시 너무 큼 87 cm (박스, 벽, 수거함) 0.67 m
+  [1바퀴 정지점 1/5 보기 9/9 (이어서)] 무시 멀어서 크기를 못 믿음 (0.93 m) 0.93 m; 무시 너무 큼 35 cm (박스, 벽, 수거함) 0.99 m
+  팔: 접힌 자세 (주행) (3초)
+
+== 1바퀴 정지점 2/5
+  [Nav2] 정지점 2: 지도 (+0.00, -0.30) m, -81도
+  상태 4, 위치 오차 9.3 cm, 방향 오차 0.7도
+  팔: 찾기 자세 (그리퍼 위, 카메라 36도 아래) (3초)
+  [1바퀴 정지점 2/5 보기 1/9] 무시 너무 큼 80 cm (박스, 벽, 수거함) 0.71 m
+  [1바퀴 정지점 2/5 보기 2/9] 무시 너무 큼 88 cm (박스, 벽, 수거함) 0.51 m  (가장 가까운 장애물 0.46 m)
+  [1바퀴 정지점 2/5 보기 3/9] 무시 너무 큼 75 cm (박스, 벽, 수거함) 0.51 m  (가장 가까운 장애물 0.45 m)
+  [1바퀴 정지점 2/5 보기 4/9] 무시 너무 큼 81 cm (박스, 벽, 수거함) 0.72 m
+  [1바퀴 정지점 2/5 보기 5/9] 무시 너무 큼 111 cm (박스, 벽, 수거함) 0.87 m
+  [1바퀴 정지점 2/5 보기 6/9] 무시 너무 큼 53 cm (박스, 벽, 수거함) 0.93 m; 무시 멀어서 크기를 못 믿음 (1.07 m) 1.07 m
+  [1바퀴 정지점 2/5 보기 7/9] 무시 멀어서 크기를 못 믿음 (1.07 m) 1.07 m
+  [1바퀴 정지점 2/5 보기 8/9] 없음
+  [1바퀴 정지점 2/5 보기 9/9] 무시 그리퍼에 가려짐 0.63 m; 무시 너무 큼 51 cm (박스, 벽, 수거함) 1.00 m; 무시 멀어서 크기를 못 믿음 (1.10 m) 1.10 m
+  [1바퀴 정지점 2/5 다시 보기 (그리퍼에 가려짐 0.63 m)] 무시 물건 크기·모양 아님 (일부만 보임) 0.64 m; 무시 너무 큼 33 cm (박스, 벽, 수거함) 1.00 m; 무시 너무 큼 78 cm (박스, 벽, 수거함) 1.01 m; 무시 멀어서 크기를 못 믿음 (1.10 m) 1.10 m
+  팔: 접힌 자세 (주행) (3초)
+
+== 1바퀴 정지점 3/5
+  [Nav2] 정지점 3: 지도 (-0.40, +0.20) m, +128도
+  상태 4, 위치 오차 23.8 cm, 방향 오차 0.1도
+  팔: 찾기 자세 (그리퍼 위, 카메라 36도 아래) (3초)
+  [1바퀴 정지점 3/5 보기 1/9] 무시 얇음 6 mm (모서리, 잡음) 0.38 m; 무시 너무 큼 46 cm (박스, 벽, 수거함) 0.90 m
+  [1바퀴 정지점 3/5 보기 2/9] 없음
+  [1바퀴 정지점 3/5 보기 3/9] 무시 너무 큼 31 cm (박스, 벽, 수거함) 1.08 m
+  [1바퀴 정지점 3/5 보기 4/9] 무시 그리퍼에 가려짐 0.67 m; 무시 너무 큼 41 cm (박스, 벽, 수거함) 1.08 m; 무시 멀어서 크기를 못 믿음 (1.09 m) 1.09 m
+  [1바퀴 정지점 3/5 보기 5/9] 무시 화면 가장자리에 잘림 0.67 m; 무시 너무 큼 56 cm (박스, 벽, 수거함) 0.91 m; 무시 멀어서 크기를 못 믿음 (1.10 m) 1.10 m
+  [1바퀴 정지점 3/5 보기 6/9] 무시 너무 큼 110 cm (박스, 벽, 수거함) 0.83 m
+  [1바퀴 정지점 3/5 보기 7/9] 무시 너무 큼 79 cm (박스, 벽, 수거함) 0.88 m; 무시 너무 큼 38 cm (박스, 벽, 수거함) 0.99 m
+  [1바퀴 정지점 3/5 보기 8/9] 무시 너무 큼 93 cm (박스, 벽, 수거함) 0.82 m; 무시 멀어서 크기를 못 믿음 (1.07 m) 1.07 m
+  [1바퀴 정지점 3/5 보기 9/9] 무시 너무 큼 97 cm (박스, 벽, 수거함) 0.81 m
+  [1바퀴 정지점 3/5 다시 보기 (그리퍼에 가려짐 0.67 m)] 무시 물건 크기·모양 아님 (일부만 보임) 0.67 m; 무시 너무 큼 37 cm (박스, 벽, 수거함) 1.01 m; 무시 멀어서 크기를 못 믿음 (1.07 m) 1.07 m; 무시 멀어서 크기를 못 믿음 (1.10 m) 1.10 m
+  팔: 접힌 자세 (주행) (3초)
+
+== 1바퀴 정지점 4/5
+  [Nav2] 정지점 4: 지도 (-0.70, -0.10) m, -162도
+  상태 4, 위치 오차 7.2 cm, 방향 오차 1.9도
+  팔: 찾기 자세 (그리퍼 위, 카메라 36도 아래) (3초)
+  [1바퀴 정지점 4/5 보기 1/9] 무시 너무 큼 40 cm (박스, 벽, 수거함) 1.00 m; 무시 멀어서 크기를 못 믿음 (1.04 m) 1.04 m
+  [1바퀴 정지점 4/5 보기 2/9] 무시 너무 큼 97 cm (박스, 벽, 수거함) 0.90 m
+  [1바퀴 정지점 4/5 보기 3/9] 무시 너무 큼 65 cm (박스, 벽, 수거함) 0.83 m
+  [1바퀴 정지점 4/5 보기 4/9] 무시 화면 가장자리에 잘림 0.63 m; 무시 너무 큼 42 cm (박스, 벽, 수거함) 1.07 m
+  [1바퀴 정지점 4/5 보기 5/9] 무시 너무 큼 61 cm (박스, 벽, 수거함) 1.07 m
+  [1바퀴 정지점 4/5 보기 6/9] 무시 너무 큼 42 cm (박스, 벽, 수거함) 1.01 m
+  [1바퀴 정지점 4/5 보기 7/9] 무시 너무 큼 98 cm (박스, 벽, 수거함) 0.95 m
+Traceback (most recent call last):
+  File "/home/sik/git/Lv2_M-O_Assignment/simulation_vla_ws/learning/item_detector.py", line 319, in <module>
+    serve(a.weights)
+  File "/home/sik/git/Lv2_M-O_Assignment/simulation_vla_ws/learning/item_detector.py", line 253, in serve
+중단: RCLError: Failed to check if action server is available: rcl node's context is invalid, at ./src/rcl/node.c:409
+    for line in sys.stdin:
+                ^^^^^^^^^
+KeyboardInterrupt
+Traceback (most recent call last):
+  File "/home/sik/git/Lv2_M-O_Assignment/simulation_vla_ws/learning/mission.py", line 1940, in scan_stop
+    look(f'보기 {k + 1}/{n}')
+  File "/home/sik/git/Lv2_M-O_Assignment/simulation_vla_ws/learning/mission.py", line 1795, in look
+    rgb = robot.grab_color()
+          ^^^^^^^^^^^^^^^^^^
+  File "/home/sik/git/Lv2_M-O_Assignment/simulation_vla_ws/learning/mission.py", line 523, in grab_color
+    self.spin(.05)
+  File "/home/sik/git/Lv2_M-O_Assignment/simulation_vla_ws/learning/mission.py", line 274, in spin
+    self.rclpy.spin_once(self.node, timeout_sec=min(.05, max(end - time.monotonic(), 0.)))
+  File "/opt/ros/lyrical/lib/python3.12/site-packages/rclpy/__init__.py", line 303, in spin_once
+    executor.spin_once(timeout_sec=timeout_sec)
+  File "/opt/ros/lyrical/lib/python3.12/site-packages/rclpy/executors.py", line 1033, in spin_once
+    self._spin_once_impl(timeout_sec)
+  File "/opt/ros/lyrical/lib/python3.12/site-packages/rclpy/executors.py", line 1013, in _spin_once_impl
+    handler, entity, node = self.wait_for_ready_callbacks(
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/ros/lyrical/lib/python3.12/site-packages/rclpy/executors.py", line 983, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/opt/ros/lyrical/lib/python3.12/site-packages/rclpy/executors.py", line 885, in _wait_for_ready_callbacks
+    wait_set.wait(timeout_nsec)
+KeyboardInterrupt
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/sik/git/Lv2_M-O_Assignment/simulation_vla_ws/learning/mission.py", line 2476, in cmd_patrol
+    new = scan_round(
+          ^^^^^^^^^^^
+  File "/home/sik/git/Lv2_M-O_Assignment/simulation_vla_ws/learning/mission.py", line 1736, in scan_round
+    new += scan(progress)
+           ^^^^^^^^^^^^^^
+  File "/home/sik/git/Lv2_M-O_Assignment/simulation_vla_ws/learning/mission.py", line 2477, in <lambda>
+    lambda progress: scan_stop(robot, m, plan, known, refuse, out_dir, log, where, detector=detector,
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/sik/git/Lv2_M-O_Assignment/simulation_vla_ws/learning/mission.py", line 1967, in scan_stop
+    robot.move_arm(F.STOW, 3., '접힌 자세 (주행)')
+  File "/home/sik/git/Lv2_M-O_Assignment/simulation_vla_ws/learning/mission.py", line 447, in move_arm
+    if not self.arm.wait_for_server(timeout_sec=max(8., answer)):
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/ros/lyrical/lib/python3.12/site-packages/rclpy/action/client.py", line 758, in wait_for_server
+    return self.server_is_ready()
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/ros/lyrical/lib/python3.12/site-packages/rclpy/action/client.py", line 737, in server_is_ready
+    return self._client_handle.is_action_server_available()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rclpy._rclpy_pybind11.RCLError: Failed to check if action server is available: rcl node's context is invalid, at ./src/rcl/node.c:409
+
+== 결과 (16.2분): 찾은 물품 3개, 수거 완료 3개  (지도 /home/sik/waffle_mpx/learning_runs/patrol-1214-010254/patrol-map.png)
+  #1 캔 세움 (-0.56, +0.22) m: 수거함에 넣음 {'item': 'can_slim', 'placed': True, 'complete': True, 'inside': {'points': 1224, 'top_mm': 49.2, 'centre_mm': [-11.2, -34.6]}, 'check_source': 'tag', 'tag_pose': [-1.4037, 0.7879, -0.4167]}
+  #2 페트병 세움 (-0.36, -0.45) m: 수거함에 넣음 {'item': 'pet_bottle', 'placed': True, 'complete': True, 'inside': {'points': 2300, 'top_mm': 168.7, 'centre_mm': [59.4, -14.5]}, 'check_source': 'odom'}
+  #3 종이팩 누움 (-1.27, -0.37) m: 수거함에 넣음 {'item': 'paper_pack', 'placed': True, 'complete': True, 'inside': {'points': 692, 'top_mm': 158.0, 'centre_mm': [11.1, 18.2]}, 'check_source': 'odom'}

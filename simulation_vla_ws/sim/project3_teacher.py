@@ -121,6 +121,8 @@ parser.add_argument('--move-item', type=float, default=0., metavar='M',
                          '--blind-teacher the item is moved after the last look (docking) and before the arm moves')
 parser.add_argument('--move-signs', type=Path, metavar='RESULTS_JSON',
                     help='--blind-teacher --move-item: move each item to the same side as in this moved student test')
+parser.add_argument('--say-pose', choices=['true', 'flip'], default='true',
+                    help='Student test: flip = name the other pose (standing <-> lying) in the same sentence')
 parser.add_argument('--paraphrase', action='store_true',
                     help='Student test: word the instruction with learning/instructions_v9.paraphrase_v9 (colour, '
                          'brand, no-pose, English forms) instead of the 5 teacher templates')

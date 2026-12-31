@@ -194,6 +194,8 @@ if [ -f "$CKPT" ]; then
   # Same moved items for the rule-based pipeline (needs the sides of the student's moved test).
   test_run p3-rules-v9-moved 280 299 --dock-noise 0 0 --dock-perception --arrive-noise .03 6 --motion-noise .01 1.5 \
     --blind-teacher --move-item .03 --move-signs "$R/p3-student-v9-moved/results.json"
+  # The instruction names the other pose (standing <-> lying): does the student follow the sentence?
+  test_run p3-student-v9-poseflip 280 299 "${START[@]}" --say-pose flip --student "$CKPT"
   paired_run
 fi
 
